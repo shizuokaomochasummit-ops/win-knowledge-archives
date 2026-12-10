@@ -1,0 +1,359 @@
+
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172554">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Windows障害ナレッジ検索</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 16px;
+      padding-bottom: 40px;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f1f5f9; color: #172033;
+    }
+    header {
+      background: #172554; color: white;
+      padding: 20px 16px; border-radius: 14px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 21px; margin: 0 0 7px; }
+    header p { margin: 0; font-size: 12px; color: #dbeafe; }
+    .panel, .item {
+      background: white; border-radius: 12px;
+      padding: 15px; margin-bottom: 12px;
+      box-shadow: 0 1px 4px #0000000c;
+    }
+    label { display: block; font-size: 13px; margin: 10px 0 5px; }
+    input, select {
+      width: 100%; padding: 13px;
+      border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 16px; background: white;
+    }
+    button {
+      border: 0; border-radius: 9px;
+      padding: 13px 12px; font-size: 15px;
+      font-weight: 600; cursor: pointer;
+      background: #1d4ed8; color: white;
+    }
+    button.secondary { background: #475569; }
+    button.light { background: #e2e8f0; color: #172033; }
+    button:disabled { opacity: .5; }
+    .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 13px; }
+    .buttons button:first-child:last-child { grid-column: 1 / -1; }
+    .status { font-size: 12px; color: #475569; margin-top: 10px; }
+    .item h3 { font-size: 16px; margin: 0 0 9px; }
+    .item p { font-size: 13px; line-height: 1.65; white-space: pre-wrap; }
+    .tag {
+      display: inline-block; background: #dbeafe;
+      color: #1e40af; padding: 4px 8px;
+      border-radius: 20px; font-size: 11px; margin: 2px;
+    }
+    .item a { color: #1d4ed8; overflow-wrap: anywhere; font-size: 13px; }
+    .item-actions { display: flex; justify-content: flex-end; }
+    .item-actions button { padding: 8px 12px; font-size: 13px; }
+    .pagination { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 15px 0; }
+    .pagination button { flex: 1; }
+    .hidden { display: none; }
+    .empty { text-align: center; color: #64748b; padding: 25px 8px; }
+    footer { color: #64748b; font-size: 11px; text-align: center; margin-top: 25px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Windows障害ナレッジ検索</h1>
+  <p>オフライン対応・障害情報データベース</p>
+</header>
+
+<section class="panel">
+  <label for="category">検索対象</label>
+  <select id="category">
+    <option value="all">すべて</option>
+    <option value="stopcode">Stop Code</option>
+    <option value="eventid">Event ID</option>
+    <option value="case">障害事例</option>
+    <option value="troubleshooting">対処・トラブルシューティング</option>
+  </select>
+
+  <label for="keyword">検索キーワード</label>
+  <input id="keyword" type="search" placeholder="例：0x0000007B、Kernel-Power、ブルースクリーン">
+
+  <div class="buttons">
+    <button id="searchBtn">検索</button>
+    <button id="listBtn" class="secondary">一覧表示</button>
+  </div>
+  <div class="status" id="status">保存済みデータを読み込み中...</div>
+</section>
+
+<section class="panel">
+  <div class="buttons">
+    <button id="updateBtn">ナレッジ更新</button>
+    <button id="favoriteBtn" class="light">お気に入り一覧</button>
+  </div>
+  <div class="status" id="updateStatus">通常はオフラインで利用できます。</div>
+</section>
+
+<section id="results" class="hidden">
+  <div class="status" id="resultCount"></div>
+  <div id="resultList"></div>
+  <div class="pagination">
+    <button id="prevBtn" class="light">前へ</button>
+    <span id="pageInfo" class="status"></span>
+    <button id="nextBtn" class="light">次へ</button>
+  </div>
+</section>
+
+<footer>Windows障害ナレッジ検索アプリ</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  const DATA_URL = "./data/knowledge.json";
+  const DB_NAME = "WindowsKnowledgeDB";
+  const STORE_NAME = "data";
+  const PAGE_SIZE = 50;
+
+  let knowledge = [];
+  let visibleItems = [];
+  let page = 1;
+  let favorites = new Set();
+  let favoriteMode = false;
+
+  const $ = id => document.getElementById(id);
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(STORE_NAME);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function saveLocal(items) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).put(items, "knowledge");
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    });
+  }
+
+  async function readLocal() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const request = tx.objectStore(STORE_NAME).get("knowledge");
+      request.onsuccess = () => {
+        db.close();
+        resolve(request.result || []);
+      };
+      request.onerror = () => { db.close(); reject(request.error); };
+    });
+  }
+
+  function loadFavorites() {
+    try {
+      favorites = new Set(JSON.parse(localStorage.getItem("wk_favorites") || "[]"));
+    } catch {
+      favorites = new Set();
+    }
+  }
+
+  function saveFavorites() {
+    localStorage.setItem("wk_favorites", JSON.stringify([...favorites]));
+  }
+
+  function normalize(item) {
+    return [
+      item.id, item.type, item.title, item.code, item.name,
+      item.description, item.cause, item.solution,
+      item.steps, item.windows, item.manufacturer,
+      item.keywords
+    ].filter(Boolean).join(" ").toLowerCase();
+  }
+
+  function showItems(items, label) {
+    favoriteMode = label === "お気に入り";
+    visibleItems = items;
+    page = 1;
+    $("results").classList.remove("hidden");
+    $("resultCount").textContent = `${label}：${items.length}件`;
+    renderPage();
+  }
+
+  function renderPage() {
+    const totalPages = Math.max(1, Math.ceil(visibleItems.length / PAGE_SIZE));
+    page = Math.min(page, totalPages);
+    const start = (page - 1) * PAGE_SIZE;
+    const items = visibleItems.slice(start, start + PAGE_SIZE);
+    const list = $("resultList");
+    list.replaceChildren();
+
+    if (!items.length) {
+      list.innerHTML = '<div class="empty">該当するナレッジはありません。</div>';
+    }
+
+    items.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "item";
+
+      const title = document.createElement("h3");
+      title.textContent = item.title || item.name || "名称未設定";
+      card.appendChild(title);
+
+      [item.type, item.code, item.windows, item.manufacturer].filter(Boolean).forEach(value => {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = value;
+        card.appendChild(tag);
+      });
+
+      const fields = [
+        ["概要", item.description],
+        ["原因", item.cause],
+        ["対処方法", item.solution],
+        ["確認手順", item.steps],
+        ["キーワード", Array.isArray(item.keywords) ? item.keywords.join(", ") : item.keywords],
+        ["更新日", item.updatedAt]
+      ];
+
+      fields.forEach(([name, value]) => {
+        if (!value) return;
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = name + "：";
+        p.append(strong, document.createTextNode(value));
+        card.appendChild(p);
+      });
+
+      if (item.sourceUrl) {
+        const a = document.createElement("a");
+        a.href = item.sourceUrl;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "参考情報・出典を開く";
+        card.appendChild(a);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "item-actions";
+      const fav = document.createElement("button");
+      fav.className = favorites.has(item.id) ? "light" : "secondary";
+      fav.textContent = favorites.has(item.id) ? "★ お気に入り済み" : "☆ お気に入り";
+      fav.addEventListener("click", () => {
+        if (favorites.has(item.id)) favorites.delete(item.id);
+        else favorites.add(item.id);
+        saveFavorites();
+        if (favoriteMode) {
+          showItems(knowledge.filter(x => favorites.has(x.id)), "お気に入り");
+        } else {
+          renderPage();
+        }
+      });
+      actions.appendChild(fav);
+      card.appendChild(actions);
+      list.appendChild(card);
+    });
+
+    $("pageInfo").textContent = `${page} / ${totalPages} ページ`;
+    $("prevBtn").disabled = page <= 1;
+    $("nextBtn").disabled = page >= totalPages;
+  }
+
+  function search() {
+    const word = $("keyword").value.trim().toLowerCase();
+    const category = $("category").value;
+    const items = knowledge.filter(item => {
+      const categoryMatch = category === "all" || item.type === category;
+      const wordMatch = !word || normalize(item).includes(word);
+      return categoryMatch && wordMatch;
+    });
+    showItems(items, "検索結果");
+  }
+
+  async function updateKnowledge() {
+    const button = $("updateBtn");
+    button.disabled = true;
+    $("updateStatus").textContent = "最新データを確認しています...";
+
+    try {
+      const response = await fetch(DATA_URL, { cache: "no-store" });
+      if (!response.ok) throw new Error("データ取得に失敗しました。");
+      const data = await response.json();
+
+      if (!Array.isArray(data.knowledge)) {
+        throw new Error("データ形式が正しくありません。");
+      }
+      if (!data.knowledge.every(x => x && typeof x.id === "string" && typeof x.type === "string")) {
+        throw new Error("データの検証に失敗しました。");
+      }
+
+      await saveLocal(data.knowledge);
+      knowledge = data.knowledge;
+      $("status").textContent = `登録件数：${knowledge.length}件`;
+      $("updateStatus").textContent =
+        `更新完了：${data.updatedAt || "日時不明"} / ${knowledge.length}件`;
+      $("results").classList.add("hidden");
+    } catch (error) {
+      $("updateStatus").textContent =
+        "更新できませんでした。保存済みデータをそのまま利用します。 " + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function start() {
+    loadFavorites();
+
+    try {
+      knowledge = await readLocal();
+      $("status").textContent = `保存済みデータ：${knowledge.length}件`;
+    } catch {
+      $("status").textContent = "保存済みデータを読み込めません。";
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  }
+
+  $("searchBtn").addEventListener("click", search);
+  $("keyword").addEventListener("keydown", e => {
+    if (e.key === "Enter") search();
+  });
+  $("listBtn").addEventListener("click", () => {
+    const category = $("category").value;
+    const items = category === "all"
+      ? knowledge
+      : knowledge.filter(x => x.type === category);
+    showItems(items, "一覧");
+  });
+  $("favoriteBtn").addEventListener("click", () => {
+    showItems(knowledge.filter(x => favorites.has(x.id)), "お気に入り");
+  });
+  $("updateBtn").addEventListener("click", updateKnowledge);
+  $("prevBtn").addEventListener("click", () => {
+    if (page > 1) { page--; renderPage(); }
+  });
+  $("nextBtn").addEventListener("click", () => {
+    if (page < Math.ceil(visibleItems.length / PAGE_SIZE)) {
+      page++;
+      renderPage();
+    }
+  });
+
+  start();
+})();
+</script>
+</body>
+</html>
