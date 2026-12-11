@@ -1,0 +1,103 @@
+
+name: Create Knowledge Drafts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  create-drafts:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create draft knowledge records
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import hashlib
+          from datetime import datetime, timezone
+
+          INPUT = "data/review-report.json"
+          OUTPUT = "data/knowledge-drafts.json"
+
+          if not os.path.exists(INPUT):
+              raise SystemExit("review-report.json がありません")
+
+          with open(INPUT, encoding="utf-8") as f:
+              report = json.load(f)
+
+          drafts = []
+
+          for item in report.get("items", []):
+              if item.get("classification") != "障害情報候補":
+                  continue
+
+              url = item.get("url", "").strip()
+              title = item.get("title", "").strip()
+
+              if not url.startswith(
+                  "https://learn.microsoft.com/"
+              ):
+                  continue
+
+              if not title:
+                  continue
+
+              digest = hashlib.sha256(
+                  url.encode("utf-8")
+              ).hexdigest()[:12].upper()
+
+              preview = item.get("preview", "").strip()
+
+              drafts.append({
+                  "id": "DRAFT-" + digest,
+                  "type": "windows_issue",
+                  "title": title,
+                  "code": "",
+                  "description": preview[:1500],
+                  "cause": "",
+                  "solution": "",
+                  "steps": [],
+                  "windows": [],
+                  "manufacturer": "Microsoft",
+                  "keywords": item.get("matchedKeywords", []),
+                  "sourceUrl": url,
+                  "updatedAt": datetime.now(
+                      timezone.utc
+                  ).date().isoformat(),
+                  "reviewStatus": "未確認"
+              })
+
+          output = {
+              "updatedAt": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "count": len(drafts),
+              "notice": "これは確認前の下書きです。正式データには追加しないでください。",
+              "knowledge": drafts
+          }
+
+          os.makedirs("data", exist_ok=True)
+
+          with open(OUTPUT, "w", encoding="utf-8") as f:
+              json.dump(output, f, ensure_ascii=False, indent=2)
+
+          print("作成した下書き:", len(drafts))
+          print("保存先:", OUTPUT)
+          PY
+
+      - name: Commit knowledge drafts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/knowledge-drafts.json
+          git diff --cached --quiet || (
+            git commit -m "Create Windows knowledge drafts"
+            git push
+          )
