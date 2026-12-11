@@ -20,7 +20,6 @@ jobs:
           python - <<'PY'
           import json
           import os
-          import re
           from datetime import datetime, timezone
 
           INPUT = "data/review-queue.json"
@@ -59,9 +58,13 @@ jobs:
               sections = item.get("sections", [])
               status = item.get("status", "unknown")
 
+              if not isinstance(sections, list):
+                  sections = []
+
               text = " ".join(
-                  section.get("text", "")
+                  str(section.get("text", ""))
                   for section in sections
+                  if isinstance(section, dict)
               )
 
               problems = []
@@ -103,7 +106,10 @@ jobs:
                   "sectionCount": len(sections),
                   "matchedKeywords": matched,
                   "problems": problems,
-                  "preview": text[:1200]
+                  "preview": text[:1200],
+
+                  # 次の処理に見出し・本文を引き継ぐ
+                  "sections": sections
               })
 
           report = {
@@ -129,6 +135,7 @@ jobs:
           print("障害情報候補:", report["issueCandidates"])
           print("要確認:", report["needsReview"])
           print("保存先:", OUTPUT)
+          print("sections引き継ぎ: 有効")
           PY
 
       - name: Commit review report
@@ -137,6 +144,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/review-report.json
           git diff --cached --quiet || (
-            git commit -m "Create Windows issue review report"
+            git commit -m "Preserve sections in review report"
             git push
           )
