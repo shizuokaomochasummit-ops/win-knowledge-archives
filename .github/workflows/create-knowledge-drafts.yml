@@ -20,6 +20,7 @@ jobs:
           python - <<'PY'
           import json
           import os
+          import re
           import hashlib
           from datetime import datetime, timezone
 
@@ -32,64 +33,203 @@ jobs:
           with open(INPUT, encoding="utf-8") as f:
               report = json.load(f)
 
+          def clean(text):
+              text = re.sub(r"\s+", " ", str(text))
+              return text.strip()
+
+          def is_noise(text):
+              noise = [
+                  "This browser is no longer supported",
+                  "Upgrade to Microsoft Edge",
+                  "Access to this page requires authorization",
+                  "You can try signing in",
+                  "You can try changing directories"
+              ]
+              return any(x.lower() in text.lower() for x in noise)
+
+          def is_issue_title(text):
+              if len(text) < 15 or len(text) > 220:
+                  return False
+
+              if is_noise(text):
+                  return False
+
+              ignored = [
+                  "Windows 11, version",
+                  "known issues and notifications",
+                  "resolved issues",
+                  "release health",
+                  "next steps",
+                  "workaround:",
+                  "find information"
+              ]
+
+              if any(x in text.lower() for x in ignored):
+                  return False
+
+              if text.lower().startswith(
+                  ("client:", "server:", "status:", "workaround:", "next steps:")
+              ):
+                  return False
+
+              keywords = [
+                  "might", "may", "cannot", "can't",
+                  "fail", "failure", "issue", "problem",
+                  "error", "unable", "not start",
+                  "stop", "crash", "disconnect",
+                  "不具合", "問題", "失敗", "起動"
+              ]
+
+              return any(x in text.lower() for x in keywords)
+
           drafts = []
+          seen = set()
 
           for item in report.get("items", []):
               if item.get("classification") != "障害情報候補":
                   continue
 
-              url = item.get("url", "").strip()
-              title = item.get("title", "").strip()
+              url = clean(item.get("url", ""))
 
               if not url.startswith(
                   "https://learn.microsoft.com/"
               ):
                   continue
 
-              if not title:
+              sections = item.get("sections", [])
+
+              if not isinstance(sections, list):
                   continue
 
-              digest = hashlib.sha256(
-                  url.encode("utf-8")
-              ).hexdigest()[:12].upper()
+              current = None
 
-              preview = item.get("preview", "").strip()
+              def save_current():
+                  if not current:
+                      return
 
-              drafts.append({
-                  "id": "DRAFT-" + digest,
-                  "type": "windows_issue",
-                  "title": title,
-                  "code": "",
-                  "description": preview[:1500],
-                  "cause": "",
-                  "solution": "",
-                  "steps": [],
-                  "windows": [],
-                  "manufacturer": "Microsoft",
-                  "keywords": item.get("matchedKeywords", []),
-                  "sourceUrl": url,
-                  "updatedAt": datetime.now(
-                      timezone.utc
-                  ).date().isoformat(),
-                  "reviewStatus": "未確認"
-              })
+                  title = current["title"]
+                  description = " ".join(current["body"]).strip()
+
+                  if not description:
+                      return
+
+                  key = (url, title.lower())
+
+                  if key in seen:
+                      return
+
+                  seen.add(key)
+
+                  digest = hashlib.sha256(
+                      (url + "|" + title).encode("utf-8")
+                  ).hexdigest()[:12].upper()
+
+                  workaround = current["workaround"]
+                  next_steps = current["next_steps"]
+
+                  solution_parts = []
+
+                  if workaround:
+                      solution_parts.append(
+                          "暫定対策: " + " ".join(workaround)
+                      )
+
+                  if next_steps:
+                      solution_parts.append(
+                          "今後の対応: " + " ".join(next_steps)
+                      )
+
+                  windows = []
+
+                  for value in current["body"]:
+                      for match in re.findall(
+                          r"Windows 11, version \d{2}H\d",
+                          value,
+                          re.IGNORECASE
+                      ):
+                          if match not in windows:
+                              windows.append(match)
+
+                  drafts.append({
+                      "id": "DRAFT-" + digest,
+                      "type": "windows_issue",
+                      "title": title,
+                      "code": "",
+                      "description": description[:3000],
+                      "cause": "未確認（公式情報に明記があるか要確認）",
+                      "solution": " ".join(solution_parts),
+                      "steps": [],
+                      "windows": windows,
+                      "manufacturer": "Microsoft",
+                      "keywords": item.get(
+                          "matchedKeywords", []
+                      ),
+                      "sourceUrl": url,
+                      "updatedAt": datetime.now(
+                          timezone.utc
+                      ).date().isoformat(),
+                      "reviewStatus": "未確認"
+                  })
+
+              for section in sections:
+                  if not isinstance(section, dict):
+                      continue
+
+                  text = clean(section.get("text", ""))
+
+                  if not text or is_noise(text):
+                      continue
+
+                  lower = text.lower()
+
+                  if is_issue_title(text):
+                      save_current()
+
+                      current = {
+                          "title": text,
+                          "body": [],
+                          "workaround": [],
+                          "next_steps": []
+                      }
+                      continue
+
+                  if not current:
+                      continue
+
+                  if lower.startswith("workaround:"):
+                      current["workaround"].append(text)
+                  elif lower.startswith("next steps:"):
+                      current["next_steps"].append(text)
+                  else:
+                      current["body"].append(text)
+
+              save_current()
 
           output = {
               "updatedAt": datetime.now(
                   timezone.utc
               ).isoformat(),
               "count": len(drafts),
-              "notice": "これは確認前の下書きです。正式データには追加しないでください。",
+              "notice": "自動抽出された未確認の下書きです。内容を確認するまで正式データに登録しないでください。",
               "knowledge": drafts
           }
 
           os.makedirs("data", exist_ok=True)
 
           with open(OUTPUT, "w", encoding="utf-8") as f:
-              json.dump(output, f, ensure_ascii=False, indent=2)
+              json.dump(
+                  output,
+                  f,
+                  ensure_ascii=False,
+                  indent=2
+              )
 
-          print("作成した下書き:", len(drafts))
+          print("作成した障害下書き:", len(drafts))
           print("保存先:", OUTPUT)
+
+          for draft in drafts:
+              print("-", draft["title"])
+
           PY
 
       - name: Commit knowledge drafts
@@ -98,6 +238,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/knowledge-drafts.json
           git diff --cached --quiet || (
-            git commit -m "Create Windows knowledge drafts"
+            git commit -m "Create individual Windows issue drafts"
             git push
           )
