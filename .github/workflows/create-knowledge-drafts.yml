@@ -46,41 +46,53 @@ jobs:
                   "You can try changing directories"
               ]
               return any(x.lower() in text.lower() for x in noise)
+          
+def is_issue_title(text):
+    if len(text) < 15 or len(text) > 220:
+        return False
 
-          def is_issue_title(text):
-              if len(text) < 15 or len(text) > 220:
-                  return False
+    if is_noise(text):
+        return False
 
-              if is_noise(text):
-                  return False
+    # 通常の説明文・文章は除外
+    if text.endswith((".", "。", "!", "！", "?", "？")):
+        return False
 
-              ignored = [
-                  "Windows 11, version",
-                  "known issues and notifications",
-                  "resolved issues",
-                  "release health",
-                  "next steps",
-                  "workaround:",
-                  "find information"
-              ]
+    ignored = [
+        "Windows 11, version",
+        "known issues and notifications",
+        "resolved issues",
+        "release health",
+        "next steps",
+        "workaround:",
+        "find information",
+        "devices that experienced this issue",
+        "for additional guidance",
+        "if your device",
+        "to see the version",
+        "before installing"
+    ]
 
-              if any(x in text.lower() for x in ignored):
-                  return False
+    lower = text.lower()
 
-              if text.lower().startswith(
-                  ("client:", "server:", "status:", "workaround:", "next steps:")
-              ):
-                  return False
+    if any(x in lower for x in ignored):
+        return False
 
-              keywords = [
-                  "might", "may", "cannot", "can't",
-                  "fail", "failure", "issue", "problem",
-                  "error", "unable", "not start",
-                  "stop", "crash", "disconnect",
-                  "不具合", "問題", "失敗", "起動"
-              ]
+    if lower.startswith(
+        ("client:", "server:", "status:", "workaround:", "next steps:")
+    ):
+        return False
 
-              return any(x in text.lower() for x in keywords)
+    keywords = [
+        "might", "may", "cannot", "can't",
+        "fail", "failure", "issue", "problem",
+        "error", "unable", "not start",
+        "stop", "crash", "disconnect",
+        "不具合", "問題", "失敗", "起動"
+    ]
+
+    return any(x in lower for x in keywords)
+
 
           drafts = []
           seen = set()
