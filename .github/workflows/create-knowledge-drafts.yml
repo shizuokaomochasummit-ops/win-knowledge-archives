@@ -1,3 +1,4 @@
+
 name: Create Knowledge Drafts
 
 on:
@@ -33,14 +34,19 @@ jobs:
               report = json.load(f)
 
           def clean(value):
-              return re.sub(r"\s+", " ", str(value)).strip()
+              text = str(value or "")
+              text = re.sub(r"[\u200b-\u200f\ufeff]", "", text)
+              return re.sub(r"\s+", " ", text).strip()
 
           def unique(values):
               result = []
+              seen = set()
               for value in values:
                   value = clean(value)
-                  if value and value not in result:
+                  key = value.lower()
+                  if value and key not in seen:
                       result.append(value)
+                      seen.add(key)
               return result
 
           def is_noise(text):
@@ -58,9 +64,6 @@ jobs:
                   return False
 
               if is_noise(text):
-                  return False
-
-              if text.endswith((".", "。", "!", "！", "?", "？")):
                   return False
 
               lower = text.lower()
@@ -84,7 +87,6 @@ jobs:
                   "quick machine recovery",
                   "the device displays an error in device manager",
                   "this device cannot start",
-                  "this device cannot start (code",
                   "client:",
                   "server:",
                   "status:"
@@ -93,11 +95,7 @@ jobs:
               if any(x in lower for x in ignored):
                   return False
 
-              if lower.startswith((
-                  "client:", "server:", "status:",
-                  "workaround:", "next steps:", "resolution:",
-                  "affected platforms:"
-              )):
+              if text.endswith((".", "。", "!", "！", "?", "？")):
                   return False
 
               keywords = [
@@ -109,6 +107,14 @@ jobs:
               ]
 
               return any(x in lower for x in keywords)
+
+          def extract_os(values, pattern):
+              found = []
+              for value in values:
+                  found.extend(re.findall(
+                      pattern, value, re.IGNORECASE
+                  ))
+              return unique(found)
 
           drafts = []
           seen = set()
@@ -148,10 +154,86 @@ jobs:
                   seen.add(key)
 
                   description = "\n".join(body_parts)
+                  all_text = title + "\n" + description
 
+                  resolution_text = unique(
+                      current["resolution_text"]
+                  )
                   workaround = unique(current["workaround"])
                   next_steps = unique(current["next_steps"])
-                  resolution_text = unique(current["resolution_text"])
+
+                  resolution_all = " ".join(resolution_text)
+
+                  resolution_kbs = unique(
+                      re.findall(
+                          r"\bKB\d{6,8}\b",
+                          resolution_all,
+                          re.IGNORECASE
+                      )
+                  )
+                  resolution_kbs = [
+                      x.upper() for x in resolution_kbs
+                  ]
+
+                  all_kbs = unique(
+                      re.findall(
+                          r"\bKB\d{6,8}\b",
+                          all_text,
+                          re.IGNORECASE
+                      )
+                  )
+                  all_kbs = [
+                      x.upper() for x in all_kbs
+                  ]
+
+                  lower_all = all_text.lower()
+
+                  resolved = bool(
+                      re.search(
+                          r"\b(?:this issue|the issue|the problem)\s+"
+                          r"(?:was|has been|is)\s+"
+                          r"(?:successfully\s+)?resolved\b",
+                          lower_all
+                      )
+                      or re.search(
+                          r"\bresolved by (?:the )?windows updates?\b",
+                          lower_all
+                      )
+                      or re.search(
+                          r"\bthis issue is fixed\b",
+                          lower_all
+                      )
+                  )
+
+                  if resolved:
+                      status = "resolved"
+                  elif next_steps and any(
+                      word in " ".join(next_steps).lower()
+                      for word in [
+                          "working on a resolution",
+                          "planned for a future",
+                          "investigating"
+                      ]
+                  ):
+                      status = "active"
+                  else:
+                      status = "unknown"
+
+                  client_pattern = (
+                      r"Windows\s+(?:11|10),?\s*version\s*[\w.]+"
+                      r"|Windows\s+(?:10|11)\s+Enterprise\s+LTSC\s+\d+"
+                  )
+
+                  server_pattern = (
+                      r"Windows Server(?:,\s*version)?\s*[\w.]+"
+                  )
+
+                  client_os = extract_os(
+                      current["client"], client_pattern
+                  )
+                  server_os = extract_os(
+                      current["server"], server_pattern
+                  )
 
                   solution_parts = []
 
@@ -170,80 +252,15 @@ jobs:
                           "解決情報: " + " ".join(resolution_text)
                       )
 
-                  resolution_all = " ".join(resolution_text)
-                  all_text = title + " " + description
-
-                  resolution_kbs = unique(
-                      re.findall(
-                          r"\bKB\d{6,8}\b",
-                          resolution_all,
-                          re.IGNORECASE
-                      )
-                  )
-                  resolution_kbs = [x.upper() for x in resolution_kbs]
-
-                  all_kbs = unique(
-                      re.findall(
-                          r"\bKB\d{6,8}\b",
-                          all_text,
-                          re.IGNORECASE
-                      )
-                  )
-                  all_kbs = [x.upper() for x in all_kbs]
-
-                  status = "unknown"
-
-                  resolution_lower = resolution_all.lower()
-
-                  if resolution_text and any(
-                      word in resolution_lower
-                      for word in [
-                          "resolved", "was resolved",
-                          "are resolved", "has been resolved",
-                          "fixed", "修正"
-                      ]
-                  ):
-                      status = "resolved"
-
-                  elif next_steps:
-                      status = "active"
-
-                  client_os = []
-                  server_os = []
-
-                  for value in current["client"]:
-                      client_os.extend(
-                          re.findall(
-                              r"Windows\s+(?:11|10),?\s*version\s*[\w.]+|Windows\s+(?:10|11)\s+Enterprise\s+LTSC\s+\d+",
-                              value,
-                              re.IGNORECASE
-                          )
-                      )
-
-                  for value in current["server"]:
-                      server_os.extend(
-                          re.findall(
-                              r"Windows Server(?:,\s*version)?\s*[\w.]+",
-                              value,
-                              re.IGNORECASE
-                          )
-                      )
-
-                  client_os = unique(client_os)
-                  server_os = unique(server_os)
-
                   digest = hashlib.sha256(
                       (url + "|" + title).encode("utf-8")
                   ).hexdigest()[:12].upper()
-
-                  codes = all_kbs
-                  code = codes[0] if codes else ""
 
                   drafts.append({
                       "id": "DRAFT-" + digest,
                       "type": "windows_issue",
                       "title": title,
-                      "code": code,
+                      "code": all_kbs[0] if all_kbs else "",
                       "status": status,
                       "resolution": resolution_kbs,
                       "description": description[:12000],
@@ -271,7 +288,12 @@ jobs:
                   if not text or is_noise(text):
                       continue
 
-                  lower = text.lower()
+                  # 項目名のコロン前後に空白があっても認識
+                  match = re.match(
+                      r"^\s*(Workaround|Next steps|Resolution|Client|Server)\s*:\s*(.*)$",
+                      text,
+                      re.IGNORECASE
+                  )
 
                   if is_issue_title(text):
                       save_current()
@@ -290,34 +312,33 @@ jobs:
                   if not current:
                       continue
 
-                  if lower.startswith("workaround:"):
-                      value = text.split(":", 1)[1].strip()
-                      if value:
-                          current["workaround"].append(value)
+                  if match:
+                      label = match.group(1).lower()
+                      value = clean(match.group(2))
+
+                      if label == "workaround":
+                          if value:
+                              current["workaround"].append(value)
                           current["body"].append(text)
 
-                  elif lower.startswith("next steps:"):
-                      value = text.split(":", 1)[1].strip()
-                      if value:
-                          current["next_steps"].append(value)
+                      elif label == "next steps":
+                          if value:
+                              current["next_steps"].append(value)
                           current["body"].append(text)
 
-                  elif lower.startswith("resolution:"):
-                      value = text.split(":", 1)[1].strip()
-                      if value:
-                          current["resolution_text"].append(value)
+                      elif label == "resolution":
+                          if value:
+                              current["resolution_text"].append(value)
                           current["body"].append(text)
 
-                  elif lower.startswith("client:"):
-                      value = text.split(":", 1)[1].strip()
-                      if value:
-                          current["client"].append(value)
+                      elif label == "client":
+                          if value:
+                              current["client"].append(value)
                           current["body"].append(text)
 
-                  elif lower.startswith("server:"):
-                      value = text.split(":", 1)[1].strip()
-                      if value:
-                          current["server"].append(value)
+                      elif label == "server":
+                          if value:
+                              current["server"].append(value)
                           current["body"].append(text)
 
                   else:
@@ -352,7 +373,9 @@ jobs:
                   "-",
                   draft["title"],
                   "| status:", draft["status"],
-                  "| resolution:", draft["resolution"]
+                  "| resolution:", draft["resolution"],
+                  "| Client:", draft["windows"],
+                  "| Server:", draft["server"]
               )
 
           PY
