@@ -1,0 +1,142 @@
+
+name: Check Review Queue
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check collected information
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from datetime import datetime, timezone
+
+          INPUT = "data/review-queue.json"
+          OUTPUT = "data/review-report.json"
+
+          if not os.path.exists(INPUT):
+              raise SystemExit("review-queue.json がありません")
+
+          with open(INPUT, encoding="utf-8") as f:
+              source = json.load(f)
+
+          items = source.get("items", [])
+          seen_urls = set()
+          results = []
+
+          keywords = [
+              "known issue",
+              "resolved issue",
+              "blue screen",
+              "stop code",
+              "error",
+              "update",
+              "driver",
+              "failure",
+              "problem",
+              "障害",
+              "エラー",
+              "不具合",
+              "問題",
+              "ブルースクリーン"
+          ]
+
+          for item in items:
+              title = item.get("title", "").strip()
+              url = item.get("url", "").strip()
+              sections = item.get("sections", [])
+              status = item.get("status", "unknown")
+
+              text = " ".join(
+                  section.get("text", "")
+                  for section in sections
+              )
+
+              problems = []
+
+              if not title:
+                  problems.append("タイトルなし")
+
+              if not url.startswith(
+                  "https://learn.microsoft.com/"
+              ):
+                  problems.append("公式URLを確認できない")
+
+              if url in seen_urls:
+                  problems.append("URL重複")
+              seen_urls.add(url)
+
+              if status != "ok":
+                  problems.append("ページ取得に問題あり")
+
+              if not text.strip():
+                  problems.append("本文なし")
+
+              matched = [
+                  word for word in keywords
+                  if word.lower() in (title + " " + text).lower()
+              ]
+
+              if problems:
+                  classification = "要確認"
+              elif matched:
+                  classification = "障害情報候補"
+              else:
+                  classification = "内容確認"
+
+              results.append({
+                  "title": title,
+                  "url": url,
+                  "classification": classification,
+                  "sectionCount": len(sections),
+                  "matchedKeywords": matched,
+                  "problems": problems,
+                  "preview": text[:1200]
+              })
+
+          report = {
+              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "total": len(results),
+              "issueCandidates": sum(
+                  1 for x in results
+                  if x["classification"] == "障害情報候補"
+              ),
+              "needsReview": sum(
+                  1 for x in results
+                  if x["classification"] == "要確認"
+              ),
+              "items": results
+          }
+
+          os.makedirs("data", exist_ok=True)
+
+          with open(OUTPUT, "w", encoding="utf-8") as f:
+              json.dump(report, f, ensure_ascii=False, indent=2)
+
+          print("検査対象:", report["total"])
+          print("障害情報候補:", report["issueCandidates"])
+          print("要確認:", report["needsReview"])
+          print("保存先:", OUTPUT)
+          PY
+
+      - name: Commit review report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/review-report.json
+          git diff --cached --quiet || (
+            git commit -m "Create Windows issue review report"
+            git push
+          )
