@@ -34,8 +34,7 @@ jobs:
               report = json.load(f)
 
           def clean(text):
-              text = re.sub(r"\s+", " ", str(text))
-              return text.strip()
+              return re.sub(r"\s+", " ", str(text)).strip()
 
           def is_noise(text):
               noise = [
@@ -46,58 +45,60 @@ jobs:
                   "You can try changing directories"
               ]
               return any(x.lower() in text.lower() for x in noise)
-          
-def is_issue_title(text):
-    if len(text) < 15 or len(text) > 220:
-        return False
 
-    if is_noise(text):
-        return False
+          def is_issue_title(text):
+              if len(text) < 15 or len(text) > 220:
+                  return False
 
-    # 通常の説明文・文章は除外
-    if text.endswith((".", "。", "!", "！", "?", "？")):
-        return False
+              if is_noise(text):
+                  return False
 
-    ignored = [
-        "Windows 11, version",
-        "known issues and notifications",
-        "resolved issues",
-        "release health",
-        "next steps",
-        "workaround:",
-        "find information",
-        "devices that experienced this issue",
-        "for additional guidance",
-        "if your device",
-        "to see the version",
-        "before installing"
-    ]
+              if text.endswith((".", "。", "!", "！", "?", "？")):
+                  return False
 
-    lower = text.lower()
+              lower = text.lower()
 
-    if any(x in lower for x in ignored):
-        return False
+              ignored = [
+                  "windows 11, version",
+                  "known issues and notifications",
+                  "resolved issues",
+                  "release health",
+                  "next steps",
+                  "workaround:",
+                  "find information",
+                  "devices that experienced this issue",
+                  "for additional guidance",
+                  "if your device",
+                  "to see the version",
+                  "before installing",
+                  "after windows fails",
+                  "quick machine recovery"
+              ]
 
-    if lower.startswith(
-        ("client:", "server:", "status:", "workaround:", "next steps:")
-    ):
-        return False
+              if any(x in lower for x in ignored):
+                  return False
 
-    keywords = [
-        "might", "may", "cannot", "can't",
-        "fail", "failure", "issue", "problem",
-        "error", "unable", "not start",
-        "stop", "crash", "disconnect",
-        "不具合", "問題", "失敗", "起動"
-    ]
+              if lower.startswith((
+                  "client:", "server:", "status:",
+                  "workaround:", "next steps:"
+              )):
+                  return False
 
-    return any(x in lower for x in keywords)
+              keywords = [
+                  "might", "may", "cannot", "can't",
+                  "fail", "failure", "issue", "problem",
+                  "error", "unable", "not start",
+                  "stop", "crash", "disconnect",
+                  "不具合", "問題", "失敗", "起動"
+              ]
 
+              return any(x in lower for x in keywords)
 
           drafts = []
           seen = set()
 
           for item in report.get("items", []):
+
               if item.get("classification") != "障害情報候補":
                   continue
 
@@ -136,39 +137,48 @@ def is_issue_title(text):
                       (url + "|" + title).encode("utf-8")
                   ).hexdigest()[:12].upper()
 
-                  workaround = current["workaround"]
-                  next_steps = current["next_steps"]
-
                   solution_parts = []
 
-                  if workaround:
+                  if current["workaround"]:
                       solution_parts.append(
-                          "暫定対策: " + " ".join(workaround)
+                          "暫定対策: " +
+                          " ".join(current["workaround"])
                       )
 
-                  if next_steps:
+                  if current["next_steps"]:
                       solution_parts.append(
-                          "今後の対応: " + " ".join(next_steps)
+                          "今後の対応: " +
+                          " ".join(current["next_steps"])
                       )
 
                   windows = []
 
-                  for value in current["body"]:
-                      for match in re.findall(
-                          r"Windows 11, version \d{2}H\d",
-                          value,
-                          re.IGNORECASE
-                      ):
-                          if match not in windows:
-                              windows.append(match)
+                  all_text = " ".join(current["body"])
+
+                  for match in re.findall(
+                      r"Windows 11, version \d{2}H\d",
+                      all_text,
+                      re.IGNORECASE
+                  ):
+                      if match not in windows:
+                          windows.append(match)
+
+                  # KB番号を抽出
+                  codes = re.findall(
+                      r"\bKB\d{6,8}\b",
+                      title + " " + description,
+                      re.IGNORECASE
+                  )
+
+                  code = codes[0].upper() if codes else ""
 
                   drafts.append({
                       "id": "DRAFT-" + digest,
                       "type": "windows_issue",
                       "title": title,
-                      "code": "",
+                      "code": code,
                       "description": description[:3000],
-                      "cause": "未確認（公式情報に明記があるか要確認）",
+                      "cause": "未確認（公式情報の確認が必要）",
                       "solution": " ".join(solution_parts),
                       "steps": [],
                       "windows": windows,
@@ -184,6 +194,7 @@ def is_issue_title(text):
                   })
 
               for section in sections:
+
                   if not isinstance(section, dict):
                       continue
 
@@ -210,8 +221,10 @@ def is_issue_title(text):
 
                   if lower.startswith("workaround:"):
                       current["workaround"].append(text)
+
                   elif lower.startswith("next steps:"):
                       current["next_steps"].append(text)
+
                   else:
                       current["body"].append(text)
 
@@ -222,7 +235,7 @@ def is_issue_title(text):
                   timezone.utc
               ).isoformat(),
               "count": len(drafts),
-              "notice": "自動抽出された未確認の下書きです。内容を確認するまで正式データに登録しないでください。",
+              "notice": "自動抽出された未確認の下書きです。正式データへの登録前に内容確認が必要です。",
               "knowledge": drafts
           }
 
@@ -250,6 +263,6 @@ def is_issue_title(text):
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/knowledge-drafts.json
           git diff --cached --quiet || (
-            git commit -m "Create individual Windows issue drafts"
+            git commit -m "Improve Windows issue draft extraction"
             git push
           )
