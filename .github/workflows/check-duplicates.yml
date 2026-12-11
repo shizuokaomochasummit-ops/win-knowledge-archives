@@ -1,0 +1,140 @@
+
+name: Check Knowledge Duplicates
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compare drafts with official knowledge
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from urllib.parse import urlsplit, urlunsplit
+
+          MAIN = "data/knowledge.json"
+          DRAFT = "data/knowledge-drafts.json"
+          OUTPUT = "data/deduplication-report.json"
+
+          for path in (MAIN, DRAFT):
+              if not os.path.exists(path):
+                  raise SystemExit("必要なファイルがありません: " + path)
+
+          with open(MAIN, encoding="utf-8") as f:
+              main_data = json.load(f)
+
+          with open(DRAFT, encoding="utf-8") as f:
+              draft_data = json.load(f)
+
+          existing = main_data.get("knowledge", [])
+          drafts = draft_data.get("knowledge", [])
+
+          def normalize_title(value):
+              value = (value or "").lower()
+              value = re.sub(r"\s+", " ", value)
+              return value.strip()
+
+          def normalize_url(value):
+              if not value:
+                  return ""
+              parts = urlsplit(value.strip())
+              return urlunsplit((
+                  parts.scheme.lower(),
+                  parts.netloc.lower(),
+                  parts.path.rstrip("/"),
+                  "",
+                  ""
+              ))
+
+          existing_ids = {
+              item.get("id")
+              for item in existing
+              if item.get("id")
+          }
+
+          existing_urls = {
+              normalize_url(
+                  item.get("sourceUrl")
+                  or item.get("url")
+                  or ""
+              )
+              for item in existing
+          }
+
+          existing_titles = {
+              normalize_title(item.get("title"))
+              for item in existing
+              if item.get("title")
+          }
+
+          results = []
+
+          for draft in drafts:
+              reasons = []
+
+              if draft.get("id") in existing_ids:
+                  reasons.append("ID重複")
+
+              url = normalize_url(draft.get("sourceUrl"))
+              title = normalize_title(draft.get("title"))
+
+              if url and url in existing_urls:
+                  reasons.append("URL重複")
+
+              if title and title in existing_titles:
+                  reasons.append("タイトル一致")
+
+              results.append({
+                  "id": draft.get("id", ""),
+                  "title": draft.get("title", ""),
+                  "sourceUrl": draft.get("sourceUrl", ""),
+                  "result": "重複の可能性あり" if reasons else "既存データとの一致なし",
+                  "reasons": reasons
+              })
+
+          report = {
+              "existingCount": len(existing),
+              "draftCount": len(drafts),
+              "duplicateCount": sum(
+                  1 for item in results
+                  if item["reasons"]
+              ),
+              "newCandidateCount": sum(
+                  1 for item in results
+                  if not item["reasons"]
+              ),
+              "items": results
+          }
+
+          os.makedirs("data", exist_ok=True)
+
+          with open(OUTPUT, "w", encoding="utf-8") as f:
+              json.dump(report, f, ensure_ascii=False, indent=2)
+
+          print("既存ナレッジ:", report["existingCount"])
+          print("下書き:", report["draftCount"])
+          print("重複の可能性:", report["duplicateCount"])
+          print("一致なし:", report["newCandidateCount"])
+          print("保存先:", OUTPUT)
+          PY
+
+      - name: Commit duplicate report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/deduplication-report.json
+          git diff --cached --quiet || (
+            git commit -m "Create knowledge duplicate report"
+            git push
+          )
