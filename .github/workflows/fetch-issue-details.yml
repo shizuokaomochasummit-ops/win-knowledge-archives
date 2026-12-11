@@ -1,0 +1,141 @@
+
+name: Fetch Windows Issue Details
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch candidate page contents
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import time
+          from datetime import datetime, timezone
+          from html.parser import HTMLParser
+          from urllib.request import Request, urlopen
+
+          INPUT = "data/discovery-candidates.json"
+          OUTPUT = "data/review-queue.json"
+          MAX_PAGES = 20
+
+          if not os.path.exists(INPUT):
+              raise SystemExit(
+                  "候補ファイルがありません。先にDiscover Windows Issuesを実行してください。"
+              )
+
+          with open(INPUT, encoding="utf-8") as f:
+              source = json.load(f)
+
+          class PageParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.sections = []
+                  self.active = False
+                  self.tag = None
+                  self.parts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag in ("h1", "h2", "h3", "p", "li"):
+                      self.active = True
+                      self.tag = tag
+                      self.parts = []
+
+              def handle_data(self, data):
+                  if self.active:
+                      self.parts.append(data)
+
+              def handle_endtag(self, tag):
+                  if self.active and tag == self.tag:
+                      text = " ".join(" ".join(self.parts).split())
+                      if len(text) >= 30:
+                          self.sections.append({
+                              "type": self.tag,
+                              "text": text[:1500]
+                          })
+                      self.active = False
+                      self.tag = None
+                      self.parts = []
+
+          results = []
+
+          for item in source.get("candidates", [])[:MAX_PAGES]:
+              url = item.get("url", "")
+
+              if not url.startswith(
+                  "https://learn.microsoft.com/"
+              ):
+                  continue
+
+              record = {
+                  "title": item.get("title", ""),
+                  "url": url,
+                  "source": "Microsoft Learn",
+                  "sections": [],
+                  "status": "ok"
+              }
+
+              try:
+                  request = Request(
+                      url,
+                      headers={
+                          "User-Agent": "WindowsKnowledgeArchive/1.0"
+                      }
+                  )
+
+                  with urlopen(request, timeout=30) as response:
+                      html = response.read().decode(
+                          "utf-8", errors="replace"
+                      )
+
+                  parser = PageParser()
+                  parser.feed(html)
+
+                  record["sections"] = parser.sections[:60]
+
+                  if not record["sections"]:
+                      record["status"] = "no_text_found"
+
+              except Exception as e:
+                  record["status"] = "fetch_error"
+                  record["error"] = str(e)[:300]
+
+              results.append(record)
+              print(record["status"], url)
+              time.sleep(1)
+
+          output = {
+              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "count": len(results),
+              "items": results
+          }
+
+          os.makedirs("data", exist_ok=True)
+
+          with open(OUTPUT, "w", encoding="utf-8") as f:
+              json.dump(output, f, ensure_ascii=False, indent=2)
+
+          print("取得ページ数:", len(results))
+          print("保存先:", OUTPUT)
+          PY
+
+      - name: Commit review queue
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/review-queue.json
+          git diff --cached --quiet || (
+            git commit -m "Update Windows issue review queue"
+            git push
+          )
