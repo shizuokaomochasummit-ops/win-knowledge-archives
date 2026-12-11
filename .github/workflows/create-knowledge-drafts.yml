@@ -162,7 +162,34 @@ jobs:
                   workaround = unique(current["workaround"])
                   next_steps = unique(current["next_steps"])
 
-                  resolution_all = " ".join(resolution_text)
+                  # 本文全体から解決情報を探す
+                  resolved_sentences = []
+
+                  for sentence in re.split(
+                      r"(?<=[.!?])\s+|\n",
+                      all_text
+                  ):
+                      sentence = clean(sentence)
+                      lower_sentence = sentence.lower()
+
+                      if (
+                          re.search(
+                              r"\b(?:this issue|the issue|the problem)\s+"
+                              r"(?:was|has been|is)\s+"
+                              r"(?:successfully\s+)?resolved\b",
+                              lower_sentence
+                          )
+                          or "resolved in the" in lower_sentence
+                          or "resolved by windows updates" in lower_sentence
+                          or "this issue is fixed" in lower_sentence
+                      ):
+                          resolved_sentences.append(sentence)
+
+                  resolved_sentences = unique(resolved_sentences)
+
+                  resolution_all = " ".join(
+                      resolution_text + resolved_sentences
+                  )
 
                   resolution_kbs = unique(
                       re.findall(
@@ -188,22 +215,7 @@ jobs:
 
                   lower_all = all_text.lower()
 
-                  resolved = bool(
-                      re.search(
-                          r"\b(?:this issue|the issue|the problem)\s+"
-                          r"(?:was|has been|is)\s+"
-                          r"(?:successfully\s+)?resolved\b",
-                          lower_all
-                      )
-                      or re.search(
-                          r"\bresolved by (?:the )?windows updates?\b",
-                          lower_all
-                      )
-                      or re.search(
-                          r"\bthis issue is fixed\b",
-                          lower_all
-                      )
-                  )
+                  resolved = bool(resolved_sentences)
 
                   if resolved:
                       status = "resolved"
@@ -225,7 +237,8 @@ jobs:
                   )
 
                   server_pattern = (
-                      r"Windows Server(?:,\s*version)?\s*[\w.]+"
+                      r"Windows Server(?:,\s*version)?\s*"
+                      r"[\w.]+(?:\s+R2)?"
                   )
 
                   client_os = extract_os(
@@ -252,6 +265,11 @@ jobs:
                           "解決情報: " + " ".join(resolution_text)
                       )
 
+                  if resolved_sentences:
+                      solution_parts.append(
+                          "解決情報: " + " ".join(resolved_sentences)
+                      )
+
                   digest = hashlib.sha256(
                       (url + "|" + title).encode("utf-8")
                   ).hexdigest()[:12].upper()
@@ -265,7 +283,7 @@ jobs:
                       "resolution": resolution_kbs,
                       "description": description[:12000],
                       "cause": "未確認（公式情報の確認が必要）",
-                      "solution": "\n".join(solution_parts),
+                      "solution": "\n".join(unique(solution_parts)),
                       "steps": [],
                       "windows": client_os,
                       "server": server_os,
@@ -288,7 +306,6 @@ jobs:
                   if not text or is_noise(text):
                       continue
 
-                  # 項目名のコロン前後に空白があっても認識
                   match = re.match(
                       r"^\s*(Workaround|Next steps|Resolution|Client|Server)\s*:\s*(.*)$",
                       text,
@@ -386,6 +403,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/knowledge-drafts.json
           git diff --cached --quiet || (
-            git commit -m "Improve Windows issue draft extraction"
+            git commit -m "Improve resolution and server OS extraction"
             git push
           )
