@@ -1,4 +1,3 @@
-
 name: Create Knowledge Drafts
 
 on:
@@ -33,8 +32,16 @@ jobs:
           with open(INPUT, encoding="utf-8") as f:
               report = json.load(f)
 
-          def clean(text):
-              return re.sub(r"\s+", " ", str(text)).strip()
+          def clean(value):
+              return re.sub(r"\s+", " ", str(value)).strip()
+
+          def unique(values):
+              result = []
+              for value in values:
+                  value = clean(value)
+                  if value and value not in result:
+                      result.append(value)
+              return result
 
           def is_noise(text):
               noise = [
@@ -65,14 +72,22 @@ jobs:
                   "release health",
                   "next steps",
                   "workaround:",
-                  "find information",
+                  "resolution:",
+                  "affected platforms",
+                  "affected devices",
                   "devices that experienced this issue",
                   "for additional guidance",
                   "if your device",
                   "to see the version",
                   "before installing",
                   "after windows fails",
-                  "quick machine recovery"
+                  "quick machine recovery",
+                  "the device displays an error in device manager",
+                  "this device cannot start",
+                  "this device cannot start (code",
+                  "client:",
+                  "server:",
+                  "status:"
               ]
 
               if any(x in lower for x in ignored):
@@ -80,7 +95,8 @@ jobs:
 
               if lower.startswith((
                   "client:", "server:", "status:",
-                  "workaround:", "next steps:"
+                  "workaround:", "next steps:", "resolution:",
+                  "affected platforms:"
               )):
                   return False
 
@@ -104,9 +120,7 @@ jobs:
 
               url = clean(item.get("url", ""))
 
-              if not url.startswith(
-                  "https://learn.microsoft.com/"
-              ):
+              if not url.startswith("https://learn.microsoft.com/"):
                   continue
 
               sections = item.get("sections", [])
@@ -120,10 +134,10 @@ jobs:
                   if not current:
                       return
 
-                  title = current["title"]
-                  description = " ".join(current["body"]).strip()
+                  title = clean(current["title"])
+                  body_parts = unique(current["body"])
 
-                  if not description:
+                  if not body_parts:
                       return
 
                   key = (url, title.lower())
@@ -133,59 +147,113 @@ jobs:
 
                   seen.add(key)
 
+                  description = "\n".join(body_parts)
+
+                  workaround = unique(current["workaround"])
+                  next_steps = unique(current["next_steps"])
+                  resolution_text = unique(current["resolution_text"])
+
+                  solution_parts = []
+
+                  if workaround:
+                      solution_parts.append(
+                          "暫定対策: " + " ".join(workaround)
+                      )
+
+                  if next_steps:
+                      solution_parts.append(
+                          "今後の対応: " + " ".join(next_steps)
+                      )
+
+                  if resolution_text:
+                      solution_parts.append(
+                          "解決情報: " + " ".join(resolution_text)
+                      )
+
+                  resolution_all = " ".join(resolution_text)
+                  all_text = title + " " + description
+
+                  resolution_kbs = unique(
+                      re.findall(
+                          r"\bKB\d{6,8}\b",
+                          resolution_all,
+                          re.IGNORECASE
+                      )
+                  )
+                  resolution_kbs = [x.upper() for x in resolution_kbs]
+
+                  all_kbs = unique(
+                      re.findall(
+                          r"\bKB\d{6,8}\b",
+                          all_text,
+                          re.IGNORECASE
+                      )
+                  )
+                  all_kbs = [x.upper() for x in all_kbs]
+
+                  status = "unknown"
+
+                  resolution_lower = resolution_all.lower()
+
+                  if resolution_text and any(
+                      word in resolution_lower
+                      for word in [
+                          "resolved", "was resolved",
+                          "are resolved", "has been resolved",
+                          "fixed", "修正"
+                      ]
+                  ):
+                      status = "resolved"
+
+                  elif next_steps:
+                      status = "active"
+
+                  client_os = []
+                  server_os = []
+
+                  for value in current["client"]:
+                      client_os.extend(
+                          re.findall(
+                              r"Windows\s+(?:11|10),?\s*version\s*[\w.]+|Windows\s+(?:10|11)\s+Enterprise\s+LTSC\s+\d+",
+                              value,
+                              re.IGNORECASE
+                          )
+                      )
+
+                  for value in current["server"]:
+                      server_os.extend(
+                          re.findall(
+                              r"Windows Server(?:,\s*version)?\s*[\w.]+",
+                              value,
+                              re.IGNORECASE
+                          )
+                      )
+
+                  client_os = unique(client_os)
+                  server_os = unique(server_os)
+
                   digest = hashlib.sha256(
                       (url + "|" + title).encode("utf-8")
                   ).hexdigest()[:12].upper()
 
-                  solution_parts = []
-
-                  if current["workaround"]:
-                      solution_parts.append(
-                          "暫定対策: " +
-                          " ".join(current["workaround"])
-                      )
-
-                  if current["next_steps"]:
-                      solution_parts.append(
-                          "今後の対応: " +
-                          " ".join(current["next_steps"])
-                      )
-
-                  windows = []
-
-                  all_text = " ".join(current["body"])
-
-                  for match in re.findall(
-                      r"Windows 11, version \d{2}H\d",
-                      all_text,
-                      re.IGNORECASE
-                  ):
-                      if match not in windows:
-                          windows.append(match)
-
-                  # KB番号を抽出
-                  codes = re.findall(
-                      r"\bKB\d{6,8}\b",
-                      title + " " + description,
-                      re.IGNORECASE
-                  )
-
-                  code = codes[0].upper() if codes else ""
+                  codes = all_kbs
+                  code = codes[0] if codes else ""
 
                   drafts.append({
                       "id": "DRAFT-" + digest,
                       "type": "windows_issue",
                       "title": title,
                       "code": code,
-                      "description": description[:3000],
+                      "status": status,
+                      "resolution": resolution_kbs,
+                      "description": description[:12000],
                       "cause": "未確認（公式情報の確認が必要）",
-                      "solution": " ".join(solution_parts),
+                      "solution": "\n".join(solution_parts),
                       "steps": [],
-                      "windows": windows,
+                      "windows": client_os,
+                      "server": server_os,
                       "manufacturer": "Microsoft",
-                      "keywords": item.get(
-                          "matchedKeywords", []
-                      ),
+                      "keywords": item.get("matchedKeywords", []),
                       "sourceUrl": url,
                       "updatedAt": datetime.now(
                           timezone.utc
@@ -212,7 +280,10 @@ jobs:
                           "title": text,
                           "body": [],
                           "workaround": [],
-                          "next_steps": []
+                          "next_steps": [],
+                          "resolution_text": [],
+                          "client": [],
+                          "server": []
                       }
                       continue
 
@@ -220,10 +291,34 @@ jobs:
                       continue
 
                   if lower.startswith("workaround:"):
-                      current["workaround"].append(text)
+                      value = text.split(":", 1)[1].strip()
+                      if value:
+                          current["workaround"].append(value)
+                          current["body"].append(text)
 
                   elif lower.startswith("next steps:"):
-                      current["next_steps"].append(text)
+                      value = text.split(":", 1)[1].strip()
+                      if value:
+                          current["next_steps"].append(value)
+                          current["body"].append(text)
+
+                  elif lower.startswith("resolution:"):
+                      value = text.split(":", 1)[1].strip()
+                      if value:
+                          current["resolution_text"].append(value)
+                          current["body"].append(text)
+
+                  elif lower.startswith("client:"):
+                      value = text.split(":", 1)[1].strip()
+                      if value:
+                          current["client"].append(value)
+                          current["body"].append(text)
+
+                  elif lower.startswith("server:"):
+                      value = text.split(":", 1)[1].strip()
+                      if value:
+                          current["server"].append(value)
+                          current["body"].append(text)
 
                   else:
                       current["body"].append(text)
@@ -253,7 +348,12 @@ jobs:
           print("保存先:", OUTPUT)
 
           for draft in drafts:
-              print("-", draft["title"])
+              print(
+                  "-",
+                  draft["title"],
+                  "| status:", draft["status"],
+                  "| resolution:", draft["resolution"]
+              )
 
           PY
 
