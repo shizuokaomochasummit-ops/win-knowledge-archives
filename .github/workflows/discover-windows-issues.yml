@@ -1,0 +1,125 @@
+
+name: Discover Windows Issues
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Discover official Microsoft pages
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from html.parser import HTMLParser
+          from urllib.request import Request, urlopen
+
+          SOURCE = "https://learn.microsoft.com/en-us/windows/release-health/"
+
+          class LinkParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.links = []
+                  self.current = None
+
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      attrs = dict(attrs)
+                      href = attrs.get("href", "")
+                      if href:
+                          self.current = {
+                              "url": href,
+                              "title": ""
+                          }
+
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current["title"] += data
+
+              def handle_endtag(self, tag):
+                  if tag == "a" and self.current is not None:
+                      self.links.append(self.current)
+                      self.current = None
+
+          request = Request(
+              SOURCE,
+              headers={"User-Agent": "WindowsKnowledgeArchive/1.0"}
+          )
+
+          with urlopen(request, timeout=30) as response:
+              html = response.read().decode("utf-8", errors="replace")
+
+          parser = LinkParser()
+          parser.feed(html)
+
+          candidates = {}
+
+          for link in parser.links:
+              title = " ".join(link["title"].split())
+              url = link["url"]
+
+              if not title or not url:
+                  continue
+
+              if not (
+                  "known issues" in title.lower()
+                  or "resolved issues" in title.lower()
+              ):
+                  continue
+
+              if url.startswith("/"):
+                  url = "https://learn.microsoft.com" + url
+
+              if not url.startswith("https://learn.microsoft.com/"):
+                  continue
+
+              candidates[url] = {
+                  "title": title,
+                  "url": url,
+                  "source": "Microsoft Learn"
+              }
+
+          result = {
+              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "source": SOURCE,
+              "count": len(candidates),
+              "candidates": sorted(
+                  candidates.values(),
+                  key=lambda x: x["title"]
+              )
+          }
+
+          os.makedirs("data", exist_ok=True)
+
+          with open(
+              "data/discovery-candidates.json",
+              "w",
+              encoding="utf-8"
+          ) as f:
+              json.dump(result, f, ensure_ascii=False, indent=2)
+
+          print("発見したページ数:", len(candidates))
+          print("候補一覧を保存しました")
+          PY
+
+      - name: Commit candidate list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/discovery-candidates.json
+          git diff --cached --quiet || (
+            git commit -m "Update Windows issue discovery candidates"
+            git push
+          )
