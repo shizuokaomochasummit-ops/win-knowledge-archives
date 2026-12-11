@@ -1,0 +1,147 @@
+
+name: Promote Approved Knowledge
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate and promote approved records
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          from datetime import date
+
+          MAIN = "data/knowledge.json"
+          APPROVED = "data/approved-knowledge.json"
+
+          if not os.path.exists(MAIN):
+              sys.exit("正式データがありません")
+
+          if not os.path.exists(APPROVED):
+              sys.exit("承認用ファイルがありません")
+
+          with open(MAIN, encoding="utf-8") as f:
+              main = json.load(f)
+
+          with open(APPROVED, encoding="utf-8") as f:
+              approved = json.load(f)
+
+          existing = main.get("knowledge", [])
+          additions = approved.get("knowledge", [])
+
+          if not isinstance(existing, list):
+              sys.exit("正式データの形式が不正です")
+
+          if not isinstance(additions, list):
+              sys.exit("承認データの形式が不正です")
+
+          if not additions:
+              sys.exit("登録対象がありません")
+
+          existing_ids = {
+              x.get("id") for x in existing
+              if isinstance(x, dict)
+          }
+
+          existing_urls = {
+              x.get("sourceUrl") for x in existing
+              if isinstance(x, dict) and x.get("sourceUrl")
+          }
+
+          required = [
+              "id", "type", "title", "code",
+              "description", "cause", "solution",
+              "steps", "windows", "manufacturer",
+              "keywords", "sourceUrl", "updatedAt"
+          ]
+
+          new_ids = set()
+          new_urls = set()
+
+          for i, item in enumerate(additions, 1):
+              if not isinstance(item, dict):
+                  sys.exit(f"{i}件目がオブジェクトではありません")
+
+              for key in required:
+                  if key not in item:
+                      sys.exit(f"{i}件目に {key} がありません")
+
+              if item["type"] not in ("stopcode", "eventid"):
+                  sys.exit(f"{i}件目のtypeが不正です")
+
+              prefix = "SC-" if item["type"] == "stopcode" else "EV-"
+
+              if not re.fullmatch(prefix + r"\d{4}", item["id"]):
+                  sys.exit(f"{i}件目のID形式が不正です")
+
+              for key in (
+                  "title", "description", "cause",
+                  "solution", "sourceUrl"
+              ):
+                  if not isinstance(item[key], str) or not item[key].strip():
+                      sys.exit(f"{i}件目の {key} が空欄です")
+
+              if not item["sourceUrl"].startswith("https://"):
+                  sys.exit(f"{i}件目の出典URLが不正です")
+
+              for key in ("steps", "windows", "keywords"):
+                  if not isinstance(item[key], list):
+                      sys.exit(f"{i}件目の {key} は配列にしてください")
+
+              if item["id"] in existing_ids or item["id"] in new_ids:
+                  sys.exit(f"IDが重複しています: {item['id']}")
+
+              if item["sourceUrl"] in existing_urls or item["sourceUrl"] in new_urls:
+                  sys.exit(f"出典URLが重複しています: {item['sourceUrl']}")
+
+              new_ids.add(item["id"])
+              new_urls.add(item["sourceUrl"])
+
+          main["knowledge"].extend(additions)
+          main["updatedAt"] = date.today().isoformat()
+
+          temp = MAIN + ".tmp"
+
+          with open(temp, "w", encoding="utf-8") as f:
+              json.dump(main, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+
+          with open(temp, encoding="utf-8") as f:
+              json.load(f)
+
+          os.replace(temp, MAIN)
+
+          approved["knowledge"] = []
+          approved["updatedAt"] = date.today().isoformat()
+
+          with open(APPROVED, "w", encoding="utf-8") as f:
+              json.dump(approved, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+
+          print("正式登録成功")
+          print("追加件数:", len(additions))
+          print("現在の総件数:", len(main["knowledge"]))
+          PY
+
+      - name: Commit promoted knowledge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/knowledge.json data/approved-knowledge.json
+          git diff --cached --quiet || (
+            git commit -m "Promote approved Windows knowledge"
+            git push
+          )
