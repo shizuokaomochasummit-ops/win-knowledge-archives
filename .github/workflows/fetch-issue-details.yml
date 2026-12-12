@@ -22,10 +22,13 @@ jobs:
           import os
           import time
           import ipaddress
+          import socket
           from collections import OrderedDict
           from datetime import datetime, timezone
           from html.parser import HTMLParser
-          from urllib.request import Request, urlopen
+          from urllib.request import (
+              Request, build_opener, HTTPRedirectHandler
+          )
           from urllib.parse import urlparse
 
           INPUT = "data/discovery-candidates.json"
@@ -50,6 +53,8 @@ jobs:
 
               def handle_starttag(self, tag, attrs):
                   if tag in ("h1", "h2", "h3", "p", "li"):
+                      if self.active:
+                          return
                       self.active = True
                       self.tag = tag
                       self.parts = []
@@ -60,12 +65,16 @@ jobs:
 
               def handle_endtag(self, tag):
                   if self.active and tag == self.tag:
-                      text = " ".join(" ".join(self.parts).split())
+                      text = " ".join(
+                          " ".join(self.parts).split()
+                      )
+
                       if len(text) >= 30:
                           self.sections.append({
                               "type": self.tag,
                               "text": text[:1500]
                           })
+
                       self.active = False
                       self.tag = None
                       self.parts = []
@@ -88,44 +97,97 @@ jobs:
 
                   host = parsed.hostname.lower()
 
-                  if host in ("localhost",):
+                  if host == "localhost" or host.endswith(".localhost"):
                       return False
 
                   try:
-                      address = ipaddress.ip_address(host)
-                      if not address.is_global:
-                          return False
+                      addresses = [ipaddress.ip_address(host)]
                   except ValueError:
-                      pass
+                      try:
+                          addresses = [
+                              ipaddress.ip_address(info[4][0])
+                              for info in socket.getaddrinfo(
+                                  host, 443, type=socket.SOCK_STREAM
+                              )
+                          ]
+                      except Exception:
+                          return False
+
+                  if not addresses:
+                      return False
+
+                  if any(not address.is_global for address in addresses):
+                      return False
 
                   return True
 
               except Exception:
                   return False
 
+          class SafeRedirectHandler(HTTPRedirectHandler):
+              def redirect_request(
+                  self, req, fp, code, msg, headers, newurl
+              ):
+                  if not valid_public_url(newurl):
+                      raise ValueError(
+                          "安全性確認により転送先URLを拒否しました。"
+                      )
+
+                  return super().redirect_request(
+                      req, fp, code, msg, headers, newurl
+                  )
+
+          opener = build_opener(SafeRedirectHandler())
+
           def select_balanced(items, limit):
               groups = OrderedDict()
+              seen_urls = set()
 
               for item in items:
                   if not isinstance(item, dict):
                       continue
 
-                  url = item.get("url", "")
+                  url = item.get("url", "").strip()
 
                   if not valid_public_url(url):
                       continue
 
+                  normalized = url.rstrip("/").lower()
+
+                  if normalized in seen_urls:
+                      continue
+
+                  seen_urls.add(normalized)
+
+                  parsed = urlparse(url)
+
+                  source_type = (
+                      item.get("sourceType")
+                      or "web_unclassified"
+                  )
+
+                  domain = (
+                      item.get("sourceDomain")
+                      or parsed.hostname
+                      or "unknown"
+                  ).lower()
+
+                  manufacturer = (
+                      item.get("manufacturer") or ""
+                  )
+
+                  # 情報源の種類とドメインを組み合わせて分類
                   group = (
-                      item.get("manufacturer")
-                      or item.get("source")
-                      or item.get("sourceName")
-                      or "Other"
+                      source_type,
+                      domain,
+                      manufacturer
                   )
 
                   groups.setdefault(group, []).append(item)
 
               selected = []
 
+              # 各情報源グループから順番に1件ずつ選ぶ
               while len(selected) < limit:
                   added = False
 
@@ -145,17 +207,23 @@ jobs:
           candidates = source.get("candidates", [])
 
           if not isinstance(candidates, list):
-              raise SystemExit("候補データの形式が正しくありません。")
+              raise SystemExit(
+                  "候補データの形式が正しくありません。"
+              )
 
-          selected = select_balanced(candidates, MAX_PAGES)
+          selected = select_balanced(
+              candidates,
+              MAX_PAGES
+          )
 
           print("候補総数:", len(candidates))
+          print("重複除外・安全性確認後:", len(selected))
           print("今回の取得対象:", len(selected))
 
           results = []
 
           for item in selected:
-              url = item.get("url", "")
+              url = item.get("url", "").strip()
 
               source_name = (
                   item.get("sourceName")
@@ -163,7 +231,10 @@ jobs:
                   or "Unknown"
               )
 
-              source_type = item.get("sourceType", "other")
+              source_type = (
+                  item.get("sourceType")
+                  or "web_unclassified"
+              )
 
               record = {
                   "title": item.get("title", ""),
@@ -181,24 +252,51 @@ jobs:
 
               try:
                   if not valid_public_url(url):
-                      raise ValueError("安全性確認によりURLを除外しました。")
+                      raise ValueError(
+                          "安全性確認によりURLを除外しました。"
+                      )
 
                   request = Request(
                       url,
                       headers={
-                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/1.0",
-                          "Accept": "text/html,application/xhtml+xml"
+                          "User-Agent": (
+                              "Mozilla/5.0 "
+                              "WindowsKnowledgeArchive/1.0"
+                          ),
+                          "Accept": (
+                              "text/html,application/xhtml+xml"
+                          )
                       }
                   )
 
-                  with urlopen(request, timeout=30) as response:
+                  with opener.open(
+                      request,
+                      timeout=30
+                  ) as response:
+
                       final_url = response.geturl()
 
                       if not valid_public_url(final_url):
-                          raise ValueError("転送先URLが安全性確認を通過しませんでした。")
+                          raise ValueError(
+                              "転送先URLが安全性確認を通過しませんでした。"
+                          )
+
+                      content_type = response.headers.get(
+                          "Content-Type", ""
+                      ).lower()
+
+                      if (
+                          content_type
+                          and "html" not in content_type
+                          and "text/plain" not in content_type
+                      ):
+                          raise ValueError(
+                              "HTMLではないページです。"
+                          )
 
                       html = response.read().decode(
-                          response.headers.get_content_charset() or "utf-8",
+                          response.headers.get_content_charset()
+                          or "utf-8",
                           errors="replace"
                       )
 
@@ -206,6 +304,7 @@ jobs:
 
                   parser = PageParser()
                   parser.feed(html)
+                  parser.close()
 
                   record["sections"] = parser.sections[:60]
 
@@ -220,15 +319,20 @@ jobs:
 
               print(
                   record["status"],
-                  source_name,
+                  "|",
                   source_type,
+                  "|",
+                  source_name,
+                  "|",
                   url
               )
 
               time.sleep(1)
 
           output = {
-              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "updatedAt": datetime.now(
+                  timezone.utc
+              ).isoformat(),
               "count": len(results),
               "items": results
           }
@@ -236,13 +340,47 @@ jobs:
           os.makedirs("data", exist_ok=True)
 
           with open(OUTPUT, "w", encoding="utf-8") as f:
-              json.dump(output, f, ensure_ascii=False, indent=2)
+              json.dump(
+                  output,
+                  f,
+                  ensure_ascii=False,
+                  indent=2
+              )
 
           print("")
           print("取得ページ数:", len(results))
-          print("取得成功:", sum(1 for x in results if x["status"] == "ok"))
-          print("本文なし:", sum(1 for x in results if x["status"] == "no_text_found"))
-          print("取得失敗:", sum(1 for x in results if x["status"] == "fetch_error"))
+          print(
+              "取得成功:",
+              sum(1 for x in results if x["status"] == "ok")
+          )
+          print(
+              "本文なし:",
+              sum(
+                  1 for x in results
+                  if x["status"] == "no_text_found"
+              )
+          )
+          print(
+              "取得失敗:",
+              sum(
+                  1 for x in results
+                  if x["status"] == "fetch_error"
+              )
+          )
+
+          print("情報源別取得件数:")
+
+          source_counts = {}
+
+          for item in results:
+              label = item["sourceType"]
+              source_counts[label] = (
+                  source_counts.get(label, 0) + 1
+              )
+
+          for label, count in source_counts.items():
+              print("-", label, count)
+
           print("保存先:", OUTPUT)
           PY
 
@@ -252,6 +390,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/review-queue.json
           git diff --cached --quiet || (
-            git commit -m "Update Windows issue review queue"
+            git commit -m "Balance Windows issue source collection"
             git push
           )
