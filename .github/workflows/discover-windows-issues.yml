@@ -475,6 +475,7 @@ jobs:
           PY
 
 
+
       - name: Search wider web sources
         run: |
           python - <<'PY'
@@ -491,46 +492,63 @@ jobs:
           FILE = "data/discovery-candidates.json"
 
           QUERIES = [
-              "Windows 11 update known issue fix",
-              "Windows 11 update problem workaround",
-              "Windows blue screen error solution",
-              "Windows Event ID troubleshooting",
-              "Windows driver compatibility problem",
-              "Windows 11 不具合 解決方法",
-              "Windows Update 不具合 回避策",
-              "Windows ブルースクリーン 原因 対処",
-              "Windows Server 障害 解決事例",
-              "Windows プリンター 接続 不具合",
-              "Windows KB update resolved issue",
-              "Intel AMD NVIDIA driver known issue Windows",
-              "Dell HP Lenovo Windows firmware issue",
-              "Windows update cumulative update known problems"
+              "Windows 11 update known issue workaround",
+              "Windows 11 update stopped working after update",
+              "Windows 11 driver compatibility problem fix",
+              "Windows 11 blue screen after update fix",
+              "Windows 11 device not recognized after update",
+              "Windows 11 printer Bluetooth USB audio problem",
+              "Windows 11 boot failure update recovery",
+              "Windows Server update known issue workaround",
+              "Windows KB update regression problem",
+              "Windows 11 不具合 更新後 動作しない",
+              "Windows Update 不具合 回避策 修正",
+              "Windows ブルースクリーン ドライバー 解決",
+              "Windows 起動しない 更新後 解決方法",
+              "Windows プリンター USB Bluetooth 接続 不具合",
+              "site:learn.microsoft.com/en-us/answers Windows 11 update issue",
+              "site:answers.microsoft.com Windows 11 update problem",
+              "site:reddit.com/r/Windows11 Windows update problem fix",
+              "site:reddit.com/r/WindowsHelp Windows 11 driver issue",
+              "site:elevenforum.com Windows 11 update problem",
+              "site:tenforums.com Windows 11 update issue",
+              "site:community.spiceworks.com Windows 11 update problem",
+              "Windows 11 update problem technical blog workaround",
+              "Windows driver known issue technical blog",
+              "Windows 11 update failure community solution"
           ]
 
           ISSUE_SIGNALS = [
               "known issue", "known issues", "known problem",
               "resolved issue", "resolved issues",
-              "workaround", "not working", "does not work",
-              "blue screen", "bsod", "error", "failure",
-              "crash", "fix", "fixed", "patch",
-              "problem", "issue", "troubleshoot",
-              "advisory", "release notes",
-              "不具合", "障害", "既知の問題", "動作しない",
-              "起動しない", "接続できない", "認識しない",
-              "エラー", "ブルースクリーン", "修正",
-              "回避策", "対処方法", "解決方法",
-              "問題が発生", "トラブル"
+              "workaround", "not working", "stopped working",
+              "does not work", "doesn't work",
+              "unable to", "cannot", "can't",
+              "failed to", "failure", "crash", "crashing",
+              "blue screen", "bsod", "error code",
+              "boot failure", "won't boot", "not recognized",
+              "compatibility issue", "regression",
+              "after installing", "after update",
+              "since update", "update broke",
+              "fix", "fixed", "solution", "troubleshooting",
+              "不具合", "障害", "既知の問題",
+              "動作しない", "起動しない", "接続できない",
+              "認識しない", "エラー", "ブルースクリーン",
+              "修正", "回避策", "解決方法", "対処方法",
+              "更新後", "アップデート後", "失敗する",
+              "問題が発生", "トラブル", "互換性問題"
           ]
 
           RELEVANCE_SIGNALS = [
               "windows", "windows 11", "windows 10",
               "windows server", "pc", "computer",
-              "laptop", "driver", "firmware", "bluetooth",
-              "wi-fi", "wifi", "usb", "printer",
-              "graphics", "audio", "network", "device",
-              "hardware", "intel", "amd", "nvidia",
-              "dell", "lenovo", "hp", "acer", "asus",
-              "panasonic", "dynabook", "vaio",
+              "laptop", "driver", "firmware",
+              "bluetooth", "wi-fi", "wifi", "usb",
+              "printer", "graphics", "audio", "network",
+              "device", "hardware", "intel", "amd",
+              "nvidia", "dell", "lenovo", "hp",
+              "acer", "asus", "panasonic", "dynabook",
+              "vaio", "surface", "microsoft",
               "kb5", "パソコン", "ドライバー",
               "ファームウェア", "プリンター",
               "周辺機器", "デバイス", "更新",
@@ -544,12 +562,13 @@ jobs:
               "keyboard shortcuts", "world clock",
               "time converter", "stock photo", "coupon",
               "download windows 11",
-              "download intel drivers",
-              "download center",
+              "download center", "careers",
+              "wikipedia", "vulnerability disclosure policy",
+              "privacy policy", "terms of use",
               "ドライバーとマニュアル",
               "ドライバーダウンロード",
               "製品カタログ", "時刻変換",
-              "壁紙", "購入", "販売"
+              "壁紙", "購入", "販売", "採用情報"
           ]
 
           BLOCKED_DOMAINS = [
@@ -562,7 +581,6 @@ jobs:
           def matches(text, signals):
               text = text.lower()
               return [s for s in signals if s in text]
-
 
           def valid_url(url):
               try:
@@ -583,7 +601,6 @@ jobs:
               except Exception:
                   return False
 
-
           def normalize_url(url):
               url, _ = urldefrag(url)
               parsed = urlparse(url)
@@ -592,6 +609,39 @@ jobs:
                   netloc=parsed.netloc.lower()
               ).geturl().rstrip("/")
 
+          def get_source_type(host):
+              host = host.lower()
+
+              if (
+                  host.endswith("microsoft.com")
+                  or host.endswith("learn.microsoft.com")
+              ):
+                  return "microsoft_official"
+
+              if (
+                  "reddit.com" in host
+                  or "spiceworks.com" in host
+                  or "elevenforum.com" in host
+                  or "tenforums.com" in host
+                  or "answers.microsoft.com" in host
+              ):
+                  return "community"
+
+              if (
+                  "learn.microsoft.com" in host
+                  or "stackoverflow.com" in host
+                  or "serverfault.com" in host
+              ):
+                  return "developer_resource"
+
+              if any(x in host for x in [
+                  "blog", "wordpress", "medium.com",
+                  "note.com", "zenn.dev", "qiita.com"
+              ]):
+                  return "personal_blog_or_technical_blog"
+
+              return "web_unclassified"
+
           def classify(title, snippet, url):
               text = " ".join([title, snippet, url]).lower()
 
@@ -599,31 +649,32 @@ jobs:
               if excluded:
                   return False, "excluded_keyword", excluded[:10]
 
-              issue = matches(text, ISSUE_SIGNALS)
               relevance = matches(text, RELEVANCE_SIGNALS)
-
-              has_kb = bool(re.search(r"\bkb\d{6,8}\b", text))
-
               if not relevance:
                   return False, "no_windows_relevance", []
+
+              issue = matches(text, ISSUE_SIGNALS)
+              has_kb = bool(re.search(r"\bkb\d{6,8}\b", text))
 
               if not issue and not has_kb:
                   return False, "no_issue_signal", []
 
               if has_kb and not issue:
-                  update_context = [
+                  context = [
                       "update", "cumulative", "security",
                       "resolved", "fix", "patch",
                       "更新", "修正", "不具合", "障害"
                   ]
 
-                  if not matches(text, update_context):
+                  if not matches(text, context):
                       return False, "kb_without_issue_context", []
 
-              return True, "web_issue_candidate_unverified", (
-                  issue[:8] + relevance[:8] +
-                  (["KB_number"] if has_kb else [])
-              )
+              matched = issue[:10] + relevance[:10]
+
+              if has_kb:
+                  matched.append("KB_number")
+
+              return True, "web_issue_candidate_unverified", matched
 
           if os.path.exists(FILE):
               with open(FILE, encoding="utf-8") as f:
@@ -677,7 +728,7 @@ jobs:
                   request = Request(
                       search_url,
                       headers={
-                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/6.0",
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/7.0",
                           "Accept": "application/rss+xml,application/xml,text/xml"
                       }
                   )
@@ -724,13 +775,14 @@ jobs:
                           continue
 
                       host = urlparse(url).hostname or ""
+                      source_type = get_source_type(host)
 
                       candidates.append({
                           "title": title[:300],
                           "url": url,
                           "source": "Bing Web Search",
                           "sourceName": host,
-                          "sourceType": "web_search_unclassified",
+                          "sourceType": source_type,
                           "sourceDomain": host,
                           "manufacturer": "",
                           "searchQuery": query,
@@ -784,6 +836,7 @@ jobs:
 
           print("候補総数:", len(candidates))
           PY
+
 
 
       - name: Commit candidate list
