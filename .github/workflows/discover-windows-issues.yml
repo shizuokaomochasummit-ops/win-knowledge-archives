@@ -476,13 +476,14 @@ jobs:
 
 
 
+
       - name: Search wider web sources
         run: |
           python - <<'PY'
           import json
           import os
-          import re
           import time
+          import re
           import xml.etree.ElementTree as ET
           from collections import Counter
           from datetime import datetime, timezone
@@ -491,31 +492,32 @@ jobs:
 
           FILE = "data/discovery-candidates.json"
 
+          # 障害情報が集まりやすいサイトを指定して検索
           QUERIES = [
-              "Windows 11 update known issue workaround",
-              "Windows 11 update stopped working after update",
-              "Windows 11 driver compatibility problem fix",
-              "Windows 11 blue screen after update fix",
-              "Windows 11 device not recognized after update",
-              "Windows 11 printer Bluetooth USB audio problem",
-              "Windows 11 boot failure update recovery",
-              "Windows Server update known issue workaround",
-              "Windows KB update regression problem",
-              "Windows 11 不具合 更新後 動作しない",
-              "Windows Update 不具合 回避策 修正",
-              "Windows ブルースクリーン ドライバー 解決",
-              "Windows 起動しない 更新後 解決方法",
-              "Windows プリンター USB Bluetooth 接続 不具合",
-              "site:learn.microsoft.com/en-us/answers Windows 11 update issue",
               "site:answers.microsoft.com Windows 11 update problem",
-              "site:reddit.com/r/Windows11 Windows update problem fix",
-              "site:reddit.com/r/WindowsHelp Windows 11 driver issue",
-              "site:elevenforum.com Windows 11 update problem",
-              "site:tenforums.com Windows 11 update issue",
-              "site:community.spiceworks.com Windows 11 update problem",
-              "Windows 11 update problem technical blog workaround",
-              "Windows driver known issue technical blog",
-              "Windows 11 update failure community solution"
+              "site:learn.microsoft.com/en-us/answers Windows 11 error update",
+              "site:reddit.com/r/Windows11 Windows update broken fix",
+              "site:reddit.com/r/WindowsHelp Windows driver problem",
+              "site:reddit.com/r/Windows10 Windows update issue",
+              "site:elevenforum.com Windows 11 update not working",
+              "site:tenforums.com Windows 11 driver error",
+              "site:community.spiceworks.com Windows Server update failure",
+              "site:learn.microsoft.com Windows known issue workaround",
+              "site:community.dell.com Windows 11 driver issue",
+              "site:community.hp.com Windows 11 update problem",
+              "site:forums.lenovo.com Windows 11 boot problem",
+              "site:community.acer.com Windows 11 update issue",
+              "site:rog-forum.asus.com Windows driver problem",
+              "site:community.intel.com Windows driver issue",
+              "site:forums.tomshardware.com Windows 11 blue screen fix",
+              "site:superuser.com Windows 11 update error",
+              "site:serverfault.com Windows Server update problem",
+              "site:stackoverflow.com Windows driver error",
+              "site:qiita.com Windows 不具合 解決",
+              "site:zenn.dev Windows Update 不具合",
+              "site:note.com Windows 11 不具合 解決",
+              "Windows 11 update regression technical blog",
+              "Windows driver compatibility issue solution"
           ]
 
           ISSUE_SIGNALS = [
@@ -531,6 +533,7 @@ jobs:
               "after installing", "after update",
               "since update", "update broke",
               "fix", "fixed", "solution", "troubleshooting",
+              "problem", "problems", "issue", "issues",
               "不具合", "障害", "既知の問題",
               "動作しない", "起動しない", "接続できない",
               "認識しない", "エラー", "ブルースクリーン",
@@ -612,31 +615,47 @@ jobs:
           def get_source_type(host):
               host = host.lower()
 
+              # コミュニティはMicrosoft公式ドメインより先に判定
               if (
-                  host.endswith("microsoft.com")
-                  or host.endswith("learn.microsoft.com")
-              ):
-                  return "microsoft_official"
-
-              if (
-                  "reddit.com" in host
+                  "answers.microsoft.com" in host
+                  or "reddit.com" in host
                   or "spiceworks.com" in host
                   or "elevenforum.com" in host
                   or "tenforums.com" in host
-                  or "answers.microsoft.com" in host
+                  or "dell.com" in host
+                  or "hp.com" in host
+                  or "lenovo.com" in host
+                  or "acer.com" in host
+                  or "rog-forum.asus.com" in host
+                  or "community.intel.com" in host
+                  or "tomshardware.com" in host
               ):
                   return "community"
 
               if (
-                  "learn.microsoft.com" in host
-                  or "stackoverflow.com" in host
+                  host == "learn.microsoft.com"
+                  or host.endswith(".learn.microsoft.com")
+                  or host == "support.microsoft.com"
+              ):
+                  return "microsoft_official"
+
+              if (
+                  host == "microsoft.com"
+                  or host.endswith(".microsoft.com")
+              ):
+                  return "microsoft_official"
+
+              if (
+                  "stackoverflow.com" in host
                   or "serverfault.com" in host
+                  or "superuser.com" in host
               ):
                   return "developer_resource"
 
               if any(x in host for x in [
-                  "blog", "wordpress", "medium.com",
-                  "note.com", "zenn.dev", "qiita.com"
+                  "qiita.com", "zenn.dev", "note.com",
+                  "medium.com", "wordpress.com",
+                  "blogspot.com"
               ]):
                   return "personal_blog_or_technical_blog"
 
@@ -697,9 +716,9 @@ jobs:
           rejected = 0
           duplicates = 0
           failures = 0
-
           rejection_reasons = Counter()
           rejection_samples = {}
+          source_counts = Counter()
 
           def record_rejection(reason, title, url):
               global rejected
@@ -728,7 +747,7 @@ jobs:
                   request = Request(
                       search_url,
                       headers={
-                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/7.0",
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/8.0",
                           "Accept": "application/rss+xml,application/xml,text/xml"
                       }
                   )
@@ -797,6 +816,7 @@ jobs:
                       existing_urls.add(normalized)
                       added += 1
                       found += 1
+                      source_counts[source_type] += 1
 
                       if found >= 8:
                           break
@@ -815,9 +835,8 @@ jobs:
           data["webSearchRejected"] = rejected
           data["webSearchDuplicates"] = duplicates
           data["webSearchFailures"] = failures
-          data["webSearchRejectionReasons"] = dict(
-              rejection_reasons
-          )
+          data["webSearchSourceCounts"] = dict(source_counts)
+          data["webSearchRejectionReasons"] = dict(rejection_reasons)
           data["webSearchRejectionSamples"] = rejection_samples
           data["candidates"] = candidates
 
@@ -829,6 +848,7 @@ jobs:
           print("除外Web候補:", rejected)
           print("重複候補:", duplicates)
           print("検索失敗:", failures)
+          print("情報源別採用件数:", dict(source_counts))
           print("除外理由別件数:")
 
           for reason, count in rejection_reasons.most_common():
@@ -836,6 +856,7 @@ jobs:
 
           print("候補総数:", len(candidates))
           PY
+
 
 
 
