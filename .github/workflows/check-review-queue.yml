@@ -21,6 +21,7 @@ jobs:
           import json
           import os
           from datetime import datetime, timezone
+          from urllib.parse import urlparse
 
           INPUT = "data/review-queue.json"
           OUTPUT = "data/review-report.json"
@@ -37,26 +38,113 @@ jobs:
 
           keywords = [
               "known issue",
+              "known issues",
               "resolved issue",
               "blue screen",
               "stop code",
+              "event id",
               "error",
               "update",
               "driver",
               "failure",
               "problem",
+              "troubleshoot",
+              "workaround",
               "障害",
               "エラー",
               "不具合",
               "問題",
-              "ブルースクリーン"
+              "ブルースクリーン",
+              "既知の問題",
+              "回避策",
+              "修正",
+              "ドライバー"
           ]
 
+          def classify_source(item, url):
+              source_type = item.get("sourceType", "")
+              source_name = item.get("sourceName") or item.get("source", "")
+              host = (urlparse(url).hostname or "").lower()
+
+              if host == "learn.microsoft.com":
+                  return "microsoft_official"
+
+              if host.endswith(".microsoft.com") or host == "microsoft.com":
+                  return "microsoft_official"
+
+              if source_type == "manufacturer_official":
+                  return "manufacturer_official"
+
+              if source_type == "microsoft_official":
+                  return "microsoft_official"
+
+              if host in (
+                  "stackoverflow.com",
+                  "superuser.com",
+                  "serverfault.com",
+                  "answers.microsoft.com"
+              ) or host.endswith(".stackexchange.com"):
+                  return "qa"
+
+              if host in (
+                  "reddit.com",
+                  "www.reddit.com",
+                  "learn.microsoft.com"
+              ):
+                  return "community"
+
+              if any(x in host for x in (
+                  "community.",
+                  "forum.",
+                  "forums."
+              )):
+                  return "forum"
+
+              if any(x in host for x in (
+                  "blogspot.",
+                  "wordpress.com",
+                  "hatena.ne.jp",
+                  "note.com",
+                  "ameblo.jp",
+                  "qiita.com",
+                  "zenn.dev"
+              )):
+                  return "personal_blog_or_technical_blog"
+
+              if any(x in host for x in (
+                  "github.com",
+                  "github.io",
+                  "gitlab.com"
+              )):
+                  return "developer_resource"
+
+              if source_type == "web_search_unclassified":
+                  return "web_unclassified"
+
+              return "other_unclassified"
+
+          def source_label(source_type):
+              labels = {
+                  "microsoft_official": "Microsoft公式",
+                  "manufacturer_official": "メーカー公式",
+                  "qa": "Q&A",
+                  "community": "コミュニティ",
+                  "forum": "フォーラム",
+                  "personal_blog_or_technical_blog": "ブログ・技術記事",
+                  "developer_resource": "開発者向け情報",
+                  "web_unclassified": "Web検索・未分類",
+                  "other_unclassified": "その他・未分類"
+              }
+              return labels.get(source_type, "未分類")
+
           for item in items:
-              title = item.get("title", "").strip()
-              url = item.get("url", "").strip()
+              if not isinstance(item, dict):
+                  continue
+
+              title = str(item.get("title", "")).strip()
+              url = str(item.get("url", "")).strip()
               sections = item.get("sections", [])
-              status = item.get("status", "unknown")
+              fetch_status = item.get("status", "unknown")
 
               if not isinstance(sections, list):
                   sections = []
@@ -72,20 +160,25 @@ jobs:
               if not title:
                   problems.append("タイトルなし")
 
-              if not url.startswith(
-                  "https://learn.microsoft.com/"
-              ):
-                  problems.append("公式URLを確認できない")
+              parsed = urlparse(url)
 
-              if url in seen_urls:
+              if parsed.scheme != "https" or not parsed.hostname:
+                  problems.append("HTTPS URLを確認できない")
+
+              normalized_url = url.rstrip("/")
+
+              if normalized_url in seen_urls:
                   problems.append("URL重複")
-              seen_urls.add(url)
+              else:
+                  seen_urls.add(normalized_url)
 
-              if status != "ok":
+              if fetch_status != "ok":
                   problems.append("ページ取得に問題あり")
 
               if not text.strip():
                   problems.append("本文なし")
+
+              source_type = classify_source(item, url)
 
               matched = [
                   word for word in keywords
@@ -102,13 +195,20 @@ jobs:
               results.append({
                   "title": title,
                   "url": url,
+                  "finalUrl": item.get("finalUrl", ""),
+                  "source": item.get("source", ""),
+                  "sourceName": item.get("sourceName", ""),
+                  "sourceDomain": parsed.hostname or "",
+                  "sourceType": source_type,
+                  "sourceLabel": source_label(source_type),
+                  "manufacturer": item.get("manufacturer", ""),
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
                   "classification": classification,
                   "sectionCount": len(sections),
                   "matchedKeywords": matched,
                   "problems": problems,
                   "preview": text[:1200],
-
-                  # 次の処理に見出し・本文を引き継ぐ
                   "sections": sections
               })
 
@@ -123,8 +223,15 @@ jobs:
                   1 for x in results
                   if x["classification"] == "要確認"
               ),
+              "sourceTypes": {},
               "items": results
           }
+
+          for item in results:
+              label = item["sourceLabel"]
+              report["sourceTypes"][label] = (
+                  report["sourceTypes"].get(label, 0) + 1
+              )
 
           os.makedirs("data", exist_ok=True)
 
@@ -134,8 +241,15 @@ jobs:
           print("検査対象:", report["total"])
           print("障害情報候補:", report["issueCandidates"])
           print("要確認:", report["needsReview"])
-          print("保存先:", OUTPUT)
+          print("情報源分類:")
+
+          for label, count in report["sourceTypes"].items():
+              print(" ", label, count)
+
+          print("信頼性: 未評価として保存")
+          print("確認状態: 未確認として保存")
           print("sections引き継ぎ: 有効")
+          print("保存先:", OUTPUT)
           PY
 
       - name: Commit review report
@@ -144,6 +258,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/review-report.json
           git diff --cached --quiet || (
-            git commit -m "Preserve sections in review report"
+            git commit -m "Classify information sources in review report"
             git push
           )
