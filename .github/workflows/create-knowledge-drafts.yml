@@ -201,25 +201,31 @@ jobs:
               return groups
 
           def split_other_sources(record, sections):
-              """
-              Microsoft以外のメーカー公式情報などは、
-              元のタイトルを保持して別処理する。
-              """
+    """
+    メーカー公式情報などは、
+    タイトル自体が障害を示すものだけを採用する。
+    """
 
-              title = clean(record.get("title", ""))
+    title = clean(record.get("title", ""))
 
-              if not title:
-                  return []
+    if not title:
+        return []
 
-              text = " ".join(s["text"] for s in sections)
+    if excluded_title.search(title):
+        return []
 
-              if not issue_signal.search(title + " " + text):
-                  return []
+    if not issue_signal.search(title):
+        return []
 
-              return [{
-                  "title": title,
-                  "sections": sections
-              }]
+    text = " ".join(s["text"] for s in sections)
+
+    if len(text) < 80:
+        return []
+
+    return [{
+        "title": title,
+        "sections": sections
+    }]
 
           def extract_metadata(texts):
               clients = []
