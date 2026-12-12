@@ -1,5 +1,5 @@
 
-name: Discover Windows Issues
+name: Discover Windows and Manufacturer Issues
 
 on:
   schedule:
@@ -17,16 +17,175 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Discover official Microsoft pages
+      - name: Discover official Microsoft and manufacturer pages
         run: |
           python - <<'PY'
           import json
           import os
+          import re
           from datetime import datetime, timezone
           from html.parser import HTMLParser
+          from urllib.parse import urljoin, urlparse, urldefrag
           from urllib.request import Request, urlopen
 
-          SOURCE = "https://learn.microsoft.com/en-us/windows/release-health/"
+          SOURCES = [
+              {
+                  "name": "Microsoft",
+                  "type": "microsoft_official",
+                  "url": "https://learn.microsoft.com/en-us/windows/release-health/",
+                  "domains": ["learn.microsoft.com"]
+              },
+              {
+                  "name": "Dell",
+                  "type": "manufacturer_official",
+                  "url": "https://www.dell.com/support/home/ja-jp",
+                  "domains": ["dell.com"]
+              },
+              {
+                  "name": "HP",
+                  "type": "manufacturer_official",
+                  "url": "https://support.hp.com/jp-ja",
+                  "domains": ["support.hp.com"]
+              },
+              {
+                  "name": "Lenovo",
+                  "type": "manufacturer_official",
+                  "url": "https://support.lenovo.com/jp/ja",
+                  "domains": ["support.lenovo.com"]
+              },
+              {
+                  "name": "Fujitsu",
+                  "type": "manufacturer_official",
+                  "url": "https://www.fmworld.net/biz/fmv/index_down.html",
+                  "domains": ["fmworld.net"]
+              },
+              {
+                  "name": "NEC",
+                  "type": "manufacturer_official",
+                  "url": "https://support.nec-lavie.jp/driver/",
+                  "domains": ["support.nec-lavie.jp"]
+              },
+              {
+                  "name": "Dynabook",
+                  "type": "manufacturer_official",
+                  "url": "https://dynabook.com/assistpc/various_download/index_j.htm",
+                  "domains": ["dynabook.com"]
+              },
+              {
+                  "name": "Intel",
+                  "type": "manufacturer_official",
+                  "url": "https://www.intel.co.jp/content/www/jp/ja/download-center/home.html",
+                  "domains": ["intel.co.jp", "intel.com"]
+              },
+              {
+                  "name": "AMD",
+                  "type": "manufacturer_official",
+                  "url": "https://www.amd.com/en/support/download/drivers.html",
+                  "domains": ["amd.com"]
+              },
+              {
+                  "name": "NVIDIA",
+                  "type": "manufacturer_official",
+                  "url": "https://www.nvidia.com/Download/index.aspx?lang=jp",
+                  "domains": ["nvidia.com"]
+              },
+              {
+                  "name": "Realtek",
+                  "type": "manufacturer_official",
+                  "url": "https://www.realtek.com/",
+                  "domains": ["realtek.com"]
+              },
+              {
+                  "name": "Canon",
+                  "type": "manufacturer_official",
+                  "url": "https://canon.jp/support",
+                  "domains": ["canon.jp"]
+              },
+              {
+                  "name": "Epson",
+                  "type": "manufacturer_official",
+                  "url": "https://www.epson.jp/support/",
+                  "domains": ["epson.jp"]
+              },
+              {
+                  "name": "Brother",
+                  "type": "manufacturer_official",
+                  "url": "https://support.brother.co.jp/",
+                  "domains": ["support.brother.co.jp"]
+              },
+              {
+                  "name": "ASUS",
+                  "type": "manufacturer_official",
+                  "url": "https://www.asus.com/jp/support/",
+                  "domains": ["asus.com"]
+              },
+              {
+                  "name": "Acer",
+                  "type": "manufacturer_official",
+                  "url": "https://www.acer.com/jp-ja/support",
+                  "domains": ["acer.com"]
+              },
+              {
+                  "name": "Panasonic",
+                  "type": "manufacturer_official",
+                  "url": "https://askpc.panasonic.co.jp/",
+                  "domains": ["panasonic.co.jp"]
+              },
+              {
+                  "name": "VAIO",
+                  "type": "manufacturer_official",
+                  "url": "https://support.vaio.com/",
+                  "domains": ["support.vaio.com"]
+              },
+              {
+                  "name": "MSI",
+                  "type": "manufacturer_official",
+                  "url": "https://jp.msi.com/support",
+                  "domains": ["msi.com"]
+              },
+              {
+                  "name": "GIGABYTE",
+                  "type": "manufacturer_official",
+                  "url": "https://www.gigabyte.com/jp/Support",
+                  "domains": ["gigabyte.com"]
+              }
+          ]
+
+          KEYWORDS = [
+              "known issue",
+              "known issues",
+              "resolved issue",
+              "resolved issues",
+              "release notes",
+              "release note",
+              "security advisory",
+              "security bulletin",
+              "compatibility",
+              "windows 11",
+              "windows 10",
+              "driver",
+              "firmware",
+              "bios",
+              "update",
+              "problem",
+              "troubleshoot",
+              "troubleshooting",
+              "issue",
+              "error",
+              "fix",
+              "bug",
+              "障害",
+              "不具合",
+              "既知の問題",
+              "修正",
+              "更新",
+              "ドライバー",
+              "ファームウェア",
+              "互換性",
+              "エラー",
+              "トラブル",
+              "サポート"
+          ]
 
           class LinkParser(HTMLParser):
               def __init__(self):
@@ -53,52 +212,125 @@ jobs:
                       self.links.append(self.current)
                       self.current = None
 
-          request = Request(
-              SOURCE,
-              headers={"User-Agent": "WindowsKnowledgeArchive/1.0"}
-          )
+          def allowed_domain(host, domains):
+              host = (host or "").lower()
+              return any(
+                  host == domain or host.endswith("." + domain)
+                  for domain in domains
+              )
 
-          with urlopen(request, timeout=30) as response:
-              html = response.read().decode("utf-8", errors="replace")
-
-          parser = LinkParser()
-          parser.feed(html)
+          def normalize_url(url):
+              url, _ = urldefrag(url)
+              return url.rstrip("/")
 
           candidates = {}
+          failures = []
 
-          for link in parser.links:
-              title = " ".join(link["title"].split())
-              url = link["url"]
+          for source in SOURCES:
+              source_url = source["url"]
 
-              if not title or not url:
-                  continue
+              print("調査中:", source["name"], source_url)
 
-              if not (
-                  "known issues" in title.lower()
-                  or "resolved issues" in title.lower()
-              ):
-                  continue
+              try:
+                  request = Request(
+                      source_url,
+                      headers={
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/1.0",
+                          "Accept": "text/html,application/xhtml+xml"
+                      }
+                  )
 
-              if url.startswith("/"):
-                  url = "https://learn.microsoft.com" + url
+                  with urlopen(request, timeout=30) as response:
+                      html = response.read().decode(
+                          response.headers.get_content_charset() or "utf-8",
+                          errors="replace"
+                      )
+                      final_url = response.geturl()
 
-              if not url.startswith("https://learn.microsoft.com/"):
-                  continue
+                  parser = LinkParser()
+                  parser.feed(html)
 
-              candidates[url] = {
-                  "title": title,
-                  "url": url,
-                  "source": "Microsoft Learn"
-              }
+                  found = 0
+
+                  for link in parser.links:
+                      title = " ".join(link["title"].split())
+                      if not title:
+                          continue
+
+                      url = urljoin(final_url, link["url"])
+                      parsed = urlparse(url)
+
+                      if parsed.scheme != "https":
+                          continue
+
+                      if not allowed_domain(parsed.hostname, source["domains"]):
+                          continue
+
+                      if urlparse(source_url).path.rstrip("/") == parsed.path.rstrip("/"):
+                          continue
+
+                      text = title.lower()
+                      if not any(word in text for word in KEYWORDS):
+                          continue
+
+                      url = normalize_url(url)
+
+                      candidates[url] = {
+                          "title": title[:300],
+                          "url": url,
+                          "source": source["name"],
+                          "manufacturer": (
+                              "" if source["name"] == "Microsoft"
+                              else source["name"]
+                          ),
+                          "sourceType": source["type"],
+                          "sourceDomain": parsed.hostname
+                      }
+
+                      found += 1
+
+                      if found >= 30:
+                          break
+
+                  print("  候補:", found)
+
+              except Exception as error:
+                  message = str(error)[:300]
+                  failures.append({
+                      "source": source["name"],
+                      "url": source_url,
+                      "error": message
+                  })
+                  print("  取得できませんでした:", message)
+
+          microsoft = [
+              item for item in candidates.values()
+              if item["sourceType"] == "microsoft_official"
+          ]
+
+          manufacturers = [
+              item for item in candidates.values()
+              if item["sourceType"] == "manufacturer_official"
+          ]
+
+          ordered = sorted(
+              microsoft,
+              key=lambda x: x["title"].lower()
+          ) + sorted(
+              manufacturers,
+              key=lambda x: (
+                  x["manufacturer"].lower(),
+                  x["title"].lower()
+              )
+          )
 
           result = {
               "updatedAt": datetime.now(timezone.utc).isoformat(),
-              "source": SOURCE,
-              "count": len(candidates),
-              "candidates": sorted(
-                  candidates.values(),
-                  key=lambda x: x["title"]
-              )
+              "count": len(ordered),
+              "microsoftCount": len(microsoft),
+              "manufacturerCount": len(manufacturers),
+              "failures": failures,
+              "candidates": ordered
           }
 
           os.makedirs("data", exist_ok=True)
@@ -110,7 +342,11 @@ jobs:
           ) as f:
               json.dump(result, f, ensure_ascii=False, indent=2)
 
-          print("発見したページ数:", len(candidates))
+          print("")
+          print("Microsoft候補:", len(microsoft))
+          print("メーカー公式候補:", len(manufacturers))
+          print("取得失敗したサイト:", len(failures))
+          print("合計候補:", len(ordered))
           print("候補一覧を保存しました")
           PY
 
@@ -120,6 +356,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/discovery-candidates.json
           git diff --cached --quiet || (
-            git commit -m "Update Windows issue discovery candidates"
+            git commit -m "Update Microsoft and manufacturer issue candidates"
             git push
           )
