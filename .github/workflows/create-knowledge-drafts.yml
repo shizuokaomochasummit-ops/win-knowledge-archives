@@ -36,7 +36,10 @@ jobs:
           with open(INPUT, "r", encoding="utf-8") as f:
               report = json.load(f)
 
-          items = report.get("reviewQueue", report.get("items", report.get("results", [])))
+          items = report.get(
+              "reviewQueue",
+              report.get("items", report.get("results", []))
+          )
 
           if not isinstance(items, list):
               items = []
@@ -47,30 +50,27 @@ jobs:
               r"problem|error|crash|freeze|hang|disconnect|"
               r"not start|not boot|does not work|doesn't work|"
               r"won't|stop responding|remain open|stay open|"
-              r"not close|not function|"
-              r"known issue|issue affects|"
-              r"障害|不具合|エラー|失敗|起動しない|動作しない"
-              r")\b",
+              r"not close|not function|known issue|issue affects"
+              r")\b|障害|不具合|エラー|失敗|起動しない|動作しない",
               re.IGNORECASE
           )
 
-          bad_start = re.compile(
+          excluded_start = re.compile(
               r"^(resolution|resolved|note|client|server|workaround|"
               r"mitigation|if you are|if your|to report|need help|"
               r"access to this page|find information|how to get|"
               r"devices that experienced|for additional guidance|"
-              r"contact support|privacy policy|terms of use)\b",
+              r"contact support|privacy policy|terms of use|"
+              r"this issue is resolved|report a problem)\b",
               re.IGNORECASE
           )
 
           noise = re.compile(
-              r"shop now|special offer|best deals|"
-              r"game-changing|buy now|learn more about our products|"
-              r"download your file|download incomplete|"
-              r"driver download|drivers and manuals|"
-              r"bug report tool|feedback hub|"
-              r"contact support|privacy policy|terms of use|"
-              r"access to this page requires authorization|"
+              r"shop now|special offer|best deals|game-changing|"
+              r"buy now|download your file|download incomplete|"
+              r"driver download|drivers and manuals|bug report tool|"
+              r"feedback hub|contact support|privacy policy|"
+              r"terms of use|access to this page requires authorization|"
               r"browser is no longer supported|"
               r"お得を見つけよう|製品を購入|商品を購入",
               re.IGNORECASE
@@ -85,28 +85,24 @@ jobs:
 
           kb_pattern = re.compile(r"\bKB\d{6,}\b", re.IGNORECASE)
 
-          client_server_pattern = re.compile(
-              r"^\s*(Client|Server)\s*:",
-              re.IGNORECASE
-          )
-
           resolution_pattern = re.compile(
               r"^\s*(Resolution|Resolved|Workaround|Mitigation)\s*:",
               re.IGNORECASE
           )
 
-          def clean(text):
-              text = str(text or "")
-              text = re.sub(r"\s+", " ", text)
-              return text.strip()
+          def clean(value):
+              value = str(value or "")
+              value = re.sub(r"[\u200b-\u200f\uFEFF]", "", value)
+              value = re.sub(r"\s+", " ", value)
+              return value.strip()
 
-          def is_issue_heading(text):
-              text = clean(text)
+          def is_issue_heading(value):
+              text = clean(value)
 
-              if len(text) < 20 or len(text) > 300:
+              if len(text) < 20 or len(text) > 500:
                   return False
 
-              if bad_start.search(text):
+              if excluded_start.search(text):
                   return False
 
               if noise.search(text):
@@ -131,13 +127,11 @@ jobs:
 
                   text = clean(section.get("text", ""))
 
-                  if not text:
-                      continue
-
-                  result.append({
-                      "type": section.get("type", ""),
-                      "text": text
-                  })
+                  if text:
+                      result.append({
+                          "type": section.get("type", ""),
+                          "text": text
+                      })
 
               return result
 
@@ -147,17 +141,29 @@ jobs:
 
               for section in sections:
                   text = section["text"]
+                  section_type = section["type"]
 
-                  if is_issue_heading(text):
-                      if current:
-                          groups.append(current)
+                  # 障害タイトルは段落・見出しから判定
+                  if section_type in ("p", "h2", "h3", "heading"):
+                      if is_issue_heading(text):
+                          if current:
+                              groups.append(current)
 
-                      current = {
-                          "title": text,
-                          "parts": []
-                      }
+                          # 症状一覧が続く長文タイトルを整理
+                          title = re.split(
+                              r"Affected devices might experience|"
+                              r"following symptoms:",
+                              text,
+                              flags=re.IGNORECASE
+                          )[0].strip()
 
-                  elif current:
+                          current = {
+                              "title": title,
+                              "parts": []
+                          }
+                          continue
+
+                  if current:
                       current["parts"].append(text)
 
               if current:
@@ -166,38 +172,34 @@ jobs:
               return groups
 
           def extract_versions(text, label):
+              match = re.search(
+                  rf"{label}\s*:\s*(.*?)(?="
+                  rf"Server\s*:|Client\s*:|Resolution\s*:|"
+                  rf"Resolved\s*:|Workaround\s*:|Mitigation\s*:|$)",
+                  text,
+                  re.IGNORECASE
+              )
+
+              if not match:
+                  return []
+
+              value = match.group(1)
+
+              pattern = re.compile(
+                  r"Windows\s+10\s+Enterprise\s+LTSC\s+[\w.-]+"
+                  r"|Windows\s+Server\s*,?\s*(?:version\s*)?[\w.-]+"
+                  r"|Windows\s+10\s*,?\s*(?:version\s*)?[\w.-]+"
+                  r"|Windows\s+11\s*,?\s*(?:version\s*)?[\w.-]+",
+                  re.IGNORECASE
+              )
+
               result = []
 
-              for line in text.split("\n"):
-                  line = clean(line)
+              for found in pattern.findall(value):
+                  version = clean(found)
 
-                  if not re.match(
-                      rf"^{label}\s*:",
-                      line,
-                      re.IGNORECASE
-                  ):
-                      continue
-
-                  value = re.sub(
-                      rf"^{label}\s*:",
-                      "",
-                      line,
-                      flags=re.IGNORECASE
-                  )
-
-                  pattern = re.compile(
-                      r"Windows Server\s*,?\s*(?:version\s*)?[\w.-]+"
-                      r"|Windows\s+10\s*,?\s*(?:version\s*)?[\w.-]+"
-                      r"|Windows\s+11\s*,?\s*(?:version\s*)?[\w.-]+"
-                      r"|Windows\s+10\s+Enterprise\s+LTSC\s+[\w.-]+",
-                      re.IGNORECASE
-                  )
-
-                  for match in pattern.findall(value):
-                      version = clean(match)
-
-                      if version not in result:
-                          result.append(version)
+                  if version not in result:
+                      result.append(version)
 
               return result
 
@@ -212,30 +214,47 @@ jobs:
 
               manufacturer = item.get("manufacturer", "")
 
+              all_text = "\n".join([title] + parts)
+
+              windows = extract_versions(all_text, "Client")
+              server = extract_versions(all_text, "Server")
+
               body_parts = []
               resolution_parts = []
-              metadata_parts = []
 
               for part in parts:
                   part = clean(part)
 
-                  if client_server_pattern.match(part):
-                      metadata_parts.append(part)
+                  if not part:
+                      continue
+
+                  if re.match(r"^Note\s*:", part, re.IGNORECASE):
                       continue
 
                   if resolution_pattern.match(part):
                       resolution_parts.append(part)
                       continue
 
-                  if part.lower().startswith("note :"):
-                      continue
+                  # 本文中に混入した対象OS情報を分離
+                  part = re.split(
+                      r"\s+Client\s*:",
+                      part,
+                      maxsplit=1,
+                      flags=re.IGNORECASE
+                  )[0]
 
-                  body_parts.append(part)
+                  part = re.split(
+                      r"\s+Server\s*:",
+                      part,
+                      maxsplit=1,
+                      flags=re.IGNORECASE
+                  )[0]
+
+                  if part:
+                      body_parts.append(part)
 
               description = " ".join(body_parts).strip()
               resolution_text = " ".join(resolution_parts).strip()
-
-              full_text = title + " " + description
 
               if len(description) < 80:
                   return None, "insufficient_content"
@@ -244,7 +263,7 @@ jobs:
                   return None, "noise_title"
 
               if source_type == "manufacturer_official":
-                  if not windows_context.search(full_text):
+                  if not windows_context.search(title + " " + description):
                       return None, "not_windows_related"
 
               if source_type not in (
@@ -253,14 +272,14 @@ jobs:
               ):
                   return None, "untrusted_source_type"
 
-              # 障害の説明にあるKBを優先してコードにする
+              # 障害本文にあるKB番号だけをcodeに採用
               body_kbs = kb_pattern.findall(
                   title + " " + description
               )
 
               code = body_kbs[0].upper() if body_kbs else ""
 
-              # 解決情報にあるKBはresolutionへ格納
+              # 解決情報のKB番号はresolutionに格納
               resolution_kbs = []
 
               for kb in kb_pattern.findall(resolution_text):
@@ -269,32 +288,17 @@ jobs:
                   if kb not in resolution_kbs:
                       resolution_kbs.append(kb)
 
-              resolved = bool(
-                  re.search(
-                      r"issue was resolved|has been resolved|"
-                      r"resolved by|this issue is resolved",
-                      resolution_text,
-                      re.IGNORECASE
-                  )
-              )
+              if re.search(
+                  r"issue was resolved|has been resolved|"
+                  r"resolved by|symptoms are resolved",
+                  resolution_text,
+                  re.IGNORECASE
+              ):
+                  status = "resolved"
+              else:
+                  status = "unknown"
 
-              status = "resolved" if resolved else "active"
-
-              windows = extract_versions(
-                  "\n".join(metadata_parts),
-                  "Client"
-              )
-
-              server = extract_versions(
-                  "\n".join(metadata_parts),
-                  "Server"
-              )
-
-              # 解決方法の本文を抽出
-              solution = ""
-
-              if resolution_parts:
-                  solution = resolution_text
+              solution = resolution_text
 
               if len(description) > 12000:
                   description = description[:12000]
