@@ -21,13 +21,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Create issue-by-issue knowledge drafts
+      - name: Create issue-based knowledge drafts
         run: |
           python - <<'PY'
           import json
           import re
           import hashlib
           from datetime import datetime, timezone
+          from collections import Counter
 
           INPUT = "data/review-report.json"
           OUTPUT = "data/knowledge-drafts.json"
@@ -35,285 +36,349 @@ jobs:
           with open(INPUT, "r", encoding="utf-8") as f:
               report = json.load(f)
 
-          items = report.get("reviewQueue", report.get("items", []))
-          if not items:
-              items = report.get("results", [])
+          items = report.get("reviewQueue", report.get("items", report.get("results", [])))
 
-          drafts = []
-          excluded = {}
+          if not isinstance(items, list):
+              items = []
 
-          def count(reason):
-              excluded[reason] = excluded.get(reason, 0) + 1
-
-          def clean(value):
-              if isinstance(value, list):
-                  value = " ".join(str(x) for x in value)
-              return re.sub(r"\s+", " ", str(value or "")).strip()
-
-          def make_id(url, title):
-              raw = (url + "|" + title).encode("utf-8")
-              return "DRAFT-" + hashlib.sha256(raw).hexdigest()[:12].upper()
-
-          issue_title = re.compile(
-              r"("
-              r"might|may|cannot|can't|unable|fail|fails|failed|"
-              r"failure|issue|problem|error|crash|freeze|hang|"
-              r"disconnect|not work|does not work|won't|"
-              r"not start|not boot|stop responding|"
+          issue_signal = re.compile(
+              r"\b("
+              r"might|may|cannot|can't|unable|fail|fails|failed|failure|"
+              r"problem|error|crash|freeze|hang|disconnect|"
+              r"not start|not boot|does not work|doesn't work|"
+              r"won't|stop responding|remain open|stay open|"
+              r"not close|not function|"
+              r"known issue|issue affects|"
               r"障害|不具合|エラー|失敗|起動しない|動作しない"
-              r")",
-              re.I
+              r")\b",
+              re.IGNORECASE
+          )
+
+          bad_start = re.compile(
+              r"^(resolution|resolved|note|client|server|workaround|"
+              r"mitigation|if you are|if your|to report|need help|"
+              r"access to this page|find information|how to get|"
+              r"devices that experienced|for additional guidance|"
+              r"contact support|privacy policy|terms of use)\b",
+              re.IGNORECASE
           )
 
           noise = re.compile(
-              r"(bug report tool|download incomplete|"
-              r"driver download|download center|"
-              r"download your file|download your driver|"
-              r"driver and manuals|drivers and manuals|"
               r"shop now|special offer|best deals|"
-              r"reporting tool|feedback tool|"
-              r"diagnostic tool|contact support|"
-              r"privacy policy|terms of use|"
-              r"お得を見つけよう|今すぐチェック)",
-              re.I
+              r"game-changing|buy now|learn more about our products|"
+              r"download your file|download incomplete|"
+              r"driver download|drivers and manuals|"
+              r"bug report tool|feedback hub|"
+              r"contact support|privacy policy|terms of use|"
+              r"access to this page requires authorization|"
+              r"browser is no longer supported|"
+              r"お得を見つけよう|製品を購入|商品を購入",
+              re.IGNORECASE
           )
 
-          ad_words = re.compile(
-              r"(shop now|special offer|best deals|"
-              r"お得を見つけよう|今すぐチェック)",
-              re.I
+          windows_context = re.compile(
+              r"\bWindows\b|Windows\s*(?:10|11)|"
+              r"Windows Server|Windows Update|"
+              r"Windows driver|Windows devices",
+              re.IGNORECASE
           )
 
-          kb_pattern = re.compile(r"\bKB\d{6,}\b", re.I)
+          kb_pattern = re.compile(r"\bKB\d{6,}\b", re.IGNORECASE)
 
-          client_pattern = re.compile(
-              r"Windows\s+(?:11|10)\s*,?\s*"
-              r"(?:version\s+)?[\w.-]+",
-              re.I
-          )
-
-          server_pattern = re.compile(
-              r"Windows Server\s*,?\s*[\w.]+"
-              r"|Windows Server\s+[\w.]+",
-              re.I
+          client_server_pattern = re.compile(
+              r"^\s*(Client|Server)\s*:",
+              re.IGNORECASE
           )
 
           resolution_pattern = re.compile(
-              r"(Resolution\s*:|Resolved\s*:|"
-              r"Workaround\s*:|Mitigation\s*:|"
-              r"解決方法\s*:|回避策\s*:)",
-              re.I
+              r"^\s*(Resolution|Resolved|Workaround|Mitigation)\s*:",
+              re.IGNORECASE
           )
 
-          def extract_versions(text, pattern):
-              values = pattern.findall(text)
-              result = []
-              for value in values:
-                  value = clean(value).rstrip(" ;,")
-                  if value not in result:
-                      result.append(value)
-              return result
-
-          def get_status(text):
-              if re.search(
-                  r"(resolved|fixed|corrected|mitigated|"
-                  r"解決済み|修正済み|解消)",
-                  text, re.I
-              ):
-                  return "resolved"
-
-              if re.search(
-                  r"(known issue|workaround|investigating|"
-                  r"回避策|既知の問題|調査中)",
-                  text, re.I
-              ):
-                  return "active"
-
-              return "unknown"
-
-          def extract_resolution(text):
-              match = resolution_pattern.search(text)
-              if not match:
-                  return ""
-
-              return clean(text[match.start():])[:5000]
+          def clean(text):
+              text = str(text or "")
+              text = re.sub(r"\s+", " ", text)
+              return text.strip()
 
           def is_issue_heading(text):
               text = clean(text)
 
-              if len(text) < 12 or len(text) > 300:
+              if len(text) < 20 or len(text) > 300:
+                  return False
+
+              if bad_start.search(text):
                   return False
 
               if noise.search(text):
                   return False
 
-              return bool(issue_title.search(text))
+              if not issue_signal.search(text):
+                  return False
+
+              return True
 
           def get_sections(item):
+              sections = item.get("sections", [])
+
+              if not isinstance(sections, list):
+                  return []
+
               result = []
-              for section in item.get("sections", []):
+
+              for section in sections:
+                  if not isinstance(section, dict):
+                      continue
+
                   text = clean(section.get("text", ""))
-                  if text:
-                      result.append({
-                          "type": clean(section.get("type", "")).lower(),
-                          "text": text
-                      })
+
+                  if not text:
+                      continue
+
+                  result.append({
+                      "type": section.get("type", ""),
+                      "text": text
+                  })
+
               return result
 
-          def split_issues(sections, original_title):
+          def split_issues(sections):
               groups = []
               current = None
 
               for section in sections:
                   text = section["text"]
-                  kind = section["type"]
 
-                  # h1はページタイトルとして扱う
-                  if kind == "h1":
-                      continue
+                  if is_issue_heading(text):
+                      if current:
+                          groups.append(current)
 
-                  # 障害タイトルをpタグからも検出する
-                  if kind in ("p", "h2", "h3", "heading"):
-                      if is_issue_heading(text):
-                          if current:
-                              groups.append(current)
+                      current = {
+                          "title": text,
+                          "parts": []
+                      }
 
-                          current = {
-                              "title": text,
-                              "parts": []
-                          }
-                          continue
-
-                  if current:
+                  elif current:
                       current["parts"].append(text)
 
               if current:
                   groups.append(current)
 
-              # 障害タイトルが検出できない場合はページ全体を使わない
               return groups
 
+          def extract_versions(text, label):
+              result = []
+
+              for line in text.split("\n"):
+                  line = clean(line)
+
+                  if not re.match(
+                      rf"^{label}\s*:",
+                      line,
+                      re.IGNORECASE
+                  ):
+                      continue
+
+                  value = re.sub(
+                      rf"^{label}\s*:",
+                      "",
+                      line,
+                      flags=re.IGNORECASE
+                  )
+
+                  pattern = re.compile(
+                      r"Windows Server\s*,?\s*(?:version\s*)?[\w.-]+"
+                      r"|Windows\s+10\s*,?\s*(?:version\s*)?[\w.-]+"
+                      r"|Windows\s+11\s*,?\s*(?:version\s*)?[\w.-]+"
+                      r"|Windows\s+10\s+Enterprise\s+LTSC\s+[\w.-]+",
+                      re.IGNORECASE
+                  )
+
+                  for match in pattern.findall(value):
+                      version = clean(match)
+
+                      if version not in result:
+                          result.append(version)
+
+              return result
+
+          def build_draft(item, group):
+              title = clean(group["title"])
+              parts = group["parts"]
+
+              source_type = item.get(
+                  "sourceType",
+                  "web_unclassified"
+              )
+
+              manufacturer = item.get("manufacturer", "")
+
+              body_parts = []
+              resolution_parts = []
+              metadata_parts = []
+
+              for part in parts:
+                  part = clean(part)
+
+                  if client_server_pattern.match(part):
+                      metadata_parts.append(part)
+                      continue
+
+                  if resolution_pattern.match(part):
+                      resolution_parts.append(part)
+                      continue
+
+                  if part.lower().startswith("note :"):
+                      continue
+
+                  body_parts.append(part)
+
+              description = " ".join(body_parts).strip()
+              resolution_text = " ".join(resolution_parts).strip()
+
+              full_text = title + " " + description
+
+              if len(description) < 80:
+                  return None, "insufficient_content"
+
+              if noise.search(title):
+                  return None, "noise_title"
+
+              if source_type == "manufacturer_official":
+                  if not windows_context.search(full_text):
+                      return None, "not_windows_related"
+
+              if source_type not in (
+                  "microsoft_official",
+                  "manufacturer_official"
+              ):
+                  return None, "untrusted_source_type"
+
+              # 障害の説明にあるKBを優先してコードにする
+              body_kbs = kb_pattern.findall(
+                  title + " " + description
+              )
+
+              code = body_kbs[0].upper() if body_kbs else ""
+
+              # 解決情報にあるKBはresolutionへ格納
+              resolution_kbs = []
+
+              for kb in kb_pattern.findall(resolution_text):
+                  kb = kb.upper()
+
+                  if kb not in resolution_kbs:
+                      resolution_kbs.append(kb)
+
+              resolved = bool(
+                  re.search(
+                      r"issue was resolved|has been resolved|"
+                      r"resolved by|this issue is resolved",
+                      resolution_text,
+                      re.IGNORECASE
+                  )
+              )
+
+              status = "resolved" if resolved else "active"
+
+              windows = extract_versions(
+                  "\n".join(metadata_parts),
+                  "Client"
+              )
+
+              server = extract_versions(
+                  "\n".join(metadata_parts),
+                  "Server"
+              )
+
+              # 解決方法の本文を抽出
+              solution = ""
+
+              if resolution_parts:
+                  solution = resolution_text
+
+              if len(description) > 12000:
+                  description = description[:12000]
+
+              source_url = item.get(
+                  "sourceUrl",
+                  item.get("url", "")
+              )
+
+              final_url = item.get(
+                  "sourceFinalUrl",
+                  source_url
+              )
+
+              identity = source_url + "|" + title
+
+              draft_id = "DRAFT-" + hashlib.sha256(
+                  identity.encode("utf-8")
+              ).hexdigest()[:12].upper()
+
+              draft = {
+                  "id": draft_id,
+                  "type": "windows_issue",
+                  "title": title,
+                  "code": code,
+                  "description": description,
+                  "status": status,
+                  "resolution": resolution_kbs,
+                  "solution": solution,
+                  "windows": windows,
+                  "server": server,
+                  "manufacturer": manufacturer,
+                  "sourceType": source_type,
+                  "sourceLabel": item.get("sourceLabel", ""),
+                  "sourceName": item.get("sourceName", ""),
+                  "sourceDomain": item.get("sourceDomain", ""),
+                  "sourceUrl": source_url,
+                  "sourceFinalUrl": final_url,
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "updatedAt": datetime.now(
+                      timezone.utc
+                  ).strftime("%Y-%m-%d")
+              }
+
+              return draft, None
+
+          drafts = []
+          excluded = Counter()
+          source_counts = Counter()
           seen = set()
 
           for item in items:
-              source_url = clean(item.get("url", ""))
-              source_type = clean(item.get("sourceType", ""))
-              source_name = clean(
-                  item.get("sourceName", item.get("source", ""))
-              )
-              manufacturer = clean(item.get("manufacturer", ""))
-
-              if not source_url.startswith("https://"):
-                  count("invalid_url")
-                  continue
-
-              original_title = clean(item.get("title", ""))
-
-              if noise.search(original_title):
-                  count("noise_title")
-                  continue
-
               sections = get_sections(item)
 
               if not sections:
-                  count("no_sections")
+                  excluded["no_sections"] += 1
                   continue
 
-              groups = split_issues(sections, original_title)
+              groups = split_issues(sections)
 
               if not groups:
-                  count("no_issue_heading")
+                  excluded["no_issue_heading"] += 1
                   continue
 
               for group in groups:
-                  title = clean(group["title"])
-                  body = clean(" ".join(group["parts"]))
+                  draft, reason = build_draft(item, group)
 
-                  if noise.search(title):
-                      count("noise_title")
+                  if reason:
+                      excluded[reason] += 1
                       continue
 
-                  if ad_words.search(body) and len(body) < 1000:
-                      count("advertisement")
-                      continue
-
-                  if len(body) < 100:
-                      count("insufficient_content")
-                      continue
-
-                  # 障害の具体的な記述を確認
-                  if not issue_title.search(title):
-                      count("no_issue_evidence")
-                      continue
-
-                  # ツール説明やダウンロード案内を除外
-                  if re.search(
-                      r"(download your file|"
-                      r"choose your product and operating system|"
-                      r"bug report tool allows users|"
-                      r"submit feedback)",
-                      body, re.I
-                  ):
-                      count("tool_or_download_page")
-                      continue
-
-                  key = (source_url.lower(), title.lower())
-                  if key in seen:
-                      count("duplicate")
-                      continue
-
-                  seen.add(key)
-
-                  kb_codes = list(dict.fromkeys(
-                      x.upper() for x in kb_pattern.findall(body)
-                  ))
-
-                  client_versions = extract_versions(
-                      body, client_pattern
+                  identity = (
+                      draft["sourceUrl"],
+                      draft["title"]
                   )
 
-                  server_versions = extract_versions(
-                      body, server_pattern
-                  )
+                  if identity in seen:
+                      excluded["duplicate"] += 1
+                      continue
 
-                  resolution = extract_resolution(body)
-
-                  draft = {
-                      "id": make_id(source_url, title),
-                      "type": "windows_issue",
-                      "title": title,
-                      "code": kb_codes[0] if kb_codes else "",
-                      "description": body[:12000],
-                      "status": get_status(body),
-                      "resolution": kb_codes,
-                      "solution": resolution,
-                      "windows": client_versions,
-                      "server": server_versions,
-                      "manufacturer": manufacturer,
-                      "sourceType": source_type,
-                      "sourceLabel": clean(
-                          item.get("sourceLabel", "")
-                      ),
-                      "sourceName": source_name,
-                      "sourceDomain": clean(
-                          item.get("sourceDomain", "")
-                      ),
-                      "sourceUrl": source_url,
-                      "sourceFinalUrl": clean(
-                          item.get("finalUrl", source_url)
-                      ),
-                      "reliability": clean(
-                          item.get("reliability", "unassessed")
-                      ),
-                      "verificationStatus": clean(
-                          item.get("verificationStatus", "unverified")
-                      ),
-                      "updatedAt": datetime.now(
-                          timezone.utc
-                      ).strftime("%Y-%m-%d")
-                  }
-
+                  seen.add(identity)
                   drafts.append(draft)
+                  source_counts[draft["sourceType"]] += 1
 
           output = {
               "updatedAt": datetime.now(
@@ -335,24 +400,28 @@ jobs:
           print("作成件数:", len(drafts))
 
           print("除外理由別件数:")
-          for key, value in sorted(excluded.items()):
-              print("-", key, ":", value)
 
-          source_counts = {}
-          for draft in drafts:
-              key = draft.get("sourceType", "unknown")
-              source_counts[key] = source_counts.get(key, 0) + 1
+          for reason, count in sorted(excluded.items()):
+              print("-", reason, ":", count)
 
           print("情報源別下書き件数:")
-          for key, value in sorted(source_counts.items()):
-              print("-", key, ":", value)
 
+          for source, count in sorted(source_counts.items()):
+              print("-", source, ":", count)
+
+          print("下書き保存先:", OUTPUT)
           PY
 
-      - name: Commit knowledge drafts
+      - name: Commit draft knowledge
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add data/knowledge-drafts.json
-          git diff --cached --quiet || git commit -m "Split Windows issue drafts"
-          git push
+
+          if git diff --cached --quiet; then
+            echo "変更はありません"
+          else
+            git commit -m "Update knowledge drafts"
+            git push
+          fi
