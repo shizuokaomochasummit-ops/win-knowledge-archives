@@ -27,11 +27,14 @@ jobs:
           MAIN = "data/knowledge.json"
           APPROVED = "data/approved-knowledge.json"
 
+          def fail(message):
+              sys.exit("登録中止: " + message)
+
           if not os.path.exists(MAIN):
-              sys.exit("正式データがありません")
+              fail("正式データがありません")
 
           if not os.path.exists(APPROVED):
-              sys.exit("承認用ファイルがありません")
+              fail("承認用ファイルがありません")
 
           with open(MAIN, encoding="utf-8") as f:
               main = json.load(f)
@@ -43,25 +46,30 @@ jobs:
           additions = approved.get("knowledge", [])
 
           if not isinstance(existing, list):
-              sys.exit("正式データの形式が不正です")
+              fail("正式データの形式が不正です")
 
           if not isinstance(additions, list):
-              sys.exit("承認データの形式が不正です")
+              fail("承認データの形式が不正です")
 
           if not additions:
-              sys.exit("登録対象がありません")
+              fail("登録対象がありません")
 
-          existing_ids = {
-              x.get("id") for x in existing
-              if isinstance(x, dict)
-          }
+          existing_ids = set()
+          existing_titles = set()
 
-          existing_urls = {
-              x.get("sourceUrl") for x in existing
-              if isinstance(x, dict) and x.get("sourceUrl")
-          }
+          for item in existing:
+              if not isinstance(item, dict):
+                  fail("正式データに不正な項目があります")
 
-          required = [
+              if item.get("id"):
+                  existing_ids.add(item["id"])
+
+              if item.get("title"):
+                  existing_titles.add(
+                      item["title"].strip().casefold()
+                  )
+
+          required_common = [
               "id", "type", "title", "code",
               "description", "cause", "solution",
               "steps", "windows", "manufacturer",
@@ -69,78 +77,124 @@ jobs:
           ]
 
           new_ids = set()
-          new_urls = set()
+          new_titles = set()
 
           for i, item in enumerate(additions, 1):
+
               if not isinstance(item, dict):
-                  sys.exit(f"{i}件目がオブジェクトではありません")
+                  fail(f"{i}件目がオブジェクトではありません")
 
-              for key in required:
+              for key in required_common:
                   if key not in item:
-                      sys.exit(f"{i}件目に {key} がありません")
+                      fail(f"{i}件目に {key} がありません")
 
-              if item["type"] not in ("stopcode", "eventid"):
-                  sys.exit(f"{i}件目のtypeが不正です")
+              if item["type"] not in (
+                  "stopcode",
+                  "eventid",
+                  "windows_issue"
+              ):
+                  fail(f"{i}件目のtypeが不正です")
 
-              prefix = "SC-" if item["type"] == "stopcode" else "EV-"
+              if item["type"] == "stopcode":
+                  pattern = r"SC-\d{4}"
+              elif item["type"] == "eventid":
+                  pattern = r"EV-\d{4}"
+              else:
+                  pattern = r"WI-\d{4}"
 
-              if not re.fullmatch(prefix + r"\d{4}", item["id"]):
-                  sys.exit(f"{i}件目のID形式が不正です")
+              if not isinstance(item["id"], str):
+                  fail(f"{i}件目のIDが文字列ではありません")
+
+              if not re.fullmatch(pattern, item["id"]):
+                  fail(f"{i}件目のID形式が不正です")
 
               for key in (
-                  "title", "description", "cause",
+                  "title", "description",
                   "solution", "sourceUrl"
               ):
-                  if not isinstance(item[key], str) or not item[key].strip():
-                      sys.exit(f"{i}件目の {key} が空欄です")
+                  if not isinstance(item[key], str):
+                      fail(f"{i}件目の {key} が文字列ではありません")
+
+                  if not item[key].strip():
+                      fail(f"{i}件目の {key} が空欄です")
 
               if not item["sourceUrl"].startswith("https://"):
-                  sys.exit(f"{i}件目の出典URLが不正です")
+                  fail(f"{i}件目の出典URLが不正です")
 
               for key in ("steps", "windows", "keywords"):
                   if not isinstance(item[key], list):
-                      sys.exit(f"{i}件目の {key} は配列にしてください")
+                      fail(f"{i}件目の {key} は配列にしてください")
 
-              if item["id"] in existing_ids or item["id"] in new_ids:
-                  sys.exit(f"IDが重複しています: {item['id']}")
+              if not isinstance(item["manufacturer"], str):
+                  fail(f"{i}件目のmanufacturerが不正です")
 
-              if item["sourceUrl"] in existing_urls or item["sourceUrl"] in new_urls:
-                  sys.exit(f"出典URLが重複しています: {item['sourceUrl']}")
+              if item["id"] in existing_ids:
+                  fail(f"既存IDと重複しています: {item['id']}")
+
+              if item["id"] in new_ids:
+                  fail(f"登録対象内でIDが重複しています: {item['id']}")
+
+              normalized_title = item["title"].strip().casefold()
+
+              if normalized_title in existing_titles:
+                  fail(f"既存タイトルと重複しています: {item['title']}")
+
+              if normalized_title in new_titles:
+                  fail(f"登録対象内でタイトルが重複しています: {item['title']}")
 
               new_ids.add(item["id"])
-              new_urls.add(item["sourceUrl"])
+              new_titles.add(normalized_title)
 
-          main["knowledge"].extend(additions)
-          main["updatedAt"] = date.today().isoformat()
+          # 全件の検証が完了してから追加する
+          new_main = dict(main)
+          new_main["knowledge"] = existing + additions
+          new_main["updatedAt"] = date.today().isoformat()
 
           temp = MAIN + ".tmp"
 
           with open(temp, "w", encoding="utf-8") as f:
-              json.dump(main, f, ensure_ascii=False, indent=2)
+              json.dump(new_main, f, ensure_ascii=False, indent=2)
               f.write("\n")
 
           with open(temp, encoding="utf-8") as f:
               json.load(f)
 
-          os.replace(temp, MAIN)
+          # 承認ファイルも先に空の状態を準備する
+          new_approved = dict(approved)
+          new_approved["knowledge"] = []
+          new_approved["updatedAt"] = date.today().isoformat()
 
-          approved["knowledge"] = []
-          approved["updatedAt"] = date.today().isoformat()
+          approved_temp = APPROVED + ".tmp"
 
-          with open(APPROVED, "w", encoding="utf-8") as f:
-              json.dump(approved, f, ensure_ascii=False, indent=2)
+          with open(approved_temp, "w", encoding="utf-8") as f:
+              json.dump(new_approved, f, ensure_ascii=False, indent=2)
               f.write("\n")
 
-          print("正式登録成功")
+          with open(approved_temp, encoding="utf-8") as f:
+              json.load(f)
+
+          os.replace(temp, MAIN)
+          os.replace(approved_temp, APPROVED)
+
+          print("正式登録データの作成成功")
           print("追加件数:", len(additions))
-          print("現在の総件数:", len(main["knowledge"]))
+          print("登録前の総件数:", len(existing))
+          print("登録後の総件数:", len(new_main["knowledge"]))
+          print("追加した種類:")
+
+          for kind in sorted(set(x["type"] for x in additions)):
+              count = sum(1 for x in additions if x["type"] == kind)
+              print("-", kind, count, "件")
+
           PY
 
       - name: Commit promoted knowledge
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add data/knowledge.json data/approved-knowledge.json
+
           git diff --cached --quiet || (
             git commit -m "Promote approved Windows knowledge"
             git push
