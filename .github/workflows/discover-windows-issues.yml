@@ -252,6 +252,9 @@ jobs:
               path = urlparse(url).path.lower().rstrip("/")
               return path in GENERIC_PATHS
 
+                 KB_PATTERN = re.compile(r"\bKB\d{6,8}\b", re.IGNORECASE)
+          ERROR_PATTERN = re.compile(r"\b0x[0-9a-f]{4,10}\b", re.IGNORECASE)
+
           def classify_candidate(title, url, source_type):
               text = (title + " " + url).lower()
               path = urlparse(url).path.lower()
@@ -260,37 +263,73 @@ jobs:
               if excluded:
                   return False, "excluded", "none", excluded[:10]
 
-              if source_type == "microsoft_official":
-                  issue = matches(text, ISSUE_SIGNALS)
-                  if issue:
-                      return True, "microsoft_issue_signal", "windows_issue", issue[:10]
-                  return False, "no_issue_signal", "none", []
-
-              security = matches(text, SECURITY_SIGNALS)
-              if security:
-                  return True, "manufacturer_security_candidate", "security_advisory", security[:10]
-
-              recovery = matches(text, RECOVERY_SIGNALS)
-              if recovery:
-                  return True, "manufacturer_recovery_candidate", "recovery_resource", recovery[:10]
+              if is_generic_page(url):
+                  return False, "generic_support_page", "none", []
 
               issue = matches(text, ISSUE_SIGNALS)
               device = matches(text, DEVICE_SIGNALS)
               special = matches(text, SPECIAL_SIGNALS)
 
-              # 一般的な入口・一覧ページは候補にしない。
-              if is_generic_page(url):
-                  return False, "generic_support_page", "none", []
+              kb_codes = KB_PATTERN.findall(text)
+              error_codes = ERROR_PATTERN.findall(text)
 
-              # 明確な障害・不具合情報
-              if issue and device:
-                  return True, "manufacturer_issue_candidate", "windows_issue", (
-                      issue[:8] + device[:8]
+              # Microsoft公式の既知障害情報
+              if source_type == "microsoft_official":
+                  if issue or kb_codes or error_codes:
+                      return (
+                          True,
+                          "microsoft_issue_candidate",
+                          "windows_issue",
+                          (issue[:8] + ["KB_number"] * bool(kb_codes)
+                           + ["error_code"] * bool(error_codes))[:10]
+                      )
+
+                  return False, "no_issue_signal", "none", []
+
+              # セキュリティ情報
+              security = matches(text, SECURITY_SIGNALS)
+              if security:
+                  return (
+                      True,
+                      "manufacturer_security_candidate",
+                      "security_advisory",
+                      security[:10]
                   )
 
-              # BIOS・ファームウェアによる故障予防などの個別注意喚起
+              # リカバリー情報
+              recovery = matches(text, RECOVERY_SIGNALS)
+              if recovery:
+                  return (
+                      True,
+                      "manufacturer_recovery_candidate",
+                      "recovery_resource",
+                      recovery[:10]
+                  )
+
+              # メーカー公式の具体的な障害候補
+              if issue and (device or kb_codes or error_codes):
+                  matched = (
+                      issue[:8]
+                      + device[:8]
+                      + (["KB_number"] if kb_codes else [])
+                      + (["error_code"] if error_codes else [])
+                  )
+
+                  return (
+                      True,
+                      "manufacturer_issue_candidate",
+                      "windows_issue",
+                      matched[:20]
+                  )
+
+              # BIOS・ファームウェアの注意喚起
               if special:
-                  return True, "manufacturer_maintenance_candidate", "maintenance_advisory", special[:10]
+                  return (
+                      True,
+                      "manufacturer_maintenance_candidate",
+                      "maintenance_advisory",
+                      special[:10]
+                  )
 
               # Windowsのバージョン別サポート情報
               if (
@@ -298,9 +337,14 @@ jobs:
                   and re.search(r"(20\d{2}|2[456]h[12])", text)
                   and ("update" in text or "サポート情報" in text)
               ):
-                  return True, "manufacturer_windows_version_candidate", "windows_compatibility", ["windows_version_support"]
+                  return (
+                      True,
+                      "manufacturer_windows_version_candidate",
+                      "windows_compatibility",
+                      ["windows_version_support"]
+                  )
 
-              # 新着モジュール情報など、個別更新情報への入口
+              # 新着モジュール情報
               if (
                   "新着モジュール情報" in text
                   or (
@@ -309,9 +353,14 @@ jobs:
                       and "download" not in title.lower()
                   )
               ):
-                  return True, "manufacturer_update_index_candidate", "update_index", ["update_index"]
+                  return (
+                      True,
+                      "manufacturer_update_index_candidate",
+                      "update_index",
+                      ["update_index"]
+                  )
 
-              # 一般的なドライバー・ファームウェア配布は除外
+              # 一般的なダウンロードページは除外
               if matches(text, [
                   "download", "drivers", "driver",
                   "ドライバー", "ダウンロード",
@@ -320,7 +369,6 @@ jobs:
                   return False, "generic_download_page", "none", []
 
               return False, "insufficient_signals", "none", []
-
           candidates = {}
           failures = []
 
