@@ -41,12 +41,15 @@ jobs:
           def unique(values):
               result = []
               seen = set()
+
               for value in values:
                   value = clean(value)
                   key = value.lower()
+
                   if value and key not in seen:
                       result.append(value)
                       seen.add(key)
+
               return result
 
           def is_noise(text):
@@ -57,7 +60,11 @@ jobs:
                   "You can try signing in",
                   "You can try changing directories"
               ]
-              return any(x.lower() in text.lower() for x in noise)
+
+              return any(
+                  x.lower() in text.lower()
+                  for x in noise
+              )
 
           def is_issue_title(text):
               if len(text) < 15 or len(text) > 220:
@@ -103,17 +110,26 @@ jobs:
                   "fail", "failure", "issue", "problem",
                   "error", "unable", "not start",
                   "stop", "crash", "disconnect",
-                  "不具合", "問題", "失敗", "起動"
+                  "not working", "stopped working",
+                  "blue screen", "bsod",
+                  "freeze", "hang", "missing",
+                  "bluetooth", "audio", "driver",
+                  "device manager", "code 10",
+                  "不具合", "問題", "失敗",
+                  "起動", "接続", "認識しない",
+                  "動作しない", "エラー"
               ]
 
               return any(x in lower for x in keywords)
 
           def extract_os(values, pattern):
               found = []
+
               for value in values:
-                  found.extend(re.findall(
-                      pattern, value, re.IGNORECASE
-                  ))
+                  found.extend(
+                      re.findall(pattern, value, re.IGNORECASE)
+                  )
+
               return unique(found)
 
           drafts = []
@@ -121,18 +137,55 @@ jobs:
 
           for item in report.get("items", []):
 
+              if not isinstance(item, dict):
+                  continue
+
               if item.get("classification") != "障害情報候補":
                   continue
 
               url = clean(item.get("url", ""))
 
-              if not url.startswith("https://learn.microsoft.com/"):
+              if not url.startswith("https://"):
                   continue
 
               sections = item.get("sections", [])
 
               if not isinstance(sections, list):
                   continue
+
+              source_type = clean(
+                  item.get("sourceType", "web_unclassified")
+              ) or "web_unclassified"
+
+              source_name = clean(
+                  item.get("sourceName", "")
+              ) or clean(item.get("source", ""))
+
+              source_domain = clean(
+                  item.get("sourceDomain", "")
+              )
+
+              source_label = clean(
+                  item.get("sourceLabel", "")
+              ) or "未分類"
+
+              manufacturer = clean(
+                  item.get("manufacturer", "")
+              )
+
+              if (
+                  not manufacturer
+                  and source_type == "manufacturer_official"
+              ):
+                  manufacturer = source_name
+
+              reliability = clean(
+                  item.get("reliability", "")
+              ) or "unassessed"
+
+              verification_status = clean(
+                  item.get("verificationStatus", "")
+              ) or "unverified"
 
               current = None
 
@@ -159,10 +212,15 @@ jobs:
                   resolution_text = unique(
                       current["resolution_text"]
                   )
-                  workaround = unique(current["workaround"])
-                  next_steps = unique(current["next_steps"])
 
-                  # 本文全体から解決情報を探す
+                  workaround = unique(
+                      current["workaround"]
+                  )
+
+                  next_steps = unique(
+                      current["next_steps"]
+                  )
+
                   resolved_sentences = []
 
                   for sentence in re.split(
@@ -182,10 +240,13 @@ jobs:
                           or "resolved in the" in lower_sentence
                           or "resolved by windows updates" in lower_sentence
                           or "this issue is fixed" in lower_sentence
+                          or "issue has been fixed" in lower_sentence
                       ):
                           resolved_sentences.append(sentence)
 
-                  resolved_sentences = unique(resolved_sentences)
+                  resolved_sentences = unique(
+                      resolved_sentences
+                  )
 
                   resolution_all = " ".join(
                       resolution_text + resolved_sentences
@@ -198,6 +259,7 @@ jobs:
                           re.IGNORECASE
                       )
                   )
+
                   resolution_kbs = [
                       x.upper() for x in resolution_kbs
                   ]
@@ -209,25 +271,27 @@ jobs:
                           re.IGNORECASE
                       )
                   )
+
                   all_kbs = [
                       x.upper() for x in all_kbs
                   ]
-
-                  lower_all = all_text.lower()
 
                   resolved = bool(resolved_sentences)
 
                   if resolved:
                       status = "resolved"
+
                   elif next_steps and any(
                       word in " ".join(next_steps).lower()
                       for word in [
                           "working on a resolution",
                           "planned for a future",
-                          "investigating"
+                          "investigating",
+                          "under investigation"
                       ]
                   ):
                       status = "active"
+
                   else:
                       status = "unknown"
 
@@ -242,10 +306,13 @@ jobs:
                   )
 
                   client_os = extract_os(
-                      current["client"], client_pattern
+                      current["client"],
+                      client_pattern
                   )
+
                   server_os = extract_os(
-                      current["server"], server_pattern
+                      current["server"],
+                      server_pattern
                   )
 
                   solution_parts = []
@@ -282,17 +349,34 @@ jobs:
                       "status": status,
                       "resolution": resolution_kbs,
                       "description": description[:12000],
-                      "cause": "未確認（公式情報の確認が必要）",
-                      "solution": "\n".join(unique(solution_parts)),
+                      "cause": "未確認（出典内容の確認が必要）",
+                      "solution": "\n".join(
+                          unique(solution_parts)
+                      ),
                       "steps": [],
                       "windows": client_os,
                       "server": server_os,
-                      "manufacturer": "Microsoft",
-                      "keywords": item.get("matchedKeywords", []),
+
+                      "manufacturer": manufacturer,
+                      "sourceType": source_type,
+                      "sourceLabel": source_label,
+                      "sourceName": source_name,
+                      "sourceDomain": source_domain,
                       "sourceUrl": url,
+                      "sourceFinalUrl": clean(
+                          item.get("finalUrl", "")
+                      ),
+                      "reliability": reliability,
+                      "verificationStatus": verification_status,
+
+                      "keywords": item.get(
+                          "matchedKeywords", []
+                      ),
+
                       "updatedAt": datetime.now(
                           timezone.utc
                       ).date().isoformat(),
+
                       "reviewStatus": "未確認"
                   })
 
@@ -324,6 +408,7 @@ jobs:
                           "client": [],
                           "server": []
                       }
+
                       continue
 
                   if not current:
@@ -336,26 +421,31 @@ jobs:
                       if label == "workaround":
                           if value:
                               current["workaround"].append(value)
+
                           current["body"].append(text)
 
                       elif label == "next steps":
                           if value:
                               current["next_steps"].append(value)
+
                           current["body"].append(text)
 
                       elif label == "resolution":
                           if value:
                               current["resolution_text"].append(value)
+
                           current["body"].append(text)
 
                       elif label == "client":
                           if value:
                               current["client"].append(value)
+
                           current["body"].append(text)
 
                       elif label == "server":
                           if value:
                               current["server"].append(value)
+
                           current["body"].append(text)
 
                   else:
@@ -367,8 +457,16 @@ jobs:
               "updatedAt": datetime.now(
                   timezone.utc
               ).isoformat(),
+
               "count": len(drafts),
-              "notice": "自動抽出された未確認の下書きです。正式データへの登録前に内容確認が必要です。",
+
+              "notice": (
+                  "Microsoft公式、メーカー公式、技術記事、"
+                  "ブログ、Q&A、フォーラムなどから"
+                  "自動抽出した未確認の下書きです。"
+                  "正式登録前に内容と出典の確認が必要です。"
+              ),
+
               "knowledge": drafts
           }
 
@@ -385,14 +483,28 @@ jobs:
           print("作成した障害下書き:", len(drafts))
           print("保存先:", OUTPUT)
 
+          print("情報源別件数:")
+
+          source_counts = {}
+
+          for draft in drafts:
+              label = draft["sourceLabel"]
+
+              source_counts[label] = (
+                  source_counts.get(label, 0) + 1
+              )
+
+          for label, count in source_counts.items():
+              print("-", label, count)
+
           for draft in drafts:
               print(
                   "-",
                   draft["title"],
+                  "| source:", draft["sourceLabel"],
+                  "| manufacturer:", draft["manufacturer"],
                   "| status:", draft["status"],
-                  "| resolution:", draft["resolution"],
-                  "| Client:", draft["windows"],
-                  "| Server:", draft["server"]
+                  "| resolution:", draft["resolution"]
               )
 
           PY
@@ -403,6 +515,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/knowledge-drafts.json
           git diff --cached --quiet || (
-            git commit -m "Improve resolution and server OS extraction"
+            git commit -m "Preserve source metadata in knowledge drafts"
             git push
           )
