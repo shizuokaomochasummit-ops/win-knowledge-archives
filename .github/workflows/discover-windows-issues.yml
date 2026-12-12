@@ -477,6 +477,7 @@ jobs:
 
 
 
+
       - name: Search wider web sources
         run: |
           python - <<'PY'
@@ -492,86 +493,96 @@ jobs:
 
           FILE = "data/discovery-candidates.json"
 
-          # 障害情報が集まりやすいサイトを指定して検索
+          # 検索先を明示し、検索結果のドメインも後で照合する。
           QUERIES = [
-              "site:answers.microsoft.com Windows 11 update problem",
-              "site:learn.microsoft.com/en-us/answers Windows 11 error update",
-              "site:reddit.com/r/Windows11 Windows update broken fix",
-              "site:reddit.com/r/WindowsHelp Windows driver problem",
-              "site:reddit.com/r/Windows10 Windows update issue",
-              "site:elevenforum.com Windows 11 update not working",
-              "site:tenforums.com Windows 11 driver error",
-              "site:community.spiceworks.com Windows Server update failure",
-              "site:learn.microsoft.com Windows known issue workaround",
-              "site:community.dell.com Windows 11 driver issue",
-              "site:community.hp.com Windows 11 update problem",
-              "site:forums.lenovo.com Windows 11 boot problem",
-              "site:community.acer.com Windows 11 update issue",
-              "site:rog-forum.asus.com Windows driver problem",
-              "site:community.intel.com Windows driver issue",
-              "site:forums.tomshardware.com Windows 11 blue screen fix",
-              "site:superuser.com Windows 11 update error",
-              "site:serverfault.com Windows Server update problem",
-              "site:stackoverflow.com Windows driver error",
-              "site:qiita.com Windows 不具合 解決",
-              "site:zenn.dev Windows Update 不具合",
-              "site:note.com Windows 11 不具合 解決",
-              "Windows 11 update regression technical blog",
-              "Windows driver compatibility issue solution"
-          ]
-
-          ISSUE_SIGNALS = [
-              "known issue", "known issues", "known problem",
-              "resolved issue", "resolved issues",
-              "workaround", "not working", "stopped working",
-              "does not work", "doesn't work",
-              "unable to", "cannot", "can't",
-              "failed to", "failure", "crash", "crashing",
-              "blue screen", "bsod", "error code",
-              "boot failure", "won't boot", "not recognized",
-              "compatibility issue", "regression",
-              "after installing", "after update",
-              "since update", "update broke",
-              "fix", "fixed", "solution", "troubleshooting",
-              "problem", "problems", "issue", "issues",
-              "不具合", "障害", "既知の問題",
-              "動作しない", "起動しない", "接続できない",
-              "認識しない", "エラー", "ブルースクリーン",
-              "修正", "回避策", "解決方法", "対処方法",
-              "更新後", "アップデート後", "失敗する",
-              "問題が発生", "トラブル", "互換性問題"
-          ]
-
-          RELEVANCE_SIGNALS = [
-              "windows", "windows 11", "windows 10",
-              "windows server", "pc", "computer",
-              "laptop", "driver", "firmware",
-              "bluetooth", "wi-fi", "wifi", "usb",
-              "printer", "graphics", "audio", "network",
-              "device", "hardware", "intel", "amd",
-              "nvidia", "dell", "lenovo", "hp",
-              "acer", "asus", "panasonic", "dynabook",
-              "vaio", "surface", "microsoft",
-              "kb5", "パソコン", "ドライバー",
-              "ファームウェア", "プリンター",
-              "周辺機器", "デバイス", "更新",
-              "ブルースクリーン", "起動", "接続"
-          ]
-
-          EXCLUDE_SIGNALS = [
-              "wallpaper", "wallpapers",
-              "product review", "buy now",
-              "product catalog", "directory listing",
-              "keyboard shortcuts", "world clock",
-              "time converter", "stock photo", "coupon",
-              "download windows 11",
-              "download center", "careers",
-              "wikipedia", "vulnerability disclosure policy",
-              "privacy policy", "terms of use",
-              "ドライバーとマニュアル",
-              "ドライバーダウンロード",
-              "製品カタログ", "時刻変換",
-              "壁紙", "購入", "販売", "採用情報"
+              {
+                  "q": "site:learn.microsoft.com/en-us/windows/release-health Windows known issue",
+                  "domains": ["learn.microsoft.com"]
+              },
+              {
+                  "q": "site:learn.microsoft.com Windows 11 known issue KB workaround",
+                  "domains": ["learn.microsoft.com"]
+              },
+              {
+                  "q": "site:reddit.com/r/Windows11 Windows update regression after installing KB",
+                  "domains": ["reddit.com"]
+              },
+              {
+                  "q": "site:reddit.com/r/WindowsHelp Windows 11 driver stopped working after update",
+                  "domains": ["reddit.com"]
+              },
+              {
+                  "q": "site:reddit.com/r/Windows10 Windows update caused error KB",
+                  "domains": ["reddit.com"]
+              },
+              {
+                  "q": "site:elevenforum.com Windows 11 KB update known issue",
+                  "domains": ["elevenforum.com"]
+              },
+              {
+                  "q": "site:tenforums.com Windows 11 update driver error code",
+                  "domains": ["tenforums.com"]
+              },
+              {
+                  "q": "site:community.spiceworks.com Windows Server update known issue",
+                  "domains": ["spiceworks.com"]
+              },
+              {
+                  "q": "site:community.dell.com Windows update driver failure error code",
+                  "domains": ["dell.com"]
+              },
+              {
+                  "q": "site:community.hp.com Windows update driver failure error code",
+                  "domains": ["hp.com"]
+              },
+              {
+                  "q": "site:forums.lenovo.com Windows update BIOS driver failure",
+                  "domains": ["lenovo.com"]
+              },
+              {
+                  "q": "site:community.acer.com Windows update known issue driver",
+                  "domains": ["acer.com"]
+              },
+              {
+                  "q": "site:rog-forum.asus.com Windows driver failure after update",
+                  "domains": ["asus.com"]
+              },
+              {
+                  "q": "site:community.intel.com Windows graphics driver error after update",
+                  "domains": ["intel.com"]
+              },
+              {
+                  "q": "site:forums.tomshardware.com Windows 11 BSOD error code after update",
+                  "domains": ["tomshardware.com"]
+              },
+              {
+                  "q": "site:superuser.com Windows 11 update error code KB",
+                  "domains": ["superuser.com"]
+              },
+              {
+                  "q": "site:serverfault.com Windows Server update failure KB",
+                  "domains": ["serverfault.com"]
+              },
+              {
+                  "q": "site:stackoverflow.com Windows driver error code after update",
+                  "domains": ["stackoverflow.com"]
+              },
+              {
+                  "q": "site:qiita.com Windows Update 不具合 KB エラーコード",
+                  "domains": ["qiita.com"]
+              },
+              {
+                  "q": "site:zenn.dev Windows Update 不具合 KB エラーコード",
+                  "domains": ["zenn.dev"]
+              },
+              {
+                  "q": "Windows 11 known issue KB update regression error code",
+                  "domains": []
+              },
+              {
+                  "q": "Windows driver compatibility issue after update specific error",
+                  "domains": []
+              }
           ]
 
           BLOCKED_DOMAINS = [
@@ -581,26 +592,136 @@ jobs:
               "entireweb.com"
           ]
 
+          # 一般的な解説・質問を障害情報と誤認しないための除外語。
+          GENERIC_RESOURCE_SIGNALS = [
+              "troubleshoot problems updating windows",
+              "how to fix windows update",
+              "how to fix update errors",
+              "common windows update problems",
+              "common reasons",
+              "effective solutions",
+              "step-by-step guide",
+              "complete guide",
+              "tips and tricks",
+              "windows update troubleshooter",
+              "get help with windows upgrade",
+              "how to solve",
+              "how to repair",
+              "windows update error codes",
+              "error codes and fixes",
+              "stay secure with",
+              "support lifecycle",
+              "サポート終了",
+              "一般的な対処方法",
+              "トラブルシューティングガイド",
+              "解決方法まとめ"
+          ]
+
+          # 個別ユーザーの質問は、既知障害として採用しない。
+          QA_DOMAINS = [
+              "answers.microsoft.com",
+              "learn.microsoft.com"
+          ]
+
+          STRONG_ISSUE_SIGNALS = [
+              "known issue",
+              "known issues",
+              "known problem",
+              "resolved issue",
+              "resolved issues",
+              "confirmed issue",
+              "regression",
+              "after installing",
+              "after installation",
+              "after update",
+              "after the update",
+              "since installing",
+              "introduced by update",
+              "caused by update",
+              "update causes",
+              "update caused",
+              "update breaks",
+              "update broke",
+              "stopped working after",
+              "fails after installing",
+              "unable to boot after",
+              "blue screen after",
+              "black screen after",
+              "crash after installing",
+              "workaround for kb",
+              "fixed in kb",
+              "resolved in kb",
+              "known issue with kb",
+              "不具合が発生",
+              "更新後に発生",
+              "アップデート後に発生",
+              "更新プログラムによって",
+              "既知の問題",
+              "修正プログラムで解決",
+              "特定の更新プログラム",
+              "更新後に起動しない",
+              "更新後に動作しない",
+              "更新後に認識しない"
+          ]
+
+          ERROR_SIGNALS = [
+              "error code",
+              "stop code",
+              "bsod",
+              "blue screen",
+              "0x800",
+              "0xc000",
+              "0x802",
+              "0x800f",
+              "0x8007",
+              "bugcheck",
+              "event id",
+              "device manager code",
+              "code 10",
+              "code 43",
+              "エラーコード",
+              "停止コード",
+              "ブルースクリーン",
+              "イベントid",
+              "デバイスマネージャー"
+          ]
+
+          KB_PATTERN = re.compile(r"\bKB\d{6,8}\b", re.IGNORECASE)
+          HEX_PATTERN = re.compile(r"\b0x[0-9a-f]{4,10}\b", re.IGNORECASE)
+
           def matches(text, signals):
               text = text.lower()
               return [s for s in signals if s in text]
+
+          def host_matches(host, domains):
+              host = (host or "").lower().rstrip(".")
+              return any(
+                  host == domain or host.endswith("." + domain)
+                  for domain in domains
+              )
 
           def valid_url(url):
               try:
                   parsed = urlparse(url)
                   host = (parsed.hostname or "").lower()
 
-                  return (
-                      parsed.scheme == "https"
-                      and bool(host)
-                      and host != "www.bing.com"
-                      and not parsed.username
-                      and not parsed.password
-                      and not any(
-                          host == d or host.endswith("." + d)
-                          for d in BLOCKED_DOMAINS
-                      )
-                  )
+                  if (
+                      parsed.scheme != "https"
+                      or not host
+                      or not parsed.path
+                      or parsed.username
+                      or parsed.password
+                      or host == "www.bing.com"
+                  ):
+                      return False
+
+                  if any(
+                      host_matches(host, [domain])
+                      for domain in BLOCKED_DOMAINS
+                  ):
+                      return False
+
+                  return True
               except Exception:
                   return False
 
@@ -612,88 +733,192 @@ jobs:
                   netloc=parsed.netloc.lower()
               ).geturl().rstrip("/")
 
-          def get_source_type(host):
-              host = host.lower()
+          def get_source_type(host, path):
+              host = (host or "").lower()
+              path = (path or "").lower()
 
-              # コミュニティはMicrosoft公式ドメインより先に判定
+              # Microsoft Q&AはMicrosoft公式の障害発表と区別する。
               if (
-                  "answers.microsoft.com" in host
-                  or "reddit.com" in host
-                  or "spiceworks.com" in host
-                  or "elevenforum.com" in host
-                  or "tenforums.com" in host
-                  or "dell.com" in host
-                  or "hp.com" in host
-                  or "lenovo.com" in host
-                  or "acer.com" in host
-                  or "rog-forum.asus.com" in host
-                  or "community.intel.com" in host
-                  or "tomshardware.com" in host
+                  host == "answers.microsoft.com"
+                  or (
+                      host == "learn.microsoft.com"
+                      and "/answers/" in path
+                  )
               ):
-                  return "community"
+                  return "microsoft_qa"
+
+              if host == "support.microsoft.com":
+                  return "troubleshooting_resource"
 
               if (
                   host == "learn.microsoft.com"
                   or host.endswith(".learn.microsoft.com")
-                  or host == "support.microsoft.com"
-              ):
-                  return "microsoft_official"
-
-              if (
-                  host == "microsoft.com"
+                  or host == "microsoft.com"
                   or host.endswith(".microsoft.com")
               ):
                   return "microsoft_official"
 
-              if (
-                  "stackoverflow.com" in host
-                  or "serverfault.com" in host
-                  or "superuser.com" in host
-              ):
+              if host_matches(host, [
+                  "reddit.com", "spiceworks.com",
+                  "elevenforum.com", "tenforums.com",
+                  "dell.com", "hp.com", "lenovo.com",
+                  "acer.com", "asus.com", "intel.com",
+                  "tomshardware.com"
+              ]):
+                  return "community"
+
+              if host_matches(host, [
+                  "stackoverflow.com",
+                  "serverfault.com",
+                  "superuser.com"
+              ]):
                   return "developer_resource"
 
-              if any(x in host for x in [
+              if host_matches(host, [
                   "qiita.com", "zenn.dev", "note.com",
                   "medium.com", "wordpress.com",
                   "blogspot.com"
               ]):
                   return "personal_blog_or_technical_blog"
 
+              if host_matches(host, [
+                  "windowsreport.com",
+                  "thewindowsclub.com",
+                  "easeus.com",
+                  "windows-faq.com"
+              ]):
+                  return "technical_media"
+
               return "web_unclassified"
 
-          def classify(title, snippet, url):
+          def is_individual_question(title, url, source_type):
+              parsed = urlparse(url)
+              path = parsed.path.lower()
+
+              if source_type == "microsoft_qa":
+                  return True
+
+              if (
+                  source_type == "community"
+                  and re.search(r"/(questions|question|thread)/", path)
+              ):
+                  return True
+
+              title_lower = title.lower()
+
+              question_starts = [
+                  "how do i ",
+                  "how can i ",
+                  "why does my ",
+                  "why is my ",
+                  "my windows ",
+                  "my pc ",
+                  "i have a problem",
+                  "i am having trouble",
+                  "i'm having trouble"
+              ]
+
+              return any(
+                  title_lower.startswith(prefix)
+                  for prefix in question_starts
+              )
+
+          def classify(title, snippet, url, source_type):
               text = " ".join([title, snippet, url]).lower()
+              title_text = title.lower()
 
-              excluded = matches(text, EXCLUDE_SIGNALS)
-              if excluded:
-                  return False, "excluded_keyword", excluded[:10]
+              # 一般的なサポート記事は障害候補にしない。
+              if matches(text, GENERIC_RESOURCE_SIGNALS):
+                  return False, "generic_troubleshooting_resource", []
 
-              relevance = matches(text, RELEVANCE_SIGNALS)
+              # Q&Aの個別相談は既知障害候補にしない。
+              if is_individual_question(title, url, source_type):
+                  return False, "individual_qa_question", []
+
+              # Windowsとの関連性を確認。
+              relevance = matches(text, [
+                  "windows", "windows 11", "windows 10",
+                  "windows server", "microsoft",
+                  "bluetooth", "wi-fi", "wifi", "usb",
+                  "printer", "graphics", "audio",
+                  "network", "driver", "firmware",
+                  "bios", "intel", "amd", "nvidia",
+                  "dell", "lenovo", "hp", "acer",
+                  "asus", "surface", "pc", "computer",
+                  "パソコン", "ドライバー", "更新",
+                  "プリンター", "周辺機器"
+              ])
+
               if not relevance:
                   return False, "no_windows_relevance", []
 
-              issue = matches(text, ISSUE_SIGNALS)
-              has_kb = bool(re.search(r"\bkb\d{6,8}\b", text))
+              strong = matches(text, STRONG_ISSUE_SIGNALS)
+              errors = matches(text, ERROR_SIGNALS)
+              kb_codes = KB_PATTERN.findall(text)
+              hex_codes = HEX_PATTERN.findall(text)
 
-              if not issue and not has_kb:
-                  return False, "no_issue_signal", []
+              # タイトルに具体的な障害の兆候があるか確認。
+              title_strong = matches(title_text, [
+                  "known issue", "known problem",
+                  "regression", "blue screen",
+                  "bsod", "boot failure",
+                  "stopped working", "update broke",
+                  "fails after", "crash after",
+                  "既知の問題", "更新後に発生",
+                  "更新後に起動しない",
+                  "更新後に動作しない",
+                  "更新後に認識しない"
+              ])
 
-              if has_kb and not issue:
-                  context = [
-                      "update", "cumulative", "security",
-                      "resolved", "fix", "patch",
-                      "更新", "修正", "不具合", "障害"
-                  ]
+              # KB番号だけでは障害と判断しない。
+              # KB番号に加えて具体的な症状・修正情報が必要。
+              has_kb_context = bool(
+                  kb_codes and (strong or errors)
+              )
 
-                  if not matches(text, context):
-                      return False, "kb_without_issue_context", []
+              # エラーコードだけでも、障害の説明が必要。
+              has_error_context = bool(
+                  (hex_codes or errors) and strong
+              )
 
-              matched = issue[:10] + relevance[:10]
+              # 特定の更新後に発生した障害など。
+              has_known_issue = bool(strong and title_strong)
 
-              if has_kb:
+              if not (
+                  has_kb_context
+                  or has_error_context
+                  or has_known_issue
+              ):
+                  return False, "insufficient_specific_issue_evidence", []
+
+              # 一般的な解説サイトは、具体的なKBやエラーコードが
+              # タイトルに含まれる場合を優先する。
+              if source_type in [
+                  "technical_media",
+                  "personal_blog_or_technical_blog",
+                  "web_unclassified"
+              ]:
+                  title_has_code = bool(
+                      KB_PATTERN.search(title)
+                      or HEX_PATTERN.search(title)
+                  )
+
+                  if not title_has_code and not has_known_issue:
+                      return False, "nonofficial_without_specific_title", []
+
+              matched = (
+                  strong[:8]
+                  + errors[:8]
+                  + relevance[:8]
+              )
+
+              if kb_codes:
                   matched.append("KB_number")
 
-              return True, "web_issue_candidate_unverified", matched
+              if hex_codes:
+                  matched.append("error_code")
+
+              return True, "web_issue_candidate_unverified", matched[:20]
 
           if os.path.exists(FILE):
               with open(FILE, encoding="utf-8") as f:
@@ -716,6 +941,7 @@ jobs:
           rejected = 0
           duplicates = 0
           failures = 0
+
           rejection_reasons = Counter()
           rejection_samples = {}
           source_counts = Counter()
@@ -733,7 +959,10 @@ jobs:
                       "url": url[:500]
                   })
 
-          for query in QUERIES:
+          for query_info in QUERIES:
+              query = query_info["q"]
+              allowed_domains = query_info["domains"]
+
               print("検索:", query)
 
               try:
@@ -747,7 +976,7 @@ jobs:
                   request = Request(
                       search_url,
                       headers={
-                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/8.0",
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/9.0",
                           "Accept": "application/rss+xml,application/xml,text/xml"
                       }
                   )
@@ -779,26 +1008,38 @@ jobs:
                           )
                           continue
 
+                      host = (urlparse(url).hostname or "").lower()
+                      path = urlparse(url).path.lower()
+
+                      # site:指定と実際の検索結果ドメインを照合。
+                      if (
+                          allowed_domains
+                          and not host_matches(host, allowed_domains)
+                      ):
+                          record_rejection(
+                              "search_domain_mismatch", title, url
+                          )
+                          continue
+
                       normalized = normalize_url(url)
 
                       if normalized in existing_urls:
                           duplicates += 1
                           continue
 
+                      source_type = get_source_type(host, path)
+
                       accepted, reason, matched = classify(
-                          title, snippet, url
+                          title, snippet, url, source_type
                       )
 
                       if not accepted:
                           record_rejection(reason, title, url)
                           continue
 
-                      host = urlparse(url).hostname or ""
-                      source_type = get_source_type(host)
-
                       candidates.append({
                           "title": title[:300],
-                          "url": url,
+                          "url": normalized,
                           "source": "Bing Web Search",
                           "sourceName": host,
                           "sourceType": source_type,
@@ -818,7 +1059,7 @@ jobs:
                       found += 1
                       source_counts[source_type] += 1
 
-                      if found >= 8:
+                      if found >= 5:
                           break
 
                   print("  採用:", found)
@@ -856,6 +1097,7 @@ jobs:
 
           print("候補総数:", len(candidates))
           PY
+
 
 
 
