@@ -20,11 +20,13 @@ jobs:
           python - <<'PY'
           import json
           import os
-          import re
           import time
+          import ipaddress
+          from collections import OrderedDict
           from datetime import datetime, timezone
           from html.parser import HTMLParser
           from urllib.request import Request, urlopen
+          from urllib.parse import urlparse
 
           INPUT = "data/discovery-candidates.json"
           OUTPUT = "data/review-queue.json"
@@ -68,36 +70,139 @@ jobs:
                       self.tag = None
                       self.parts = []
 
+          def valid_public_url(url):
+              try:
+                  parsed = urlparse(url)
+
+                  if parsed.scheme != "https":
+                      return False
+
+                  if not parsed.hostname:
+                      return False
+
+                  if parsed.username or parsed.password:
+                      return False
+
+                  if parsed.port not in (None, 443):
+                      return False
+
+                  host = parsed.hostname.lower()
+
+                  if host in ("localhost",):
+                      return False
+
+                  try:
+                      address = ipaddress.ip_address(host)
+                      if not address.is_global:
+                          return False
+                  except ValueError:
+                      pass
+
+                  return True
+
+              except Exception:
+                  return False
+
+          def select_balanced(items, limit):
+              groups = OrderedDict()
+
+              for item in items:
+                  if not isinstance(item, dict):
+                      continue
+
+                  url = item.get("url", "")
+
+                  if not valid_public_url(url):
+                      continue
+
+                  group = (
+                      item.get("manufacturer")
+                      or item.get("source")
+                      or item.get("sourceName")
+                      or "Other"
+                  )
+
+                  groups.setdefault(group, []).append(item)
+
+              selected = []
+
+              while len(selected) < limit:
+                  added = False
+
+                  for group_items in groups.values():
+                      if group_items:
+                          selected.append(group_items.pop(0))
+                          added = True
+
+                          if len(selected) >= limit:
+                              break
+
+                  if not added:
+                      break
+
+              return selected
+
+          candidates = source.get("candidates", [])
+
+          if not isinstance(candidates, list):
+              raise SystemExit("候補データの形式が正しくありません。")
+
+          selected = select_balanced(candidates, MAX_PAGES)
+
+          print("候補総数:", len(candidates))
+          print("今回の取得対象:", len(selected))
+
           results = []
 
-          for item in source.get("candidates", [])[:MAX_PAGES]:
+          for item in selected:
               url = item.get("url", "")
 
-              if not url.startswith(
-                  "https://learn.microsoft.com/"
-              ):
-                  continue
+              source_name = (
+                  item.get("sourceName")
+                  or item.get("source")
+                  or "Unknown"
+              )
+
+              source_type = item.get("sourceType", "other")
 
               record = {
                   "title": item.get("title", ""),
                   "url": url,
-                  "source": "Microsoft Learn",
+                  "source": source_name,
+                  "sourceName": source_name,
+                  "sourceType": source_type,
+                  "sourceDomain": item.get("sourceDomain", ""),
+                  "manufacturer": item.get("manufacturer", ""),
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
                   "sections": [],
                   "status": "ok"
               }
 
               try:
+                  if not valid_public_url(url):
+                      raise ValueError("安全性確認によりURLを除外しました。")
+
                   request = Request(
                       url,
                       headers={
-                          "User-Agent": "WindowsKnowledgeArchive/1.0"
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/1.0",
+                          "Accept": "text/html,application/xhtml+xml"
                       }
                   )
 
                   with urlopen(request, timeout=30) as response:
+                      final_url = response.geturl()
+
+                      if not valid_public_url(final_url):
+                          raise ValueError("転送先URLが安全性確認を通過しませんでした。")
+
                       html = response.read().decode(
-                          "utf-8", errors="replace"
+                          response.headers.get_content_charset() or "utf-8",
+                          errors="replace"
                       )
+
+                  record["finalUrl"] = final_url
 
                   parser = PageParser()
                   parser.feed(html)
@@ -107,12 +212,19 @@ jobs:
                   if not record["sections"]:
                       record["status"] = "no_text_found"
 
-              except Exception as e:
+              except Exception as error:
                   record["status"] = "fetch_error"
-                  record["error"] = str(e)[:300]
+                  record["error"] = str(error)[:300]
 
               results.append(record)
-              print(record["status"], url)
+
+              print(
+                  record["status"],
+                  source_name,
+                  source_type,
+                  url
+              )
+
               time.sleep(1)
 
           output = {
@@ -126,7 +238,11 @@ jobs:
           with open(OUTPUT, "w", encoding="utf-8") as f:
               json.dump(output, f, ensure_ascii=False, indent=2)
 
+          print("")
           print("取得ページ数:", len(results))
+          print("取得成功:", sum(1 for x in results if x["status"] == "ok"))
+          print("本文なし:", sum(1 for x in results if x["status"] == "no_text_found"))
+          print("取得失敗:", sum(1 for x in results if x["status"] == "fetch_error"))
           print("保存先:", OUTPUT)
           PY
 
