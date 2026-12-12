@@ -474,6 +474,7 @@ jobs:
           print("候補一覧を保存しました")
           PY
 
+
       - name: Search wider web sources
         run: |
           python - <<'PY'
@@ -482,6 +483,7 @@ jobs:
           import re
           import time
           import xml.etree.ElementTree as ET
+          from collections import Counter
           from datetime import datetime, timezone
           from urllib.parse import urlencode, urlparse, urldefrag
           from urllib.request import Request, urlopen
@@ -594,12 +596,11 @@ jobs:
 
               excluded = matches(text, EXCLUDE_SIGNALS)
               if excluded:
-                  return False, "excluded", []
+                  return False, "excluded_keyword", excluded[:10]
 
               issue = matches(text, ISSUE_SIGNALS)
               relevance = matches(text, RELEVANCE_SIGNALS)
 
-              # KB番号だけでは採用しない。
               has_kb = bool(re.search(r"\bkb\d{6,8}\b", text))
 
               if not relevance:
@@ -609,12 +610,12 @@ jobs:
                   return False, "no_issue_signal", []
 
               if has_kb and not issue:
-                  # KB番号に加え、更新・障害に関係する語句が必要。
                   update_context = [
                       "update", "cumulative", "security",
                       "resolved", "fix", "patch",
                       "更新", "修正", "不具合", "障害"
                   ]
+
                   if not matches(text, update_context):
                       return False, "kb_without_issue_context", []
 
@@ -642,7 +643,24 @@ jobs:
 
           added = 0
           rejected = 0
+          duplicates = 0
           failures = 0
+
+          rejection_reasons = Counter()
+          rejection_samples = {}
+
+          def record_rejection(reason, title, url):
+              global rejected
+              rejected += 1
+              rejection_reasons[reason] += 1
+
+              samples = rejection_samples.setdefault(reason, [])
+
+              if len(samples) < 5:
+                  samples.append({
+                      "title": title[:200],
+                      "url": url[:500]
+                  })
 
           for query in QUERIES:
               print("検索:", query)
@@ -658,7 +676,7 @@ jobs:
                   request = Request(
                       search_url,
                       headers={
-                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/5.0",
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/6.0",
                           "Accept": "application/rss+xml,application/xml,text/xml"
                       }
                   )
@@ -678,13 +696,22 @@ jobs:
                       snippet = " ".join(snippet.split())
                       url = url.strip()
 
-                      if not title or not valid_url(url):
-                          rejected += 1
+                      if not title:
+                          record_rejection(
+                              "empty_title", title, url
+                          )
+                          continue
+
+                      if not valid_url(url):
+                          record_rejection(
+                              "invalid_or_blocked_url", title, url
+                          )
                           continue
 
                       normalized = normalize_url(url)
 
                       if normalized in existing_urls:
+                          duplicates += 1
                           continue
 
                       accepted, reason, matched = classify(
@@ -692,7 +719,7 @@ jobs:
                       )
 
                       if not accepted:
-                          rejected += 1
+                          record_rejection(reason, title, url)
                           continue
 
                       host = urlparse(url).hostname or ""
@@ -733,7 +760,12 @@ jobs:
           data["count"] = len(candidates)
           data["webSearchAdded"] = added
           data["webSearchRejected"] = rejected
+          data["webSearchDuplicates"] = duplicates
           data["webSearchFailures"] = failures
+          data["webSearchRejectionReasons"] = dict(
+              rejection_reasons
+          )
+          data["webSearchRejectionSamples"] = rejection_samples
           data["candidates"] = candidates
 
           with open(FILE, "w", encoding="utf-8") as f:
@@ -742,9 +774,16 @@ jobs:
           print("")
           print("新規Web候補:", added)
           print("除外Web候補:", rejected)
+          print("重複候補:", duplicates)
           print("検索失敗:", failures)
+          print("除外理由別件数:")
+
+          for reason, count in rejection_reasons.most_common():
+              print("  ", reason, ":", count)
+
           print("候補総数:", len(candidates))
           PY
+
 
       - name: Commit candidate list
         run: |
