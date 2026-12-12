@@ -104,7 +104,7 @@ jobs:
               "動作しない", "起動しない", "接続できない",
               "認識しない", "エラー", "ブルースクリーン",
               "修正", "回避策", "対処方法", "解決方法",
-              "問題が発生", "障害情報"
+              "問題が発生", "障害情報", "故障"
           ]
 
           DEVICE_SIGNALS = [
@@ -124,14 +124,38 @@ jobs:
               "デバイス", "ハードウェア", "無線lan"
           ]
 
-          MAINTENANCE_SIGNALS = [
-              "driver", "drivers", "firmware", "bios",
-              "update", "updates", "release notes",
-              "support article", "technical advisory",
-              "security advisory", "download",
-              "ドライバー", "ファームウェア",
-              "更新", "アップデート", "修正プログラム",
-              "サポート情報", "お知らせ", "更新情報"
+          # 個別の注意喚起・更新情報として残す語句
+          SPECIAL_SIGNALS = [
+              "bios update", "firmware update",
+              "bios automatic update",
+              "故障予防", "故障防止",
+              "bios適用", "bios更新",
+              "ファームウェア更新",
+              "windows updateによるbios",
+              "windows 11 2026 update",
+              "windows 11 2025 update",
+              "windows 11 26h2",
+              "windows 11 25h2",
+              "windows 11 24h2",
+              "windows 11 サポート情報",
+              "windows サポート情報",
+              "新着モジュール情報",
+              "security advisory",
+              "security patch",
+              "脆弱性", "セキュリティパッチ"
+          ]
+
+          SECURITY_SIGNALS = [
+              "security advisory", "security patch",
+              "vulnerability", "vulnerabilities",
+              "脆弱性", "セキュリティパッチ",
+              "セキュリティ更新"
+          ]
+
+          RECOVERY_SIGNALS = [
+              "recovery image", "recovery software",
+              "recovery media", "リカバリーイメージ",
+              "回復イメージ", "復旧メディア"
           ]
 
           EXCLUDE_SIGNALS = [
@@ -140,10 +164,37 @@ jobs:
               "product overview", "product specifications",
               "product catalog", "buy now", "where to buy",
               "shop now", "store locator",
+              "driver download", "drivers download",
+              "download center", "download centre",
+              "driver search", "find drivers",
+              "how to find drivers",
+              "auto-detect and install",
+              "product models", "device models",
+              "certified isv applications",
+              "linux drivers", "unix driver archive",
+              "mac driver archive",
               "製品紹介", "製品仕様", "製品一覧",
               "購入する", "オンラインストア", "販売店",
+              "ドライバーとマニュアル",
+              "ドライバー・ソフトウェアダウンロード",
+              "ドライバー & ソフトウェア",
+              "ドライバー検索", "ダウンロードセンター",
+              "biosパスワード解除",
+              "プロセッサー識別ユーティリティー",
+              "インストール・ユーティリティー",
               "メールシステム障害", "mail system outage",
               "webmail outage"
+          ]
+
+          GENERIC_PATHS = [
+              "/support", "/support/",
+              "/download", "/downloads",
+              "/download-center", "/downloadcenter",
+              "/drivers", "/drivers/",
+              "/driver", "/driver/",
+              "/support/drivers",
+              "/support/download",
+              "/support/downloads"
           ]
 
           class LinkParser(HTMLParser):
@@ -159,7 +210,10 @@ jobs:
                           attrs = dict(attrs)
                           href = attrs.get("href", "")
                           if href:
-                              self.current = {"url": href, "title": ""}
+                              self.current = {
+                                  "url": href,
+                                  "title": ""
+                              }
                       if self.current is not None:
                           self.depth += 1
 
@@ -184,41 +238,88 @@ jobs:
 
           def normalize_url(url):
               url, _ = urldefrag(url)
-              return url.rstrip("/")
+              parsed = urlparse(url)
+              return parsed._replace(
+                  scheme="https",
+                  netloc=parsed.netloc.lower()
+              ).geturl().rstrip("/")
 
           def matches(text, signals):
               text = text.lower()
               return [s for s in signals if s in text]
 
+          def is_generic_page(url):
+              path = urlparse(url).path.lower().rstrip("/")
+              return path in GENERIC_PATHS
+
           def classify_candidate(title, url, source_type):
               text = (title + " " + url).lower()
+              path = urlparse(url).path.lower()
 
               excluded = matches(text, EXCLUDE_SIGNALS)
               if excluded:
-                  return False, "excluded", excluded[:10]
+                  return False, "excluded", "none", excluded[:10]
+
+              if source_type == "microsoft_official":
+                  issue = matches(text, ISSUE_SIGNALS)
+                  if issue:
+                      return True, "microsoft_issue_signal", "windows_issue", issue[:10]
+                  return False, "no_issue_signal", "none", []
+
+              security = matches(text, SECURITY_SIGNALS)
+              if security:
+                  return True, "manufacturer_security_candidate", "security_advisory", security[:10]
+
+              recovery = matches(text, RECOVERY_SIGNALS)
+              if recovery:
+                  return True, "manufacturer_recovery_candidate", "recovery_resource", recovery[:10]
 
               issue = matches(text, ISSUE_SIGNALS)
               device = matches(text, DEVICE_SIGNALS)
-              maintenance = matches(text, MAINTENANCE_SIGNALS)
+              special = matches(text, SPECIAL_SIGNALS)
 
-              if source_type == "microsoft_official":
-                  if issue:
-                      return True, "microsoft_issue_signal", issue[:10]
-                  return False, "no_issue_signal", []
+              # 一般的な入口・一覧ページは候補にしない。
+              if is_generic_page(url):
+                  return False, "generic_support_page", "none", []
 
-              # メーカー公式は障害情報に加え、
-              # ドライバー・ファームウェア更新情報も候補にする。
-              if issue and (device or maintenance):
-                  return True, "manufacturer_issue_candidate", (
-                      issue[:6] + (device + maintenance)[:8]
+              # 明確な障害・不具合情報
+              if issue and device:
+                  return True, "manufacturer_issue_candidate", "windows_issue", (
+                      issue[:8] + device[:8]
                   )
 
-              if maintenance and device:
-                  return True, "manufacturer_maintenance_candidate", (
-                      maintenance[:6] + device[:8]
-                  )
+              # BIOS・ファームウェアによる故障予防などの個別注意喚起
+              if special:
+                  return True, "manufacturer_maintenance_candidate", "maintenance_advisory", special[:10]
 
-              return False, "insufficient_signals", []
+              # Windowsのバージョン別サポート情報
+              if (
+                  "windows" in text
+                  and re.search(r"(20\d{2}|2[456]h[12])", text)
+                  and ("update" in text or "サポート情報" in text)
+              ):
+                  return True, "manufacturer_windows_version_candidate", "windows_compatibility", ["windows_version_support"]
+
+              # 新着モジュール情報など、個別更新情報への入口
+              if (
+                  "新着モジュール情報" in text
+                  or (
+                      "更新モジュール" in text
+                      and "download" not in path
+                      and "download" not in title.lower()
+                  )
+              ):
+                  return True, "manufacturer_update_index_candidate", "update_index", ["update_index"]
+
+              # 一般的なドライバー・ファームウェア配布は除外
+              if matches(text, [
+                  "download", "drivers", "driver",
+                  "ドライバー", "ダウンロード",
+                  "firmware downloads"
+              ]):
+                  return False, "generic_download_page", "none", []
+
+              return False, "insufficient_signals", "none", []
 
           candidates = {}
           failures = []
@@ -231,7 +332,7 @@ jobs:
                   request = Request(
                       source_url,
                       headers={
-                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/4.0",
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/5.0",
                           "Accept": "text/html,application/xhtml+xml"
                       }
                   )
@@ -278,7 +379,7 @@ jobs:
 
                       checked += 1
 
-                      accepted, reason, matched = classify_candidate(
+                      accepted, reason, category, matched = classify_candidate(
                           title, url, source["type"]
                       )
 
@@ -302,6 +403,7 @@ jobs:
                           "sourceType": source["type"],
                           "sourceDomain": parsed.hostname,
                           "discoveryReason": reason,
+                          "candidateCategory": category,
                           "matchedSignals": matched,
                           "reliability": "unassessed",
                           "verificationStatus": "unverified"
@@ -381,7 +483,7 @@ jobs:
           import time
           import xml.etree.ElementTree as ET
           from datetime import datetime, timezone
-          from urllib.parse import urlencode, urlparse
+          from urllib.parse import urlencode, urlparse, urldefrag
           from urllib.request import Request, urlopen
 
           FILE = "data/discovery-candidates.json"
@@ -410,12 +512,12 @@ jobs:
               "blue screen", "bsod", "error", "failure",
               "crash", "fix", "fixed", "patch",
               "problem", "issue", "troubleshoot",
-              "advisory", "release notes", "security update",
+              "advisory", "release notes",
               "不具合", "障害", "既知の問題", "動作しない",
               "起動しない", "接続できない", "認識しない",
               "エラー", "ブルースクリーン", "修正",
               "回避策", "対処方法", "解決方法",
-              "問題が発生", "トラブル", "更新プログラム"
+              "問題が発生", "トラブル"
           ]
 
           RELEVANCE_SIGNALS = [
@@ -438,10 +540,14 @@ jobs:
               "product review", "buy now",
               "product catalog", "directory listing",
               "keyboard shortcuts", "world clock",
-              "time converter", "wallpaper",
-              "壁紙", "購入", "販売",
+              "time converter", "stock photo", "coupon",
+              "download windows 11",
+              "download intel drivers",
+              "download center",
+              "ドライバーとマニュアル",
+              "ドライバーダウンロード",
               "製品カタログ", "時刻変換",
-              "stock photo", "coupon"
+              "壁紙", "購入", "販売"
           ]
 
           BLOCKED_DOMAINS = [
@@ -475,24 +581,42 @@ jobs:
               except Exception:
                   return False
 
+          def normalize_url(url):
+              url, _ = urldefrag(url)
+              parsed = urlparse(url)
+              return parsed._replace(
+                  scheme="https",
+                  netloc=parsed.netloc.lower()
+              ).geturl().rstrip("/")
+
           def classify(title, snippet, url):
               text = " ".join([title, snippet, url]).lower()
 
               excluded = matches(text, EXCLUDE_SIGNALS)
               if excluded:
-                  return False, "excluded", excluded[:10]
+                  return False, "excluded", []
 
               issue = matches(text, ISSUE_SIGNALS)
               relevance = matches(text, RELEVANCE_SIGNALS)
 
-              # KB番号が含まれる記事も更新情報候補として扱う。
+              # KB番号だけでは採用しない。
               has_kb = bool(re.search(r"\bkb\d{6,8}\b", text))
 
-              if not relevance and not has_kb:
+              if not relevance:
                   return False, "no_windows_relevance", []
 
               if not issue and not has_kb:
                   return False, "no_issue_signal", []
+
+              if has_kb and not issue:
+                  # KB番号に加え、更新・障害に関係する語句が必要。
+                  update_context = [
+                      "update", "cumulative", "security",
+                      "resolved", "fix", "patch",
+                      "更新", "修正", "不具合", "障害"
+                  ]
+                  if not matches(text, update_context):
+                      return False, "kb_without_issue_context", []
 
               return True, "web_issue_candidate_unverified", (
                   issue[:8] + relevance[:8] +
@@ -511,9 +635,9 @@ jobs:
           candidates = data["candidates"]
 
           existing_urls = {
-              item.get("url", "").rstrip("/")
+              normalize_url(item.get("url", ""))
               for item in candidates
-              if isinstance(item, dict)
+              if isinstance(item, dict) and item.get("url")
           }
 
           added = 0
@@ -534,7 +658,7 @@ jobs:
                   request = Request(
                       search_url,
                       headers={
-                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/4.0",
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/5.0",
                           "Accept": "application/rss+xml,application/xml,text/xml"
                       }
                   )
@@ -558,7 +682,7 @@ jobs:
                           rejected += 1
                           continue
 
-                      normalized = url.rstrip("/")
+                      normalized = normalize_url(url)
 
                       if normalized in existing_urls:
                           continue
@@ -584,6 +708,7 @@ jobs:
                           "searchQuery": query,
                           "searchSnippet": snippet[:1000],
                           "discoveryReason": reason,
+                          "candidateCategory": "windows_issue",
                           "matchedSignals": matched,
                           "reliability": "unassessed",
                           "verificationStatus": "unverified"
