@@ -92,31 +92,19 @@ jobs:
           ]
 
           ISSUE_SIGNALS = [
-              "known issue", "known issues",
-              "known problem", "known problems",
+              "known issue", "known issues", "known problem",
               "resolved issue", "resolved issues",
-              "fixed issue", "fixed issues",
-              "compatibility issue", "compatibility problem",
-              "not working", "does not work",
-              "fail to", "fails to", "failed to",
-              "failure", "crash", "crashes",
-              "blue screen", "bsod",
-              "stop error", "error code",
-              "unable to", "cannot",
-              "workaround", "work around",
-              "fix", "fixed", "patch",
-              "bug", "malfunction",
-              "security advisory", "security bulletin",
+              "compatibility issue", "not working",
+              "does not work", "failure", "crash",
+              "blue screen", "bsod", "stop error",
+              "error code", "workaround", "fix", "fixed",
+              "patch", "bug", "malfunction",
+              "security advisory", "release notes",
               "不具合", "障害", "既知の問題",
-              "既知の不具合", "問題が発生",
-              "正常に動作しない", "動作しない",
-              "起動しない", "接続できない",
-              "認識しない", "エラーが発生",
-              "エラーコード", "ブルースクリーン",
-              "修正しました", "修正されました",
-              "修正プログラム", "回避策",
-              "対処方法", "解決方法",
-              "問題を解決", "障害情報"
+              "動作しない", "起動しない", "接続できない",
+              "認識しない", "エラー", "ブルースクリーン",
+              "修正", "回避策", "対処方法", "解決方法",
+              "問題が発生", "障害情報"
           ]
 
           DEVICE_SIGNALS = [
@@ -124,50 +112,37 @@ jobs:
               "windows server", "pc", "computer",
               "laptop", "notebook", "desktop",
               "driver", "firmware", "bios",
-              "graphics", "gpu", "audio",
-              "bluetooth", "wi-fi", "wifi",
-              "usb", "printer", "scanner",
-              "display", "monitor", "keyboard",
-              "mouse", "network", "storage",
-              "ssd", "motherboard", "chipset",
-              "device", "hardware",
-              "パソコン", "pc", "ノートパソコン",
-              "デスクトップ", "windows",
-              "ウィンドウズ", "ドライバー",
-              "ファームウェア", "bios",
-              "グラフィック", "オーディオ",
-              "音声", "bluetooth", "無線lan",
-              "wi-fi", "usb", "プリンター",
-              "スキャナー", "ディスプレイ",
-              "モニター", "キーボード",
-              "マウス", "ネットワーク",
-              "ストレージ", "ssd", "メモリ",
-              "マザーボード", "周辺機器",
-              "デバイス", "ハードウェア"
+              "graphics", "gpu", "audio", "bluetooth",
+              "wi-fi", "wifi", "usb", "printer",
+              "scanner", "display", "monitor",
+              "keyboard", "mouse", "network", "storage",
+              "ssd", "motherboard", "chipset", "device",
+              "hardware", "パソコン", "ノートパソコン",
+              "デスクトップ", "ドライバー", "ファームウェア",
+              "グラフィック", "音声", "プリンター",
+              "スキャナー", "ディスプレイ", "周辺機器",
+              "デバイス", "ハードウェア", "無線lan"
+          ]
+
+          MAINTENANCE_SIGNALS = [
+              "driver", "drivers", "firmware", "bios",
+              "update", "updates", "release notes",
+              "support article", "technical advisory",
+              "security advisory", "download",
+              "ドライバー", "ファームウェア",
+              "更新", "アップデート", "修正プログラム",
+              "サポート情報", "お知らせ", "更新情報"
           ]
 
           EXCLUDE_SIGNALS = [
-              "bug report tool",
-              "bug reporting tool",
-              "report a bug",
-              "submit feedback",
-              "product overview",
-              "product specifications",
-              "product catalog",
-              "buy now",
-              "where to buy",
-              "shop now",
-              "store locator",
-              "download center",
-              "download drivers",
-              "all drivers",
-              "製品紹介", "製品情報",
-              "製品仕様", "製品一覧",
-              "購入する", "オンラインストア",
-              "販売店", "ドライバーダウンロード",
-              "ダウンロードセンター",
-              "メールシステム障害",
-              "mail system outage",
+              "bug report tool", "bug reporting tool",
+              "report a bug", "submit feedback",
+              "product overview", "product specifications",
+              "product catalog", "buy now", "where to buy",
+              "shop now", "store locator",
+              "製品紹介", "製品仕様", "製品一覧",
+              "購入する", "オンラインストア", "販売店",
+              "メールシステム障害", "mail system outage",
               "webmail outage"
           ]
 
@@ -184,10 +159,7 @@ jobs:
                           attrs = dict(attrs)
                           href = attrs.get("href", "")
                           if href:
-                              self.current = {
-                                  "url": href,
-                                  "title": ""
-                              }
+                              self.current = {"url": href, "title": ""}
                       if self.current is not None:
                           self.depth += 1
 
@@ -206,8 +178,8 @@ jobs:
           def allowed_domain(host, domains):
               host = (host or "").lower()
               return any(
-                  host == domain or host.endswith("." + domain)
-                  for domain in domains
+                  host == d or host.endswith("." + d)
+                  for d in domains
               )
 
           def normalize_url(url):
@@ -225,22 +197,28 @@ jobs:
               if excluded:
                   return False, "excluded", excluded[:10]
 
-              issue_matches = matches(text, ISSUE_SIGNALS)
-
-              if not issue_matches:
-                  return False, "no_issue_signal", []
+              issue = matches(text, ISSUE_SIGNALS)
+              device = matches(text, DEVICE_SIGNALS)
+              maintenance = matches(text, MAINTENANCE_SIGNALS)
 
               if source_type == "microsoft_official":
-                  return True, "microsoft_issue_signal", issue_matches[:10]
+                  if issue:
+                      return True, "microsoft_issue_signal", issue[:10]
+                  return False, "no_issue_signal", []
 
-              device_matches = matches(text, DEVICE_SIGNALS)
+              # メーカー公式は障害情報に加え、
+              # ドライバー・ファームウェア更新情報も候補にする。
+              if issue and (device or maintenance):
+                  return True, "manufacturer_issue_candidate", (
+                      issue[:6] + (device + maintenance)[:8]
+                  )
 
-              if not device_matches:
-                  return False, "no_windows_or_device_relation", []
+              if maintenance and device:
+                  return True, "manufacturer_maintenance_candidate", (
+                      maintenance[:6] + device[:8]
+                  )
 
-              return True, "manufacturer_issue_and_device_match", (
-                  issue_matches[:8] + device_matches[:8]
-              )
+              return False, "insufficient_signals", []
 
           candidates = {}
           failures = []
@@ -253,7 +231,7 @@ jobs:
                   request = Request(
                       source_url,
                       headers={
-                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/3.0",
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/4.0",
                           "Accept": "text/html,application/xhtml+xml"
                       }
                   )
@@ -283,10 +261,7 @@ jobs:
                       if parsed.scheme != "https":
                           continue
 
-                      if not allowed_domain(
-                          parsed.hostname,
-                          source["domains"]
-                      ):
+                      if not allowed_domain(parsed.hostname, source["domains"]):
                           continue
 
                       if parsed.path.rstrip("/") == urlparse(
@@ -304,9 +279,7 @@ jobs:
                       checked += 1
 
                       accepted, reason, matched = classify_candidate(
-                          title,
-                          url,
-                          source["type"]
+                          title, url, source["type"]
                       )
 
                       if not accepted:
@@ -341,7 +314,7 @@ jobs:
 
                   print("  確認リンク:", checked)
                   print("  除外リンク:", rejected)
-                  print("  障害情報候補:", found)
+                  print("  候補:", found)
 
               except Exception as error:
                   message = str(error)[:300]
@@ -423,50 +396,52 @@ jobs:
               "Windows Update 不具合 回避策",
               "Windows ブルースクリーン 原因 対処",
               "Windows Server 障害 解決事例",
-              "Windows プリンター 接続 不具合"
+              "Windows プリンター 接続 不具合",
+              "Windows KB update resolved issue",
+              "Intel AMD NVIDIA driver known issue Windows",
+              "Dell HP Lenovo Windows firmware issue",
+              "Windows update cumulative update known problems"
           ]
 
           ISSUE_SIGNALS = [
-              "known issue", "known issues",
-              "known problem", "resolved issue",
-              "resolved issues", "workaround",
-              "not working", "does not work",
-              "blue screen", "bsod",
-              "error", "failure", "crash",
-              "fix", "fixed", "patch",
-              "不具合", "障害", "既知の問題",
-              "動作しない", "起動しない",
-              "接続できない", "認識しない",
-              "エラー", "ブルースクリーン",
-              "修正", "回避策", "対処方法",
-              "解決方法", "問題が発生"
+              "known issue", "known issues", "known problem",
+              "resolved issue", "resolved issues",
+              "workaround", "not working", "does not work",
+              "blue screen", "bsod", "error", "failure",
+              "crash", "fix", "fixed", "patch",
+              "problem", "issue", "troubleshoot",
+              "advisory", "release notes", "security update",
+              "不具合", "障害", "既知の問題", "動作しない",
+              "起動しない", "接続できない", "認識しない",
+              "エラー", "ブルースクリーン", "修正",
+              "回避策", "対処方法", "解決方法",
+              "問題が発生", "トラブル", "更新プログラム"
           ]
 
           RELEVANCE_SIGNALS = [
               "windows", "windows 11", "windows 10",
               "windows server", "pc", "computer",
-              "laptop", "driver", "firmware",
-              "bluetooth", "wi-fi", "wifi",
-              "usb", "printer", "graphics",
-              "audio", "network", "device",
-              "hardware", "update",
-              "パソコン", "windows",
-              "ドライバー", "ファームウェア",
-              "ブルースクリーン", "プリンター",
+              "laptop", "driver", "firmware", "bluetooth",
+              "wi-fi", "wifi", "usb", "printer",
+              "graphics", "audio", "network", "device",
+              "hardware", "intel", "amd", "nvidia",
+              "dell", "lenovo", "hp", "acer", "asus",
+              "panasonic", "dynabook", "vaio",
+              "kb5", "パソコン", "ドライバー",
+              "ファームウェア", "プリンター",
               "周辺機器", "デバイス", "更新",
-              "エラー", "起動", "接続"
+              "ブルースクリーン", "起動", "接続"
           ]
 
           EXCLUDE_SIGNALS = [
               "wallpaper", "wallpapers",
               "product review", "buy now",
               "product catalog", "directory listing",
-              "keyboard shortcuts",
-              "world clock", "time converter",
-              "live status", "is windows down",
-              "noticias", "wallpaper",
+              "keyboard shortcuts", "world clock",
+              "time converter", "wallpaper",
               "壁紙", "購入", "販売",
-              "製品カタログ", "時刻変換"
+              "製品カタログ", "時刻変換",
+              "stock photo", "coupon"
           ]
 
           BLOCKED_DOMAINS = [
@@ -510,14 +485,18 @@ jobs:
               issue = matches(text, ISSUE_SIGNALS)
               relevance = matches(text, RELEVANCE_SIGNALS)
 
-              if not issue:
-                  return False, "no_issue_signal", []
+              # KB番号が含まれる記事も更新情報候補として扱う。
+              has_kb = bool(re.search(r"\bkb\d{6,8}\b", text))
 
-              if not relevance:
+              if not relevance and not has_kb:
                   return False, "no_windows_relevance", []
 
-              return True, "web_issue_and_windows_match", (
-                  issue[:8] + relevance[:8]
+              if not issue and not has_kb:
+                  return False, "no_issue_signal", []
+
+              return True, "web_issue_candidate_unverified", (
+                  issue[:8] + relevance[:8] +
+                  (["KB_number"] if has_kb else [])
               )
 
           if os.path.exists(FILE):
@@ -550,14 +529,12 @@ jobs:
                       "format": "rss"
                   })
 
-                  search_url = (
-                      "https://www.bing.com/search?" + params
-                  )
+                  search_url = "https://www.bing.com/search?" + params
 
                   request = Request(
                       search_url,
                       headers={
-                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/3.0",
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/4.0",
                           "Accept": "application/rss+xml,application/xml,text/xml"
                       }
                   )
@@ -587,9 +564,7 @@ jobs:
                           continue
 
                       accepted, reason, matched = classify(
-                          title,
-                          snippet,
-                          url
+                          title, snippet, url
                       )
 
                       if not accepted:
@@ -652,6 +627,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/discovery-candidates.json
           git diff --cached --quiet || (
-            git commit -m "Improve Windows issue candidate filtering"
+            git commit -m "Improve Windows issue candidate discovery"
             git push
           )
