@@ -350,6 +350,158 @@ jobs:
           print("候補一覧を保存しました")
           PY
 
+
+      - name: Search wider web sources
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import time
+          import xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+          from urllib.parse import urlencode, urlparse
+          from urllib.request import Request, urlopen
+
+          FILE = "data/discovery-candidates.json"
+
+          QUERIES = [
+              "Windows 11 update known issue fix",
+              "Windows 11 update problem workaround",
+              "Windows blue screen error solution",
+              "Windows Event ID troubleshooting",
+              "Windows driver compatibility problem",
+              "Windows 11 不具合 解決方法",
+              "Windows Update 不具合 回避策",
+              "Windows ブルースクリーン 原因 対処",
+              "Windows Server 障害 解決事例",
+              "Windows プリンター 接続 不具合"
+          ]
+
+          def valid_url(url):
+              try:
+                  parsed = urlparse(url)
+                  return (
+                      parsed.scheme == "https"
+                      and bool(parsed.hostname)
+                      and parsed.hostname.lower() != "www.bing.com"
+                      and not parsed.username
+                      and not parsed.password
+                  )
+              except Exception:
+                  return False
+
+          if os.path.exists(FILE):
+              with open(FILE, encoding="utf-8") as f:
+                  data = json.load(f)
+          else:
+              data = {
+                  "candidates": []
+              }
+
+          if not isinstance(data.get("candidates"), list):
+              raise SystemExit("候補データの形式が正しくありません。")
+
+          candidates = data["candidates"]
+
+          existing_urls = {
+              item.get("url", "").rstrip("/")
+              for item in candidates
+              if isinstance(item, dict)
+          }
+
+          added = 0
+          failures = 0
+
+          for query in QUERIES:
+              print("検索:", query)
+
+              try:
+                  params = urlencode({
+                      "q": query,
+                      "format": "rss"
+                  })
+
+                  search_url = (
+                      "https://www.bing.com/search?" + params
+                  )
+
+                  request = Request(
+                      search_url,
+                      headers={
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/1.0",
+                          "Accept": "application/rss+xml,application/xml,text/xml"
+                      }
+                  )
+
+                  with urlopen(request, timeout=30) as response:
+                      xml_data = response.read()
+
+                  root = ET.fromstring(xml_data)
+
+                  found = 0
+
+                  for entry in root.findall(".//item"):
+                      title = entry.findtext("title") or ""
+                      url = entry.findtext("link") or ""
+                      snippet = entry.findtext("description") or ""
+
+                      title = " ".join(title.split())
+                      url = url.strip()
+
+                      if not title or not valid_url(url):
+                          continue
+
+                      normalized = url.rstrip("/")
+
+                      if normalized in existing_urls:
+                          continue
+
+                      host = urlparse(url).hostname or ""
+
+                      candidates.append({
+                          "title": title[:300],
+                          "url": url,
+                          "source": "Bing Web Search",
+                          "sourceName": host,
+                          "sourceType": "web_search_unclassified",
+                          "sourceDomain": host,
+                          "manufacturer": "",
+                          "searchQuery": query,
+                          "searchSnippet": " ".join(snippet.split())[:1000],
+                          "reliability": "unassessed",
+                          "verificationStatus": "unverified"
+                      })
+
+                      existing_urls.add(normalized)
+                      added += 1
+                      found += 1
+
+                      if found >= 8:
+                          break
+
+                  print("  発見:", found)
+
+              except Exception as error:
+                  failures += 1
+                  print("  検索失敗:", str(error)[:200])
+
+              time.sleep(2)
+
+          data["updatedAt"] = datetime.now(timezone.utc).isoformat()
+          data["count"] = len(candidates)
+          data["webSearchAdded"] = added
+          data["webSearchFailures"] = failures
+          data["candidates"] = candidates
+
+          with open(FILE, "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+
+          print("")
+          print("新規Web候補:", added)
+          print("検索失敗:", failures)
+          print("候補総数:", len(candidates))
+          PY
+
       - name: Commit candidate list
         run: |
           git config user.name "github-actions[bot]"
