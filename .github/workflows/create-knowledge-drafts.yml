@@ -690,6 +690,7 @@ jobs:
                   )
               }
 
+
           def expand_platform_drafts(draft):
               title = clean(draft.get("title", ""))
 
@@ -722,72 +723,198 @@ jobs:
               server["server"] = servers
               server["sourceUrl"] = SERVER_RELEASE_URL
 
+              def canonical_os(value):
+                  value = clean(value).lower()
+                  value = re.sub(r"\s+", " ", value)
+                  value = value.replace(",", "")
+                  value = value.replace("version ", "")
+                  value = value.strip()
+
+                  aliases = {
+                      "windows server 2012 r2":
+                          "windows server 2012 r2",
+                      "windows server 2012":
+                          "windows server 2012",
+                      "windows server 2025":
+                          "windows server 2025",
+                      "windows server 2022":
+                          "windows server 2022",
+                      "windows server 2019":
+                          "windows server 2019",
+                      "windows server 2016":
+                          "windows server 2016",
+                  }
+
+                  if value in aliases:
+                      return aliases[value]
+
+                  return value
+
+              def assign_os_updates(
+                  platforms,
+                  originating_map,
+                  resolution_map
+              ):
+                  origins = []
+                  resolutions = []
+
+                  for platform in platforms:
+                      os_name = canonical_os(platform)
+
+                      origin = originating_map.get(os_name)
+                      resolution = resolution_map.get(os_name)
+
+                      if origin:
+                          origins.append(
+                              (platform, origin)
+                          )
+
+                      if resolution:
+                          resolutions.append(
+                              (platform, resolution)
+                          )
+
+                  unique_origins = list(dict.fromkeys(
+                      kb for _, kb in origins
+                  ))
+
+                  # codeは全対象OSで同じ発生元KBが
+                  # 確認できた場合だけ設定する
+                  if (
+                      len(origins) == len(platforms)
+                      and len(unique_origins) == 1
+                  ):
+                      code = unique_origins[0]
+                  else:
+                      code = ""
+
+                  resolution_codes = list(dict.fromkeys(
+                      kb for _, kb in resolutions
+                  ))
+
+                  origin_text = "\n".join(
+                      f"- {os_name}: {kb}"
+                      for os_name, kb in origins
+                  )
+
+                  resolution_text = "\n".join(
+                      f"- {os_name}: {kb}"
+                      for os_name, kb in resolutions
+                  )
+
+                  return (
+                      code,
+                      resolution_codes,
+                      origin_text,
+                      resolution_text
+                  )
+
               if is_sql:
                   client["title"] = (
                       "WindowsでSQL Serverのリンクサーバー"
                       "接続が終了後も残る問題"
                   )
 
-                  client["code"] = "KB5127648"
-                  client["resolutionCodes"] = [
-                      "KB5135566",
-                      "KB5135564",
-                      "KB5134642",
-                      "KB5134640"
-                  ]
-
-                  client["resolution"] = (
-                      "この問題はWindowsの対象バージョンに応じた"
-                      "2026年12月8日以降の更新プログラムで"
-                      "解決されています。Windows 11 26H2、25H2、"
-                      "24H2ではKB5135566、26H1ではKB5135564、"
-                      "Windows 10 22H2および21H2ではKB5134642、"
-                      "Windows 10 Enterprise LTSC 2019では"
-                      "KB5134640以降を確認してください。"
-                  )
-                  client["solution"] = client["resolution"]
-
                   server["title"] = (
                       "Windows ServerでSQL Serverの"
                       "リンクサーバー接続が終了後も残る問題"
                   )
 
-                  server["code"] = (
-                      "KB5126646"
-                      if not any(
-                          "2012" in item
-                          for item in servers
-                      )
-                      else ""
-                  )
-
-                  server_resolution_codes = []
-
-                  server_update_map = {
-                      "Windows Server 2025": "KB5134635",
-                      "Windows Server 2022": "KB5133464",
-                      "Windows Server 2019": "KB5134640",
-                      "Windows Server 2016": "KB5134786",
-                      "Windows Server 2012": "KB5134749"
+                  # Windowsクライアント側
+                  client_origin_map = {
+                      # OS別の発生元KBが全対象で
+                      # 確認できるまでは空欄にする
                   }
 
-                  for os_name in servers:
-                      for version, kb in server_update_map.items():
-                          if version.lower() in os_name.lower():
-                              server_resolution_codes.append(kb)
+                  client_resolution_map = {
+                      "windows 11 26h2": "KB5135566",
+                      "windows 11 25h2": "KB5135566",
+                      "windows 11 24h2": "KB5135566",
+                      "windows 11 26h1": "KB5135564",
+                      "windows 10 1809": "KB5134640",
+                      "windows 10 enterprise ltsc 2019":
+                          "KB5134640",
+                  }
 
-                  server["resolutionCodes"] = list(
-                      dict.fromkeys(server_resolution_codes)
+                  (
+                      client["code"],
+                      client["resolutionCodes"],
+                      client_origin_text,
+                      client_resolution_text
+                  ) = assign_os_updates(
+                      clients,
+                      client_origin_map,
+                      client_resolution_map
+                  )
+
+                  client["resolution"] = (
+                      "SQL Serverのリンクサーバー接続が"
+                      "終了後も残る問題は、対象OS向けの"
+                      "2026年12月8日以降の更新で解決されています。\n\n"
+                      "OS別の解決更新プログラム:\n"
+                      + (
+                          client_resolution_text
+                          or "対象OS別のKB番号は未確認です。"
+                      )
+                      + "\n\n"
+                      "一覧にないOSについては、Microsoft公式の"
+                      "リリース情報で個別に確認してください。"
+                  )
+
+                  client["solution"] = client["resolution"]
+
+                  # Windows Server側
+                  server_origin_map = {
+                      "windows server 2025": "KB5126646",
+                      "windows server 2022": "KB5126646",
+                      "windows server 2019": "KB5126651",
+                      "windows server 2012 r2": "KB5126836",
+                      "windows server 2012": "KB5126835",
+                  }
+
+                  server_resolution_map = {
+                      "windows server 2025": "KB5134635",
+                      "windows server 2022": "KB5133464",
+                      "windows server 2019": "KB5134640",
+                      "windows server 2016": "KB5134786",
+                      "windows server 2012 r2": "KB5134750",
+                      "windows server 2012": "KB5134749",
+                  }
+
+                  (
+                      server["code"],
+                      server["resolutionCodes"],
+                      server_origin_text,
+                      server_resolution_text
+                  ) = assign_os_updates(
+                      servers,
+                      server_origin_map,
+                      server_resolution_map
+                  )
+
+                  server["description"] += (
+                      "\n\nOS別の発生元更新プログラム:\n"
+                      + (
+                          server_origin_text
+                          or "対象OS別のKB番号は未確認です。"
+                      )
                   )
 
                   server["resolution"] = (
-                      "SQL Serverのリンクサーバー接続が残る問題は、"
-                      "Windows Server向けの2026年12月8日以降の"
-                      "更新プログラムで解決されています。"
-                      "対象OSに対応する累積更新プログラムを"
-                      "適用してください。更新番号は対象OSの"
-                      "Microsoft公式リリース情報で確認してください。"
+                      "SQL Serverのリンクサーバー接続が"
+                      "終了後も残る問題は、対象OS向けの"
+                      "更新プログラムで解決されています。\n\n"
+                      "OS別の解決更新プログラム:\n"
+                      + (
+                          server_resolution_text
+                          or "対象OS別のKB番号は未確認です。"
+                      )
+                      + "\n\n"
+                      "Windows Server 2012と2012 R2は"
+                      "異なる更新プログラムを使用します。"
+                      "OSのバージョンを確認して適用してください。"
                   )
+
                   server["solution"] = server["resolution"]
 
               elif is_usb:
@@ -796,44 +923,92 @@ jobs:
                       "起動しない、または音が出ない問題"
                   )
 
-                  client["code"] = "KB5124008"
-                  client["resolutionCodes"] = ["KB5132061"]
-
-                  client["resolution"] = (
-                      "USB Audio Class 1.0デバイスの症状は、"
-                      "Windowsの2026年11月10日公開の"
-                      "セキュリティ更新プログラムKB5132061"
-                      "以降で解決されています。"
-                      "8チャンネルや3Dオーディオモードの症状は、"
-                      "2026年9月14日公開の帯域外更新プログラム"
-                      "以降で解決されています。"
-                  )
-                  client["solution"] = client["resolution"]
-
                   server["title"] = (
                       "Windows ServerでUSBオーディオデバイスが"
                       "起動しない、または音が出ない問題"
                   )
 
-                  server["code"] = ""
-
-                  server["resolutionCodes"] = []
-
-                  server_update_map = {
-                      "Windows Server 2025": "KB5131080",
-                      "Windows Server 2019": "KB5131085",
-                      "Windows Server 2012": "KB5135580"
+                  # Windowsクライアント側
+                  client_origin_map = {
+                      "windows 11 24h2": "KB5124008",
+                      "windows 10 22h2": "KB5122878",
+                      "windows 10 21h2": "KB5122878",
+                      "windows 10 enterprise ltsc 2019":
+                          "KB5122876",
                   }
 
-                  server_resolution_codes = []
+                  client_resolution_map = {
+                      "windows 11 26h2": "KB5132061",
+                      "windows 11 26h1": "KB5132061",
+                      "windows 11 25h2": "KB5132061",
+                      "windows 11 24h2": "KB5132061",
+                      "windows 11 23h2": "KB5132061",
+                      "windows 10 22h2": "KB5131096",
+                      "windows 10 21h2": "KB5131096",
+                      "windows 10 enterprise ltsc 2019":
+                          "KB5131085",
+                  }
 
-                  for os_name in servers:
-                      for version, kb in server_update_map.items():
-                          if version.lower() in os_name.lower():
-                              server_resolution_codes.append(kb)
+                  (
+                      client["code"],
+                      client["resolutionCodes"],
+                      client_origin_text,
+                      client_resolution_text
+                  ) = assign_os_updates(
+                      clients,
+                      client_origin_map,
+                      client_resolution_map
+                  )
 
-                  server["resolutionCodes"] = list(
-                      dict.fromkeys(server_resolution_codes)
+                  client["description"] += (
+                      "\n\nOS別の発生元更新プログラム:\n"
+                      + (
+                          client_origin_text
+                          or "対象OS別の発生元KB番号は未確認です。"
+                      )
+                  )
+
+                  client["resolution"] = (
+                      "USB Audio Class 1.0の問題は、"
+                      "対象OS向けの更新プログラムで"
+                      "解決されています。\n\n"
+                      "OS別の解決更新プログラム:\n"
+                      + (
+                          client_resolution_text
+                          or "対象OS別のKB番号は未確認です。"
+                      )
+                      + "\n\n"
+                      "8チャンネルや3Dオーディオモードの"
+                      "症状については、2026年9月14日公開の"
+                      "帯域外更新プログラム以降で"
+                      "解決されたことも確認してください。"
+                  )
+
+                  client["solution"] = client["resolution"]
+
+                  # Windows Server側
+                  server_origin_map = {
+                      "windows server 2025": "KB5122871",
+                      "windows server 2022": "KB5122882",
+                      "windows server 2019": "KB5122876",
+                      "windows server 2012 r2": "KB5123066",
+                  }
+
+                  server_resolution_map = {
+                      "windows server 2025": "KB5131080",
+                      "windows server 2019": "KB5131085",
+                      "windows server 2012 r2": "KB5135582",
+                  }
+
+                  (
+                      server["code"],
+                      server["resolutionCodes"],
+                      server_origin_text,
+                      server_resolution_text
+                  ) = assign_os_updates(
+                      servers,
+                      server_origin_map,
+                      server_resolution_map
                   )
 
                   server["description"] = (
@@ -846,19 +1021,28 @@ jobs:
                       "などの症状が報告されています。\n\n"
                       "一部のデバイスでは標準ステレオ構成では"
                       "動作しても、8チャンネルや3Dオーディオなどの"
-                      "マルチチャンネル設定で動作しない場合があります。"
+                      "マルチチャンネル設定で動作しない場合があります。\n\n"
+                      "OS別の発生元更新プログラム:\n"
+                      + (
+                          server_origin_text
+                          or "対象OS別の発生元KB番号は未確認です。"
+                      )
                   )
 
                   server["resolution"] = (
-                      "MicrosoftのWindows Server向け公式情報では、"
-                      "このUSB Audio Class 1.0の問題は解決済みです。"
-                      "対象OSによって解決更新プログラムが異なるため、"
-                      "適用するWindows Serverのバージョンに対応した"
-                      "更新プログラムを確認してください。"
-                      "8チャンネルや3Dオーディオの症状については、"
-                      "別途公開された帯域外更新プログラムによる"
-                      "解決情報も確認してください。"
+                      "USB Audio Class 1.0の問題は、"
+                      "対象OS向けの更新プログラムで"
+                      "解決されています。\n\n"
+                      "OS別の解決更新プログラム:\n"
+                      + (
+                          server_resolution_text
+                          or "対象OS別のKB番号は未確認です。"
+                      )
+                      + "\n\n"
+                      "一覧にないOSについては、Microsoft公式の"
+                      "リリース情報で個別に確認してください。"
                   )
+
                   server["solution"] = server["resolution"]
 
               result = []
@@ -879,7 +1063,6 @@ jobs:
 
               return result
 
-          drafts = []
 
           excluded = {
               "excluded_classification": 0,
