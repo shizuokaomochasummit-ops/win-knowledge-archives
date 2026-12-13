@@ -276,15 +276,12 @@ jobs:
               if len(body) < 80:
                   return []
 
-              # 脆弱性情報は通常の障害事例とは分離する
               if security_only_signal.search(title + " " + body):
                   return []
 
-              # ページ本文に具体的な障害症状が必要
               if not has_issue_signal(body):
                   return []
 
-              # 一般的な更新案内・サポート案内を除外
               generic_title = re.compile(
                   r"^(windows\s+\d+|"
                   r"windows update|"
@@ -304,52 +301,66 @@ jobs:
                   "sections": sections
               }]
 
-　　　　　　　def split_vaio_issues(record, sections):
-               """VAIOのBIOS詳細ページから障害情報と対象機種を抽出する。"""
-          
-               body = " ".join(s["text"] for s in sections)
-          
-               issue_pattern = re.compile(
-                   r"特定のUSB Type-C.{0,100}"
-                   r"(?:PCが)?起動できなくなる"
-              　)
+          def split_vaio_issues(record, sections):
+              """
+              VAIOのBIOS詳細ページから
+              USB Type-C起動問題と対象機種を抽出する。
+              """
 
-　　　　　　　　　　if not issue_pattern.search(body):
-                   return []
+              body = " ".join(
+                  section["text"] for section in sections
+              )
 
-               model = ""
+              issue_pattern = re.compile(
+                  r"特定のUSB Type-C.{0,150}"
+                  r"(?:PCが)?起動できなくなる"
+              )
 
-               for section in sections:
-                   text = section["text"]
+              if not issue_pattern.search(body):
+                  return []
 
-                   if "BIOS" in text and "「BIOS" in text:
-                       model = text.split("「BIOS", 1)[0].strip()
-                       break
+              model = ""
 
-    if not model:
-        for section in sections:
-            match = re.search(
-                r"(VJ[A-Z0-9,*]+(?:\s*,\s*VJ[A-Z0-9,*]+)*)",
-                section["text"],
-                re.I
-            )
-            if match:
-                model = match.group(1)
-                break
+              for section in sections:
+                  text = section["text"]
 
-    if not model:
-        return []
+                  match = re.search(
+                      r"(VJ[A-Z0-9,*]+"
+                      r"(?:\s*,\s*VJ[A-Z0-9,*]+)*)"
+                      r"「BIOS",
+                      text,
+                      re.I
+                  )
 
-    return [{
-        "title": (
-            "VAIOで特定のUSB Type-C周辺機器接続時に"
-            "起動できなくなる問題"
-        ),
-        "sections": [],
-        "vaio": True,
-        "model": model
-    }]
+                  if match:
+                      model = clean(match.group(1))
+                      break
 
+              if not model:
+                  for section in sections:
+                      match = re.search(
+                          r"(VJ[A-Z0-9,*]+"
+                          r"(?:\s*,\s*VJ[A-Z0-9,*]+)*)",
+                          section["text"],
+                          re.I
+                      )
+
+                      if match:
+                          model = clean(match.group(1))
+                          break
+
+              if not model:
+                  return []
+
+              return [{
+                  "title": (
+                      "VAIOで特定のUSB Type-C周辺機器接続時に"
+                      "起動できなくなる問題"
+                  ),
+                  "sections": [],
+                  "vaio": True,
+                  "model": model
+              }]
 
           def normalize_title(title):
               value = clean(title).lower()
@@ -414,6 +425,100 @@ jobs:
 
           def make_draft(record, group):
               title = clean(group["title"])
+              url = get_url(record)
+
+              manufacturer = clean(
+                  record.get("manufacturer", "")
+              )
+
+              if not manufacturer and is_microsoft(record):
+                  manufacturer = "Microsoft"
+
+              source_type = clean(
+                  record.get("sourceType", "")
+              )
+
+              source_label = clean(
+                  record.get("sourceLabel", "")
+              )
+
+              if not source_label:
+                  if is_microsoft(record):
+                      source_label = "Microsoft公式"
+                  elif is_manufacturer_official(record):
+                      source_label = "メーカー公式"
+
+              # VAIO専用の下書き
+              if group.get("vaio"):
+                  model = group["model"]
+
+                  description = (
+                      "VAIO製パソコンの一部機種で、"
+                      "特定のUSB Type-C周辺機器を利用した際に"
+                      "PCが起動できなくなる問題が確認されています。\n\n"
+                      "対象機種: " + model
+                  )
+
+                  cause = (
+                      "特定のUSB Type-C周辺機器を利用した際に、"
+                      "PCが起動できなくなる問題です。"
+                  )
+
+                  solution = (
+                      "VAIOが対象機種向けのBIOSアップデート"
+                      "プログラムを公開し、この問題の改善を"
+                      "案内しています。\n\n"
+                      "機種と現在のBIOSバージョンを確認し、"
+                      "対象となる場合はVAIO公式の手順に従って"
+                      "アップデートしてください。"
+                  )
+
+                  identity = (
+                      manufacturer + "|"
+                      + normalize_title(title)
+                      + "|"
+                      + normalize_title(model)
+                  )
+
+                  digest = hashlib.sha256(
+                      identity.encode("utf-8")
+                  ).hexdigest()[:12].upper()
+
+                  return {
+                      "id": "DRAFT-" + digest,
+                      "type": "windows_issue",
+                      "title": title,
+                      "code": "",
+                      "description": description,
+                      "cause": cause,
+                      "solution": solution,
+                      "steps": [],
+                      "status": "未解決",
+                      "resolution": "",
+                      "resolutionCodes": [],
+                      "windows": [],
+                      "server": [],
+                      "manufacturer": manufacturer,
+                      "sourceType": source_type,
+                      "sourceLabel": source_label,
+                      "sourceUrl": (
+                          clean(record.get("finalUrl", ""))
+                          or url
+                      ),
+                      "parentSourceUrl": clean(
+                          record.get("parentUrl", "")
+                      ),
+                      "reliability": clean(
+                          record.get("reliability", "unassessed")
+                      ),
+                      "verificationStatus": "unverified",
+                      "reviewStatus": "未確認",
+                      "matchedKeywords": record.get(
+                          "matchedKeywords", []
+                      )
+                  }
+
+              # Microsoft・その他メーカー用の既存処理
               sections = group["sections"]
 
               all_texts = [
@@ -481,31 +586,9 @@ jobs:
               else:
                   status = "不明"
 
-              url = get_url(record)
-
-              manufacturer = clean(
-                  record.get("manufacturer", "")
-              )
-
-              if not manufacturer and is_microsoft(record):
-                  manufacturer = "Microsoft"
-
-              source_type = clean(
-                  record.get("sourceType", "")
-              )
-
-              source_label = clean(
-                  record.get("sourceLabel", "")
-              )
-
-              if not source_label:
-                  if is_microsoft(record):
-                      source_label = "Microsoft公式"
-                  elif is_manufacturer_official(record):
-                      source_label = "メーカー公式"
-
               identity = (
-                  manufacturer + "|" + normalize_title(title)
+                  manufacturer + "|"
+                  + normalize_title(title)
               )
 
               digest = hashlib.sha256(
@@ -553,8 +636,29 @@ jobs:
 
           seen = set()
 
+          # 詳細ページが存在する親ページを特定
+          child_parent_urls = {
+              clean(record.get("parentUrl", ""))
+              for record in records
+              if isinstance(record, dict)
+              and clean(record.get("parentUrl", ""))
+          }
+
           for record in records:
               if not isinstance(record, dict):
+                  continue
+
+              url = get_url(record)
+
+              manufacturer_name = clean(
+                  record.get("manufacturer", "")
+              ).lower()
+
+              # VAIOの親ページは詳細ページがある場合は除外
+              if (
+                  manufacturer_name == "vaio"
+                  and url in child_parent_urls
+              ):
                   continue
 
               classification = clean(
@@ -575,7 +679,11 @@ jobs:
                   excluded["no_sections"] += 1
                   continue
 
-              if is_microsoft(record):
+              if manufacturer_name == "vaio":
+                  groups = split_vaio_issues(
+                      record, sections
+                  )
+              elif is_microsoft(record):
                   groups = split_microsoft_issues(sections)
               else:
                   groups = split_manufacturer_issues(
@@ -596,12 +704,14 @@ jobs:
                       excluded["empty_content"] += 1
                       continue
 
-                  # URLやWindowsバージョンが違っても
-                  # 同じメーカー・同じタイトルは重複させない
                   identity = (
                       draft["manufacturer"].lower()
                       + "|"
                       + normalize_title(draft["title"])
+                      + "|"
+                      + normalize_title(
+                          group.get("model", "")
+                      )
                   )
 
                   if identity in seen:
@@ -672,6 +782,13 @@ jobs:
 
           for key, value in sorted(manufacturer_counts.items()):
               print("-", key, ":", value)
+
+          print("VAIO下書き:")
+
+          for draft in drafts:
+              if draft["manufacturer"].lower() == "vaio":
+                  print("-", draft["title"])
+                  print("-", draft["description"])
 
           print("出力先:", OUTPUT)
           PY
