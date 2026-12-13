@@ -304,6 +304,52 @@ jobs:
                   "sections": sections
               }]
 
+　　　　def split_vaio_issues(record, sections):
+      """VAIOのBIOS詳細ページから障害情報と対象機種を抽出する。"""
+      body = " ".join(s["text"] for s in sections)
+
+    issue_pattern = re.compile(
+        r"特定のUSB Type-C.{0,100}"
+        r"(?:PCが)?起動できなくなる"
+    )
+
+    if not issue_pattern.search(body):
+        return []
+
+    model = ""
+
+    for section in sections:
+        text = section["text"]
+
+        if "BIOS" in text and "「BIOS" in text:
+            model = text.split("「BIOS", 1)[0].strip()
+            break
+
+    if not model:
+        for section in sections:
+            match = re.search(
+                r"(VJ[A-Z0-9,*]+(?:\s*,\s*VJ[A-Z0-9,*]+)*)",
+                section["text"],
+                re.I
+            )
+            if match:
+                model = match.group(1)
+                break
+
+    if not model:
+        return []
+
+    return [{
+        "title": (
+            "VAIOで特定のUSB Type-C周辺機器接続時に"
+            "起動できなくなる問題"
+        ),
+        "sections": [],
+        "vaio": True,
+        "model": model
+    }]
+
+
           def normalize_title(title):
               value = clean(title).lower()
 
