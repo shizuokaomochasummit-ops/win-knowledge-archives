@@ -1225,6 +1225,41 @@ jobs:
                       seen.add(identity)
                       drafts.append(item)
 
+          # 既存の未承認下書きを保持し、新規分だけ追加する。
+          previous_drafts = []
+          if OUTPUT.exists():
+              try:
+                  with OUTPUT.open("r", encoding="utf-8") as f:
+                      previous_data = json.load(f)
+                  if isinstance(previous_data, dict):
+                      previous_drafts = previous_data.get("knowledge", [])
+              except Exception as error:
+                  raise SystemExit(
+                      "既存の未承認下書きを読み込めません: "
+                      + str(error)
+                  )
+
+          merged_by_id = {}
+          for item in previous_drafts:
+              if not isinstance(item, dict):
+                  continue
+              item_id = clean(item.get("id", ""))
+              if item_id:
+                  merged_by_id.setdefault(item_id, item)
+
+          new_added = 0
+          for item in drafts:
+              item_id = clean(item.get("id", ""))
+              if not item_id:
+                  continue
+              if item_id in merged_by_id:
+                  excluded["duplicate"] += 1
+                  continue
+              merged_by_id[item_id] = item
+              new_added += 1
+
+          drafts = list(merged_by_id.values())
+
           output = {
               "updatedAt": datetime.now(
                   timezone.utc
