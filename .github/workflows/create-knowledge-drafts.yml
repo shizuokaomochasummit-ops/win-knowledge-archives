@@ -30,6 +30,7 @@ jobs:
           import json
           import re
           import hashlib
+          import copy
           from pathlib import Path
           from datetime import datetime, timezone
           from urllib.parse import urlparse
@@ -182,6 +183,11 @@ jobs:
           metadata_pattern = re.compile(
               r"^\s*(client|server)\s*:",
               re.I
+          )
+
+          SERVER_RELEASE_URL = (
+              "https://learn.microsoft.com/en-us/windows/"
+              "release-health/status-windows-server-2025"
           )
 
           def clean(value):
@@ -684,6 +690,195 @@ jobs:
                   )
               }
 
+          def expand_platform_drafts(draft):
+              title = clean(draft.get("title", ""))
+
+              is_sql = (
+                  "SQL Server linked server connections"
+                  in title
+              )
+
+              is_usb = (
+                  "USB audio devices might fail"
+                  in title
+              )
+
+              if not (is_sql or is_usb):
+                  return [draft]
+
+              clients = draft.get("windows", [])
+              servers = draft.get("server", [])
+
+              if not clients or not servers:
+                  return [draft]
+
+              client = copy.deepcopy(draft)
+              server = copy.deepcopy(draft)
+
+              client["windows"] = clients
+              client["server"] = []
+
+              server["windows"] = []
+              server["server"] = servers
+              server["sourceUrl"] = SERVER_RELEASE_URL
+
+              if is_sql:
+                  client["title"] = (
+                      "WindowsでSQL Serverのリンクサーバー"
+                      "接続が終了後も残る問題"
+                  )
+
+                  client["code"] = "KB5127648"
+                  client["resolutionCodes"] = [
+                      "KB5135566",
+                      "KB5135564",
+                      "KB5134642",
+                      "KB5134640"
+                  ]
+
+                  client["resolution"] = (
+                      "この問題はWindowsの対象バージョンに応じた"
+                      "2026年12月8日以降の更新プログラムで"
+                      "解決されています。Windows 11 26H2、25H2、"
+                      "24H2ではKB5135566、26H1ではKB5135564、"
+                      "Windows 10 22H2および21H2ではKB5134642、"
+                      "Windows 10 Enterprise LTSC 2019では"
+                      "KB5134640以降を確認してください。"
+                  )
+                  client["solution"] = client["resolution"]
+
+                  server["title"] = (
+                      "Windows ServerでSQL Serverの"
+                      "リンクサーバー接続が終了後も残る問題"
+                  )
+
+                  server["code"] = (
+                      "KB5126646"
+                      if not any(
+                          "2012" in item
+                          for item in servers
+                      )
+                      else ""
+                  )
+
+                  server_resolution_codes = []
+
+                  server_update_map = {
+                      "Windows Server 2025": "KB5134635",
+                      "Windows Server 2022": "KB5133464",
+                      "Windows Server 2019": "KB5134640",
+                      "Windows Server 2016": "KB5134786",
+                      "Windows Server 2012": "KB5134749"
+                  }
+
+                  for os_name in servers:
+                      for version, kb in server_update_map.items():
+                          if version.lower() in os_name.lower():
+                              server_resolution_codes.append(kb)
+
+                  server["resolutionCodes"] = list(
+                      dict.fromkeys(server_resolution_codes)
+                  )
+
+                  server["resolution"] = (
+                      "SQL Serverのリンクサーバー接続が残る問題は、"
+                      "Windows Server向けの2026年12月8日以降の"
+                      "更新プログラムで解決されています。"
+                      "対象OSに対応する累積更新プログラムを"
+                      "適用してください。更新番号は対象OSの"
+                      "Microsoft公式リリース情報で確認してください。"
+                  )
+                  server["solution"] = server["resolution"]
+
+              elif is_usb:
+                  client["title"] = (
+                      "WindowsでUSBオーディオデバイスが"
+                      "起動しない、または音が出ない問題"
+                  )
+
+                  client["code"] = "KB5124008"
+                  client["resolutionCodes"] = ["KB5132061"]
+
+                  client["resolution"] = (
+                      "USB Audio Class 1.0デバイスの症状は、"
+                      "Windowsの2026年11月10日公開の"
+                      "セキュリティ更新プログラムKB5132061"
+                      "以降で解決されています。"
+                      "8チャンネルや3Dオーディオモードの症状は、"
+                      "2026年9月14日公開の帯域外更新プログラム"
+                      "以降で解決されています。"
+                  )
+                  client["solution"] = client["resolution"]
+
+                  server["title"] = (
+                      "Windows ServerでUSBオーディオデバイスが"
+                      "起動しない、または音が出ない問題"
+                  )
+
+                  server["code"] = ""
+
+                  server["resolutionCodes"] = []
+
+                  server_update_map = {
+                      "Windows Server 2025": "KB5131080",
+                      "Windows Server 2019": "KB5131085",
+                      "Windows Server 2012": "KB5135580"
+                  }
+
+                  server_resolution_codes = []
+
+                  for os_name in servers:
+                      for version, kb in server_update_map.items():
+                          if version.lower() in os_name.lower():
+                              server_resolution_codes.append(kb)
+
+                  server["resolutionCodes"] = list(
+                      dict.fromkeys(server_resolution_codes)
+                  )
+
+                  server["description"] = (
+                      "一部のWindows Server環境で、USB Audio "
+                      "Class 1.0デバイスが起動または音声出力に"
+                      "失敗する場合があります。\n\n"
+                      "デバイスマネージャーにCode 10が表示される、"
+                      "音声が出力されない、音量コントロールが"
+                      "応答しない、サウンド設定が利用できない"
+                      "などの症状が報告されています。\n\n"
+                      "一部のデバイスでは標準ステレオ構成では"
+                      "動作しても、8チャンネルや3Dオーディオなどの"
+                      "マルチチャンネル設定で動作しない場合があります。"
+                  )
+
+                  server["resolution"] = (
+                      "MicrosoftのWindows Server向け公式情報では、"
+                      "このUSB Audio Class 1.0の問題は解決済みです。"
+                      "対象OSによって解決更新プログラムが異なるため、"
+                      "適用するWindows Serverのバージョンに対応した"
+                      "更新プログラムを確認してください。"
+                      "8チャンネルや3Dオーディオの症状については、"
+                      "別途公開された帯域外更新プログラムによる"
+                      "解決情報も確認してください。"
+                  )
+                  server["solution"] = server["resolution"]
+
+              result = []
+
+              for item in (client, server):
+                  identity = (
+                      item["manufacturer"].lower()
+                      + "|"
+                      + normalize_title(item["title"])
+                  )
+
+                  digest = hashlib.sha256(
+                      identity.encode("utf-8")
+                  ).hexdigest()[:12].upper()
+
+                  item["id"] = "DRAFT-" + digest
+                  result.append(item)
+
+              return result
+
           drafts = []
 
           excluded = {
@@ -754,29 +949,34 @@ jobs:
               for group in groups:
                   draft = make_draft(record, group)
 
-                  if (
-                      not draft["description"]
-                      and not draft["solution"]
-                  ):
-                      excluded["empty_content"] += 1
-                      continue
-
-                  identity = (
-                      draft["manufacturer"].lower()
-                      + "|"
-                      + normalize_title(draft["title"])
-                      + "|"
-                      + normalize_title(
-                          group.get("model", "")
-                      )
+                  expanded_drafts = expand_platform_drafts(
+                      draft
                   )
 
-                  if identity in seen:
-                      excluded["duplicate"] += 1
-                      continue
+                  for item in expanded_drafts:
+                      if (
+                          not item["description"]
+                          and not item["solution"]
+                      ):
+                          excluded["empty_content"] += 1
+                          continue
 
-                  seen.add(identity)
-                  drafts.append(draft)
+                      identity = (
+                          item["manufacturer"].lower()
+                          + "|"
+                          + normalize_title(item["title"])
+                          + "|"
+                          + normalize_title(
+                              group.get("model", "")
+                          )
+                      )
+
+                      if identity in seen:
+                          excluded["duplicate"] += 1
+                          continue
+
+                      seen.add(identity)
+                      drafts.append(item)
 
           output = {
               "updatedAt": datetime.now(
@@ -810,6 +1010,15 @@ jobs:
 
           assert check["count"] == len(check["knowledge"])
 
+          ids = [
+              item["id"]
+              for item in check["knowledge"]
+          ]
+
+          assert len(ids) == len(set(ids)), (
+              "下書きIDが重複しています"
+          )
+
           print("作成件数:", len(drafts))
           print("除外理由別件数:")
 
@@ -839,6 +1048,19 @@ jobs:
 
           for key, value in sorted(manufacturer_counts.items()):
               print("-", key, ":", value)
+
+          print("PC・サーバー分割結果:")
+
+          for draft in drafts:
+              if (
+                  "SQL Server" in draft["title"]
+                  or "USBオーディオ" in draft["title"]
+              ):
+                  print("-", draft["title"])
+                  print("  code:", draft["code"])
+                  print("  resolutionCodes:", draft["resolutionCodes"])
+                  print("  Windows:", draft["windows"])
+                  print("  Server:", draft["server"])
 
           print("VAIO下書き:")
 
