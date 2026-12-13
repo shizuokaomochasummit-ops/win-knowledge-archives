@@ -90,8 +90,38 @@
 
     .item h3 {
       font-size: 16px;
-      margin: 0 0 9px;
+      margin: 0;
       line-height: 1.5;
+    }
+
+    .title-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 2px 0;
+      background: transparent;
+      color: #172033;
+      text-align: left;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .title-toggle::after {
+      content: "＋";
+      flex: 0 0 auto;
+      color: #1d4ed8;
+      font-size: 20px;
+    }
+
+    .title-toggle[aria-expanded="true"]::after {
+      content: "－";
+    }
+
+    .item-details {
+      margin-top: 12px;
     }
 
     .item p {
@@ -408,7 +438,7 @@
       document.createTextNode(text)
     );
 
-    card.appendChild(p);
+    details.appendChild(p);
   }
 
   function showItems(items, label) {
@@ -452,11 +482,14 @@
       const card = document.createElement("article");
       card.className = "item";
 
-      const title = document.createElement("h3");
-      title.textContent =
+      const titleButton = document.createElement("button");
+      titleButton.type = "button";
+      titleButton.className = "title-toggle";
+      titleButton.textContent =
         item.title || item.name || "名称未設定";
+      titleButton.setAttribute("aria-expanded", "false");
 
-      card.appendChild(title);
+      card.appendChild(titleButton);
 
       if (item._approvalStatus === "未承認") {
         const draftTag = document.createElement("span");
@@ -464,6 +497,14 @@
         draftTag.textContent = "未承認";
         card.appendChild(draftTag);
       }
+
+      const details = document.createElement("div");
+      details.className = "item-details hidden";
+      titleButton.addEventListener("click", () => {
+        const isOpen = titleButton.getAttribute("aria-expanded") === "true";
+        titleButton.setAttribute("aria-expanded", String(!isOpen));
+        details.classList.toggle("hidden", isOpen);
+      });
 
       [
         item.type,
@@ -474,7 +515,7 @@
         const tag = document.createElement("span");
         tag.className = "tag";
         tag.textContent = toSearchText(value);
-        card.appendChild(tag);
+        details.appendChild(tag);
       });
 
       addField(card, "概要", item.description);
@@ -520,7 +561,7 @@
         a.rel = "noopener noreferrer";
         a.textContent = "参考情報・出典を開く";
 
-        card.appendChild(a);
+        details.appendChild(a);
       }
 
       const actions = document.createElement("div");
@@ -556,7 +597,8 @@
       });
 
       actions.appendChild(fav);
-      card.appendChild(actions);
+      details.appendChild(actions);
+      card.appendChild(details);
       list.appendChild(card);
     });
 
