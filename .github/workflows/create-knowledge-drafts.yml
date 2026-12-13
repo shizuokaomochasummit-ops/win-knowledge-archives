@@ -723,31 +723,13 @@ jobs:
               server["server"] = servers
               server["sourceUrl"] = SERVER_RELEASE_URL
 
+
               def canonical_os(value):
                   value = clean(value).lower()
                   value = re.sub(r"\s+", " ", value)
                   value = value.replace(",", "")
                   value = value.replace("version ", "")
                   value = value.strip()
-
-                  aliases = {
-                      "windows server 2012 r2":
-                          "windows server 2012 r2",
-                      "windows server 2012":
-                          "windows server 2012",
-                      "windows server 2025":
-                          "windows server 2025",
-                      "windows server 2022":
-                          "windows server 2022",
-                      "windows server 2019":
-                          "windows server 2019",
-                      "windows server 2016":
-                          "windows server 2016",
-                  }
-
-                  if value in aliases:
-                      return aliases[value]
-
                   return value
 
               def assign_os_updates(
@@ -764,24 +746,18 @@ jobs:
                       origin = originating_map.get(os_name)
                       resolution = resolution_map.get(os_name)
 
-                      if origin:
-                          origins.append(
-                              (platform, origin)
-                          )
-
-                      if resolution:
-                          resolutions.append(
-                              (platform, resolution)
-                          )
+                      origins.append((platform, origin))
+                      resolutions.append((platform, resolution))
 
                   unique_origins = list(dict.fromkeys(
-                      kb for _, kb in origins
+                      kb for _, kb in origins if kb
                   ))
 
-                  # codeは全対象OSで同じ発生元KBが
-                  # 確認できた場合だけ設定する
+                  # 全対象OSの発生元KBが確認でき、
+                  # かつ全OSで同じ番号の場合だけcodeに設定
                   if (
-                      len(origins) == len(platforms)
+                      len(platforms) > 0
+                      and all(kb for _, kb in origins)
                       and len(unique_origins) == 1
                   ):
                       code = unique_origins[0]
@@ -789,16 +765,16 @@ jobs:
                       code = ""
 
                   resolution_codes = list(dict.fromkeys(
-                      kb for _, kb in resolutions
+                      kb for _, kb in resolutions if kb
                   ))
 
                   origin_text = "\n".join(
-                      f"- {os_name}: {kb}"
+                      f"- {os_name}: {kb if kb else '未確認'}"
                       for os_name, kb in origins
                   )
 
                   resolution_text = "\n".join(
-                      f"- {os_name}: {kb}"
+                      f"- {os_name}: {kb if kb else '未確認'}"
                       for os_name, kb in resolutions
                   )
 
@@ -822,15 +798,19 @@ jobs:
 
                   # Windowsクライアント側
                   client_origin_map = {
-                      # OS別の発生元KBが全対象で
-                      # 確認できるまでは空欄にする
+                      "windows 11 26h2": "KB5127648",
+                      "windows 11 26h1": "KB5127646",
+                      "windows 11 23h2": "KB5126653",
+                      "windows 10 1809": "KB5126651",
+                      "windows 10 enterprise ltsc 2019":
+                          "KB5126651",
                   }
 
                   client_resolution_map = {
                       "windows 11 26h2": "KB5135566",
-                      "windows 11 25h2": "KB5135566",
-                      "windows 11 24h2": "KB5135566",
                       "windows 11 26h1": "KB5135564",
+                      "windows 11 24h2": "KB5135566",
+                      "windows 11 23h2": "KB5134650",
                       "windows 10 1809": "KB5134640",
                       "windows 10 enterprise ltsc 2019":
                           "KB5134640",
@@ -847,17 +827,19 @@ jobs:
                       client_resolution_map
                   )
 
+                  client["description"] += (
+                      "\n\nOS別の発生元更新プログラム:\n"
+                      + client_origin_text
+                  )
+
                   client["resolution"] = (
                       "SQL Serverのリンクサーバー接続が"
                       "終了後も残る問題は、対象OS向けの"
                       "2026年12月8日以降の更新で解決されています。\n\n"
                       "OS別の解決更新プログラム:\n"
-                      + (
-                          client_resolution_text
-                          or "対象OS別のKB番号は未確認です。"
-                      )
+                      + client_resolution_text
                       + "\n\n"
-                      "一覧にないOSについては、Microsoft公式の"
+                      "未確認のOSについては、Microsoft公式の"
                       "リリース情報で個別に確認してください。"
                   )
 
@@ -866,8 +848,9 @@ jobs:
                   # Windows Server側
                   server_origin_map = {
                       "windows server 2025": "KB5126646",
-                      "windows server 2022": "KB5126646",
+                      "windows server 2022": "KB5126655",
                       "windows server 2019": "KB5126651",
+                      "windows server 2016": "KB5126868",
                       "windows server 2012 r2": "KB5126836",
                       "windows server 2012": "KB5126835",
                   }
@@ -877,7 +860,6 @@ jobs:
                       "windows server 2022": "KB5133464",
                       "windows server 2019": "KB5134640",
                       "windows server 2016": "KB5134786",
-                      "windows server 2012 r2": "KB5134750",
                       "windows server 2012": "KB5134749",
                   }
 
@@ -894,10 +876,7 @@ jobs:
 
                   server["description"] += (
                       "\n\nOS別の発生元更新プログラム:\n"
-                      + (
-                          server_origin_text
-                          or "対象OS別のKB番号は未確認です。"
-                      )
+                      + server_origin_text
                   )
 
                   server["resolution"] = (
@@ -905,14 +884,10 @@ jobs:
                       "終了後も残る問題は、対象OS向けの"
                       "更新プログラムで解決されています。\n\n"
                       "OS別の解決更新プログラム:\n"
-                      + (
-                          server_resolution_text
-                          or "対象OS別のKB番号は未確認です。"
-                      )
+                      + server_resolution_text
                       + "\n\n"
-                      "Windows Server 2012と2012 R2は"
-                      "異なる更新プログラムを使用します。"
-                      "OSのバージョンを確認して適用してください。"
+                      "未確認のOSについては、Microsoft公式の"
+                      "リリース情報で個別に確認してください。"
                   )
 
                   server["solution"] = server["resolution"]
@@ -930,23 +905,24 @@ jobs:
 
                   # Windowsクライアント側
                   client_origin_map = {
+                      "windows 11 25h2": "KB5124008",
                       "windows 11 24h2": "KB5124008",
-                      "windows 10 22h2": "KB5122878",
-                      "windows 10 21h2": "KB5122878",
+                      "windows 11 23h2": "KB5122880",
                       "windows 10 enterprise ltsc 2019":
                           "KB5122876",
+                      "windows 10 enterprise ltsc 2016":
+                          "KB5123099",
                   }
 
                   client_resolution_map = {
                       "windows 11 26h2": "KB5132061",
-                      "windows 11 26h1": "KB5132061",
                       "windows 11 25h2": "KB5132061",
                       "windows 11 24h2": "KB5132061",
-                      "windows 11 23h2": "KB5132061",
-                      "windows 10 22h2": "KB5131096",
-                      "windows 10 21h2": "KB5131096",
+                      "windows 11 23h2": "KB5131087",
                       "windows 10 enterprise ltsc 2019":
                           "KB5131085",
+                      "windows 10 enterprise ltsc 2016":
+                          "KB5131291",
                   }
 
                   (
@@ -962,10 +938,7 @@ jobs:
 
                   client["description"] += (
                       "\n\nOS別の発生元更新プログラム:\n"
-                      + (
-                          client_origin_text
-                          or "対象OS別の発生元KB番号は未確認です。"
-                      )
+                      + client_origin_text
                   )
 
                   client["resolution"] = (
@@ -973,15 +946,14 @@ jobs:
                       "対象OS向けの更新プログラムで"
                       "解決されています。\n\n"
                       "OS別の解決更新プログラム:\n"
-                      + (
-                          client_resolution_text
-                          or "対象OS別のKB番号は未確認です。"
-                      )
+                      + client_resolution_text
                       + "\n\n"
                       "8チャンネルや3Dオーディオモードの"
                       "症状については、2026年9月14日公開の"
                       "帯域外更新プログラム以降で"
-                      "解決されたことも確認してください。"
+                      "解決されたことも確認してください。\n\n"
+                      "未確認のOSについては、Microsoft公式の"
+                      "リリース情報で個別に確認してください。"
                   )
 
                   client["solution"] = client["resolution"]
@@ -991,12 +963,15 @@ jobs:
                       "windows server 2025": "KB5122871",
                       "windows server 2022": "KB5122882",
                       "windows server 2019": "KB5122876",
+                      "windows server 2016": "KB5123099",
                       "windows server 2012 r2": "KB5123066",
                   }
 
                   server_resolution_map = {
                       "windows server 2025": "KB5131080",
+                      "windows server 2022": "KB5129237",
                       "windows server 2019": "KB5131085",
+                      "windows server 2016": "KB5131291",
                       "windows server 2012 r2": "KB5135582",
                   }
 
@@ -1023,10 +998,7 @@ jobs:
                       "動作しても、8チャンネルや3Dオーディオなどの"
                       "マルチチャンネル設定で動作しない場合があります。\n\n"
                       "OS別の発生元更新プログラム:\n"
-                      + (
-                          server_origin_text
-                          or "対象OS別の発生元KB番号は未確認です。"
-                      )
+                      + server_origin_text
                   )
 
                   server["resolution"] = (
@@ -1034,18 +1006,31 @@ jobs:
                       "対象OS向けの更新プログラムで"
                       "解決されています。\n\n"
                       "OS別の解決更新プログラム:\n"
-                      + (
-                          server_resolution_text
-                          or "対象OS別のKB番号は未確認です。"
-                      )
+                      + server_resolution_text
                       + "\n\n"
-                      "一覧にないOSについては、Microsoft公式の"
+                      "未確認のOSについては、Microsoft公式の"
                       "リリース情報で個別に確認してください。"
                   )
 
                   server["solution"] = server["resolution"]
 
               result = []
+
+              for item in (client, server):
+                  identity = (
+                      item["manufacturer"].lower()
+                      + "|"
+                      + normalize_title(item["title"])
+                  )
+
+                  digest = hashlib.sha256(
+                      identity.encode("utf-8")
+                  ).hexdigest()[:12].upper()
+
+                  item["id"] = "DRAFT-" + digest
+                  result.append(item)
+
+              return result
 
               for item in (client, server):
                   identity = (
