@@ -67,7 +67,6 @@ jobs:
               if records is None:
                   records = []
 
-          # Microsoft用の障害キーワード
           issue_signal = re.compile(
               r"\b(might|may|cannot|can't|could not|unable|"
               r"fail|fails|failed|remain|remains|stop|stops|"
@@ -91,7 +90,6 @@ jobs:
               re.I
           )
 
-          # メーカー用。単語だけでなく具体的な症状表現を要求する。
           specific_manufacturer_issue = re.compile(
               r"\b("
               r"unable to (?:start|boot|connect|install|"
@@ -158,7 +156,6 @@ jobs:
               re.I
           )
 
-          # 製品紹介・カテゴリ・サービス案内のタイトルを除外
           generic_manufacturer_title = re.compile(
               r"^(GIGAPOD|AI\s*&\s*HPC|"
               r"クラウドコンピューティング|"
@@ -223,9 +220,7 @@ jobs:
               )
 
           def get_source_type(record):
-              return clean(
-                  record.get("sourceType", "")
-              ).lower()
+              return clean(record.get("sourceType", "")).lower()
 
           def is_microsoft(record):
               source_type = get_source_type(record)
@@ -313,11 +308,6 @@ jobs:
               return groups
 
           def split_manufacturer_issues(record, sections):
-              """
-              メーカー公式ページ用。
-              具体的な障害症状を含む文章がある場合だけ採用する。
-              製品紹介、カテゴリ、サービス紹介は採用しない。
-              """
               title = clean(record.get("title", ""))
 
               if not title or len(title) > 250:
@@ -332,8 +322,6 @@ jobs:
               if security_only_signal.search(title):
                   return []
 
-              # ナビゲーションや見出しではなく、
-              # 本文中の具体的な症状表現を探す。
               evidence = []
 
               for section in sections:
@@ -356,8 +344,6 @@ jobs:
               if security_only_signal.search(evidence_text):
                   return []
 
-              # 一般的なページ名しかない場合は、
-              # 障害を表す文章から下書きタイトルを作る。
               draft_title = title
 
               if (
@@ -373,10 +359,6 @@ jobs:
               }]
 
           def split_vaio_issues(record, sections):
-              """
-              VAIOのBIOS詳細ページから
-              USB Type-C起動問題と対象機種を抽出する。
-              """
               body = " ".join(
                   section["text"] for section in sections
               )
@@ -442,7 +424,8 @@ jobs:
                   "model": model,
                   "bios_version": bios_version
               }]
-                        def normalize_title(title):
+
+          def normalize_title(title):
               value = clean(title).lower()
               value = re.sub(
                   r"windows\s*(10|11)\s*"
@@ -521,7 +504,6 @@ jobs:
                   elif is_manufacturer_official(record):
                       source_label = "メーカー公式"
 
-              # VAIO専用の下書き
               if group.get("vaio"):
                   model = group["model"]
                   bios_version = group.get("bios_version", "")
@@ -599,7 +581,6 @@ jobs:
                       )
                   }
 
-              # Microsoft・その他メーカー用
               sections = group["sections"]
 
               all_texts = [
@@ -716,7 +697,6 @@ jobs:
 
           seen = set()
 
-          # 詳細ページが存在する親ページを特定
           child_parent_urls = {
               clean(record.get("parentUrl", ""))
               for record in records
@@ -734,7 +714,6 @@ jobs:
                   record.get("manufacturer", "")
               ).lower()
 
-              # VAIOの親ページは詳細ページがある場合は除外
               if (
                   manufacturer_name == "vaio"
                   and url in child_parent_urls
@@ -760,9 +739,7 @@ jobs:
                   continue
 
               if manufacturer_name == "vaio":
-                  groups = split_vaio_issues(
-                      record, sections
-                  )
+                  groups = split_vaio_issues(record, sections)
               elif is_microsoft(record):
                   groups = split_microsoft_issues(sections)
               else:
