@@ -288,12 +288,16 @@ jobs:
 
               # セキュリティ情報
               security = matches(text, SECURITY_SIGNALS)
-              if security:
+              # セキュリティ情報は、Windows・PC・デバイス・
+              # ドライバー・ファームウェアに関係するものに限定する。
+              # 脆弱性窓口や製品一般の告知による候補の水増しを防ぐ。
+              security_device = matches(text, DEVICE_SIGNALS)
+              if security and (device or security_device):
                   return (
                       True,
                       "manufacturer_security_candidate",
                       "security_advisory",
-                      security[:10]
+                      (security[:6] + security_device[:8])[:10]
                   )
 
               # リカバリー情報
