@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "windows-knowledge-v6";
+const CACHE_NAME = "windows-knowledge-v7";
 
 const APP_FILES = [
   "./",
