@@ -33,6 +33,10 @@ jobs:
               source = json.load(f)
 
           items = source.get("items", [])
+
+          if not isinstance(items, list):
+              raise SystemExit("review-queue.json の items が配列ではありません")
+
           seen_urls = set()
           results = []
 
@@ -58,12 +62,14 @@ jobs:
               "既知の問題",
               "回避策",
               "修正",
-              "ドライバー"
+              "ドライバー",
+              "起動できなくなる",
+              "起動不能",
+              "USB Type-C"
           ]
 
           def classify_source(item, url):
               source_type = item.get("sourceType", "")
-              source_name = item.get("sourceName") or item.get("source", "")
               host = (urlparse(url).hostname or "").lower()
 
               if host == "learn.microsoft.com":
@@ -86,11 +92,7 @@ jobs:
               ) or host.endswith(".stackexchange.com"):
                   return "qa"
 
-              if host in (
-                  "reddit.com",
-                  "www.reddit.com",
-                  "learn.microsoft.com"
-              ):
+              if host == "reddit.com" or host == "www.reddit.com":
                   return "community"
 
               if any(x in host for x in (
@@ -137,12 +139,19 @@ jobs:
               }
               return labels.get(source_type, "未分類")
 
+          vaio_detail_count = 0
+          vaio_parent_count = 0
+
           for item in items:
               if not isinstance(item, dict):
                   continue
 
               title = str(item.get("title", "")).strip()
               url = str(item.get("url", "")).strip()
+              final_url = str(item.get("finalUrl", "")).strip()
+              parent_url = str(item.get("parentUrl", "")).strip()
+              link_text = str(item.get("linkText", "")).strip()
+
               sections = item.get("sections", [])
               fetch_status = item.get("status", "unknown")
 
@@ -192,18 +201,37 @@ jobs:
               else:
                   classification = "内容確認"
 
+              manufacturer = str(
+                  item.get("manufacturer", "")
+              ).strip()
+
+              if (
+                  manufacturer.lower() == "vaio"
+                  or "vaio.com" in (url + " " + final_url).lower()
+              ):
+                  if parent_url:
+                      vaio_detail_count += 1
+                  else:
+                      vaio_parent_count += 1
+
               results.append({
                   "title": title,
                   "url": url,
-                  "finalUrl": item.get("finalUrl", ""),
+                  "finalUrl": final_url,
+                  "parentUrl": parent_url,
+                  "linkText": link_text,
                   "source": item.get("source", ""),
                   "sourceName": item.get("sourceName", ""),
                   "sourceDomain": parsed.hostname or "",
                   "sourceType": source_type,
                   "sourceLabel": source_label(source_type),
-                  "manufacturer": item.get("manufacturer", ""),
-                  "reliability": "unassessed",
-                  "verificationStatus": "unverified",
+                  "manufacturer": manufacturer,
+                  "reliability": item.get(
+                      "reliability", "unassessed"
+                  ),
+                  "verificationStatus": item.get(
+                      "verificationStatus", "unverified"
+                  ),
                   "classification": classification,
                   "sectionCount": len(sections),
                   "matchedKeywords": matched,
@@ -224,6 +252,8 @@ jobs:
                   if x["classification"] == "要確認"
               ),
               "sourceTypes": {},
+              "vaioDetails": vaio_detail_count,
+              "vaioParents": vaio_parent_count,
               "items": results
           }
 
@@ -236,7 +266,17 @@ jobs:
           os.makedirs("data", exist_ok=True)
 
           with open(OUTPUT, "w", encoding="utf-8") as f:
-              json.dump(report, f, ensure_ascii=False, indent=2)
+              json.dump(
+                  report,
+                  f,
+                  ensure_ascii=False,
+                  indent=2
+              )
+
+          with open(OUTPUT, encoding="utf-8") as f:
+              check = json.load(f)
+
+          assert check["total"] == len(check["items"])
 
           print("検査対象:", report["total"])
           print("障害情報候補:", report["issueCandidates"])
@@ -246,9 +286,24 @@ jobs:
           for label, count in report["sourceTypes"].items():
               print(" ", label, count)
 
+          print("VAIO親ページ:", vaio_parent_count)
+          print("VAIO詳細ページ:", vaio_detail_count)
+
+          for item in results:
+              if item["parentUrl"] and (
+                  "vaio" in item["manufacturer"].lower()
+              ):
+                  print("VAIO詳細:")
+                  print("  URL:", item["url"])
+                  print("  最終URL:", item["finalUrl"])
+                  print("  親URL:", item["parentUrl"])
+                  print("  本文セクション:", item["sectionCount"])
+
           print("信頼性: 未評価として保存")
           print("確認状態: 未確認として保存")
           print("sections引き継ぎ: 有効")
+          print("parentUrl引き継ぎ: 有効")
+          print("linkText引き継ぎ: 有効")
           print("保存先:", OUTPUT)
           PY
 
@@ -258,6 +313,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/review-report.json
           git diff --cached --quiet || (
-            git commit -m "Classify information sources in review report"
+            git commit -m "Preserve detailed source metadata in review report"
             git push
           )
