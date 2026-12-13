@@ -895,6 +895,7 @@ jobs:
 
                   server["solution"] = server["resolution"]
 
+
               elif is_usb:
                   client["title"] = (
                       "WindowsでUSBオーディオデバイスが"
@@ -908,29 +909,52 @@ jobs:
 
                   # Windowsクライアント側
                   client_origin_map = {
+                      "windows 11 26h2": "KB5124012",
+                      "windows 11 26h1": "KB5124012",
                       "windows 11 25h2": "KB5124008",
                       "windows 11 24h2": "KB5124008",
                       "windows 11 23h2": "KB5122880",
+                      "windows 10 22h2": "KB5122878",
+                      "windows 10 21h2": "KB5122878",
                       "windows 10 enterprise ltsc 2019":
                           "KB5122876",
                       "windows 10 enterprise ltsc 2016":
                           "KB5123099",
                   }
 
+                  # 通常症状（Code 10・無音など）の解決KB
                   client_resolution_map = {
                       "windows 11 26h2": "KB5132061",
+                      "windows 11 26h1": "",
                       "windows 11 25h2": "KB5132061",
                       "windows 11 24h2": "KB5132061",
                       "windows 11 23h2": "KB5131087",
+                      "windows 10 22h2": "KB5131096",
+                      "windows 10 21h2": "KB5131096",
                       "windows 10 enterprise ltsc 2019":
                           "KB5131085",
                       "windows 10 enterprise ltsc 2016":
                           "KB5131291",
                   }
 
+                  # 8チャンネル・3Dオーディオ向けOOB更新
+                  client_audio_map = {
+                      "windows 11 26h2": "KB5129195",
+                      "windows 11 26h1": "KB5129194",
+                      "windows 11 25h2": "KB5129195",
+                      "windows 11 24h2": "KB5129195",
+                      "windows 11 23h2": "KB5129242",
+                      "windows 10 22h2": "KB5129236",
+                      "windows 10 21h2": "KB5129236",
+                      "windows 10 enterprise ltsc 2019":
+                          "KB5129238",
+                      "windows 10 enterprise ltsc 2016":
+                          "KB5129239",
+                  }
+
                   (
                       client["code"],
-                      client["resolutionCodes"],
+                      client_resolution_codes,
                       client_origin_text,
                       client_resolution_text
                   ) = assign_os_updates(
@@ -939,6 +963,21 @@ jobs:
                       client_resolution_map
                   )
 
+                  (
+                      _,
+                      client_audio_codes,
+                      _,
+                      client_audio_text
+                  ) = assign_os_updates(
+                      clients,
+                      {},
+                      client_audio_map
+                  )
+
+                  client["resolutionCodes"] = list(dict.fromkeys(
+                      client_resolution_codes + client_audio_codes
+                  ))
+
                   client["description"] += (
                       "\n\nOS別の発生元更新プログラム:\n"
                       + client_origin_text
@@ -946,15 +985,16 @@ jobs:
 
                   client["resolution"] = (
                       "USB Audio Class 1.0の問題は、"
-                      "対象OS向けの更新プログラムで"
-                      "解決されています。\n\n"
-                      "OS別の解決更新プログラム:\n"
+                      "症状によって修正更新プログラムが異なります。\n\n"
+                      "【Code 10・無音など通常症状の解決更新】\n"
                       + client_resolution_text
                       + "\n\n"
-                      "8チャンネルや3Dオーディオモードの"
-                      "症状については、2026年9月14日公開の"
-                      "帯域外更新プログラム以降で"
-                      "解決されたことも確認してください。\n\n"
+                      "【8チャンネル・3Dオーディオの解決用OOB更新】\n"
+                      + client_audio_text
+                      + "\n\n"
+                      "Windows 11 26H1の通常症状については、"
+                      "解決KBを確認できていないため未確認としています。"
+                      "\n\n"
                       "未確認のOSについては、Microsoft公式の"
                       "リリース情報で個別に確認してください。"
                   )
@@ -968,19 +1008,32 @@ jobs:
                       "windows server 2019": "KB5122876",
                       "windows server 2016": "KB5123099",
                       "windows server 2012 r2": "KB5123066",
+                      "windows server 2012": "KB5123065",
                   }
 
+                  # 通常症状（Code 10・無音など）の解決KB
                   server_resolution_map = {
                       "windows server 2025": "KB5131080",
-                      "windows server 2022": "KB5129237",
+                      "windows server 2022": "",
                       "windows server 2019": "KB5131085",
                       "windows server 2016": "KB5131291",
                       "windows server 2012 r2": "KB5135582",
+                      "windows server 2012": "KB5135580",
+                  }
+
+                  # 8チャンネル・3Dオーディオ向けOOB更新
+                  server_audio_map = {
+                      "windows server 2025": "KB5129235",
+                      "windows server 2022": "KB5129237",
+                      "windows server 2019": "KB5129238",
+                      "windows server 2016": "KB5129239",
+                      "windows server 2012 r2": "KB5129243",
+                      "windows server 2012": "KB5129244",
                   }
 
                   (
                       server["code"],
-                      server["resolutionCodes"],
+                      server_resolution_codes,
                       server_origin_text,
                       server_resolution_text
                   ) = assign_os_updates(
@@ -988,6 +1041,21 @@ jobs:
                       server_origin_map,
                       server_resolution_map
                   )
+
+                  (
+                      _,
+                      server_audio_codes,
+                      _,
+                      server_audio_text
+                  ) = assign_os_updates(
+                      servers,
+                      {},
+                      server_audio_map
+                  )
+
+                  server["resolutionCodes"] = list(dict.fromkeys(
+                      server_resolution_codes + server_audio_codes
+                  ))
 
                   server["description"] = (
                       "一部のWindows Server環境で、USB Audio "
@@ -1006,16 +1074,22 @@ jobs:
 
                   server["resolution"] = (
                       "USB Audio Class 1.0の問題は、"
-                      "対象OS向けの更新プログラムで"
-                      "解決されています。\n\n"
-                      "OS別の解決更新プログラム:\n"
+                      "症状によって修正更新プログラムが異なります。\n\n"
+                      "【Code 10・無音など通常症状の解決更新】\n"
                       + server_resolution_text
                       + "\n\n"
+                      "【8チャンネル・3Dオーディオの解決用OOB更新】\n"
+                      + server_audio_text
+                      + "\n\n"
+                      "Windows Server 2022の通常症状については、"
+                      "解決KBを確認できていないため未確認としています。"
+                      "\n\n"
                       "未確認のOSについては、Microsoft公式の"
                       "リリース情報で個別に確認してください。"
                   )
 
                   server["solution"] = server["resolution"]
+
 
               result = []
 
