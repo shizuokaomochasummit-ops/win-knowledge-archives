@@ -33,6 +33,7 @@ jobs:
           import hashlib
           from pathlib import Path
           from datetime import datetime, timezone
+          from urllib.parse import urlparse
 
           INPUT = Path("data/review-report.json")
           OUTPUT = Path("data/knowledge-drafts.json")
@@ -43,7 +44,6 @@ jobs:
           with INPUT.open("r", encoding="utf-8") as f:
               report = json.load(f)
 
-          # review-report.json の格納形式に対応
           if isinstance(report, list):
               records = report
           else:
@@ -73,21 +73,53 @@ jobs:
               r"\b(might|may|cannot|can't|could not|unable|"
               r"fail|fails|failed|remain|remains|stop|stops|"
               r"prevent|prevents|does not|do not|not start|"
-              r"not work|not function|no sound|crash|"
-              r"freeze|disconnect|unexpectedly)\b",
+              r"not work|not function|no sound|crash|freeze|"
+              r"disconnect|unexpectedly|error)\b",
               re.I
           )
-          
-          excluded_title = re.compile(
-          r"^(after installing|after updating|this issue|"
-          r"resolution|workaround|next steps|note\s*:|"
-          r"client\s*:|server\s*:|report a problem|"
-          r"need help|view this site|"
-          r"devices that experienced this issue|"
-          r"if you install|if you are an IT administrator)",
-          re.I
+
+          japanese_issue_signal = re.compile(
+              r"起動できな|起動しな|起動不能|"
+              r"接続できな|接続しな|認識しな|"
+              r"動作しな|動作不能|使用できな|"
+              r"利用できな|音が出な|音声が出な|"
+              r"印刷できな|表示されな|"
+              r"応答しな|応答がな|"
+              r"失敗|不具合|故障|異常|"
+              r"エラー|フリーズ|停止する|"
+              r"問題が発生|問題が起き|"
+              r"正常に動作しな|正常に使用できな",
+              re.I
           )
+
+          excluded_title = re.compile(
+              r"^(after installing|after updating|"
+              r"this issue|resolution|workaround|next steps|"
+              r"note\s*:|client\s*:|server\s*:|"
+              r"report a problem|need help|view this site|"
+              r"devices that experienced this issue|"
+              r"if you install|if you are an IT administrator|"
+              r"please note|please be aware)",
+              re.I
+          )
+
+          excluded_sentence = re.compile(
+              r"^(please note|please be aware|"
+              r"for more information|for additional information|"
+              r"to learn more|learn more about)",
+              re.I
+          )
+
+          security_only_signal = re.compile(
+              r"脆弱性|任意コード実行|権限昇格|"
+              r"セキュリティポリシー|脆弱性報告|"
+              r"security vulnerability|remote code execution|"
+              r"privilege escalation",
+              re.I
+          )
+
           kb_pattern = re.compile(r"\bKB\d{6,8}\b", re.I)
+
           resolution_pattern = re.compile(
               r"^\s*(resolution|this issue is resolved|"
               r"the symptoms are resolved|this issue was resolved)",
@@ -108,6 +140,7 @@ jobs:
 
           def get_sections(record):
               sections = record.get("sections", [])
+
               if not isinstance(sections, list):
                   return []
 
@@ -118,6 +151,7 @@ jobs:
                       continue
 
                   text = clean(section.get("text", ""))
+
                   if not text:
                       continue
 
@@ -128,18 +162,44 @@ jobs:
 
               return result
 
-          def is_microsoft(record):
-              source_type = clean(record.get("sourceType", "")).lower()
-              url = clean(
+          def get_url(record):
+              return clean(
                   record.get("url")
                   or record.get("sourceUrl")
                   or ""
+              )
+
+          def get_source_type(record):
+              return clean(
+                  record.get("sourceType", "")
               ).lower()
+
+          def is_microsoft(record):
+              source_type = get_source_type(record)
+              host = urlparse(get_url(record)).hostname or ""
+              host = host.lower()
 
               return (
                   source_type == "microsoft_official"
-                  or "microsoft.com" in url
-                  or "windows.com" in url
+                  or host == "microsoft.com"
+                  or host.endswith(".microsoft.com")
+                  or host == "windows.com"
+                  or host.endswith(".windows.com")
+              )
+
+          def is_manufacturer_official(record):
+              return get_source_type(record) == "manufacturer_official"
+
+          def is_supported_source(record):
+              return (
+                  is_microsoft(record)
+                  or is_manufacturer_official(record)
+              )
+
+          def has_issue_signal(text):
+              return bool(
+                  issue_signal.search(text)
+                  or japanese_issue_signal.search(text)
               )
 
           def is_issue_title(section):
@@ -154,18 +214,15 @@ jobs:
               if excluded_title.search(text):
                   return False
 
-              if not issue_signal.search(text):
+              if excluded_sentence.search(text):
+                  return False
+
+              if not has_issue_signal(text):
                   return False
 
               return True
 
           def split_microsoft_issues(sections):
-              """
-              Microsoft Release Health 専用処理。
-              p段落の障害タイトルを検出し、
-              次の障害タイトルまでを1件として分割する。
-              """
-
               groups = []
               current = None
 
@@ -173,14 +230,12 @@ jobs:
                   kind = section["type"]
                   text = section["text"]
 
-                  # ページ末尾の一般案内に入ったら終了
                   if kind in ("h1", "h2", "h3"):
                       if current:
                           groups.append(current)
                           current = None
                       continue
 
-                  # 次の障害タイトルを検出
                   if is_issue_title(section):
                       if current:
                           groups.append(current)
@@ -191,7 +246,6 @@ jobs:
                       }
                       continue
 
-                  # 最初の障害タイトルより前は無視
                   if current:
                       current["sections"].append(section)
 
@@ -200,26 +254,81 @@ jobs:
 
               return groups
 
-          
-          def split_other_sources(record, sections):
+          def split_manufacturer_issues(record, sections):
               """
-              メーカー公式情報などは、
-              タイトル自体が障害を示すものだけを採用する。
+              メーカー公式ページ用。
+              日本語・英語の具体的な障害症状を本文から判定する。
+              一般案内や脆弱性情報は通常の障害下書きにしない。
               """
+
               title = clean(record.get("title", ""))
-              if not title:
+
+              if not title or len(title) > 250:
                   return []
+
               if excluded_title.search(title):
                   return []
-              if not issue_signal.search(title):
+
+              body = " ".join(
+                  section["text"] for section in sections
+              )
+
+              if len(body) < 80:
                   return []
-              text = " ".join(s["text"] for s in sections)
-              if len(text) < 80:
+
+              # 脆弱性情報は通常の障害事例とは分離する
+              if security_only_signal.search(title + " " + body):
                   return []
+
+              # ページ本文に具体的な障害症状が必要
+              if not has_issue_signal(body):
+                  return []
+
+              # 一般的な更新案内・サポート案内を除外
+              generic_title = re.compile(
+                  r"^(windows\s+\d+|"
+                  r"windows update|"
+                  r"ドライバー一覧|"
+                  r"ダウンロード|"
+                  r"サポート情報|"
+                  r"製品サポート|"
+                  r"お問い合わせ)",
+                  re.I
+              )
+
+              if generic_title.search(title):
+                  return []
+
               return [{
                   "title": title,
                   "sections": sections
               }]
+
+          def normalize_title(title):
+              value = clean(title).lower()
+
+              value = re.sub(
+                  r"windows\s*(10|11)\s*"
+                  r"(2\dH\d|version\s*\d+)",
+                  "",
+                  value,
+                  flags=re.I
+              )
+
+              value = re.sub(
+                  r"windows server\s*\d{4}",
+                  "",
+                  value,
+                  flags=re.I
+              )
+
+              value = re.sub(
+                  r"[^a-z0-9ぁ-んァ-ヶ一-龠]",
+                  "",
+                  value
+              )
+
+              return value
 
           def extract_metadata(texts):
               clients = []
@@ -242,6 +351,7 @@ jobs:
 
                   for item in items:
                       item = clean(item)
+
                       if not item:
                           continue
 
@@ -259,7 +369,9 @@ jobs:
               title = clean(group["title"])
               sections = group["sections"]
 
-              all_texts = [s["text"] for s in sections]
+              all_texts = [
+                  section["text"] for section in sections
+              ]
 
               clients, servers = extract_metadata(all_texts)
 
@@ -272,23 +384,22 @@ jobs:
               for section in sections:
                   text = section["text"]
 
-                  # Client / Server は別フィールドへ
                   if metadata_pattern.match(text):
                       continue
 
-                  # 解決情報の開始
+                  if excluded_sentence.search(text):
+                      continue
+
                   if resolution_pattern.search(text):
                       in_solution = True
                       resolution_parts.append(text)
                       solution_parts.append(text)
                       continue
 
-                  # 解決情報以降の復旧・補足手順もsolutionへ
                   if in_solution:
                       solution_parts.append(text)
                       continue
 
-                  # 明示的な回避策・手順
                   if re.match(
                       r"^\s*(workaround|next steps)\s*:",
                       text,
@@ -303,18 +414,15 @@ jobs:
               solution = "\n\n".join(solution_parts)
               resolution = "\n\n".join(resolution_parts)
 
-              # 障害発生時のKBは説明本文から抽出
               issue_kbs = kb_pattern.findall(description)
-
-              # 解決KBはResolutionから抽出
               resolution_kbs = kb_pattern.findall(resolution)
 
               issue_kbs = list(dict.fromkeys(
-                  k.upper() for k in issue_kbs
+                  item.upper() for item in issue_kbs
               ))
 
               resolution_kbs = list(dict.fromkeys(
-                  k.upper() for k in resolution_kbs
+                  item.upper() for item in resolution_kbs
               ))
 
               code = issue_kbs[0] if issue_kbs else ""
@@ -326,11 +434,7 @@ jobs:
               else:
                   status = "不明"
 
-              url = clean(
-                  record.get("url")
-                  or record.get("sourceUrl")
-                  or ""
-              )
+              url = get_url(record)
 
               manufacturer = clean(
                   record.get("manufacturer", "")
@@ -340,14 +444,23 @@ jobs:
                   manufacturer = "Microsoft"
 
               source_type = clean(
-                  record.get("sourceType", "other_unclassified")
+                  record.get("sourceType", "")
               )
 
               source_label = clean(
                   record.get("sourceLabel", "")
               )
 
-              identity = url + "|" + title
+              if not source_label:
+                  if is_microsoft(record):
+                      source_label = "Microsoft公式"
+                  elif is_manufacturer_official(record):
+                      source_label = "メーカー公式"
+
+              identity = (
+                  manufacturer + "|" + normalize_title(title)
+              )
+
               digest = hashlib.sha256(
                   identity.encode("utf-8")
               ).hexdigest()[:12].upper()
@@ -381,11 +494,14 @@ jobs:
               }
 
           drafts = []
+
           excluded = {
               "excluded_classification": 0,
+              "unsupported_source": 0,
               "no_sections": 0,
               "no_issue_title": 0,
-              "empty_content": 0
+              "empty_content": 0,
+              "duplicate": 0
           }
 
           seen = set()
@@ -402,6 +518,10 @@ jobs:
                   excluded["excluded_classification"] += 1
                   continue
 
+              if not is_supported_source(record):
+                  excluded["unsupported_source"] += 1
+                  continue
+
               sections = get_sections(record)
 
               if not sections:
@@ -411,7 +531,7 @@ jobs:
               if is_microsoft(record):
                   groups = split_microsoft_issues(sections)
               else:
-                  groups = split_other_sources(
+                  groups = split_manufacturer_issues(
                       record, sections
                   )
 
@@ -422,15 +542,23 @@ jobs:
               for group in groups:
                   draft = make_draft(record, group)
 
-                  if not draft["description"] and not draft["solution"]:
+                  if (
+                      not draft["description"]
+                      and not draft["solution"]
+                  ):
                       excluded["empty_content"] += 1
                       continue
 
+                  # URLやWindowsバージョンが違っても
+                  # 同じメーカー・同じタイトルは重複させない
                   identity = (
-                      draft["sourceUrl"] + "|" + draft["title"]
+                      draft["manufacturer"].lower()
+                      + "|"
+                      + normalize_title(draft["title"])
                   )
 
                   if identity in seen:
+                      excluded["duplicate"] += 1
                       continue
 
                   seen.add(identity)
@@ -463,7 +591,6 @@ jobs:
               )
               f.write("\n")
 
-          # 出力件数の整合性確認
           with OUTPUT.open("r", encoding="utf-8") as f:
               check = json.load(f)
 
@@ -484,6 +611,19 @@ jobs:
               source_counts[key] = source_counts.get(key, 0) + 1
 
           for key, value in sorted(source_counts.items()):
+              print("-", key, ":", value)
+
+          print("メーカー別下書き件数:")
+
+          manufacturer_counts = {}
+
+          for draft in drafts:
+              key = draft["manufacturer"] or "不明"
+              manufacturer_counts[key] = (
+                  manufacturer_counts.get(key, 0) + 1
+              )
+
+          for key, value in sorted(manufacturer_counts.items()):
               print("-", key, ":", value)
 
           print("出力先:", OUTPUT)
