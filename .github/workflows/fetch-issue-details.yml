@@ -26,14 +26,16 @@ jobs:
           from collections import OrderedDict
           from datetime import datetime, timezone
           from html.parser import HTMLParser
-          from urllib.request import (
-              Request, build_opener, HTTPRedirectHandler
-          )
-          from urllib.parse import urlparse
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from urllib.parse import urlparse, urljoin
 
           INPUT = "data/discovery-candidates.json"
           OUTPUT = "data/review-queue.json"
+
           MAX_PAGES = 20
+          MAX_FOLLOWUP_PAGES = 20
+          MAX_LINKS_PER_PAGE = 5
+          MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
           if not os.path.exists(INPUT):
               raise SystemExit(
@@ -47,21 +49,36 @@ jobs:
               def __init__(self):
                   super().__init__(convert_charrefs=True)
                   self.sections = []
+                  self.links = []
+
                   self.active = False
                   self.tag = None
                   self.parts = []
 
+                  self.active_link = False
+                  self.link_href = ""
+                  self.link_parts = []
+
               def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+
+                  if tag == "a" and attrs.get("href"):
+                      self.active_link = True
+                      self.link_href = attrs.get("href", "")
+                      self.link_parts = []
+
                   if tag in ("h1", "h2", "h3", "p", "li"):
-                      if self.active:
-                          return
-                      self.active = True
-                      self.tag = tag
-                      self.parts = []
+                      if not self.active:
+                          self.active = True
+                          self.tag = tag
+                          self.parts = []
 
               def handle_data(self, data):
                   if self.active:
                       self.parts.append(data)
+
+                  if self.active_link:
+                      self.link_parts.append(data)
 
               def handle_endtag(self, tag):
                   if self.active and tag == self.tag:
@@ -78,6 +95,21 @@ jobs:
                       self.active = False
                       self.tag = None
                       self.parts = []
+
+                  if tag == "a" and self.active_link:
+                      text = " ".join(
+                          " ".join(self.link_parts).split()
+                      )
+
+                      if self.link_href:
+                          self.links.append({
+                              "text": text[:300],
+                              "href": self.link_href[:1000]
+                          })
+
+                      self.active_link = False
+                      self.link_href = ""
+                      self.link_parts = []
 
           def valid_public_url(url):
               try:
@@ -176,7 +208,6 @@ jobs:
                       item.get("manufacturer") or ""
                   )
 
-                  # 情報源の種類とドメインを組み合わせて分類
                   group = (
                       source_type,
                       domain,
@@ -187,7 +218,6 @@ jobs:
 
               selected = []
 
-              # 各情報源グループから順番に1件ずつ選ぶ
               while len(selected) < limit:
                   added = False
 
@@ -203,6 +233,191 @@ jobs:
                       break
 
               return selected
+
+          def is_manufacturer_official(item):
+              return (
+                  item.get("sourceType")
+                  == "manufacturer_official"
+              )
+
+          def allowed_followup_url(url, parent_url, manufacturer):
+              if not valid_public_url(url):
+                  return False
+
+              parent_host = (
+                  urlparse(parent_url).hostname or ""
+              ).lower()
+
+              target_host = (
+                  urlparse(url).hostname or ""
+              ).lower()
+
+              if not parent_host or not target_host:
+                  return False
+
+              # 通常は元ページと同じホスト、またはそのサブドメインのみ
+              if (
+                  target_host == parent_host
+                  or target_host.endswith("." + parent_host)
+              ):
+                  return True
+
+              # VAIOは公式サイト間のサブドメイン移動を許可
+              if manufacturer.strip().lower() == "vaio":
+                  if (
+                      target_host == "vaio.com"
+                      or target_host.endswith(".vaio.com")
+                  ):
+                      return True
+
+              return False
+
+          def fetch_page(url):
+              if not valid_public_url(url):
+                  raise ValueError(
+                      "安全性確認によりURLを除外しました。"
+                  )
+
+              request = Request(
+                  url,
+                  headers={
+                      "User-Agent": (
+                          "Mozilla/5.0 "
+                          "WindowsKnowledgeArchive/1.0"
+                      ),
+                      "Accept": (
+                          "text/html,application/xhtml+xml"
+                      )
+                  }
+              )
+
+              with opener.open(request, timeout=30) as response:
+                  final_url = response.geturl()
+
+                  if not valid_public_url(final_url):
+                      raise ValueError(
+                          "転送先URLが安全性確認を通過しませんでした。"
+                      )
+
+                  content_type = response.headers.get(
+                      "Content-Type", ""
+                  ).lower()
+
+                  if (
+                      content_type
+                      and "html" not in content_type
+                      and "text/plain" not in content_type
+                  ):
+                      raise ValueError(
+                          "HTMLではないページです。"
+                      )
+
+                  raw = response.read(MAX_RESPONSE_BYTES)
+
+                  charset = (
+                      response.headers.get_content_charset()
+                      or "utf-8"
+                  )
+
+                  html = raw.decode(
+                      charset,
+                      errors="replace"
+                  )
+
+              parser = PageParser()
+              parser.feed(html)
+              parser.close()
+
+              return final_url, parser
+
+          def extract_relevant_links(
+              parser,
+              parent_url,
+              manufacturer
+          ):
+              candidates = []
+              seen = set()
+
+              for link in parser.links:
+                  href = link.get("href", "").strip()
+
+                  if not href:
+                      continue
+
+                  target = urljoin(parent_url, href)
+                  parsed = urlparse(target)
+
+                  if parsed.fragment:
+                      target = parsed._replace(
+                          fragment=""
+                      ).geturl()
+
+                  if not allowed_followup_url(
+                      target,
+                      parent_url,
+                      manufacturer
+                  ):
+                      continue
+
+                  normalized = target.rstrip("/").lower()
+
+                  if normalized in seen:
+                      continue
+
+                  seen.add(normalized)
+
+                  path = parsed.path.lower()
+                  host = (parsed.hostname or "").lower()
+                  text = link.get("text", "")
+
+                  # PDFや画像などは対象外
+                  if path.endswith((
+                      ".pdf", ".jpg", ".jpeg", ".png",
+                      ".gif", ".zip", ".exe", ".msi"
+                  )):
+                      continue
+
+                  # 一般的なナビゲーションリンクを除外
+                  if path in ("", "/"):
+                      continue
+
+                  score = 0
+
+                  keywords = (
+                      "bios", "update", "firmware",
+                      "driver", "support", "solution",
+                      "issue", "problem", "修正",
+                      "改善", "アップデート", "対象機種",
+                      "不具合", "障害", "解決"
+                  )
+
+                  combined = (
+                      text + " " + path
+                  ).lower()
+
+                  for keyword in keywords:
+                      if keyword in combined:
+                          score += 3
+
+                  if manufacturer.strip().lower() == "vaio":
+                      if host == "solutions.vaio.com":
+                          score += 5
+
+                  if text:
+                      score += 1
+
+                  candidates.append({
+                      "url": target,
+                      "text": text,
+                      "score": score
+                  })
+
+              candidates.sort(
+                  key=lambda x: x["score"],
+                  reverse=True
+              )
+
+              return candidates[:MAX_LINKS_PER_PAGE]
 
           candidates = source.get("candidates", [])
 
@@ -221,6 +436,8 @@ jobs:
           print("今回の取得対象:", len(selected))
 
           results = []
+          followup_targets = []
+          seen_urls = set()
 
           for item in selected:
               url = item.get("url", "").strip()
@@ -236,14 +453,24 @@ jobs:
                   or "web_unclassified"
               )
 
+              manufacturer = (
+                  item.get("manufacturer") or ""
+              )
+
+              parsed_url = urlparse(url)
+
               record = {
                   "title": item.get("title", ""),
                   "url": url,
                   "source": source_name,
                   "sourceName": source_name,
                   "sourceType": source_type,
-                  "sourceDomain": item.get("sourceDomain", ""),
-                  "manufacturer": item.get("manufacturer", ""),
+                  "sourceDomain": (
+                      item.get("sourceDomain")
+                      or parsed_url.hostname
+                      or ""
+                  ),
+                  "manufacturer": manufacturer,
                   "reliability": "unassessed",
                   "verificationStatus": "unverified",
                   "sections": [],
@@ -251,65 +478,57 @@ jobs:
               }
 
               try:
-                  if not valid_public_url(url):
-                      raise ValueError(
-                          "安全性確認によりURLを除外しました。"
-                      )
-
-                  request = Request(
-                      url,
-                      headers={
-                          "User-Agent": (
-                              "Mozilla/5.0 "
-                              "WindowsKnowledgeArchive/1.0"
-                          ),
-                          "Accept": (
-                              "text/html,application/xhtml+xml"
-                          )
-                      }
-                  )
-
-                  with opener.open(
-                      request,
-                      timeout=30
-                  ) as response:
-
-                      final_url = response.geturl()
-
-                      if not valid_public_url(final_url):
-                          raise ValueError(
-                              "転送先URLが安全性確認を通過しませんでした。"
-                          )
-
-                      content_type = response.headers.get(
-                          "Content-Type", ""
-                      ).lower()
-
-                      if (
-                          content_type
-                          and "html" not in content_type
-                          and "text/plain" not in content_type
-                      ):
-                          raise ValueError(
-                              "HTMLではないページです。"
-                          )
-
-                      html = response.read().decode(
-                          response.headers.get_content_charset()
-                          or "utf-8",
-                          errors="replace"
-                      )
+                  final_url, parser = fetch_page(url)
 
                   record["finalUrl"] = final_url
-
-                  parser = PageParser()
-                  parser.feed(html)
-                  parser.close()
-
                   record["sections"] = parser.sections[:60]
 
                   if not record["sections"]:
                       record["status"] = "no_text_found"
+
+                  seen_urls.add(
+                      final_url.rstrip("/").lower()
+                  )
+
+                  # メーカー公式ページだけ詳細リンクを調べる
+                  if is_manufacturer_official(item):
+                      links = extract_relevant_links(
+                          parser,
+                          final_url,
+                          manufacturer
+                      )
+
+                      record["discoveredLinks"] = [
+                          {
+                              "text": link["text"],
+                              "url": link["url"]
+                          }
+                          for link in links
+                      ]
+
+                      for link in links:
+                          normalized = (
+                              link["url"].rstrip("/").lower()
+                          )
+
+                          if normalized in seen_urls:
+                              continue
+
+                          seen_urls.add(normalized)
+
+                          followup_targets.append({
+                              "url": link["url"],
+                              "title": link["text"] or item.get("title", ""),
+                              "source": source_name,
+                              "sourceName": source_name,
+                              "sourceType": source_type,
+                              "sourceDomain": (
+                                  urlparse(link["url"]).hostname or ""
+                              ),
+                              "manufacturer": manufacturer,
+                              "parentUrl": final_url,
+                              "linkText": link["text"]
+                          })
 
               except Exception as error:
                   record["status"] = "fetch_error"
@@ -323,6 +542,67 @@ jobs:
                   source_type,
                   "|",
                   source_name,
+                  "|",
+                  url
+              )
+
+              time.sleep(1)
+
+          # 詳細ページは最大20ページ。再帰的には追跡しない。
+          followup_targets = followup_targets[
+              :MAX_FOLLOWUP_PAGES
+          ]
+
+          print("")
+          print("詳細ページ候補:", len(followup_targets))
+
+          for item in followup_targets:
+              url = item["url"]
+
+              record = {
+                  "title": item["title"],
+                  "url": url,
+                  "source": item["source"],
+                  "sourceName": item["sourceName"],
+                  "sourceType": item["sourceType"],
+                  "sourceDomain": item["sourceDomain"],
+                  "manufacturer": item["manufacturer"],
+                  "parentUrl": item["parentUrl"],
+                  "linkText": item["linkText"],
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "sections": [],
+                  "status": "ok"
+              }
+
+              try:
+                  if not allowed_followup_url(
+                      url,
+                      item["parentUrl"],
+                      item["manufacturer"]
+                  ):
+                      raise ValueError(
+                          "詳細ページのドメインが許可されていません。"
+                      )
+
+                  final_url, parser = fetch_page(url)
+
+                  record["finalUrl"] = final_url
+                  record["sections"] = parser.sections[:60]
+
+                  if not record["sections"]:
+                      record["status"] = "no_text_found"
+
+              except Exception as error:
+                  record["status"] = "fetch_error"
+                  record["error"] = str(error)[:300]
+
+              results.append(record)
+
+              print(
+                  record["status"],
+                  "| 詳細ページ |",
+                  item["manufacturer"],
                   "|",
                   url
               )
@@ -349,10 +629,14 @@ jobs:
 
           print("")
           print("取得ページ数:", len(results))
+          print("元候補ページ数:", len(selected))
+          print("詳細ページ取得対象:", len(followup_targets))
+
           print(
               "取得成功:",
               sum(1 for x in results if x["status"] == "ok")
           )
+
           print(
               "本文なし:",
               sum(
@@ -360,6 +644,7 @@ jobs:
                   if x["status"] == "no_text_found"
               )
           )
+
           print(
               "取得失敗:",
               sum(
@@ -390,6 +675,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/review-queue.json
           git diff --cached --quiet || (
-            git commit -m "Balance Windows issue source collection"
+            git commit -m "Fetch official manufacturer detail pages"
             git push
           )
