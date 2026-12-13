@@ -548,6 +548,31 @@ jobs:
 
               time.sleep(1)
 
+                 # VAIOのBIOS詳細ページを優先して取得する
+          def followup_priority(item):
+              parsed = urlparse(item["url"])
+              host = (parsed.hostname or "").lower()
+              path = parsed.path.rstrip("/")
+
+              if (
+                  item.get("manufacturer", "").lower() == "vaio"
+                  and host == "solutions.vaio.com"
+                  and path in ("/5351", "/5484")
+              ):
+                  return 0
+
+              if (
+                  item.get("manufacturer", "").lower() == "vaio"
+                  and host == "solutions.vaio.com"
+              ):
+                  return 1
+
+              return 2
+
+          followup_targets.sort(
+              key=followup_priority
+          )
+
           # 詳細ページは最大20ページ。再帰的には追跡しない。
           followup_targets = followup_targets[
               :MAX_FOLLOWUP_PAGES
