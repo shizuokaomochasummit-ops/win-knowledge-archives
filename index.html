@@ -270,6 +270,20 @@
 
 </section>
 
+
+<section class="panel" id="biosPanel">
+  <h2 style="font-size:17px;margin:0 0 6px;">メーカー別 BIOS／UEFI起動方法</h2>
+  <p style="font-size:12px;color:#475569;line-height:1.6;margin:0 0 10px;">メーカー名またはキーで検索できます。電源投入直後、メーカーのロゴが表示されたら該当キーを数回押してください。</p>
+  <input id="biosKeyword" type="search" placeholder="メーカー名で検索（例：Dell、富士通）">
+  <div id="biosList" style="margin-top:10px;"></div>
+  <div style="font-size:12px;line-height:1.6;color:#64748b;margin-top:10px;">
+    <strong>Windows 11から開く方法</strong><br>
+    設定 → システム → 回復 → PCの起動をカスタマイズする「今すぐ再起動」→ トラブルシューティング → 詳細オプション → UEFIファームウェアの設定 → 再起動。
+    <br>※「UEFIファームウェアの設定」が表示されないPCでは、この方法を利用できない場合があります。
+  </div>
+  <p style="font-size:11px;color:#64748b;margin:8px 0 0;">※起動キーはシリーズ・型番・世代で異なります。正確なキーは本体の取扱説明書またはメーカー公式サポートで確認してください。BIOS設定を変更すると起動やBitLockerに影響する場合があるため、閲覧だけにとどめ、変更前に設定内容を確認してください。</p>
+</section>
+
 <section id="results" class="hidden">
 
   <div class="status" id="resultCount"></div>
@@ -649,6 +663,60 @@
     $("nextBtn").disabled = page >= totalPages;
   }
 
+
+  const BIOS_GUIDE = [
+    ["NEC","F2","電源を入れた直後からF2を数回押す。"],
+    ["富士通","F2（機種によりF12等）","電源投入直後、ロゴ表示中にF2を押す。機種によって起動メニューやサポートボタンから入る場合があります。"],
+    ["Dynabook／東芝","F2（機種によりEsc→F1等）","電源投入直後からF2を数回押す。旧機種では手順が異なります。"],
+    ["VAIO","F3またはF4（機種依存）","電源を切った状態から機種指定のASSISTボタンを使うモデルもあります。"],
+    ["Panasonic Let's note","F2","電源投入直後からF2を数回押す。"],
+    ["HP／Compaq","Esc → F10","電源投入直後にEscでスタートアップメニューを開き、F10でBIOS Setup。"],
+    ["Dell／Alienware","F2","Dellロゴ表示中にF2を約1秒間隔で押す。F12はワンタイム起動メニュー（BIOS設定とは別）。"],
+    ["Lenovo ThinkPad","F1","ロゴ表示中にF1。F12は起動デバイス選択メニュー。"],
+    ["Lenovo IdeaPad","F2またはFn＋F2","電源投入直後にF2。機種によっては本体のNovoボタンから起動メニューを開けます。"],
+    ["ASUS","F2（デスクトップ等はDelの場合あり）","電源投入直後からF2を押す。一部デスクトップ／マザーボードはDel。"],
+    ["Acer","F2（機種によりDel）","Acerロゴ表示中にF2を数回押す。"],
+    ["MSI","Del","電源投入直後からDelete（Del）を数回押す。"],
+    ["Mouse Computer","Del（機種によりF2）","電源投入直後からDelを数回押す。"],
+    ["GIGABYTE（マザーボード）","Del","電源投入直後からDelete（Del）を押す。"],
+    ["ASRock（マザーボード）","F2またはDel","電源投入直後からF2またはDelete（Del）を押す。"],
+    ["ドスパラ／Dospara","Del（構成によりF2等）","搭載マザーボードのメーカー・型番により異なります。電源投入直後にDelを試してください。"],
+    ["FRONTIER","Del（機種によりF2）","電源投入直後にDelを試してください。搭載マザーボードにより異なります。"],
+    ["Microsoft Surface","音量＋ボタンを押しながら電源","電源オフ状態で音量＋を押し続けながら電源ボタンを押し、UEFI画面が表示されたら音量＋を離します。"]
+  ];
+
+  function renderBiosGuide() {
+    const keyword = $("biosKeyword").value.trim().toLowerCase();
+    const list = $("biosList");
+    list.replaceChildren();
+    const matches = BIOS_GUIDE.filter(([maker, key, method]) =>
+      !keyword || (maker + " " + key + " " + method).toLowerCase().includes(keyword)
+    );
+    if (!matches.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "該当するメーカーがありません。";
+      list.appendChild(empty);
+      return;
+    }
+    matches.forEach(([maker, key, method]) => {
+      const row = document.createElement("div");
+      row.style.cssText = "padding:10px 2px;border-bottom:1px solid #e2e8f0;";
+      const heading = document.createElement("div");
+      heading.style.cssText = "font-weight:700;font-size:14px;";
+      heading.textContent = maker + "　";
+      const keyTag = document.createElement("span");
+      keyTag.className = "tag";
+      keyTag.textContent = key;
+      heading.appendChild(keyTag);
+      const detail = document.createElement("div");
+      detail.style.cssText = "font-size:12px;line-height:1.6;margin-top:5px;color:#475569;";
+      detail.textContent = method;
+      row.append(heading, detail);
+      list.appendChild(row);
+    });
+  }
+
   function search() {
     const word = $("keyword").value.trim().toLowerCase();
     const category = $("category").value;
@@ -748,6 +816,9 @@
         .catch(() => {});
     }
   }
+
+  $("biosKeyword").addEventListener("input", renderBiosGuide);
+  renderBiosGuide();
 
   $("searchBtn").addEventListener("click", search);
 
