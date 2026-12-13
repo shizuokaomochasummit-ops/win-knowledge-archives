@@ -173,6 +173,22 @@ jobs:
           )
 
           kb_pattern = re.compile(r"\bKB\d{6,8}\b", re.I)
+          hex_code_pattern = re.compile(r"\b0x[0-9a-f]{4,10}\b", re.I)
+          event_id_pattern = re.compile(
+              r"\b(?:event\s*(?:id|identifier)|イベント\s*id)"
+              r"\s*[:#]?\s*(\d{1,6})\b", re.I
+          )
+          stop_name_pattern = re.compile(
+              r"\b(?:IRQL_NOT_LESS_OR_EQUAL|"
+              r"PAGE_FAULT_IN_NONPAGED_AREA|"
+              r"SYSTEM_SERVICE_EXCEPTION|"
+              r"KERNEL_SECURITY_CHECK_FAILURE|"
+              r"CRITICAL_PROCESS_DIED|INACCESSIBLE_BOOT_DEVICE|"
+              r"MEMORY_MANAGEMENT|KERNEL_DATA_INPAGE_ERROR|"
+              r"UNEXPECTED_KERNEL_MODE_TRAP|DPC_WATCHDOG_VIOLATION|"
+              r"VIDEO_TDR_FAILURE|BAD_SYSTEM_CONFIG_INFO|"
+              r"NTFS_FILE_SYSTEM|WHEA_UNCORRECTABLE_ERROR)\b", re.I
+          )
 
           resolution_pattern = re.compile(
               r"^\s*(resolution|this issue is resolved|"
@@ -644,7 +660,23 @@ jobs:
                   item.upper() for item in resolution_kbs
               ))
 
-              code = issue_kbs[0] if issue_kbs else ""
+              # コード検索向けに、本文に明記されたコードを保持
+              extracted_codes = list(issue_kbs)
+              extracted_codes.extend(
+                  value.upper()
+                  for value in hex_code_pattern.findall(description)
+              )
+              extracted_codes.extend(
+                  "Event ID " + value
+                  for value in event_id_pattern.findall(description)
+              )
+              extracted_codes.extend(
+                  value.upper()
+                  for value in stop_name_pattern.findall(description)
+              )
+              code = ", ".join(
+                  list(dict.fromkeys(extracted_codes))[:12]
+              )
 
               if resolution:
                   status = "解決済み"
