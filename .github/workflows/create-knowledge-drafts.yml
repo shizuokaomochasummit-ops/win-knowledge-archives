@@ -1605,13 +1605,18 @@ jobs:
               # Dell ePSA: 2000-1234形式。範囲説明の「2000-0NNN」は対象外。
               manufacturer = clean(item.get("manufacturer", "")).lower()
               if manufacturer == "dell":
+                  # シリーズ別一覧では、ページタイトルに対応する系列だけを採用する。
+                  # 例: 2000-8NNNページに別ページ由来の2000-0142を混入させない。
+                  dell_title = clean(item.get("title", "")).lower()
+                  if "2000-8nnn" in dell_title:
+                      dell_pattern = r"(?<!\d)2000-8\d{3}(?!\d)"
+                  elif "2000-0nnn" in dell_title:
+                      dell_pattern = r"(?<!\d)2000-0\d{3}(?!\d)"
+                  else:
+                      dell_pattern = r"(?<!\d)2000-\d{4}(?!\d)"
                   actual_codes.extend(
                       "ePSA " + value
-                      for value in re.findall(
-                          r"(?<!\d)2000-\d{4}(?!\d)",
-                          searchable,
-                          re.I
-                      )
+                      for value in re.findall(dell_pattern, searchable, re.I)
                   )
 
               # Fujitsu FMV簡易診断: E001-1-0100形式の実在コードを抽出。
