@@ -1454,27 +1454,19 @@ jobs:
 
           drafts = list(merged_by_id.values())
 
-          # 既存下書きも含め、KB番号と実際の障害コードを再分類する。
+          # コード抽出は障害タイトル・症状説明に限定する。
+          # 解決欄には別の障害の説明や修正KBが混在することがあるため使わない。
           for item in drafts:
               searchable = " ".join([
                   clean(item.get("title", "")),
                   clean(item.get("description", "")),
-                  clean(item.get("cause", "")),
-                  clean(item.get("solution", ""))
+                  clean(item.get("cause", ""))
               ])
 
-              occurrence_codes = list(
-                  item.get("occurrenceCodes", [])
-                  if isinstance(item.get("occurrenceCodes", []), list)
-                  else []
-              )
-              occurrence_codes.extend(
+              # 発生元KBは説明本文から再抽出し、過去の誤抽出値を引き継がない。
+              item["occurrenceCodes"] = list(dict.fromkeys(
                   value.upper()
                   for value in kb_pattern.findall(searchable)
-              )
-              item["occurrenceCodes"] = list(dict.fromkeys(
-                  clean(value).upper()
-                  for value in occurrence_codes if clean(value)
               ))
 
               actual_codes = []
@@ -1493,10 +1485,10 @@ jobs:
               actual_codes.extend(
                   "Code " + value
                   for value in re.findall(
-                      r"\\b(?:device\\s*manager\\s*)?code\\s*[:#]?\\s*"
+                      r"\b(?:device\s*manager\s*)?code\s*[:#]?\s*"
                       r"(1|3|10|12|14|16|18|19|21|22|24|28|29|31|32|"
                       r"33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|"
-                      r"48|49|52|54)\\b",
+                      r"48|49|52|54)\b",
                       searchable,
                       re.I
                   )
