@@ -1346,6 +1346,16 @@ jobs:
                   groups = split_vaio_issues(record, sections)
               elif is_microsoft(record):
                   groups = split_microsoft_issues(sections)
+              elif (
+                  manufacturer_name in ("fujitsu", "富士通")
+                  and re.search(r"QT-PC/U", record_title, re.I)
+              ):
+                  # QT-PC/Uは一覧表が単一ページにまとまっているため、
+                  # ページ全体を1件の診断ナレッジとして扱う。
+                  groups = [{
+                      "title": record_title,
+                      "sections": sections
+                  }]
               else:
                   groups = split_manufacturer_issues(
                       record, sections
