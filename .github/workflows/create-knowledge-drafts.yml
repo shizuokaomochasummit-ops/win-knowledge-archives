@@ -1282,6 +1282,22 @@ jobs:
                   continue
 
               url = get_url(record)
+              record_title = clean(record.get("title", ""))
+
+              # 障害情報ではない問い合わせ・チャット窓口ページを入口で除外。
+              if re.search(
+                  r"チャットサポート|チャット相談|お問い合わせ|"
+                  r"サポートサービス|contact us|chat support|"
+                  r"customer support",
+                  record_title,
+                  re.I
+              ) or re.search(
+                  r"/(?:chat|contact)(?:/|$|\\?)",
+                  url,
+                  re.I
+              ):
+                  excluded["no_issue_title"] += 1
+                  continue
 
               manufacturer_name = clean(
                   record.get("manufacturer", "")
