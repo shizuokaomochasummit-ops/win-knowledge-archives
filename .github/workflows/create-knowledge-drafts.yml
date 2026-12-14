@@ -725,7 +725,9 @@ jobs:
               solution = "\n\n".join(solution_parts)
               resolution = "\n\n".join(resolution_parts)
 
-              issue_kbs = kb_pattern.findall(description)
+              # 見出しにだけ記載されたコードも検索対象に含める。
+              code_source = title + "\\n" + description
+              issue_kbs = kb_pattern.findall(code_source)
               resolution_kbs = kb_pattern.findall(resolution)
 
               issue_kbs = list(dict.fromkeys(
@@ -740,22 +742,22 @@ jobs:
               extracted_codes = list(issue_kbs)
               extracted_codes.extend(
                   value.upper()
-                  for value in hex_code_pattern.findall(description)
+                  for value in hex_code_pattern.findall(code_source)
               )
               extracted_codes.extend(
                   "Event ID " + value
-                  for value in event_id_pattern.findall(description)
+                  for value in event_id_pattern.findall(code_source)
               )
               extracted_codes.extend(
                   value.upper()
-                  for value in stop_name_pattern.findall(description)
+                  for value in stop_name_pattern.findall(code_source)
               )
               extracted_codes.extend(
                   "Code " + value
                   for value in re.findall(
                       r"\\b(?:device\\s*manager\\s*)?code\\s*[:#]?\\s*"
                       r"(10|12|14|16|19|22|24|28|31|32|37|39|43|45|47|48|52|56)\\b",
-                      description,
+                      code_source,
                       re.I
                   )
               )
