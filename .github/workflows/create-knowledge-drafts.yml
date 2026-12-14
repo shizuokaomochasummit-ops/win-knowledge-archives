@@ -1353,6 +1353,14 @@ jobs:
               for group in groups:
                   draft = make_draft(record, group)
 
+                  # 診断コード一覧ページの表本文もコード抽出対象として保持する。
+                  # 症状説明へ混ぜず、検索コード抽出専用の内部項目にする。
+                  draft["_sourceCodeText"] = " ".join(
+                      clean(section.get("text", ""))
+                      for section in group.get("sections", [])
+                      if isinstance(section, dict)
+                  )
+
                   expanded_drafts = expand_platform_drafts(
                       draft
                   )
@@ -1460,7 +1468,8 @@ jobs:
               searchable = " ".join([
                   clean(item.get("title", "")),
                   clean(item.get("description", "")),
-                  clean(item.get("cause", ""))
+                  clean(item.get("cause", "")),
+                  clean(item.get("_sourceCodeText", ""))
               ])
 
               # 発生元KBは説明本文から再抽出し、過去の誤抽出値を引き継がない。
