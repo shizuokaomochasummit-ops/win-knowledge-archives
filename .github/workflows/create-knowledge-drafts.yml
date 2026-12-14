@@ -1522,6 +1522,18 @@ jobs:
                       )
                   )
 
+              # Fujitsu FMV簡易診断: E001-1-0100形式の実在コードを抽出。
+              # E001-1-xxxxのような型だけの表記は除外し、末尾4桁が数字の値のみ採用。
+              if manufacturer in ("fujitsu", "富士通"):
+                  actual_codes.extend(
+                      "FMV " + value.upper()
+                      for value in re.findall(
+                          r"(?<![A-Z0-9])E(?:001|101|102|104)-1-\d{4}(?!\d)",
+                          searchable,
+                          re.I
+                      )
+                  )
+
               # HP Failure ID: 24桁の実値がFailure ID/エラーコードの近くにある場合だけ採用。
               if manufacturer == "hp":
                   for match in re.finditer(
