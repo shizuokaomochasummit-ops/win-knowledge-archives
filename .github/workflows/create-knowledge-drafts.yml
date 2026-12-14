@@ -1493,6 +1493,29 @@ jobs:
                       re.I
                   )
               )
+              # メーカー独自診断コードは、本文に実在する値がある場合だけ抽出する。
+              # Dell ePSA: 2000-1234形式。範囲説明の「2000-0NNN」は対象外。
+              manufacturer = clean(item.get("manufacturer", "")).lower()
+              if manufacturer == "dell":
+                  actual_codes.extend(
+                      "ePSA " + value
+                      for value in re.findall(
+                          r"(?<!\\d)2000-\\d{4}(?!\\d)",
+                          searchable,
+                          re.I
+                      )
+                  )
+
+              # HP Failure ID: 24桁の実値がFailure ID/エラーコードの近くにある場合だけ採用。
+              if manufacturer == "hp":
+                  for match in re.finditer(
+                      r"(?:failure\\s*id|failure\\s*code|error\\s*code)"
+                      r"[^0-9]{0,40}(\\d{24})(?!\\d)",
+                      searchable,
+                      re.I
+                  ):
+                      actual_codes.append("HP Failure ID " + match.group(1))
+
               item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:30])
 
           output = {
