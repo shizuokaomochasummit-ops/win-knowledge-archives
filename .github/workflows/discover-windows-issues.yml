@@ -486,6 +486,62 @@ jobs:
                   })
                   print("  取得できませんでした:", message)
 
+          # 検索エンジンの結果に依存せず、障害症状や診断コードを含む
+          # メーカー公式の具体的なサポート記事を直接候補に追加する。
+          # これらは確認用候補であり、正式ナレッジには自動登録しない。
+          OFFICIAL_ISSUE_SEEDS = [
+              {
+                  "name": "Dell",
+                  "url": "https://www.dell.com/support/kbdoc/ja-jp/000132453/",
+                  "title": "Dell製PCが起動しない・POST障害時のBIOSリカバリー",
+                  "signals": ["起動障害", "POST error", "BIOS recovery", "LED diagnostic code"]
+              },
+              {
+                  "name": "ASUS",
+                  "url": "https://www.asus.com/jp/support/faq/1042868/",
+                  "title": "ASUS PC起動時にWindowsではなくBIOSが起動する問題",
+                  "signals": ["Windows boot failure", "BIOS boot", "boot option"]
+              },
+              {
+                  "name": "ASUS",
+                  "url": "https://www.asus.com/jp/support/faq/1014276/",
+                  "title": "ASUS PCが起動できない・黒画面になる問題",
+                  "signals": ["boot failure", "black screen", "BIOS update failure"]
+              },
+              {
+                  "name": "ASUS",
+                  "url": "https://www.asus.com/jp/support/faq/1038855/",
+                  "title": "ASUS Windows 11/10でエラー・フリーズ・黒画面が発生する問題",
+                  "signals": ["Windows 11", "Windows 10", "freeze", "black screen", "error"]
+              },
+              {
+                  "name": "ASUS",
+                  "url": "https://www.asus.com/jp/support/faq/1040405/",
+                  "title": "ASUS BIOS更新後に起動時の黒画面・停止が発生する問題",
+                  "signals": ["BIOS update failure", "black screen", "Windows boot failure"]
+              }
+          ]
+
+          for seed in OFFICIAL_ISSUE_SEEDS:
+              url = normalize_url(seed["url"])
+              if url in candidates:
+                  continue
+              candidates[url] = {
+                  "title": seed["title"],
+                  "url": url,
+                  "source": seed["name"],
+                  "manufacturer": seed["name"],
+                  "sourceType": "manufacturer_official",
+                  "sourceDomain": urlparse(url).hostname,
+                  "discoveryReason": "manufacturer_official_troubleshooting_seed",
+                  "candidateCategory": "windows_issue",
+                  "matchedSignals": seed["signals"],
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified"
+              }
+
+          print("メーカー公式の直接指定候補:", len(OFFICIAL_ISSUE_SEEDS))
+
           microsoft = [
               item for item in candidates.values()
               if item["sourceType"] == "microsoft_official"
