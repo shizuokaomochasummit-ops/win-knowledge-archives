@@ -1386,6 +1386,40 @@ jobs:
                       + str(error)
                   )
 
+          # 問い合わせ窓口・チャット案内を新規分と既存分の両方から除外。
+          def is_non_issue_support_draft(item):
+              title = clean(item.get("title", ""))
+              source_url = clean(item.get("sourceUrl", ""))
+              description = clean(item.get("description", ""))
+              text = title + " " + description
+
+              if re.search(
+                  r"チャットサポート|チャット相談|"
+                  r"お問い合わせ窓口|チャットサービス|"
+                  r"サポートサービス利用|"
+                  r"contact us|chat support|customer support",
+                  text,
+                  re.I
+              ):
+                  return True
+
+              return bool(re.search(
+                  r"/(?:chat|contact)(?:/|$|\\?)",
+                  source_url,
+                  re.I
+              ))
+
+          previous_drafts = [
+              item for item in previous_drafts
+              if isinstance(item, dict)
+              and not is_non_issue_support_draft(item)
+          ]
+          drafts = [
+              item for item in drafts
+              if isinstance(item, dict)
+              and not is_non_issue_support_draft(item)
+          ]
+
           merged_by_id = {}
           for item in previous_drafts:
               if not isinstance(item, dict):
