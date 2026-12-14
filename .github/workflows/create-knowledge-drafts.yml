@@ -1534,6 +1534,17 @@ jobs:
                       )
                   )
 
+              # 富士通QT-PC/U: 公式一覧に記載された8桁診断コードを抽出。
+              # 001/002/003/004/014/020系のみ対象とし、年月日や機種番号を除外。
+              if manufacturer in ("fujitsu", "富士通"):
+                  actual_codes.extend(
+                      "QT-PC/U " + value
+                      for value in re.findall(
+                          r"(?<!\\d)(?:001|002|003|004|014|020)\\d{5}(?!\\d)",
+                          searchable
+                      )
+                  )
+
               # HP Failure ID: 24桁の実値がFailure ID/エラーコードの近くにある場合だけ採用。
               if manufacturer == "hp":
                   for match in re.finditer(
@@ -1544,7 +1555,7 @@ jobs:
                   ):
                       actual_codes.append("HP Failure ID " + match.group(1))
 
-              item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:30])
+              item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:200])
 
           output = {
               "updatedAt": datetime.now(
