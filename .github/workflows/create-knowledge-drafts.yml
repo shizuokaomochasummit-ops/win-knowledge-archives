@@ -190,6 +190,13 @@ jobs:
               r"NTFS_FILE_SYSTEM|WHEA_UNCORRECTABLE_ERROR)\b", re.I
           )
 
+          device_manager_code_pattern = re.compile(
+              r"\\b(?:device\\s*manager\\s*)?code\\s*[:#]?\\s*"
+              r"(?:10|12|14|16|19|22|24|28|31|32|37|39|43|45|"
+              r"47|48|52|56)\\b",
+              re.I
+          )
+
           resolution_pattern = re.compile(
               r"^\s*(resolution|this issue is resolved|"
               r"the symptoms are resolved|this issue was resolved)",
@@ -297,6 +304,27 @@ jobs:
 
               return True
 
+          def is_issue_heading(section):
+              if section["type"] not in ("h1", "h2", "h3", "h4"):
+                  return False
+
+              text = section["text"]
+              if len(text) < 10 or len(text) > 220:
+                  return False
+              if excluded_title.search(text):
+                  return False
+              if generic_manufacturer_title.search(text):
+                  return False
+
+              return bool(
+                  has_issue_signal(text)
+                  or has_specific_manufacturer_issue(text)
+                  or hex_code_pattern.search(text)
+                  or event_id_pattern.search(text)
+                  or stop_name_pattern.search(text)
+                  or re.search(r"\\b(?:code|event\\s*id)\\s*[:#]?\\s*\\d+\\b", text, re.I)
+              )
+
           def split_microsoft_issues(sections):
               groups = []
               current = None
@@ -305,20 +333,57 @@ jobs:
                   kind = section["type"]
                   text = section["text"]
 
-                  if kind in ("h1", "h2", "h3"):
+                  if kind in ("h1", "h2", "h3", "h4"):
                       if current:
                           groups.append(current)
                           current = None
+
+                      if is_issue_heading(section):
+                          current = {
+                              "title": text,
+                              "sections": []
+                          }
                       continue
 
-                  if is_issue_title(section):
-                      if current:
-                          groups.append(current)
-
+                  if current:
+                      current["sections"].append(section)
+                  elif is_issue_title(section):
                       current = {
                           "title": text,
                           "sections": []
                       }
+
+              if current:
+                  groups.append(current)
+
+              return groups
+
+          def split_manufacturer_issues(record, sections):
+              record_title = clean(record.get("title", ""))
+
+              if not record_title or len(record_title) > 250:
+                  return []
+
+              if excluded_title.search(record_title):
+                  return []
+
+              if security_only_signal.search(record_title):
+                  return []
+
+              # 見出しごとに本文を分割し、個別の障害を抽出する。
+              groups = []
+              current = None
+              for section in sections:
+                  if section["type"] in ("h1", "h2", "h3", "h4"):
+                      if current:
+                          groups.append(current)
+                          current = None
+
+                      if is_issue_heading(section):
+                          current = {
+                              "title": section["text"],
+                              "sections": []
+                          }
                       continue
 
                   if current:
@@ -327,57 +392,68 @@ jobs:
               if current:
                   groups.append(current)
 
-              return groups
+              accepted = []
+              for group in groups:
+                  body = " ".join(
+                      item["text"] for item in group["sections"]
+                  )
+                  combined = group["title"] + " " + body
+                  has_evidence = bool(
+                      has_specific_manufacturer_issue(combined)
+                      or has_issue_signal(combined)
+                      or hex_code_pattern.search(combined)
+                      or event_id_pattern.search(combined)
+                      or stop_name_pattern.search(combined)
+                  )
 
-          def split_manufacturer_issues(record, sections):
-              title = clean(record.get("title", ""))
-
-              if not title or len(title) > 250:
-                  return []
-
-              if excluded_title.search(title):
-                  return []
-
-              if generic_manufacturer_title.search(title):
-                  return []
-
-              if security_only_signal.search(title):
-                  return []
-
-              evidence = []
-
-              for section in sections:
-                  text = section["text"]
-
-                  if section["type"] in ("h1", "h2", "h3"):
+                  if not has_evidence:
+                      continue
+                  if security_only_signal.search(combined):
                       continue
 
-                  if len(text) < 20:
-                      continue
+                  accepted.append({
+                      "title": group["title"],
+                      "sections": group["sections"] or [{
+                          "type": "p",
+                          "text": group["title"]
+                      }]
+                  })
 
-                  if has_specific_manufacturer_issue(text):
-                      evidence.append(text)
+              if accepted:
+                  return accepted
+
+              # 見出し構造がないページは、具体的な症状がある場合だけ採用。
+              evidence = [
+                  section["text"] for section in sections
+                  if section["type"] not in ("h1", "h2", "h3", "h4")
+                  and len(section["text"]) >= 20
+                  and (
+                      has_specific_manufacturer_issue(section["text"])
+                      or has_issue_signal(section["text"])
+                      or hex_code_pattern.search(section["text"])
+                      or event_id_pattern.search(section["text"])
+                      or stop_name_pattern.search(section["text"])
+                  )
+              ]
 
               if not evidence:
                   return []
 
               evidence_text = " ".join(evidence)
-
               if security_only_signal.search(evidence_text):
                   return []
 
-              draft_title = title
-
+              title = record_title
               if (
                   generic_manufacturer_title.search(title)
+                  or title.lower() in ("known issues", "known issue", "issues")
                   or len(title) < 8
               ):
-                  draft_title = evidence[0][:120]
+                  title = evidence[0][:120]
 
               return [{
-                  "title": draft_title,
-                  "sections": sections,
-                  "manufacturer_evidence": evidence
+                  "title": title,
+                  "sections": sections
               }]
 
           def split_vaio_issues(record, sections):
@@ -673,6 +749,15 @@ jobs:
               extracted_codes.extend(
                   value.upper()
                   for value in stop_name_pattern.findall(description)
+              )
+              extracted_codes.extend(
+                  "Code " + value
+                  for value in re.findall(
+                      r"\\b(?:device\\s*manager\\s*)?code\\s*[:#]?\\s*"
+                      r"(10|12|14|16|19|22|24|28|31|32|37|39|43|45|47|48|52|56)\\b",
+                      description,
+                      re.I
+                  )
               )
               code = ", ".join(
                   list(dict.fromkeys(extracted_codes))[:12]
