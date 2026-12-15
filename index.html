@@ -728,7 +728,7 @@
     {maker:"Panasonic Let's note",key:"F2",bios:"電源投入直後からF2。",diag:"一部機種に診断ユーティリティがあります。BIOSの終了メニュー等から起動する機種があります。",diagStart:"BIOS内の診断ユーティリティ（搭載機種のみ）",url:"https://askpc.panasonic.co.jp/"},
     {maker:"HP／Compaq",key:"Esc → F10",bios:"電源投入直後にEscでスタートアップメニューを開き、F10でBIOS Setup。",diag:"HP PC Hardware Diagnostics UEFI。OS起動前にメモリ、ストレージなどのハードウェアを診断します。機種や搭載状態によってはUSB版が必要です。",diagStart:"電源投入直後にEscを繰り返し押す → メニューでF2 → System Tests／Component Tests。",url:"https://support.hp.com/jp-ja/document/c04210127"},
     {maker:"Dell／Alienware",key:"F2",bios:"Dellロゴ表示中にF2でBIOS Setup。F12はワンタイム起動メニューです。",diag:"SupportAssist Pre-Boot System Performance Check（旧機種ではPSA／ePSA）。Windowsを起動せずにハードウェアを診断し、異常時はエラーコードと検証コードが表示されます。",diagStart:"再起動または電源投入 → Dellロゴ表示中にF12を繰り返し押す → Diagnostics → 画面の指示に従う。",url:"https://www.dell.com/support/kbdoc/ja-jp/000178928/"},
-    {maker:"Lenovo ThinkPad／ThinkBook",key:"F1（BIOS）",bios:"ロゴ表示中にF1。診断は別メニューの場合があります。",diag:"Lenovo UEFI Diagnostics。ストレージ、メモリ、CPU、ディスプレイ等を診断。UEFI BIOS Event LogではPOSTエラー、BIOS更新、自己修復、起動・終了履歴などを確認できます。これはWindowsの数値Event IDとは別のBIOSログです。",diagStart:"電源投入時にF10（対応機種）。BIOSイベントログは再起動時にF1 → Main → BIOS Event log（対応機種）。",url:"https://pcsupport.lenovo.com/us/en/solutions/ht515526"},
+    {maker:"Lenovo ThinkPad／ThinkBook",key:"F1（BIOS）",bios:"ロゴ表示中にF1。診断は別メニューの場合があります。",diag:"Lenovo UEFI Diagnostics。ストレージ、メモリ、CPU、ディスプレイ等を診断。UEFI BIOS Event LogではPOSTエラー、BIOS更新、自己修復、起動・終了履歴などを確認できます。これはWindowsの数値Event IDとは別のBIOSログです。",diagStart:"電源投入時にF10（対応機種）。BIOSイベントログは再起動時にF1 → Main → BIOS Event log（対応機種）。",biosEvents:["Power On（電源投入・POST開始）","Subcomponent Code Measurement（構成部品のコード測定）","System Preboot Authentication（起動前認証）","BIOS Password Change（BIOSパスワード変更）","Subcomponent Self-healing（構成部品の自己修復）","BIOS Setup Configuration Change（BIOS設定変更）","Device Change（デバイス変更）","System Boot（起動デバイス・起動経路）","System Tamper（システム改ざん検知）","POST Error（POSTエラー・エラーコード）","Flash Update（フラッシュ更新）","Set On-Premise（オンプレミス起動設定）","Capsule Update（UEFIカプセル更新）","Log Cleared（ログ消去）","Shutdown / Reboot（シャットダウン・再起動）"],url:"https://pcsupport.lenovo.com/us/en/solutions/ht515526"},
     {maker:"Lenovo IdeaPad／Yoga／Legion",key:"F2またはNovoボタン",bios:"電源投入直後にF2。機種によってはNovoボタンから起動メニューを開きます。",diag:"Lenovo UEFI Diagnostics。対応機種ではNovoボタンメニューから起動できます。",diagStart:"Novoボタンメニュー → Lenovo UEFI Diagnostics",url:"https://support.lenovo.com/ca/en/documentation/SG10612/Hardware_scan_in_Vantage"},
     {maker:"ASUS",key:"F2（デスクトップ等はDelの場合あり）",bios:"電源投入直後からF2。一部デスクトップ／マザーボードはDel。",diag:"MyASUS in UEFIのSystem Diagnostics。対応するノートPCでハードウェア診断を実行できます。利用可否はCPU世代・機種に依存します。",diagStart:"対応ノートPCで起動時にEscまたはF2 → UEFI BIOS → MyASUS in UEFI → System Diagnostics。",url:"https://www.asus.com/jp/support/faq/1048490/"},
     {maker:"Acer",key:"F2（機種によりDel）",bios:"Acerロゴ表示中にF2。",diag:"診断ツールの有無・起動方法は機種別に確認してください。",diagStart:"型番別の公式サポートで確認",url:"https://www.acer.com/jp-ja/support"},
@@ -783,6 +783,19 @@
       link.rel = "noopener noreferrer";
       link.textContent = "メーカー公式サポート情報";
       link.style.cssText = "display:inline-block;font-size:12px;margin-top:5px;";
+      if (Array.isArray(item.biosEvents) && item.biosEvents.length) {
+        const eventTitle = document.createElement("div");
+        eventTitle.style.cssText = "font-size:12px;font-weight:700;margin-top:8px;color:#7c3aed;";
+        eventTitle.textContent = "UEFI BIOSイベントログの種類（数値Event IDとは別）";
+        const eventList = document.createElement("ul");
+        eventList.style.cssText = "font-size:12px;line-height:1.6;margin:3px 0 0;padding-left:20px;color:#334155;";
+        item.biosEvents.forEach(value => {
+          const li = document.createElement("li");
+          li.textContent = value;
+          eventList.appendChild(li);
+        });
+        row.append(eventTitle, eventList);
+      }
       row.append(heading, bios, diagTitle, diag, start, link);
       list.appendChild(row);
     });
