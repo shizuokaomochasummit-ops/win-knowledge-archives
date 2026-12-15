@@ -1,13 +1,15 @@
-
-name: Validate Knowledge Data
+name: Validate Knowledge Data and App
 
 on:
   push:
     branches:
       - main
     paths:
-      - "data/knowledge.json"
-      - ".github/workflows/validate-knowledge.yml"
+      - "index.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "data/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -21,49 +23,57 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate JSON and knowledge IDs
+      - name: Validate all data JSON files
         run: |
           python - <<'PY'
+          import glob
           import json
+          import os
           import sys
 
-          path = "data/knowledge.json"
+          files = sorted(glob.glob("data/*.json"))
+          if not files:
+              raise SystemExit("data/*.json が見つかりません")
 
-          try:
-              with open(path, "r", encoding="utf-8") as f:
-                  data = json.load(f)
-          except Exception as e:
-              print("JSON読み込みエラー:", e)
+          failed = False
+          for path in files:
+              try:
+                  with open(path, "r", encoding="utf-8") as f:
+                      json.load(f)
+                  print("JSON OK:", path)
+              except Exception as e:
+                  failed = True
+                  print("JSON ERROR:", path, e)
+
+          if failed:
               sys.exit(1)
+
+          path = "data/knowledge.json"
+          with open(path, "r", encoding="utf-8") as f:
+              data = json.load(f)
 
           if not isinstance(data, dict):
-              print("エラー: ルートはJSONオブジェクトにしてください")
-              sys.exit(1)
+              raise SystemExit("エラー: knowledge.json のルートはJSONオブジェクトにしてください")
 
           if not isinstance(data.get("knowledge"), list):
-              print("エラー: knowledgeは配列にしてください")
-              sys.exit(1)
+              raise SystemExit("エラー: knowledge.json の knowledge は配列にしてください")
 
           ids = []
-
           for i, item in enumerate(data["knowledge"]):
               if not isinstance(item, dict):
-                  print(f"エラー: {i + 1}件目がオブジェクトではありません")
-                  sys.exit(1)
-
+                  raise SystemExit(f"エラー: {i + 1}件目がオブジェクトではありません")
               item_id = item.get("id")
-
               if not isinstance(item_id, str) or not item_id.strip():
-                  print(f"エラー: {i + 1}件目にIDがありません")
-                  sys.exit(1)
-
+                  raise SystemExit(f"エラー: {i + 1}件目にIDがありません")
               ids.append(item_id)
 
           if len(ids) != len(set(ids)):
-              print("エラー: 重複したIDがあります")
-              sys.exit(1)
+              raise SystemExit("エラー: knowledge.json に重複したIDがあります")
 
-          print("検査成功")
-          print("ナレッジ件数:", len(ids))
-          print("重複ID: なし")
+          print("正式ナレッジ検査成功")
+          print("正式ナレッジ件数:", len(ids))
+          print("検査したJSONファイル数:", len(files))
           PY
+
+      - name: Check service worker JavaScript syntax
+        run: node --check sw.js
