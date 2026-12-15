@@ -1885,13 +1885,36 @@ jobs:
               item["eventIds"] = list(dict.fromkeys(
                   event_id_pattern.findall(searchable)
               ))
-              item["eventProviders"] = list(dict.fromkeys(
-                  event_provider_pattern.findall(searchable)
-              ))
-              item["eventLevels"] = list(dict.fromkeys(
-                  match.group(1) or match.group(2)
-                  for match in event_level_pattern.finditer(searchable)
-              ))
+              if item.get("type") == "eventid":
+                  # Event ID専用生成時のプロバイダー情報を後段処理で消さない。
+                  # sourceTitle/sourceUrlも照合するが、重大度は本文に明記された値だけ。
+                  event_context = " ".join([
+                      searchable,
+                      clean(item.get("sourceTitle", "")),
+                      clean(item.get("sourceUrl", ""))
+                  ])
+                  item["eventProviders"] = list(dict.fromkeys(
+                      (item.get("eventProviders") or [])
+                      + [
+                          match.group(1)
+                          for match in event_provider_extended.finditer(event_context)
+                      ]
+                  ))
+                  item["eventLevels"] = list(dict.fromkeys(
+                      (item.get("eventLevels") or [])
+                      + [
+                          match.group(1) or match.group(2)
+                          for match in event_level_pattern.finditer(searchable)
+                      ]
+                  ))
+              else:
+                  item["eventProviders"] = list(dict.fromkeys(
+                      event_provider_pattern.findall(searchable)
+                  ))
+                  item["eventLevels"] = list(dict.fromkeys(
+                      match.group(1) or match.group(2)
+                      for match in event_level_pattern.finditer(searchable)
+                  ))
 
               actual_codes = []
               actual_codes.extend(
