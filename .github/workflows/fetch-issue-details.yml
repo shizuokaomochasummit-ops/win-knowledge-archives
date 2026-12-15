@@ -741,11 +741,63 @@ jobs:
 
                   final_url, parser = fetch_page(url)
 
+                  # Dell 2000-4NNNは詳細リンク側で取得されるため、
+                  # こちらの処理でも公式地域ページを再試行する。
+                  is_dell_4nnn = (
+                      item.get("manufacturer", "").strip().lower() == "dell"
+                      and "000181943" in url
+                  )
+
+                  def has_dell_4nnn_rows(page_parser):
+                      return any(
+                          re.search(
+                              r"(?<!\\d)2000[-– ]?4\\d{3}(?!\\d)",
+                              section.get("text", ""),
+                              re.I
+                          )
+                          for section in page_parser.sections
+                      )
+
+                  if is_dell_4nnn and not has_dell_4nnn_rows(parser):
+                      from urllib.parse import urlsplit, urlunsplit
+                      parsed = urlsplit(url)
+                      for locale in ("en-th", "en-gb", "en-au"):
+                          retry_path = re.sub(
+                              r"/en-[a-z]{2}/",
+                              "/" + locale + "/",
+                              parsed.path,
+                              count=1,
+                              flags=re.I
+                          )
+                          retry_url = urlunsplit((
+                              parsed.scheme,
+                              parsed.netloc,
+                              retry_path,
+                              parsed.query,
+                              ""
+                          ))
+                          try:
+                              retry_final, retry_parser = fetch_page(retry_url)
+                              if has_dell_4nnn_rows(retry_parser):
+                                  final_url, parser = retry_final, retry_parser
+                                  record["fetchFallback"] = retry_url
+                                  break
+                          except Exception as retry_error:
+                              record.setdefault("fetchFallbackErrors", []).append(
+                                  locale + ": " + str(retry_error)[:160]
+                              )
+
                   record["finalUrl"] = final_url
                   record["sections"] = parser.sections[:60]
 
                   if not record["sections"]:
                       record["status"] = "no_text_found"
+                  elif is_dell_4nnn and not has_dell_4nnn_rows(parser):
+                      record["fetchNote"] = (
+                          "Dell公式2000-4NNNページはサインイン画面に転送され、"
+                          "コード表本文を取得できませんでした。"
+                          "推測登録せず保留します。"
+                      )
 
               except Exception as error:
                   record["status"] = "fetch_error"
