@@ -181,8 +181,20 @@ jobs:
           kb_pattern = re.compile(r"\bKB\d{6,8}\b", re.I)
           hex_code_pattern = re.compile(r"\b0x[0-9a-f]{4,10}\b", re.I)
           event_id_pattern = re.compile(
-              r"\b(?:event\s*(?:id|identifier)|イベント\s*id)"
-              r"\s*[:#]?\s*(\d{1,6})\b", re.I
+              r"\\b(?:event\\s*(?:id|identifier)|event|イベント\\s*id)"
+              r"\\s*[:#]?\\s*(\\d{1,6})\\b", re.I
+          )
+          event_provider_pattern = re.compile(
+              r"\\b(Kernel-Power|WHEA-Logger|Disk|Ntfs|"
+              r"Service Control Manager|DistributedCOM|DNS Client Events|"
+              r"Microsoft-Windows-WindowsUpdateClient|"
+              r"Microsoft-Windows-GroupPolicy|Schannel|"
+              r"User Profile Service|WLAN-AutoConfig|"
+              r"Microsoft-Windows-Kernel-Boot)\\b", re.I
+          )
+          event_level_pattern = re.compile(
+              r"\\b(critical|error|warning|information|informational|verbose)\\b|"
+              r"(重大|エラー|警告|情報|詳細)", re.I
           )
           stop_name_pattern = re.compile(
               r"\b(?:APC_INDEX_MISMATCH|BAD_POOL_CALLER|BAD_POOL_HEADER|"
@@ -1803,6 +1815,18 @@ jobs:
                   for value in kb_pattern.findall(searchable)
               ))
 
+              # イベントログ情報は番号・プロバイダー・レベルを分けて保持。
+              # 本文に明記された情報のみ採用し、レベルを推測しない。
+              item["eventIds"] = list(dict.fromkeys(
+                  event_id_pattern.findall(searchable)
+              ))
+              item["eventProviders"] = list(dict.fromkeys(
+                  event_provider_pattern.findall(searchable)
+              ))
+              item["eventLevels"] = list(dict.fromkeys(
+                  event_level_pattern.findall(searchable)
+              ))
+
               actual_codes = []
               actual_codes.extend(
                   value.upper()
@@ -1859,16 +1883,8 @@ jobs:
                       )
                   )
 
-              # 富士通QT-PC/U: 公式一覧に記載された8桁診断コードを抽出。
-              # 001/002/003/004/014/020系のみ対象とし、年月日や機種番号を除外。
-              if manufacturer in ("fujitsu", "富士通"):
-                  actual_codes.extend(
-                      "QT-PC/U " + value
-                      for value in re.findall(
-                          r"(?<!\d)(?:001|002|003|004|014|020)\d{5}(?!\d)",
-                          searchable
-                      )
-                  )
+              # QT-PC/Uは旧式のメーカー診断ツールとして収集対象外。
+              # 他の富士通製品情報やWindows障害情報は除外しない。
 
               # HP Failure ID: 24桁の実値がFailure ID/エラーコードの近くにある場合だけ採用。
               if manufacturer == "hp":
