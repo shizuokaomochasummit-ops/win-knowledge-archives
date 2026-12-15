@@ -1722,6 +1722,13 @@ jobs:
                   drafts = [item for item in drafts if clean(item.get("id", "")) != qt_draft["id"]]
                   drafts.append(qt_draft)
 
+          # ナビゲーション由来の誤下書きを除外する（本文が実際の障害・診断情報でないもの）。
+          drafts = [
+              item for item in drafts
+              if normalize_title(clean(item.get("title", ""))).lower()
+              not in {"back to top", "skip to content", "menu", "home", "support"}
+          ]
+
           # コード抽出は障害タイトル・症状説明に限定する。
           # 解決欄には別の障害の説明や修正KBが混在することがあるため使わない。
           for item in drafts:
