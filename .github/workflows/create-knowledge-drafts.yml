@@ -1862,6 +1862,38 @@ jobs:
                           + "Diagnostic " + value
                       )
 
+              # メーカー公式ページの識別表示を、下書き生成後の最終コード欄にも反映する。
+              # make_draft() の段階で抽出した値に依存せず、保持した全ページ本文から再取得。
+              source_text = clean(item.get("_sourceCodeText", ""))
+              if manufacturer in ("dynabook", "東芝"):
+                  dynabook_messages = (
+                      "BitLocker recovery",
+                      "Boot failure: a proper digital signature was not found",
+                      "Intel(R) Boot Agent",
+                      "Intel UNDI",
+                      "Operating System not found",
+                      "Insert system disk",
+                      "Missing operating system",
+                      "No bootable device",
+                      "Check cable connection",
+                      "Disk I/O error",
+                      "A Disk Read error occurred",
+                      "Non-System disk or disk error",
+                      "SMART機能でエラーが検出されました",
+                      "ハードディスクの問題が検出されました",
+                      "ファンが正常に動作しません",
+                      "バッテリが検出されません"
+                  )
+                  for message in dynabook_messages:
+                      if re.search(re.escape(message), source_text, re.I):
+                          actual_codes.append("起動・診断表示: " + message)
+
+              if manufacturer == "msi" and "MB_Boot_No_Display" in clean(item.get("sourceUrl", "")):
+                  if re.search(r"EZ.{0,8}デバッグLED|EZ Debug LED", source_text, re.I):
+                      for indicator in ("CPU", "DRAM", "VGA", "BOOT"):
+                          if re.search(r"\\b" + indicator + r"\\b", source_text, re.I):
+                              actual_codes.append("MSI EZ Debug LED " + indicator)
+
               item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:200])
 
           output = {
