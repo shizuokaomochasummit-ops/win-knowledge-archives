@@ -1691,7 +1691,10 @@ jobs:
               merged_by_id[item_id] = item
               new_added += 1
 
-          drafts = list(merged_by_id.values())
+          drafts = [
+              item for item in merged_by_id.values()
+              if item.get("type") != "eventid"
+          ]
 
           # Event IDは独立した検索レコードとして生成する。
           # 番号・プロバイダー・レベルは同じ本文セクションに明記された情報だけを採用。
@@ -1754,9 +1757,21 @@ jobs:
                   if not isinstance(section, dict):
                       continue
                   section_text = clean(section.get("text", ""))
-                  if not section_text:
+                  if (
+                      not section_text
+                      or len(section_text) < 45
+                      or navigation_title.fullmatch(section_text.strip())
+                      or re.match(r"^(skip to|back to|menu|home)\\b", section_text.strip(), re.I)
+                  ):
                       continue
-                  found_ids = list(dict.fromkeys(event_id_pattern.findall(section_text)))
+                  # 数字を一つずつ抽出し、Event ID複数列挙の文も個別レコード化する。
+                  found_ids = list(dict.fromkeys(
+                      re.findall(
+                          r"\\b(?:event\\s*(?:id|identifier)|event|イベント\\s*id)\\s*[:#]?\\s*(\\d{1,6})\\b",
+                          section_text,
+                          re.I
+                      )
+                  ))
                   # タイトルのIDを無関係な先頭ナビゲーション欄へ複製しない。
                   # Event IDが実際に記載された本文セクションだけを採用する。
                   if not found_ids:
@@ -1773,18 +1788,18 @@ jobs:
                   ))
 
                   for event_id in found_ids:
-                      code = "Event ID " + str(event_id)
-                      key = (code, source_url.rstrip("/").lower())
+                      event_code = f"Event ID {int(event_id)}"
+                      key = (event_code, source_url.rstrip("/").lower())
                       if key in existing_event_keys:
                           continue
-                      identity = source_url + "|" + code + "|" + "|".join(provider_values)
+                      identity = source_url + "|" + event_code + "|" + "|".join(provider_values)
                       digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12].upper()
                       event_drafts.append({
                           "id": "DRAFT-EVENT-" + digest,
                           "type": "eventid",
-                          "title": code,
-                          "code": code,
-                          "eventIds": [str(event_id)],
+                          "title": event_code,
+                          "code": event_code,
+                          "eventIds": [str(int(event_id))],
                           "eventProviders": provider_values,
                           "eventLevels": level_values,
                           "description": section_text[:3000],
