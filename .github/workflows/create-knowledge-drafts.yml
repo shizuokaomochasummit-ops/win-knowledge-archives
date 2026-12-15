@@ -1565,16 +1565,6 @@ jobs:
                       }]
                   else:
                       groups = split_microsoft_issues(sections)
-              elif (
-                  manufacturer_name in ("fujitsu", "富士通")
-                  and re.search(r"QT-PC/U", record_title, re.I)
-              ):
-                  # QT-PC/Uは一覧表が単一ページにまとまっているため、
-                  # ページ全体を1件の診断ナレッジとして扱う。
-                  groups = [{
-                      "title": record_title,
-                      "sections": sections
-                  }]
               else:
                   groups = split_manufacturer_issues(
                       record, sections
@@ -1625,42 +1615,6 @@ jobs:
 
                       seen.add(identity)
                       drafts.append(item)
-
-          # QT-PC/U公式診断コード一覧は、見出し判定に依存せず必ず1件の下書きにする。
-          # 一覧ページ本文には8桁コードと各コードの説明が含まれる。
-          for record in records:
-              if not isinstance(record, dict):
-                  continue
-              if clean(record.get("manufacturer", "")).lower() not in (
-                  "fujitsu", "富士通"
-              ):
-                  continue
-              record_url = get_url(record)
-              if "PID=6607-5820" not in record_url:
-                  continue
-              qt_sections = get_sections(record)
-              if not qt_sections:
-                  continue
-              qt_title = clean(record.get("title", "富士通QT-PC/U診断エラーコード一覧"))
-              qt_draft = make_draft(record, {
-                  "title": qt_title,
-                  "sections": qt_sections
-              })
-              qt_draft["_sourceCodeText"] = " ".join(
-                  clean(section.get("text", ""))
-                  for section in qt_sections
-                  if isinstance(section, dict)
-              )
-              qt_identity = (
-                  qt_draft["manufacturer"].lower()
-                  + "|" + normalize_title(qt_draft["title"])
-              )
-              if not any(
-                  item["manufacturer"].lower()
-                  + "|" + normalize_title(item["title"]) == qt_identity
-                  for item in drafts
-              ):
-                  drafts.append(qt_draft)
 
           # 既存の未承認下書きを保持し、新規分だけ追加する。
           previous_drafts = []
