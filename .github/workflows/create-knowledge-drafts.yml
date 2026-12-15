@@ -1531,7 +1531,7 @@ jobs:
 
                   # 診断コード一覧ページの表本文もコード抽出対象として保持する。
                   # 症状説明へ混ぜず、検索コード抽出専用の内部項目にする。
-                  draft["_sourceCodeText"] = " ".join(
+                  draft["_sourceCodeText"] = "\n".join(
                       clean(section.get("text", ""))
                       for section in sections
                       if isinstance(section, dict)
@@ -1936,20 +1936,13 @@ jobs:
 
               # Microsoft Win32コードは取得済みの表行だけを解析する。
               # 定数名・10進値・16進値が同じ行にあるものに限定し、単独の16進数や説明文の数字を混入させない。
-              microsoft_sections = [
-                  clean(section.get("text", ""))
-                  for section in item.get("sections", [])
-                  if isinstance(section, dict)
-              ]
+              microsoft_table_text = clean(item.get("_sourceCodeText", ""))
               win32_row_pattern = re.compile(
-                  r"^([A-Z][A-Z0-9_]+)\\s*\\|\\s*(\\d{1,5})\\s*"
-                  r"\\(0X([0-9A-F]{1,8})\\)\\s*\\|",
+                  r"\b([A-Z][A-Z0-9_]+)\s*\|\s*(\d{1,5})\s*"
+                  r"\(0X([0-9A-F]{1,8})\)\s*\|",
                   re.I
               )
-              for row in microsoft_sections:
-                  match = win32_row_pattern.match(row.strip())
-                  if not match:
-                      continue
+              for match in win32_row_pattern.finditer(microsoft_table_text):
                   symbol = match.group(1).upper()
                   decimal_value = int(match.group(2), 10)
                   hex_value = int(match.group(3), 16)
@@ -1958,7 +1951,6 @@ jobs:
                   actual_codes.append(
                       symbol + " (" + str(decimal_value) + " / 0x" + format(hex_value, "X") + ")"
                   )
-
               item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:5000])
 
           # MSI公式サポート記事で確認できるEZ Debug LEDの基本情報。
