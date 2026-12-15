@@ -2531,14 +2531,10 @@ jobs:
               source_url = clean(item.get("sourceUrl", "")).lower()
               if "secure-boot-db-and-dbx-variable-update-events" not in source_url:
                   continue
-              event_match = re.fullmatch(
-                  r"Event ID\\s*(\\d{1,6})",
-                  clean(item.get("title", "")),
-                  re.I
-              )
-              if not event_match:
+              event_title = clean(item.get("title", ""))
+              if event_title not in ("Event ID 1032", "Event ID 1033", "Event ID 1796"):
                   continue
-              event_id = str(int(event_match.group(1)))
+              event_id = event_title.replace("Event ID ", "")
               if event_id not in secure_boot_event_levels:
                   continue
               item["eventProviders"] = ["TPM-WMI"]
