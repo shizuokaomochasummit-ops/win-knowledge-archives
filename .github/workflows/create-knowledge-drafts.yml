@@ -1876,13 +1876,15 @@ jobs:
                       provider_values = [table_event["provider"]] if table_event.get("provider") else page_provider_values
                       table_descriptions = table_event.get("descriptions") or []
                       event_description = " / ".join(table_descriptions) if table_descriptions else (table_event.get("description") or section_text)
+                      # IDごとの公式表レベルがある場合はそれを優先し、
+                      # 同じ段落に並ぶ別IDの重大度を混ぜない。
                       level_values = list(dict.fromkeys(
-                          (table_event.get("levels") or []) + [
+                          table_event.get("levels") or [
                               normalize_event_level(match.group(1) or match.group(2))
                               for match in event_level_pattern.finditer(event_description)
                               if match.group(1) or match.group(2)
-                          ]
-                      )) or page_level_values
+                          ] or page_level_values
+                      ))
                       event_code = f"Event ID {int(event_id)}"
                       key = (event_code, source_url.rstrip("/").lower())
                       if key in existing_event_keys:
