@@ -264,7 +264,7 @@
     <option value="case">障害事例</option>
     <option value="troubleshooting">対処・トラブルシューティング</option>
     <option value="windows_issue">Windows障害情報（メーカー情報含む）</option>
-    <option value="drafts">未承認ナレッジのみ</option>
+    <option value="drafts">未確認情報のみ</option>
   </select>
 
   <label for="keyword">検索キーワード</label>
@@ -413,14 +413,14 @@
 
   function allItems() {
     return [
-      ...knowledge.map(item => ({ ...item, _approvalStatus: "正式" })),
-      ...drafts.map(item => ({ ...item, _approvalStatus: "未承認" }))
+      ...knowledge.map(item => ({ ...item, _verificationStatus: item.verificationStatus || "status_unset" })),
+      ...drafts.map(item => ({ ...item, _verificationStatus: item.verificationStatus || "unverified" }))
     ];
   }
 
   function updateCounts() {
     $("status").textContent =
-      `正式：${knowledge.length}件 / 未承認：${drafts.length}件 / 合計：${knowledge.length + drafts.length}件`;
+      `既存登録：${knowledge.length}件 / 未確認：${drafts.length}件 / 合計：${knowledge.length + drafts.length}件`;
   }
 
   function loadFavorites() {
@@ -685,10 +685,10 @@
 
       card.appendChild(titleButton);
 
-      if (item._approvalStatus === "未承認") {
+      if (item._verificationStatus === "unverified") {
         const draftTag = document.createElement("span");
         draftTag.className = "tag unapproved";
-        draftTag.textContent = "未承認";
+        draftTag.textContent = "未確認";
         card.appendChild(draftTag);
       }
 
@@ -902,7 +902,7 @@
     const items = allItems().filter(item => {
       const categoryMatch =
         category === "all" ||
-        (category === "drafts" && item._approvalStatus === "未承認") ||
+        (category === "drafts" && item._verificationStatus === "unverified") ||
         (category !== "drafts" && item.type === category);
 
       const wordMatch =
@@ -929,7 +929,7 @@
       ]);
 
       if (!response.ok || !draftResponse.ok) {
-        throw new Error("正式または未承認データの取得に失敗しました。");
+        throw new Error("登録済みまたは未確認データの取得に失敗しました。");
       }
 
       const [data, draftData] = await Promise.all([
@@ -956,7 +956,7 @@
       updateCounts();
 
       $("updateStatus").textContent =
-        `更新完了：正式 ${knowledge.length}件 / 未承認 ${drafts.length}件`;
+        `更新完了：既存登録 ${knowledge.length}件 / 未確認 ${drafts.length}件`;
 
       $("results").classList.add("hidden");
 
@@ -1031,7 +1031,7 @@
 
     const items = allItems().filter(x =>
       category === "all" ||
-      (category === "drafts" && x._approvalStatus === "未承認") ||
+      (category === "drafts" && x._verificationStatus === "unverified") ||
       (category !== "drafts" && x.type === category)
     );
 
