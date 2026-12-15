@@ -1783,35 +1783,51 @@ jobs:
                       or re.match(r"^(skip to|back to|menu|home)\\b", section_text.strip(), re.I)
                   ):
                       continue
-                  # 数字を一つずつ抽出し、Event ID複数列挙の文も個別レコード化する。
+                  # 文中のEvent ID表記に加え、ID / Source / Description形式の表も行単位で抽出。
+                  table_events = {}
+                  table_row_pattern = re.compile(
+                      r"(?m)^\s*\|?\s*(\d{1,6})\s*\|\s*([^|\n]{2,100}?)\s*\|\s*([^|\n]{10,})\s*\|?\s*$"
+                  )
+                  for row in table_row_pattern.finditer(section_text):
+                      row_id, row_provider, row_description = row.groups()
+                      provider_match = event_provider_extended.search(clean(row_provider))
+                      if provider_match:
+                          table_events[str(int(row_id))] = {
+                              "provider": provider_match.group(1),
+                              "description": clean(row_description)
+                          }
                   found_ids = list(dict.fromkeys(
                       re.findall(
                           r"\b(?:event\s*(?:id|identifier)|event|イベント\s*id)\s*[:#]?\s*(\d{1,6})\b",
                           section_text,
                           re.I
-                      )
+                      ) + list(table_events.keys())
                   ))
-                  # タイトルのIDを無関係な先頭ナビゲーション欄へ複製しない。
-                  # Event IDが実際に記載された本文セクションだけを採用する。
                   if not found_ids:
                       continue
 
                   provider_context = source_title + " " + section_text + " " + source_url
-                  provider_values = list(dict.fromkeys(
+                  page_provider_values = list(dict.fromkeys(
                       match.group(1)
                       for match in event_provider_extended.finditer(provider_context)
                   ))
-                  # ページ見出しに明記されたプロバイダー名も確実に拾う。
-                  # Event ID 41のMicrosoft公式記事はURLとページ見出しがKernel-Powerを特定する。
-                  if not provider_values and "event-id-41-restart" in source_url.lower():
-                      provider_values = ["Kernel-Power"]
-                  level_values = list(dict.fromkeys(
+                  if not page_provider_values and "event-id-41-restart" in source_url.lower():
+                      page_provider_values = ["Kernel-Power"]
+                  page_level_values = list(dict.fromkeys(
                       normalize_event_level(match.group(1) or match.group(2))
                       for match in event_level_pattern.finditer(section_text)
                       if match.group(1) or match.group(2)
                   ))
 
                   for event_id in found_ids:
+                      table_event = table_events.get(str(int(event_id)), {})
+                      provider_values = [table_event["provider"]] if table_event.get("provider") else page_provider_values
+                      event_description = table_event.get("description") or section_text
+                      level_values = list(dict.fromkeys(
+                          normalize_event_level(match.group(1) or match.group(2))
+                          for match in event_level_pattern.finditer(event_description)
+                          if match.group(1) or match.group(2)
+                      )) or page_level_values
                       event_code = f"Event ID {int(event_id)}"
                       key = (event_code, source_url.rstrip("/").lower())
                       if key in existing_event_keys:
@@ -1826,7 +1842,7 @@ jobs:
                           "eventIds": [str(int(event_id))],
                           "eventProviders": provider_values,
                           "eventLevels": level_values,
-                          "description": section_text[:3000],
+                          "description": event_description[:3000],
                           "cause": "",
                           "solution": "",
                           "steps": [],
