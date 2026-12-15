@@ -816,8 +816,46 @@ jobs:
                       re.I
                   )
               )
+
+              # メーカー診断コードを追加抽出する。
+              # 単なる数字列の誤登録を避け、コード形式または
+              # Failure IDという明示ラベルがあるものに限定する。
+              extracted_codes.extend(
+                  "ePSA " + value
+                  for value in re.findall(
+                      r"(?<![A-Z0-9])2000-\d{4}(?!\d)",
+                      code_source,
+                      re.I
+                  )
+              )
+              extracted_codes.extend(
+                  "FMV " + value
+                  for value in re.findall(
+                      r"(?<![A-Z0-9])E\d{3}-\d-\d{4}(?!\d)",
+                      code_source,
+                      re.I
+                  )
+              )
+              extracted_codes.extend(
+                  "QT-PC/U " + value
+                  for value in re.findall(
+                      r"(?<!\d)\d{8}(?!\d)",
+                      code_source,
+                      re.I
+                  )
+                  if re.search(r"QT[- ]?PC\s*/?\s*U", code_source, re.I)
+              )
+              extracted_codes.extend(
+                  "HP Failure ID " + value
+                  for value in re.findall(
+                      r"Failure\s*ID\s*[:#]?\s*(\d{24})",
+                      code_source,
+                      re.I
+                  )
+              )
+
               code = ", ".join(
-                  list(dict.fromkeys(extracted_codes))[:30]
+                  list(dict.fromkeys(extracted_codes))[:200]
               )
 
               if resolution:
