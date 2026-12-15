@@ -263,6 +263,26 @@ jobs:
 
                   groups.setdefault(group, []).append(item)
 
+              # Event ID専用ページ・イベントログ解説を優先取得する。
+              # ただし公式/メーカー/非公式のグループ分散は維持する。
+              def event_priority(candidate):
+                  text = " ".join([
+                      str(candidate.get("title", "")),
+                      str(candidate.get("url", "")),
+                      " ".join(candidate.get("matchedSignals", []) or [])
+                  ]).lower()
+                  if re.search(
+                      r"event\\s*(?:id|identifier)|event.?log|"
+                      r"イベント\\s*id|イベントログ|イベント\\s*ビューア",
+                      text,
+                      re.I
+                  ):
+                      return 0
+                  return 1
+
+              for group_items in groups.values():
+                  group_items.sort(key=event_priority)
+
               selected = []
 
               while len(selected) < limit:
