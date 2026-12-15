@@ -1807,6 +1807,29 @@ jobs:
                       if normalized_level and normalized_level not in entry["levels"]:
                           entry["levels"].append(normalized_level)
 
+                  # Microsoft NTLM監査資料のID・レベルの組を個別イベントとして抽出する。
+                  inline_event_level_pattern = re.compile(
+                      r"(?<!\\d)(\\d{1,6})\\s*\\|?\\s*"
+                      r"\\(\\s*(Critical|Error|Warning|Informational|Information|Verbose|重大|エラー|警告|情報)\\s*\\)",
+                      re.I
+                  )
+                  for pair in inline_event_level_pattern.finditer(section_text):
+                      row_id, level = pair.groups()
+                      key_id = str(int(row_id))
+                      entry = table_events.setdefault(key_id, {
+                          "provider": (
+                              "Microsoft-Windows-NTLM/Operational"
+                              if "ntlm" in source_url.lower() else ""
+                          ),
+                          "descriptions": [],
+                          "levels": []
+                      })
+                      if section_text not in entry["descriptions"]:
+                          entry["descriptions"].append(section_text)
+                      normalized_level = normalize_event_level(level)
+                      if normalized_level and normalized_level not in entry["levels"]:
+                          entry["levels"].append(normalized_level)
+
                   # 従来のID | Provider | Description形式も引き続き処理する。
                   table_row_pattern = re.compile(
                       r"(?m)^\s*\|?\s*(\d{1,6})\s*\|\s*([^|\n]{2,100}?)\s*\|\s*(.{10,})\s*$"
