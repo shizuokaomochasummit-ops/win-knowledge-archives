@@ -2144,11 +2144,11 @@ jobs:
               searchable_parts = [
                   clean(item.get("title", "")),
                   clean(item.get("description", "")),
-                  clean(item.get("cause", "")),
-                  clean(item.get("_sourceCodeText", ""))
+                  clean(item.get("cause", ""))
               ]
-              # 個別のMicrosoft障害記事では、前回の抽出コードを再入力にしない。
-              # 誤って混入したコードが次回以降も残り続けるのを防ぐ。
+              # 個別のMicrosoft障害記事はタイトル・症状本文を正とし、
+              # 前回抽出したコードや全ページ抽出テキストを再利用しない。
+              # これにより関連記事・参考リンク由来のコードやKB番号の残留を防ぐ。
               microsoft_issue = (
                   item.get("type") == "windows_issue"
                   and clean(item.get("manufacturer", "")).lower() == "microsoft"
@@ -2161,6 +2161,7 @@ jobs:
                   re.I
               ))
               if not (microsoft_issue and not catalog_record):
+                  searchable_parts.append(clean(item.get("_sourceCodeText", "")))
                   searchable_parts.append(clean(item.get("code", "")))
               searchable = " ".join(searchable_parts)
 
