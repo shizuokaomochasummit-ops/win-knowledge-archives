@@ -33,7 +33,7 @@ jobs:
           INPUT = "data/discovery-candidates.json"
           OUTPUT = "data/review-queue.json"
 
-          MAX_PAGES = 20
+          MAX_PAGES = 30
           MAX_FOLLOWUP_PAGES = 20
           MAX_LINKS_PER_PAGE = 5
           MAX_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -489,6 +489,12 @@ jobs:
               )
               if any(keyword in text for keyword in keywords):
                   priority += 100
+              # Dellのメーカー共通エラーコード総合表を優先取得する。
+              if (
+                  item.get("manufacturer", "").strip().lower() == "dell"
+                  and "000124354" in url
+              ):
+                  priority += 1000
               if item.get("sourceType") == "manufacturer_official":
                   priority += 20
               if item.get("manufacturer", "").lower() in ("hp", "dell", "asus", "fujitsu", "lenovo"):
