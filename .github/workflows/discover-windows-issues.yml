@@ -702,18 +702,6 @@ jobs:
                   "signals": ["Windows 11", "Windows 10", "freeze", "failure ID", "diagnostics"]
               },
               {
-                  "name": "Fujitsu",
-                  "url": "https://www.fmworld.net/cs/azbyclub/qanavi/jsp/qacontents.jsp?PID=9009-9310&rid=3",
-                  "title": "富士通FMV簡易診断エラーコード一覧（2012年10月発表モデル以降）",
-                  "signals": ["簡易診断", "エラーコード", "E001", "ハードウェア診断", "FMV"]
-              },
-              {
-                  "name": "Fujitsu",
-                  "url": "https://www.fmworld.net/cs/azbyclub/qanavi/jsp/qacontents.jsp?PID=6607-5820",
-                  "title": "富士通QT-PC/Uハードウェア診断エラーコード一覧",
-                  "signals": ["QT-PC/U", "ハードウェア診断", "エラーコード", "診断"]
-              },
-              {
                   "name": "ASUS",
                   "url": "https://www.asus.com/support/faq/1042499/",
                   "title": "ASUS Windows 11/10のブルースクリーン・Stop Code問題",
@@ -849,6 +837,19 @@ jobs:
               }
 
           print("メーカー公式の直接指定候補:", len(OFFICIAL_ISSUE_SEEDS))
+
+          # 明確に旧世代と分かるメーカー診断情報は収集対象から除外する。
+          # 2016年以前の年号がタイトルに明記された資料、QT-PC/U旧診断は除外。
+          obsolete_markers = ("QT-PC/U",)
+          obsolete_year = re.compile(r"(?:19|20)\\d{2}")
+          excluded_obsolete = []
+          for url, item in list(candidates.items()):
+              title = str(item.get("title", ""))
+              years = [int(y) for y in obsolete_year.findall(title)]
+              if any(marker.lower() in (title + " " + url).lower() for marker in obsolete_markers) or any(y <= 2016 for y in years):
+                  excluded_obsolete.append(title)
+                  candidates.pop(url, None)
+          print("旧世代情報の除外:", len(excluded_obsolete), excluded_obsolete[:20])
 
           microsoft = [
               item for item in candidates.values()
