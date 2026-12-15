@@ -2115,6 +2115,24 @@ jobs:
               item["eventIds"] = list(dict.fromkeys(
                   event_id_pattern.findall(searchable)
               ))
+              # NTLM監査資料は同じ段落に複数IDがあるため、レコード自身のIDと重大度だけに限定。
+              if (
+                  item.get("type") == "eventid"
+                  and "ntlm-auditing-enhancements" in clean(item.get("sourceUrl", "")).lower()
+              ):
+                  own_id_match = re.search(r"Event ID\\s*(\\d{1,6})", clean(item.get("title", "")), re.I)
+                  if own_id_match:
+                      own_id = own_id_match.group(1)
+                      item["eventIds"] = [own_id]
+                      own_level_match = re.search(
+                          rf"\\b{re.escape(own_id)}\\s*\\(\\s*(Critical|Error|Warning|Informational|Information|Verbose|重大|エラー|警告|情報)\\s*\\)",
+                          searchable,
+                          re.I
+                      )
+                      item["eventLevels"] = (
+                          [normalize_event_level(own_level_match.group(1))]
+                          if own_level_match else []
+                      )
               if item.get("type") == "eventid":
                   # Event ID専用生成時のプロバイダー情報を後段処理で消さない。
                   # sourceTitle/sourceUrlも照合するが、重大度は本文に明記された値だけ。
@@ -2130,13 +2148,14 @@ jobs:
                           for match in event_provider_extended.finditer(event_context)
                       ]
                   ))
-                  item["eventLevels"] = list(dict.fromkeys(
-                      (item.get("eventLevels") or [])
-                      + [
-                          match.group(1) or match.group(2)
-                          for match in event_level_pattern.finditer(searchable)
-                      ]
-                  ))
+                  if "ntlm-auditing-enhancements" not in clean(item.get("sourceUrl", "")).lower():
+                      item["eventLevels"] = list(dict.fromkeys(
+                          (item.get("eventLevels") or [])
+                          + [
+                              match.group(1) or match.group(2)
+                              for match in event_level_pattern.finditer(searchable)
+                          ]
+                      ))
                   # Dell Trusted Deviceは同一IDでも機能別にレベルが定義される。
                   # 公式表の値を優先し、説明文に含まれる語から重大度を誤抽出しない。
                   if clean(item.get("manufacturer", "")).lower() == "dell":
