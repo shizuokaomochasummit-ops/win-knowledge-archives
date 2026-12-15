@@ -1945,15 +1945,20 @@ jobs:
               ):
                   symbol = match.group(1).upper()
                   number = match.group(2).upper()
-                  actual_codes.append(symbol + " (" + number + ")")
+                  numeric_value = int(number, 16) if number.startswith("0X") else int(number, 10)
+                  actual_codes.append(
+                      symbol + " (" + str(numeric_value) + " / 0x" + format(numeric_value, "X") + ")"
+                  )
               for match in re.finditer(
                   r"\b(0x[0-9a-f]{1,8}|\d{1,5})\s*\|\s*"
                   r"(ERROR_[A-Z0-9_]+)\b",
                   microsoft_table_text,
                   re.I
               ):
+                  number = match.group(1).upper()
+                  numeric_value = int(number, 16) if number.startswith("0X") else int(number, 10)
                   actual_codes.append(
-                      match.group(2).upper() + " (" + match.group(1).upper() + ")"
+                      match.group(2).upper() + " (" + str(numeric_value) + " / 0x" + format(numeric_value, "X") + ")"
                   )
               # 数値が隣接していない場合も、実在するWin32エラー定数名を検索対象にする。
               actual_codes.extend(
