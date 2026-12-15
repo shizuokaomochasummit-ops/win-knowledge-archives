@@ -642,12 +642,36 @@ jobs:
               if "microsoft win32 system error codes" in
               (item.get("title") or "").lower()
           ]
+          recovery_candidates = [
+              item for item in candidates
+              if (
+                  item.get("sourceType") == "microsoft_official"
+                  and re.search(
+                      r"startup repair|recovery options in windows|"
+                      r"windows recovery environment|"
+                      r"advanced troubleshooting boot problems|"
+                      r"スタートアップ修復|回復オプション|回復環境|"
+                      r"起動トラブルシューティング",
+                      (item.get("title") or "") + " " + (item.get("url") or ""),
+                      re.I
+                  )
+              )
+          ]
+          recovery_urls = {
+              (item.get("url") or "").strip()
+              for item in recovery_candidates
+          }
           other_candidates = [
               item for item in candidates
-              if "microsoft win32 system error codes" not in
-              (item.get("title") or "").lower()
+              if (
+                  "microsoft win32 system error codes" not in
+                  (item.get("title") or "").lower()
+                  and (item.get("url") or "").strip() not in recovery_urls
+              )
           ]
           selected = win32_catalog_candidates[:MAX_PAGES]
+          if len(selected) < MAX_PAGES:
+              selected.extend(recovery_candidates[:MAX_PAGES - len(selected)])
           if len(selected) < MAX_PAGES:
               selected.extend(
                   select_balanced(
