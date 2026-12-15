@@ -569,15 +569,23 @@
           item.eventLevel,
           item.severity,
           item.level
-        ].filter(Boolean).join(" ").toLowerCase();
-        if (/critical|重大/.test(rawLevels)) {
-          titleButton.classList.add("event-severity-critical");
-        } else if (/error|エラー/.test(rawLevels)) {
-          titleButton.classList.add("event-severity-error");
-        } else if (/warning|警告/.test(rawLevels)) {
-          titleButton.classList.add("event-severity-warning");
-        } else if (/information|informational|情報/.test(rawLevels)) {
-          titleButton.classList.add("event-severity-information");
+        ].filter(Boolean).map(value => String(value).toLowerCase());
+        const hasCritical = rawLevels.some(value => /critical|重大/.test(value));
+        const hasError = rawLevels.some(value => /error|エラー/.test(value));
+        const hasWarning = rawLevels.some(value => /warning|警告/.test(value));
+        const hasInformation = rawLevels.some(value => /information|informational|情報/.test(value));
+        const severityKinds = [hasCritical || hasError, hasWarning, hasInformation].filter(Boolean).length;
+        // 同一IDに複数重大度が定義される場合は、誤った色を付けず中立表示。
+        if (severityKinds === 1) {
+          if (hasCritical) {
+            titleButton.classList.add("event-severity-critical");
+          } else if (hasError) {
+            titleButton.classList.add("event-severity-error");
+          } else if (hasWarning) {
+            titleButton.classList.add("event-severity-warning");
+          } else if (hasInformation) {
+            titleButton.classList.add("event-severity-information");
+          }
         }
       }
 
