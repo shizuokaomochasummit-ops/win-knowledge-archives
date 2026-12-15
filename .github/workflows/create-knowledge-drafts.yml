@@ -1902,6 +1902,66 @@ jobs:
           if event_drafts:
               drafts.extend(event_drafts)
 
+          # HP Sure Start公式Technical White Paper (May 2016) Table 4。
+          # Windows Event ID・レベル・説明が表形式で明記されているため、
+          # PDF本文取得に失敗しても公式出典を保持した確認用下書きとして生成する。
+          # 対応機種・世代には依存する。正式ナレッジへは自動昇格しない。
+          hp_surestart_events = [
+              ("30", "warning", "Sure Startが共有フラッシュメモリ内のプライマリBIOSの破損または欠落を検出。BIOS更新の中断や攻撃などが原因となる可能性があります。"),
+              ("31", "warning", "Sure StartがバックアップBIOSの破損または欠落を検出。BIOS更新の中断などが原因となる可能性があります。"),
+              ("32", "warning", "Sure Startが共有フラッシュメモリの構成が工場出荷時の設定と異なることを検出。"),
+              ("34", "information", "Sure Startが共有フラッシュメモリ内のプライマリBIOSを復旧。"),
+              ("35", "information", "Sure StartがBIOSのバックアップコピーを更新。"),
+              ("36", "warning", "Sure Startが共有フラッシュメモリの構成差異を検出し、修復。"),
+              ("38", "warning", "スリープからの復帰時、共有フラッシュメモリ内のプライマリBIOSがシステム起動時の状態と異なることを検出。"),
+              ("40", "error", "BIOS Update PolicyがLockedに設定されているが、BIOSバックアップの破損または欠落によりポリシーを適用できない。"),
+              ("43", "error", "工場出荷時の重要なパラメーターのバックアップコピーに対する整合性チェックに失敗し、そのコピーを使用停止。"),
+              ("44", "error", "重要なネットワークパラメーターのバックアップデータに対する整合性チェックに失敗し、そのコピーを使用停止。"),
+              ("45", "error", "共有メモリレイアウト記述子のバックアップコピーに対する整合性チェックに失敗し、そのコピーを使用停止。"),
+              ("46", "warning", "ログ記録に問題があり、一部のログデータが失われた可能性があります。"),
+              ("47", "error", "Sure Startのポリシー設定が破損し、工場出荷時の既定値に戻された。"),
+              ("48", "warning", "システムが製造プログラミングモードに設定された。"),
+              ("49", "information", "システムが製造プログラミングモードから解除された。"),
+              ("50", "information", "Sure StartがBIOSのバックアップコピーとプライマリコピーの不一致を検出。")
+          ]
+          hp_source_url = "https://h10032.www1.hp.com/ctg/Manual/c05163901.pdf"
+          hp_source_title = "HP Sure Start Technical White Paper (May 2016) Table 4"
+          for hp_event_id, hp_level, hp_description in hp_surestart_events:
+              hp_code = "Event ID " + hp_event_id
+              hp_identity = hp_source_url + "|" + hp_code + "|SureStart"
+              hp_digest = hashlib.sha256(hp_identity.encode("utf-8")).hexdigest()[:12].upper()
+              hp_key = (hp_code, hp_source_url.rstrip("/").lower())
+              if hp_key in existing_event_keys:
+                  continue
+              event_drafts.append({
+                  "id": "DRAFT-EVENT-" + hp_digest,
+                  "type": "eventid",
+                  "title": hp_code,
+                  "code": hp_code,
+                  "eventIds": [hp_event_id],
+                  "eventProviders": ["SureStart"],
+                  "eventLevels": [hp_level],
+                  "description": hp_description + "（HP Sure Start固有ログ。対応機種・世代は公式資料を確認してください。）",
+                  "cause": "",
+                  "solution": "",
+                  "steps": [],
+                  "status": "未解決",
+                  "resolution": "",
+                  "resolutionCodes": [],
+                  "windows": [],
+                  "server": [],
+                  "manufacturer": "HP",
+                  "sourceType": "manufacturer_official",
+                  "sourceLabel": "メーカー公式",
+                  "sourceUrl": hp_source_url,
+                  "sourceTitle": hp_source_title,
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "reviewStatus": "未確認",
+                  "matchedKeywords": ["Event ID", "イベントログ", "HP Sure Start", "SureStart", hp_level]
+              })
+              existing_event_keys.add(hp_key)
+
           # Event ID下書きは必ず1レコード=1 IDに正規化する。
           # 説明文中の複数ID列挙を1つのcodeへ混在させない。
           normalized_event_drafts = []
