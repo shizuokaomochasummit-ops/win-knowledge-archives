@@ -874,13 +874,28 @@ jobs:
               ))
               code_source = title + "\\n" + description
               if is_microsoft(record):
-                  # Microsoft公式資料はカタログ以外も本文全体を走査し、
-                  # 回復・起動障害などに明記されたコードを取りこぼさない。
-                  code_source += "\\n" + " ".join(
-                      clean(item.get("text", ""))
-                      for item in record.get("sections", [])
-                      if isinstance(item, dict)
-                  )
+                  # コード一覧・回復コードのカタログは本文全体を走査する。
+                  # 個別障害記事では、コードを列挙したセクションに絞り、
+                  # 参考リンク・関連事例のコードが混ざるのを抑える。
+                  code_sections = []
+                  for section in record.get("sections", []):
+                      if not isinstance(section, dict):
+                          continue
+                      section_text = clean(section.get("text", ""))
+                      section_heading = clean(
+                          section.get("title", "") or section.get("heading", "")
+                      )
+                      if catalog_title or re.search(
+                          r"error\\s*codes?|stop\\s*codes?|bug.?check|"
+                          r"event\\s*ids?|failure\\s*ids?|"
+                          r"エラーコード|停止コード|診断コード|回復コード|"
+                          r"エラー一覧|コード一覧",
+                          section_heading,
+                          re.I
+                      ):
+                          code_sections.append(section_text)
+                  if code_sections:
+                      code_source += "\\n" + " ".join(code_sections)
               issue_kbs = kb_pattern.findall(code_source)
               resolution_kbs = kb_pattern.findall(resolution)
 
