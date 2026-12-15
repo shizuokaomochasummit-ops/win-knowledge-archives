@@ -1899,8 +1899,7 @@ jobs:
           # MSI公式サポート記事で確認できるEZ Debug LEDの基本情報。
           # CPU/DRAM/VGA/BOOTの個別定義は当該ページ本文に含まれないため、具体的な分類を推測で追加しない。
           msi_led_id = "DRAFT-MSI-EZDEBUG-LED-REFERENCE"
-          if not any(clean(item.get("id", "")) == msi_led_id for item in drafts):
-              drafts.append({
+          msi_led_draft = {
                   "id": msi_led_id,
                   "type": "windows_issue",
                   "title": "MSIマザーボード EZ Debug LEDによる起動時診断",
@@ -1923,7 +1922,17 @@ jobs:
                   "verificationStatus": "unverified",
                   "reviewStatus": "未確認",
                   "matchedKeywords": ["EZ Debug LED", "起動診断", "点灯状態"]
-              })
+              }
+          # 同じIDの既存下書きがあれば新しい内容に置き換える。なければ追加する。
+          msi_existing_index = next(
+              (i for i, item in enumerate(drafts)
+               if clean(item.get("id", "")) == msi_led_id),
+              None
+          )
+          if msi_existing_index is None:
+              drafts.append(msi_led_draft)
+          else:
+              drafts[msi_existing_index] = msi_led_draft
 
           output = {
               "updatedAt": datetime.now(
