@@ -370,6 +370,112 @@ jobs:
               parser.feed(html)
               parser.close()
 
+              # Microsoft LearnのWin32一覧はHTML変換時に数値行が欠落することがある。
+              # MicrosoftDocs/win32公式リポジトリの同一原稿(Markdown)を補助取得し、
+              # ERROR名・10進値・16進値・説明を1レコードとして保持する。
+              parsed_source_url = urlparse(url)
+              if (
+                  parsed_source_url.hostname == "learn.microsoft.com"
+                  and re.search(
+                      r"system-error-codes--\\d+-\\d+-?$",
+                      parsed_source_url.path,
+                      re.I
+                  )
+              ):
+                  markdown_name = parsed_source_url.path.rsplit("/", 1)[-1]
+                  markdown_url = (
+                      "https://raw.githubusercontent.com/MicrosoftDocs/win32/"
+                      "docs/desktop-src/Debug/" + markdown_name + ".md"
+                  )
+                  try:
+                      if not valid_public_url(markdown_url):
+                          raise ValueError("Microsoft公式原稿URLの安全性確認に失敗")
+                      markdown_request = Request(
+                          markdown_url,
+                          headers={
+                              "User-Agent": "WindowsKnowledgeArchive/1.0",
+                              "Accept": "text/plain"
+                          }
+                      )
+                      with opener.open(markdown_request, timeout=30) as md_response:
+                          md_final_url = md_response.geturl()
+                          if not valid_public_url(md_final_url):
+                              raise ValueError("Markdown転送先URLが安全性確認に失敗")
+                          markdown_text = md_response.read(
+                              MAX_RESPONSE_BYTES
+                          ).decode("utf-8", errors="replace")
+
+                      md_lines = markdown_text.splitlines()
+                      index = 0
+                      extracted_rows = 0
+                      while index < len(md_lines):
+                          heading = re.match(
+                              r"^\\s*\\*\\*(ERROR\\\\?_[A-Z0-9_]+)\\*\\*\\s*$",
+                              md_lines[index],
+                              re.I
+                          )
+                          if not heading:
+                              index += 1
+                              continue
+
+                          symbol = heading.group(1).replace("\\\\", "").upper()
+                          number_line = ""
+                          description_lines = []
+                          cursor = index + 1
+
+                          while cursor < len(md_lines) and not md_lines[cursor].strip():
+                              cursor += 1
+                          if cursor < len(md_lines):
+                              number_match = re.match(
+                                  r"^\\s*(\\d{1,5})\\s*\\(\\s*(0x[0-9a-f]{1,8})\\s*\\)\\s*$",
+                                  md_lines[cursor],
+                                  re.I
+                              )
+                              if number_match:
+                                  number_line = (
+                                      number_match.group(1)
+                                      + " (" + number_match.group(2).upper() + ")"
+                                  )
+                                  cursor += 1
+                                  while cursor < len(md_lines) and not md_lines[cursor].strip():
+                                      cursor += 1
+                                  while cursor < len(md_lines):
+                                      current = md_lines[cursor].strip()
+                                      if not current or re.match(
+                                          r"^\\s*\\*\\*(?:ERROR\\\\?_|)",
+                                          current,
+                                          re.I
+                                      ):
+                                          break
+                                      if current.startswith(("#", "<", "[!")):
+                                          break
+                                      description_lines.append(current)
+                                      cursor += 1
+
+                                  description_text = " ".join(description_lines)
+                                  parser.sections.append({
+                                      "type": "p",
+                                      "text": (
+                                          symbol + " | " + number_line
+                                          + " | " + description_text
+                                      )[:1500]
+                                  })
+                                  extracted_rows += 1
+                          index += 1
+
+                      if extracted_rows:
+                          parser.sections = parser.sections[:1200]
+                          print(
+                              "Microsoft Win32原稿からコード・数値を抽出:",
+                              extracted_rows,
+                              markdown_url
+                          )
+                  except Exception as markdown_error:
+                      print(
+                          "Microsoft Win32 Markdown補助取得失敗:",
+                          str(markdown_error)[:240]
+                      )
+
               return final_url, parser
 
           def extract_relevant_links(
