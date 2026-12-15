@@ -1934,7 +1934,38 @@ jobs:
                       )
                   )
 
-              item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:200])
+              # Microsoft Win32 System Error Codesの表行から、ERROR_名称と10進/16進値を対で抽出。
+              # 表の列順が「名称→値」「値→名称」のどちらでも拾い、説明文中の無関係な数字は採用しない。
+              microsoft_table_text = clean(item.get("_sourceCodeText", ""))
+              for match in re.finditer(
+                  r"\\b(ERROR_[A-Z0-9_]+)\\b\\s*(?:\\|\\s*|[,;:\\s]+)"
+                  r"(0x[0-9a-f]{1,8}|\\d{1,5})\\b",
+                  microsoft_table_text,
+                  re.I
+              ):
+                  symbol = match.group(1).upper()
+                  number = match.group(2).upper()
+                  actual_codes.append(symbol + " (" + number + ")")
+              for match in re.finditer(
+                  r"\\b(0x[0-9a-f]{1,8}|\\d{1,5})\\s*\\|\\s*"
+                  r"(ERROR_[A-Z0-9_]+)\\b",
+                  microsoft_table_text,
+                  re.I
+              ):
+                  actual_codes.append(
+                      match.group(2).upper() + " (" + match.group(1).upper() + ")"
+                  )
+              # 数値が隣接していない場合も、実在するWin32エラー定数名を検索対象にする。
+              actual_codes.extend(
+                  value.upper()
+                  for value in re.findall(
+                      r"\\bERROR_[A-Z][A-Z0-9_]{2,}\\b",
+                      microsoft_table_text,
+                      re.I
+                  )
+              )
+
+              item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:5000])
 
           # MSI公式サポート記事で確認できるEZ Debug LEDの基本情報。
           # CPU/DRAM/VGA/BOOTの個別定義は当該ページ本文に含まれないため、具体的な分類を推測で追加しない。
