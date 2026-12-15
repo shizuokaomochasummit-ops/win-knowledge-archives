@@ -778,7 +778,21 @@ jobs:
               resolution = "\n\n".join(resolution_parts)
 
               # 発生契機のKBと、検索対象となるエラーコードを分離する。
+              # Microsoftのコードリファレンスはページ全体を抽出対象にする。
+              catalog_title = bool(re.search(
+                  r"system error codes?|windows error codes?|"
+                  r"ntstatus|hresult|bug.?check code reference|"
+                  r"device manager error messages?",
+                  title,
+                  re.I
+              ))
               code_source = title + "\\n" + description
+              if is_microsoft(record) and catalog_title:
+                  code_source += "\\n" + " ".join(
+                      clean(item.get("text", ""))
+                      for item in record.get("sections", [])
+                      if isinstance(item, dict)
+                  )
               issue_kbs = kb_pattern.findall(code_source)
               resolution_kbs = kb_pattern.findall(resolution)
 
@@ -797,6 +811,25 @@ jobs:
                   value.upper()
                   for value in hex_code_pattern.findall(code_source)
               )
+              if is_microsoft(record) and catalog_title:
+                  # Win32システムエラー名・NTSTATUS名を一覧資料から抽出。
+                  extracted_codes.extend(
+                      value.upper()
+                      for value in re.findall(
+                          r"\\b(?:ERROR|STATUS)_[A-Z0-9_]{2,80}\\b",
+                          code_source,
+                          re.I
+                      )
+                  )
+                  # 「System error 5」「Error code: 123」等の明示ラベル付き数値。
+                  extracted_codes.extend(
+                      "System Error " + value
+                      for value in re.findall(
+                          r"\\b(?:system\\s+error|error\\s+code)\\s*[:#]?\\s*(\\d{1,5})\\b",
+                          code_source,
+                          re.I
+                      )
+                  )
               extracted_codes.extend(
                   "Event ID " + value
                   for value in event_id_pattern.findall(code_source)
@@ -1412,7 +1445,20 @@ jobs:
               if manufacturer_name == "vaio":
                   groups = split_vaio_issues(record, sections)
               elif is_microsoft(record):
-                  groups = split_microsoft_issues(sections)
+                  if re.search(
+                      r"system error codes?|windows error codes?|"
+                      r"ntstatus|hresult|bug.?check code reference|"
+                      r"device manager error messages?",
+                      record_title,
+                      re.I
+                  ):
+                      # コード一覧ページは見出し分割で一覧を失わないよう、全体を保持。
+                      groups = [{
+                          "title": record_title,
+                          "sections": sections
+                      }]
+                  else:
+                      groups = split_microsoft_issues(sections)
               elif (
                   manufacturer_name in ("fujitsu", "富士通")
                   and re.search(r"QT-PC/U", record_title, re.I)
