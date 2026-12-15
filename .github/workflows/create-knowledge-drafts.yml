@@ -1514,6 +1514,18 @@ jobs:
               url = get_url(record)
               record_title = clean(record.get("title", ""))
 
+              # FAQ一覧・よくある質問の総合案内は個別障害ではないため除外。
+              # FAQ内にリンクされた個別トラブル記事は、それぞれのURLで別途収集する。
+              if re.search(
+                  r"^(?:\\[[^\\]]+\\]\\s*)?(?:よくある質問|FAQ|"
+                  r"frequently asked questions|questions and answers|Q\\s*&\\s*A)"
+                  r"(?:\\s|$|[（(])",
+                  record_title,
+                  re.I
+              ):
+                  excluded["no_issue_title"] += 1
+                  continue
+
               # 障害情報ではない問い合わせ・チャット窓口ページを入口で除外。
               if navigation_title.search(record_title) or re.search(
                   r"チャットサポート|チャット相談|お問い合わせ|"
