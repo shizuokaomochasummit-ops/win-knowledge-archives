@@ -218,12 +218,58 @@ jobs:
 
           opener = build_opener(SafeRedirectHandler())
 
+          def is_generic_navigation_candidate(item):
+              url = str(item.get("url", "")).strip()
+              title = str(item.get("title", "")).lower()
+              parsed = urlparse(url)
+              path = parsed.path.lower().rstrip("/")
+              query = parsed.query.lower()
+              text = title + " " + path + " " + query
+
+              blocked_terms = (
+                  "warranty status", "warranty lookup", "repair status",
+                  "sign in", "sign-in", "login", "log in",
+                  "my account", "account/login", "shopping cart",
+                  "session/authorize", "session/logout"
+              )
+              if any(term in text for term in blocked_terms):
+                  return True
+
+              parts = {part for part in path.split("/") if part}
+              if parts.intersection({
+                  "businessportal", "repairstatus", "warrantylookup",
+                  "partslookup", "sitemap", "browsercompatibility",
+                  "myaccount", "myproducts", "premier", "account-settings",
+                  "profile", "orders", "session", "authorize", "logout"
+              }):
+                  return True
+
+              # /support/home は地域コード付きURLも含めて除外する。
+              if re.search(r"/support/home(?:/|$)", path):
+                  return True
+
+              query_params = {
+                  key.lower()
+                  for key in re.findall(r"(?:^|&)([^=&]+)=", query)
+              }
+              if query_params.intersection({
+                  "client_id", "redirect_uri", "state", "response_type",
+                  "nonce", "session", "token"
+              }):
+                  return True
+              if re.search(r"(?:^|&)app=drivers(?:&|$)", query):
+                  return True
+
+              return False
+
           def select_balanced(items, limit):
               groups = OrderedDict()
               seen_urls = set()
 
               for item in items:
                   if not isinstance(item, dict):
+                      continue
+                  if is_generic_navigation_candidate(item):
                       continue
 
                   url = item.get("url", "").strip()
@@ -670,6 +716,17 @@ jobs:
               raise SystemExit(
                   "候補データの形式が正しくありません。"
               )
+
+          before_navigation_filter = len(candidates)
+          candidates = [
+              item for item in candidates
+              if isinstance(item, dict)
+              and not is_generic_navigation_candidate(item)
+          ]
+          print(
+              "汎用サポート・認証導線の除外:",
+              before_navigation_filter - len(candidates)
+          )
 
           # 診断コード・Failure ID・ハードウェア診断の公式ページを先に取得する。
           def candidate_priority(item):
