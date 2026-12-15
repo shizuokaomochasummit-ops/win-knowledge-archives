@@ -1029,13 +1029,13 @@
         const maker = String(record.manufacturer || "").toLowerCase();
         if (!maker || !tokens.some(token => maker.includes(token.toLowerCase()))) return false;
         if (excluded.test(String(record.title || ""))) return false;
-        if (record.sourceType && record.sourceType !== "manufacturer_official" && record.sourceType !== "web_unclassified") return false;
+        if (record.sourceType !== "manufacturer_official" && record.sourceType !== "web_unclassified") return false;
         return record.type === "windows_issue" || record.type === "stopcode" || record.type === "eventid" || record.type === "troubleshooting";
       });
 
       const heading = document.createElement("p");
       heading.style.cssText = "font-size:12px;color:#475569;line-height:1.6;margin:0 0 10px;";
-      heading.textContent = "現在収集しているメーカー別の障害・診断情報です。未確認の情報も含まれます。出典を開いて対象機種・条件を確認してください。";
+      heading.textContent = "現在収集しているメーカー別の障害・診断情報です。未確認の情報も含まれます。出典を開いて対象機種・条件を確認してください。（" + records.length + "件）";
       parent.appendChild(heading);
 
       if (!records.length) {
@@ -1063,9 +1063,14 @@
         }
         const status = document.createElement("span");
         status.className = "tag";
-        status.textContent = record._verificationStatus === "unverified" ? "未確認" : "確認状態未設定";
+        status.textContent = record.verificationStatus === "verified" ? "確認済み" : "未確認";
         status.style.cssText = "display:inline-block;margin-top:5px;";
         card.appendChild(status);
+        const sourceBadge = document.createElement("span");
+        sourceBadge.className = "tag";
+        sourceBadge.textContent = record.sourceLabel || (record.sourceType === "manufacturer_official" ? "メーカー公式" : "情報源未分類");
+        sourceBadge.style.cssText = "display:inline-block;margin:5px 0 0 5px;";
+        card.appendChild(sourceBadge);
 
         const description = [record.description, record.cause ? "原因：" + record.cause : "", record.solution ? "対処：" + record.solution : ""].filter(Boolean).join("\n\n");
         if (description) {
@@ -1079,7 +1084,7 @@
           source.href = record.sourceUrl;
           source.target = "_blank";
           source.rel = "noopener noreferrer";
-          source.textContent = "出典・メーカー公式情報";
+          source.textContent = "出典を開く";
           source.style.cssText = "font-size:12px;";
           card.appendChild(source);
         }
