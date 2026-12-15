@@ -2540,6 +2540,48 @@ jobs:
               item["eventProviders"] = ["TPM-WMI"]
               item["eventLevels"] = [secure_boot_event_levels[event_id]]
 
+          # Microsoft公式の再起動関連資料に限り、Event IDとProviderの誤結合を補正する。
+          # Event ID 41のCriticalは専用資料に明記された値。その他の重大度は推測しない。
+          microsoft_reboot_provider_map = {
+              "event-id-41-restart": {
+                  "41": "Kernel-Power",
+                  "1074": "User32",
+                  "6006": "EventLog",
+                  "6008": "EventLog"
+              },
+              "windows-boot-issues-troubleshooting": {
+                  "41": "Kernel-Power"
+              },
+              "troubleshoot-unexpected-reboots-system-event-logs": {
+                  "12": "Kernel-General",
+                  "13": "Kernel-General",
+                  "19": "WindowsUpdateClient",
+                  "41": "Kernel-Power",
+                  "1001": "WER-SystemErrorReporting",
+                  "1074": "User32",
+                  "6005": "EventLog",
+                  "6008": "EventLog",
+                  "6009": "EventLog"
+              }
+          }
+          for item in drafts:
+              if item.get("type") != "eventid":
+                  continue
+              source_url = clean(item.get("sourceUrl", "")).lower()
+              if "learn.microsoft.com/" not in source_url:
+                  continue
+              event_title = clean(item.get("title", ""))
+              event_match = re.fullmatch(r"Event ID\\s+(\\d+)", event_title, re.I)
+              if not event_match:
+                  continue
+              event_id = event_match.group(1)
+              for source_fragment, provider_map in microsoft_reboot_provider_map.items():
+                  if source_fragment in source_url and event_id in provider_map:
+                      item["eventProviders"] = [provider_map[event_id]]
+                      if event_id == "41":
+                          item["eventLevels"] = ["critical"]
+                      break
+
           # 既存下書きとの統合やメーカー固定下書きの追加後に、最終段階でもう一度除外する。
           # 先行フィルターより後に混入したナビゲーション見出しもここで確実に除去する。
           drafts = [
