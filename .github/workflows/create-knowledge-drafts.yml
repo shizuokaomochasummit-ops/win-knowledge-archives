@@ -1894,6 +1894,39 @@ jobs:
                           if re.search(r"\\b" + indicator + r"\\b", source_text, re.I):
                               actual_codes.append("MSI EZ Debug LED " + indicator)
 
+              # ASUS MyASUS/UEFI診断コードはテスト結果ごとに個別生成される。
+              # 固定値が本文にない場合は、実在する値を捏造せず形式・取得方法を検索語として記録する。
+              if manufacturer == "asus" and re.search(
+                  r"(?:MyASUS|UEFI BIOS).{0,80}(?:diagnosis|diagnostic) code|"
+                  r"(?:diagnosis|diagnostic) code.{0,80}(?:QR Code|QRコード)",
+                  searchable,
+                  re.I
+              ):
+                  actual_codes.append("ASUS 診断コード（テスト結果ごとに個別生成・QRコード）")
+
+              # HP Failure IDは24桁の個別診断結果。本文に実値がある場合は上の実値抽出を優先し、
+              # 実値が掲載されていない案内ページでは形式のみを記録する。
+              if manufacturer == "hp" and re.search(
+                  r"24[- ]digit.{0,30}(?:failure|error)\s*id|"
+                  r"(?:failure|error)\s*id.{0,50}24[- ]digit",
+                  searchable,
+                  re.I
+              ):
+                  if not any(value.startswith("HP Failure ID ") for value in actual_codes):
+                      actual_codes.append("HP Failure ID（24桁・診断ごとに個別生成）")
+
+              # VAIO公式BIOS更新記事に実在するBIOSバージョン識別子。
+              # 障害コードではなく、対象BIOS更新情報を検索するための識別子として明示する。
+              if manufacturer == "vaio":
+                  actual_codes.extend(
+                      "VAIO BIOS " + value.upper()
+                      for value in re.findall(
+                          r"(?<![A-Z0-9])R\d{4}[A-Z]{2}(?![A-Z0-9])",
+                          searchable,
+                          re.I
+                      )
+                  )
+
               item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:200])
 
           # MSI公式サポート記事で確認できるEZ Debug LEDの基本情報。
