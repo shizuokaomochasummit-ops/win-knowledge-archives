@@ -181,19 +181,19 @@ jobs:
           kb_pattern = re.compile(r"\bKB\d{6,8}\b", re.I)
           hex_code_pattern = re.compile(r"\b0x[0-9a-f]{4,10}\b", re.I)
           event_id_pattern = re.compile(
-              r"\\b(?:event\\s*(?:id|identifier)|event|イベント\\s*id)"
-              r"\\s*[:#]?\\s*(\\d{1,6})\\b", re.I
+              r"\b(?:event\s*(?:id|identifier)|event|イベント\s*id)"
+              r"\s*[:#]?\s*(\d{1,6})\b", re.I
           )
           event_provider_pattern = re.compile(
-              r"\\b(Kernel-Power|WHEA-Logger|Disk|Ntfs|"
+              r"\b(Kernel-Power|WHEA-Logger|Disk|Ntfs|"
               r"Service Control Manager|DistributedCOM|DNS Client Events|"
               r"Microsoft-Windows-WindowsUpdateClient|"
               r"Microsoft-Windows-GroupPolicy|Schannel|"
               r"User Profile Service|WLAN-AutoConfig|"
-              r"Microsoft-Windows-Kernel-Boot)\\b", re.I
+              r"Microsoft-Windows-Kernel-Boot)\b", re.I
           )
           event_level_pattern = re.compile(
-              r"\\b(critical|error|warning|information|informational|verbose)\\b|"
+              r"\b(critical|error|warning|information|informational|verbose)\b|"
               r"(重大|エラー|警告|情報|詳細)", re.I
           )
           stop_name_pattern = re.compile(
@@ -942,15 +942,6 @@ jobs:
                       code_source,
                       re.I
                   )
-              )
-              extracted_codes.extend(
-                  "QT-PC/U " + value
-                  for value in re.findall(
-                      r"(?<!\d)\d{8}(?!\d)",
-                      code_source,
-                      re.I
-                  )
-                  if re.search(r"QT[- ]?PC\s*/?\s*U", code_source, re.I)
               )
               extracted_codes.extend(
                   "HP Failure ID " + value
@@ -1742,52 +1733,6 @@ jobs:
               new_added += 1
 
           drafts = list(merged_by_id.values())
-
-          # 富士通QT-PC/Uの公式診断コード一覧は、通常の障害見出し抽出とは別枠で必ず下書き化する。
-          qt_record = next((
-              record for record in records
-              if isinstance(record, dict)
-              and "PID=6607-5820" in get_url(record)
-              and clean(record.get("manufacturer", "")).lower() in ("fujitsu", "富士通")
-          ), None)
-          if qt_record:
-              qt_sections = get_sections(qt_record)
-              if qt_sections:
-                  qt_source_text = " ".join(section["text"] for section in qt_sections)
-                  qt_draft = {
-                      "id": "DRAFT-FUJITSU-QTPCU-66075820",
-                      "type": "windows_issue",
-                      "title": "富士通QT-PC/Uハードウェア診断エラーコード一覧",
-                      "code": "",
-                      "occurrenceCodes": [],
-                      "description": (
-                          "富士通QT-PC/Uハードウェア診断で表示されるエラーコード一覧です。"
-                          "CPU、メモリ、ディスプレイ、ハードディスク、データ読み込み、"
-                          "メインボードなどの診断結果を示します。"
-                          "対象は主に2000年冬～2007年秋冬発表モデルの旧機種です。"
-                          "現在のWindows搭載機種全般に適用できるコードではありません。"
-                      ),
-                      "cause": "診断対象部品や読み込み処理の異常を示すコードです。コードごとの詳細は富士通公式一覧を参照してください。",
-                      "solution": "表示された8桁コードを公式一覧で照合してください。外部機器を取り外して再診断する案内や、部品交換・修理が必要となる案内があります。機種固有の手順を確認してください。",
-                      "steps": [],
-                      "status": "未解決",
-                      "resolution": "",
-                      "resolutionCodes": [],
-                      "windows": [],
-                      "server": [],
-                      "manufacturer": "Fujitsu",
-                      "sourceType": clean(qt_record.get("sourceType", "manufacturer_official")),
-                      "sourceLabel": clean(qt_record.get("sourceLabel", "メーカー公式")),
-                      "sourceUrl": clean(qt_record.get("finalUrl", "")) or get_url(qt_record),
-                      "parentSourceUrl": clean(qt_record.get("parentUrl", "")),
-                      "reliability": "unassessed",
-                      "verificationStatus": "unverified",
-                      "reviewStatus": "未確認",
-                      "matchedKeywords": qt_record.get("matchedKeywords", []),
-                      "_sourceCodeText": qt_source_text
-                  }
-                  drafts = [item for item in drafts if clean(item.get("id", "")) != qt_draft["id"]]
-                  drafts.append(qt_draft)
 
           # ナビゲーション由来の誤下書きを除外する（本文が実際の障害・診断情報でないもの）。
           drafts = [
