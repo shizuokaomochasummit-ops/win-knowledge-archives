@@ -789,6 +789,54 @@ jobs:
               solution = "\n\n".join(solution_parts)
               resolution = "\n\n".join(resolution_parts)
 
+              # WinRE・回復オプションの記事は見出し分割されないため、
+              # リスト項目・表セル・操作説明から実際の手順を別途抽出する。
+              recovery_article = bool(re.search(
+                  r"startup repair|recovery options in windows|"
+                  r"windows recovery environment|"
+                  r"advanced troubleshooting boot problems|"
+                  r"回復オプション|スタートアップ修復|回復環境|起動トラブルシューティング",
+                  title,
+                  re.I
+              ))
+              steps = []
+              if recovery_article:
+                  for section in sections:
+                      step_text = clean(section.get("text", ""))
+                      section_type = clean(section.get("type", "")).lower()
+                      if not step_text or len(step_text) < 18:
+                          continue
+                      if re.search(
+                          r"関連トピック|この情報は役に立ちましたか|"
+                          r"ありがとうございます|フィードバック|"
+                          r"プライバシーに関する選択|Skip to|"
+                          r"Ask Learn|Table of contents|"
+                          r"browser is no longer supported|"
+                          r"Upgrade to Microsoft Edge|"
+                          r"Access to this page requires authorization",
+                          step_text,
+                          re.I
+                      ):
+                          continue
+                      is_action = bool(re.search(
+                          r"選択|移動|実行|クリック|再起動|起動|"
+                          r"アンインストール|リセット|復元|"
+                          r"WinRE|Windows RE|BitLocker|"
+                          r"コマンド|トラブルシューティング|"
+                          r"Startup Repair|Restart|Troubleshoot|"
+                          r"Advanced options|recovery environment",
+                          step_text,
+                          re.I
+                      ))
+                      if is_action and section_type in (
+                          "li", "td", "p", "a"
+                      ):
+                          if step_text not in steps:
+                              steps.append(step_text)
+                  steps = steps[:30]
+                  if steps:
+                      solution = "\n\n".join(steps)
+
               # 発生契機のKBと、検索対象となるエラーコードを分離する。
               # Microsoftのコードリファレンスはページ全体を抽出対象にする。
               catalog_title = bool(re.search(
@@ -964,7 +1012,7 @@ jobs:
                   "description": description,
                   "cause": "",
                   "solution": solution,
-                  "steps": [],
+                  "steps": steps,
                   "status": status,
                   "resolution": resolution,
                   "resolutionCodes": resolution_kbs,
