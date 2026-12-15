@@ -1688,6 +1688,128 @@ jobs:
 
           drafts = list(merged_by_id.values())
 
+          # Event IDは独立した検索レコードとして生成する。
+          # 番号・プロバイダー・レベルは同じ本文セクションに明記された情報だけを採用。
+          event_drafts = []
+          event_provider_extended = re.compile(
+              r"\\b(Kernel-Power|WHEA-Logger|Disk|Ntfs|"
+              r"Service Control Manager|DistributedCOM|DNS Client Events|"
+              r"Microsoft-Windows-WindowsUpdateClient|"
+              r"Microsoft-Windows-GroupPolicy|Schannel|"
+              r"User Profile Service|WLAN-AutoConfig|"
+              r"Microsoft-Windows-Kernel-Boot|"
+              r"Dell SupportAssist|DellIntegratedSupport|"
+              r"HP.*?(?:Diagnostics|Support Assistant)|"
+              r"Lenovo.*?(?:Diagnostics|System Interface)|"
+              r"Intel.*?(?:PROSet|Wireless|Ethernet)|"
+              r"ASUS.*?(?:System Control|Hardware)|"
+              r"Acer.*?(?:Care Center|System)|"
+              r"Dynabook.*?(?:Service Station|System)|"
+              r"Panasonic.*?(?:PC Information|Hardware)|"
+              r"NEC.*?(?:PC Information|Hardware))\\b",
+              re.I
+          )
+
+          def normalize_event_level(value):
+              raw = clean(value).lower()
+              return {
+                  "critical": "critical", "重大": "critical",
+                  "error": "error", "エラー": "error",
+                  "warning": "warning", "警告": "warning",
+                  "information": "information",
+                  "informational": "information", "情報": "information",
+                  "verbose": "verbose", "詳細": "verbose"
+              }.get(raw, raw)
+
+          existing_event_keys = {
+              (clean(item.get("code", "")),
+               clean(item.get("sourceUrl", "")).rstrip("/").lower())
+              for item in drafts if item.get("type") == "eventid"
+          }
+
+          for source_record in records:
+              if not isinstance(source_record, dict):
+                  continue
+              if source_record.get("classification") not in ("障害情報候補", "要確認"):
+                  continue
+              source_url = clean(source_record.get("finalUrl") or source_record.get("url", ""))
+              source_title = clean(source_record.get("title", ""))
+              source_type = clean(source_record.get("sourceType", "web_unclassified"))
+              source_label = clean(source_record.get("sourceLabel", ""))
+              manufacturer_name = clean(source_record.get("manufacturer", ""))
+              if not source_url or not source_title:
+                  continue
+
+              source_sections = source_record.get("sections", [])
+              if not isinstance(source_sections, list):
+                  continue
+
+              title_ids = list(dict.fromkeys(event_id_pattern.findall(source_title)))
+              for section_index, section in enumerate(source_sections):
+                  if not isinstance(section, dict):
+                      continue
+                  section_text = clean(section.get("text", ""))
+                  if not section_text:
+                      continue
+                  found_ids = list(dict.fromkeys(event_id_pattern.findall(section_text)))
+                  if not found_ids and title_ids and section_index < 8:
+                      found_ids = title_ids
+                  if not found_ids:
+                      continue
+
+                  provider_values = list(dict.fromkeys(
+                      match.group(1)
+                      for match in event_provider_extended.finditer(source_title + " " + section_text)
+                  ))
+                  level_values = list(dict.fromkeys(
+                      normalize_event_level(match.group(1) or match.group(2))
+                      for match in event_level_pattern.finditer(section_text)
+                      if match.group(1) or match.group(2)
+                  ))
+
+                  for event_id in found_ids:
+                      code = "Event ID " + str(event_id)
+                      key = (code, source_url.rstrip("/").lower())
+                      if key in existing_event_keys:
+                          continue
+                      identity = source_url + "|" + code + "|" + "|".join(provider_values)
+                      digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12].upper()
+                      event_drafts.append({
+                          "id": "DRAFT-EVENT-" + digest,
+                          "type": "eventid",
+                          "title": code,
+                          "code": code,
+                          "eventIds": [str(event_id)],
+                          "eventProviders": provider_values,
+                          "eventLevels": level_values,
+                          "description": section_text[:3000],
+                          "cause": "",
+                          "solution": "",
+                          "steps": [],
+                          "status": "未解決",
+                          "resolution": "",
+                          "resolutionCodes": [],
+                          "windows": [],
+                          "server": [],
+                          "manufacturer": manufacturer_name,
+                          "sourceType": source_type,
+                          "sourceLabel": source_label or (
+                              "Microsoft公式" if source_type == "microsoft_official"
+                              else "メーカー公式" if source_type == "manufacturer_official"
+                              else "Web検索・未分類"
+                          ),
+                          "sourceUrl": source_url,
+                          "sourceTitle": source_title,
+                          "reliability": "unassessed",
+                          "verificationStatus": "unverified",
+                          "reviewStatus": "未確認",
+                          "matchedKeywords": ["Event ID", "イベントログ"] + provider_values + level_values
+                      })
+                      existing_event_keys.add(key)
+
+          if event_drafts:
+              drafts.extend(event_drafts)
+
           # ナビゲーション由来の誤下書きを除外する（本文が実際の障害・診断情報でないもの）。
           drafts = [
               item for item in drafts
