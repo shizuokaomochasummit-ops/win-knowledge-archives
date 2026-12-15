@@ -1974,6 +1974,15 @@ jobs:
           else:
               drafts[msi_existing_index] = msi_led_draft
 
+          # 既存下書きとの統合やメーカー固定下書きの追加後に、最終段階でもう一度除外する。
+          # 先行フィルターより後に混入したナビゲーション見出しもここで確実に除去する。
+          drafts = [
+              item for item in drafts
+              if not navigation_title.fullmatch(
+                  clean(item.get("title", "")).strip()
+              )
+          ]
+
           output = {
               "updatedAt": datetime.now(
                   timezone.utc
