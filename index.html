@@ -219,6 +219,15 @@
     }
 
     .pagination button { flex: 1; }
+
+    .sort-controls {
+      display: flex;
+      gap: 9px;
+      margin: 10px 0;
+    }
+
+    .sort-controls button { flex: 1; }
+    .sort-controls button.active { background: #1e40af; }
     .hidden { display: none; }
 
     .empty {
@@ -310,6 +319,9 @@
 <section id="results" class="hidden">
 
   <div class="status" id="resultCount"></div>
+  <div class="sort-controls">
+    <button id="sortCodeBtn" class="secondary" type="button">コード整列：昇順</button>
+  </div>
   <div id="resultList"></div>
 
   <div class="pagination">
@@ -337,6 +349,8 @@
   let knowledge = [];
   let drafts = [];
   let visibleItems = [];
+  let unsortedItems = [];
+  let codeSortMode = "original";
   let page = 1;
   let favorites = new Set();
   let favoriteMode = false;
@@ -512,13 +526,85 @@
 
   function showItems(items, label) {
     favoriteMode = label === "お気に入り";
-    visibleItems = items;
+    unsortedItems = [...items];
+    codeSortMode = "original";
+    visibleItems = [...unsortedItems];
+    updateSortButton();
     page = 1;
 
     $("results").classList.remove("hidden");
     $("resultCount").textContent =
       `${label}：${items.length}件`;
 
+    renderPage();
+  }
+
+  function getNumericCode(item) {
+    if (item.type === "eventid") {
+      const values = [
+        ...(Array.isArray(item.eventIds) ? item.eventIds : []),
+        item.code,
+        item.title
+      ].filter(Boolean);
+      for (const value of values) {
+        const match = String(value).match(/\\d{1,10}/);
+        if (match) return Number(match[0]);
+      }
+      return null;
+    }
+
+    if (item.type === "stopcode") {
+      const values = [item.code, item.title].filter(Boolean);
+      for (const value of values) {
+        const text = String(value);
+        const hex = text.match(/0x([0-9a-f]+)/i);
+        if (hex) return Number.parseInt(hex[1], 16);
+        const bareHex = text.match(/\\b([0-9a-f]{8})\\b/i);
+        if (bareHex) return Number.parseInt(bareHex[1], 16);
+      }
+    }
+    return null;
+  }
+
+  function updateSortButton() {
+    const button = $("sortCodeBtn");
+    const hasCodes = unsortedItems.some(item =>
+      item.type === "eventid" || item.type === "stopcode"
+    );
+    button.classList.toggle("hidden", !hasCodes);
+    button.textContent = codeSortMode === "descending"
+      ? "コード整列：降順"
+      : "コード整列：昇順";
+    button.classList.toggle("active", codeSortMode !== "original");
+  }
+
+  function sortCodeItems(mode) {
+    const sorted = [...unsortedItems];
+    for (const type of ["eventid", "stopcode"]) {
+      const positions = [];
+      const group = [];
+      sorted.forEach((item, index) => {
+        if (item.type === type) {
+          positions.push(index);
+          group.push(item);
+        }
+      });
+
+      group.sort((a, b) => {
+        const aCode = getNumericCode(a);
+        const bCode = getNumericCode(b);
+        if (aCode === null && bCode === null) return 0;
+        if (aCode === null) return 1;
+        if (bCode === null) return -1;
+        return mode === "ascending" ? aCode - bCode : bCode - aCode;
+      });
+
+      positions.forEach((position, index) => {
+        sorted[position] = group[index];
+      });
+    }
+    visibleItems = sorted;
+    page = 1;
     renderPage();
   }
 
@@ -923,6 +1009,16 @@
     window.scrollTo(0, 0);
   });
   renderBiosGuide();
+
+  $("sortCodeBtn").addEventListener("click", () => {
+    if (codeSortMode === "original" || codeSortMode === "descending") {
+      codeSortMode = "ascending";
+    } else {
+      codeSortMode = "descending";
+    }
+    updateSortButton();
+    sortCodeItems(codeSortMode);
+  });
 
   $("searchBtn").addEventListener("click", search);
 
