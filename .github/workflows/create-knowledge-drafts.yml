@@ -1962,6 +1962,63 @@ jobs:
               })
               existing_event_keys.add(hp_key)
 
+          # Dell Trusted Device公式資料の明示的なEvent IDと重大度。
+          # 同じ数値IDでもイベントプロバイダー/機能が異なるものは説明を統合せず、
+          # この表ではIDごとの機能と代表的な意味を明記する。
+          dell_events = [
+              ("13", "Trusted Device | Security Assessment", "information", "セキュリティスコア評価が完了し、評価結果がPASS。"),
+              ("14", "Trusted Device | Security Assessment", "warning", "セキュリティスコア評価が完了し、警告を含む結果。"),
+              ("15", "Trusted Device | Security Assessment", "error", "セキュリティスコア評価がFAILED。"),
+              ("10", "Trusted Device | BIOS Events and IoA", "information", "攻撃インジケーターの部分的または完全な検知状態がクリアされた。"),
+              ("11", "Trusted Device | BIOS Events and IoA", "warning", "攻撃インジケーターが部分的な攻撃状態、または完全な攻撃から部分状態へ低下。"),
+              ("12", "Trusted Device | BIOS Events and IoA", "error", "攻撃インジケーターが完全な攻撃状態に到達、または完全攻撃を検知。"),
+              ("9", "Dell Trusted Device | Intel BIOS Verification", "information", "BIOS検証に合格。"),
+              ("2", "Dell Trusted Device | Intel BIOS Verification", "error", "BIOS検証失敗、ドライバーエラー、ネットワーク接続エラー、未サポートプラットフォーム等。"),
+              ("1", "Dell Trusted Device | Intel BIOS Verification", "warning", "BIOSイメージをキャプチャ。"),
+              ("40", "Dell Trusted Device | Intel BIOS Verification", "warning", "BIOSが最新ではない。"),
+              ("4", "Dell Trusted Device | Intel BIOS Verification", "error", "BIOS検証失敗、または改ざん検知。"),
+              ("18", "Dell Trusted Device | Intel ME Verification", "information", "Intel ME検証に成功。"),
+              ("19", "Dell Trusted Device | Intel ME Verification", "warning", "Intel ME検証で無効なパラメーター等の警告。"),
+              ("20", "Dell Trusted Device | Intel ME Verification", "error", "Intel ME検証失敗。ドライバー、ネットワーク、未サポート環境、改ざん等。")
+          ]
+          dell_source_url = "https://www.dell.com/support/kbdoc/ja-jp/000233967/what-are-the-windows-events-associated-to-security-score-results"
+          dell_source_title = "Dell Trusted Device Windows Events Associated to Security Score Results"
+          for dell_id, dell_provider, dell_level, dell_description in dell_events:
+              dell_code = "Event ID " + dell_id
+              dell_identity = dell_source_url + "|" + dell_code + "|" + dell_provider
+              dell_digest = hashlib.sha256(dell_identity.encode("utf-8")).hexdigest()[:12].upper()
+              dell_key = (dell_code, dell_source_url.rstrip("/").lower())
+              if dell_key in existing_event_keys:
+                  continue
+              drafts.append({
+                  "id": "DRAFT-EVENT-DELL-" + dell_digest,
+                  "type": "eventid",
+                  "title": dell_code,
+                  "code": dell_code,
+                  "eventIds": [dell_id],
+                  "eventProviders": [dell_provider],
+                  "eventLevels": [dell_level],
+                  "description": dell_description + "（Dell Trusted Device固有ログ。対応製品・バージョンは公式資料を確認してください。）",
+                  "cause": "",
+                  "solution": "",
+                  "steps": [],
+                  "status": "未解決",
+                  "resolution": "",
+                  "resolutionCodes": [],
+                  "windows": ["Windows 10", "Windows 11"],
+                  "server": [],
+                  "manufacturer": "Dell",
+                  "sourceType": "manufacturer_official",
+                  "sourceLabel": "メーカー公式",
+                  "sourceUrl": dell_source_url,
+                  "sourceTitle": dell_source_title,
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "reviewStatus": "未確認",
+                  "matchedKeywords": ["Event ID", "イベントログ", "Dell Trusted Device", dell_provider, dell_level]
+              })
+              existing_event_keys.add(dell_key)
+
           # Event ID下書きは必ず1レコード=1 IDに正規化する。
           # 説明文中の複数ID列挙を1つのcodeへ混在させない。
           normalized_event_drafts = []
