@@ -2518,6 +2518,32 @@ jobs:
           else:
               drafts[msi_existing_index] = msi_led_draft
 
+          # Microsoft公式のSecure Bootイベント一覧で明示された値を補完する。
+          # 対象URL・イベントIDが一致する場合に限り、TPM-WMIと重大度を設定する。
+          secure_boot_event_levels = {
+              "1032": "error",
+              "1033": "error",
+              "1796": "error"
+          }
+          for item in drafts:
+              if item.get("type") != "eventid":
+                  continue
+              source_url = clean(item.get("sourceUrl", "")).lower()
+              if "secure-boot-db-and-dbx-variable-update-events" not in source_url:
+                  continue
+              event_match = re.fullmatch(
+                  r"Event ID\\s*(\\d{1,6})",
+                  clean(item.get("title", "")),
+                  re.I
+              )
+              if not event_match:
+                  continue
+              event_id = str(int(event_match.group(1)))
+              if event_id not in secure_boot_event_levels:
+                  continue
+              item["eventProviders"] = ["TPM-WMI"]
+              item["eventLevels"] = [secure_boot_event_levels[event_id]]
+
           # 既存下書きとの統合やメーカー固定下書きの追加後に、最終段階でもう一度除外する。
           # 先行フィルターより後に混入したナビゲーション見出しもここで確実に除去する。
           drafts = [
