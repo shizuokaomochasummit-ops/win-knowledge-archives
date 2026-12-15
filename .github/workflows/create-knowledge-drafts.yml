@@ -1661,6 +1661,17 @@ jobs:
                       + str(error)
                   )
 
+          # FAQ総合案内は個別障害ではないため、新規分・既存下書きの両方から除外。
+          def is_generic_faq_draft(item):
+              title = clean(item.get("title", ""))
+              return bool(re.search(
+                  r"^(?:\[[^\]]+\]\s*)?(?:よくある質問|FAQ|"
+                  r"frequently asked questions|questions and answers|Q\s*&\s*A)"
+                  r"(?:\s|$|[（(])",
+                  title,
+                  re.I
+              ))
+
           # 問い合わせ窓口・チャット案内を新規分と既存分の両方から除外。
           def is_non_issue_support_draft(item):
               title = clean(item.get("title", ""))
@@ -1688,11 +1699,13 @@ jobs:
               item for item in previous_drafts
               if isinstance(item, dict)
               and not is_non_issue_support_draft(item)
+              and not is_generic_faq_draft(item)
           ]
           drafts = [
               item for item in drafts
               if isinstance(item, dict)
               and not is_non_issue_support_draft(item)
+              and not is_generic_faq_draft(item)
           ]
 
           merged_by_id = {}
