@@ -1870,6 +1870,35 @@ jobs:
           if event_drafts:
               drafts.extend(event_drafts)
 
+          # Event ID下書きは必ず1レコード=1 IDに正規化する。
+          # 説明文中の複数ID列挙を1つのcodeへ混在させない。
+          normalized_event_drafts = []
+          for item in drafts:
+              if item.get("type") != "eventid":
+                  normalized_event_drafts.append(item)
+                  continue
+              ids = list(dict.fromkeys(
+                  str(int(value)) for value in (
+                      item.get("eventIds", []) or
+                      re.findall(r"\\bEvent\\s*ID\\s*(\\d{1,6})\\b", clean(item.get("code", "")), re.I)
+                  )
+                  if str(value).isdigit()
+              ))
+              if not ids:
+                  normalized_event_drafts.append(item)
+                  continue
+              for event_id in ids:
+                  one = dict(item)
+                  one["title"] = f"Event ID {event_id}"
+                  one["code"] = f"Event ID {event_id}"
+                  one["eventIds"] = [event_id]
+                  one["description"] = clean(item.get("description", "")).replace(" | ", " ")
+                  identity = clean(one.get("sourceUrl", "")) + "|" + one["code"]
+                  digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12].upper()
+                  one["id"] = "DRAFT-EVENT-" + digest
+                  normalized_event_drafts.append(one)
+          drafts = normalized_event_drafts
+
           # ナビゲーション由来の誤下書きを除外する（本文が実際の障害・診断情報でないもの）。
           drafts = [
               item for item in drafts
