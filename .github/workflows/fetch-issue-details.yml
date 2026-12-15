@@ -82,7 +82,12 @@ jobs:
                       self.active_row = True
                       self.row_parts = []
 
-                  if tag in ("h1", "h2", "h3", "p", "li"):
+                  # Microsoftの一覧では数値・定数名が短いspan/code/dt/dd/tdに分割される。
+                  # 30文字未満の値も保持し、後段でコードとして判定する。
+                  if tag in (
+                      "h1", "h2", "h3", "p", "li",
+                      "td", "th", "dt", "dd", "code", "span"
+                  ):
                       if not self.active:
                           self.active = True
                           self.tag = tag
@@ -116,7 +121,11 @@ jobs:
                           " ".join(self.parts).split()
                       )
 
-                      if len(text) >= 30:
+                      minimum_length = (
+                          1 if self.tag in ("td", "th", "dt", "dd", "code", "span")
+                          else 30
+                      )
+                      if len(text) >= minimum_length:
                           self.sections.append({
                               "type": self.tag,
                               "text": text[:1500]
