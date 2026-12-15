@@ -291,7 +291,7 @@
   <div class="buttons">
     <button id="updateBtn">ナレッジ更新</button>
     <button id="favoriteBtn" class="light">お気に入り一覧</button>
-    <button id="makerGuideBtn" class="secondary">メーカー別機能</button>
+    <button id="makerGuideBtn" class="secondary">メーカー別</button>
   </div>
 
   <div class="status" id="updateStatus">
@@ -304,9 +304,8 @@
 
 <section class="panel hidden" id="biosPanel">
   <button id="backToMainBtn" class="light" style="margin-bottom:12px;">← メイン画面に戻る</button>
-  <h2 style="font-size:17px;margin:0 0 6px;">メーカー別 BIOS／UEFI起動方法</h2>
-  <p style="font-size:12px;color:#475569;line-height:1.6;margin:0 0 10px;">メーカー名またはキーで検索できます。電源投入直後、メーカーのロゴが表示されたら該当キーを数回押してください。</p>
-  <input id="biosKeyword" type="search" placeholder="メーカー名で検索（例：Dell、富士通）">
+  <h2 style="font-size:17px;margin:0 0 6px;">メーカー別</h2>
+  <p style="font-size:12px;color:#475569;line-height:1.6;margin:0 0 10px;">メーカーを選択してください。</p>
   <div id="biosList" style="margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;"></div>
   <div style="font-size:12px;line-height:1.6;color:#64748b;margin-top:10px;">
     <strong>Windows 11から開く方法</strong><br>
@@ -889,20 +888,9 @@
   };
 
   function renderBiosGuide() {
-    const keyword = $("biosKeyword").value.trim().toLowerCase();
     const list = $("biosList");
     list.replaceChildren();
-    const matches = BIOS_GUIDE.filter(item =>
-      !keyword || (item.maker + " " + item.key + " " + item.bios + " " + item.diag + " " + item.diagStart).toLowerCase().includes(keyword)
-    );
-    if (!matches.length) {
-      const empty = document.createElement("p");
-      empty.className = "empty";
-      empty.textContent = "該当するメーカーがありません。";
-      list.appendChild(empty);
-      return;
-    }
-    matches.forEach(item => {
+    BIOS_GUIDE.forEach(item => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "secondary";
@@ -1192,14 +1180,12 @@
     }
   }
 
-  $("biosKeyword").addEventListener("input", renderBiosGuide);
   $("makerGuideBtn").addEventListener("click", () => {
     $("mainView").classList.add("hidden");
     $("biosPanel").classList.remove("hidden");
     $("makerListView").classList.remove("hidden");
     $("makerDetailView").classList.add("hidden");
     $("windowsUefiHelp").classList.remove("hidden");
-    $("biosKeyword").value = "";
     renderBiosGuide();
     window.scrollTo(0, 0);
   });
