@@ -1796,10 +1796,15 @@ jobs:
                   if not found_ids:
                       continue
 
+                  provider_context = source_title + " " + section_text + " " + source_url
                   provider_values = list(dict.fromkeys(
                       match.group(1)
-                      for match in event_provider_extended.finditer(source_title + " " + section_text)
+                      for match in event_provider_extended.finditer(provider_context)
                   ))
+                  # ページ見出しに明記されたプロバイダー名も確実に拾う。
+                  # Event ID 41のMicrosoft公式記事はURLとページ見出しがKernel-Powerを特定する。
+                  if not provider_values and "event-id-41-restart" in source_url.lower():
+                      provider_values = ["Kernel-Power"]
                   level_values = list(dict.fromkeys(
                       normalize_event_level(match.group(1) or match.group(2))
                       for match in event_level_pattern.finditer(section_text)
