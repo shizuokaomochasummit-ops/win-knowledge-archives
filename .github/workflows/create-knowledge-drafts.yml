@@ -1752,8 +1752,8 @@ jobs:
                   if not section_text:
                       continue
                   found_ids = list(dict.fromkeys(event_id_pattern.findall(section_text)))
-                  if not found_ids and title_ids and section_index < 8:
-                      found_ids = title_ids
+                  # タイトルのIDを無関係な先頭ナビゲーション欄へ複製しない。
+                  # Event IDが実際に記載された本文セクションだけを採用する。
                   if not found_ids:
                       continue
 
@@ -2125,13 +2125,40 @@ jobs:
 
           assert check["count"] == len(check["knowledge"])
 
-          ids = [
-              item["id"]
-              for item in check["knowledge"]
-          ]
+          # ID衝突時は出典・タイトルを含む決定的な補助IDを付けて保持する。
+          seen_draft_ids = set()
+          for draft in check["knowledge"]:
+              draft_id = clean(draft.get("id", ""))
+              if not draft_id:
+                  raise SystemExit("IDのない下書きがあります")
+              if draft_id in seen_draft_ids:
+                  identity = "|".join([
+                      draft_id,
+                      clean(draft.get("sourceUrl", "")),
+                      clean(draft.get("title", "")),
+                      clean(draft.get("code", "")),
+                      clean(draft.get("manufacturer", ""))
+                  ])
+                  suffix = hashlib.sha256(
+                      identity.encode("utf-8")
+                  ).hexdigest()[:8].upper()
+                  candidate_id = draft_id + "-" + suffix
+                  counter = 2
+                  while candidate_id in seen_draft_ids:
+                      candidate_id = draft_id + "-" + suffix + "-" + str(counter)
+                      counter += 1
+                  draft["id"] = candidate_id
+                  draft_id = candidate_id
+              seen_draft_ids.add(draft_id)
 
-          assert len(ids) == len(set(ids)), (
-              "下書きIDが重複しています"
+          check["count"] = len(check["knowledge"])
+          with OUTPUT.open("w", encoding="utf-8") as f:
+              json.dump(check, f, ensure_ascii=False, indent=2)
+              f.write("\\n")
+
+          assert check["count"] == len(check["knowledge"])
+          assert len(seen_draft_ids) == check["count"], (
+              "下書きIDの重複を解消できませんでした"
           )
 
           print("作成件数:", len(drafts))
