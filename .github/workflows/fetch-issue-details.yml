@@ -635,10 +635,26 @@ jobs:
 
           candidates = sorted(candidates, key=candidate_priority)
 
-          selected = select_balanced(
-              candidates,
-              MAX_PAGES
-          )
+          # Win32公式コード表は同一ドメインに集中しているため、
+          # 通常のドメイン均等化より先に全範囲を選び、取りこぼしを防ぐ。
+          win32_catalog_candidates = [
+              item for item in candidates
+              if "microsoft win32 system error codes" in
+              (item.get("title") or "").lower()
+          ]
+          other_candidates = [
+              item for item in candidates
+              if "microsoft win32 system error codes" not in
+              (item.get("title") or "").lower()
+          ]
+          selected = win32_catalog_candidates[:MAX_PAGES]
+          if len(selected) < MAX_PAGES:
+              selected.extend(
+                  select_balanced(
+                      other_candidates,
+                      MAX_PAGES - len(selected)
+                  )
+              )
 
           print("候補総数:", len(candidates))
           print("重複除外・安全性確認後:", len(selected))
