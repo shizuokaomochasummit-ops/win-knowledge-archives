@@ -1962,36 +1962,45 @@ jobs:
               })
               existing_event_keys.add(hp_key)
 
-          # Dell Trusted Device公式資料の明示的なEvent IDと重大度。
-          # 000233967: Security Assessment / Intel ME Verification。
-          # 000223952: BIOS Verification / SCV / CVE。IoAは本文で数値IDが確認できないため除外。
+          # Dell Trusted Device公式資料で確認できるEvent IDを機能別に正規化。
+          # 000233967: Security Score / BIOS Verification / IoA / Intel ME。
+          # 000223952: BIOS Verification / SCV / CVE。
           dell_security_url = "https://www.dell.com/support/kbdoc/ja-jp/000233967/what-are-the-windows-events-associated-to-security-score-results"
-          dell_event_viewer_url = "https://www.dell.com/support/kbdoc/ja-jp/000223952/windows-event-viewerでdellの信頼できるデバイス-イベントを表示する方法"
-          dell_events = [
-              ("13", "Trusted Device | Security Assessment", "information", "セキュリティスコア評価が完了し、評価結果がPASS。", dell_security_url),
-              ("14", "Trusted Device | Security Assessment", "warning", "セキュリティスコア評価が完了し、警告を含む結果。", dell_security_url),
-              ("15", "Trusted Device | Security Assessment", "error", "セキュリティスコア評価がFAILED。", dell_security_url),
-              ("9", "Dell Trusted Device | Intel BIOS Verification", "information", "BIOS検証に合格。", dell_event_viewer_url),
-              ("2", "Dell Trusted Device | Intel BIOS Verification", "error", "BIOS検証失敗。ドライバー、ネットワーク接続、未サポートプラットフォーム等のエラー。", dell_event_viewer_url),
-              ("1", "Dell Trusted Device | Intel BIOS Verification", "warning", "BIOSイメージをキャプチャ。", dell_event_viewer_url),
-              ("2", "Dell Trusted Device | Intel BIOS Verification", "warning", "BIOSイメージの重複をキャプチャ。", dell_event_viewer_url),
-              ("40", "Dell Trusted Device | Intel BIOS Verification", "warning", "BIOSが最新ではない。", dell_event_viewer_url),
-              ("41", "Dell Trusted Device | Secured Component Verification", "information", "Dell製PC内のコンポーネント整合性検証結果。成功・失敗のいずれも情報レベルのイベント。", dell_event_viewer_url),
-              ("43", "Dell Trusted Device | Secured Component Verification", "error", "Secured Component Verificationでサーバー内部エラーまたはネットワークエラー。", dell_event_viewer_url),
-              ("42", "Dell Trusted Device | Secured Component Verification", "warning", "Secured Component Verificationで未サポートプラットフォームを検出。", dell_event_viewer_url),
-              ("46", "Dell Trusted Device | CVE", "information", "BIOS関連CVEの評価が成功。", dell_event_viewer_url),
-              ("47", "Dell Trusted Device | CVE", "warning", "CVE評価でネットワーク接続、改ざん、不明なエラー、未サポートプラットフォーム等を検出。", dell_event_viewer_url),
-              ("18", "Dell Trusted Device | Intel ME Verification", "information", "Intel ME検証に成功。", dell_security_url),
-              ("19", "Dell Trusted Device | Intel ME Verification", "warning", "Intel ME検証で無効なパラメーター等の警告。", dell_security_url),
-              ("20", "Dell Trusted Device | Intel ME Verification", "error", "Intel ME検証失敗。ドライバー、ネットワーク、未サポート環境、改ざん等。", dell_security_url)
+          dell_events_url = "https://www.dell.com/support/kbdoc/ja-jp/000223952/windows-event-viewerでdellの信頼できるデバイス-イベントを表示する方法"
+          dell_records = [
+              ("13", "Trusted Device | Security Assessment", ["information"], "セキュリティスコア評価が完了し、結果はPASS。", dell_security_url),
+              ("14", "Trusted Device | Security Assessment", ["warning"], "セキュリティスコア評価が完了し、PASSだが警告を含む。", dell_security_url),
+              ("15", "Trusted Device | Security Assessment", ["error"], "セキュリティスコア評価がFAILED。", dell_security_url),
+              ("4", "Dell Trusted Device | Intel BIOS Verification", ["error"], "BIOS検証失敗またはBIOS改ざん検知。", dell_security_url),
+              ("2", "Dell Trusted Device | Intel BIOS Verification", ["error", "warning"], "Task Category 1はBIOS検証失敗・ドライバー・ネットワーク・未サポートBIOS等（エラー）。Task Category 2はBIOSイメージ取得・重複取得（警告）。", dell_events_url),
+              ("9", "Dell Trusted Device | Intel BIOS Verification", ["information"], "BIOS検証に合格。", dell_events_url),
+              ("1", "Dell Trusted Device | Intel BIOS Verification", ["warning"], "BIOSイメージをキャプチャ。", dell_events_url),
+              ("40", "Dell Trusted Device | Intel BIOS Verification", ["warning"], "BIOSが最新ではない。", dell_events_url),
+              ("10", "Dell Trusted Device | BIOS Events and IoA", ["information"], "攻撃インジケーターの脅威チェーンがクリアされた。", dell_security_url),
+              ("11", "Dell Trusted Device | BIOS Events and IoA", ["warning"], "部分的な攻撃を検知、または完全な攻撃状態から部分状態へ低下。", dell_security_url),
+              ("12", "Dell Trusted Device | BIOS Events and IoA", ["error"], "攻撃インジケーターが完全な攻撃状態に到達、または完全な攻撃を検知。", dell_security_url),
+              ("18", "Trusted Device | Intel ME Verification", ["information"], "Intel ME検証に成功。", dell_security_url),
+              ("19", "Trusted Device | Intel ME Verification", ["warning"], "Intel ME検証で無効なパラメーター等の警告。", dell_security_url),
+              ("20", "Trusted Device | Intel ME Verification", ["error"], "Intel ME検証失敗。ドライバー、ネットワーク、未サポート環境、改ざん等。", dell_security_url),
+              ("41", "Dell Trusted Device | Secured Component Verification", ["information"], "Dell PC内コンポーネントの整合性検証結果。成功・失敗のどちらも情報レベル。", dell_events_url),
+              ("43", "Dell Trusted Device | Secured Component Verification", ["error"], "Secured Component Verificationでサーバー内部またはネットワーク障害。", dell_events_url),
+              ("42", "Dell Trusted Device | Secured Component Verification", ["warning"], "Secured Component Verificationで未サポートプラットフォームを検出。", dell_events_url),
+              ("46", "Dell Trusted Device | CVE", ["information"], "BIOS関連CVEの評価が成功。", dell_events_url),
+              ("47", "Dell Trusted Device | CVE", ["warning"], "CVE評価でネットワーク接続、改ざん、不明な事象、未サポートプラットフォーム等を検出。重大度は警告。", dell_events_url)
           ]
-          for dell_id, dell_provider, dell_level, dell_description, dell_source_url in dell_events:
+          # 旧版のDellレコードを置換し、誤った説明・重複したEvent ID 2を残さない。
+          dell_source_urls = {dell_security_url, dell_events_url}
+          drafts = [
+              item for item in drafts
+              if not (
+                  item.get("type") == "eventid"
+                  and item.get("manufacturer") == "Dell"
+                  and item.get("sourceUrl", "").rstrip("/") in {url.rstrip("/") for url in dell_source_urls}
+              )
+          ]
+          for dell_id, dell_provider, dell_levels, dell_description, dell_source_url in dell_records:
               dell_code = "Event ID " + dell_id
-              dell_identity = dell_source_url + "|" + dell_code + "|" + dell_provider + "|" + dell_description
-              dell_digest = hashlib.sha256(dell_identity.encode("utf-8")).hexdigest()[:12].upper()
-              dell_key = (dell_code, dell_source_url.rstrip("/").lower())
-              if any(item.get("type") == "eventid" and item.get("code") == dell_code and item.get("sourceUrl","").rstrip("/").lower() == dell_source_url.rstrip("/").lower() and item.get("eventProviders") == [dell_provider] and item.get("description") == dell_description + "（Dell Trusted Device固有ログ。対応製品・バージョンは公式資料を確認してください。）" for item in drafts):
-                  continue
+              dell_digest = hashlib.sha256((dell_source_url + "|" + dell_code + "|" + dell_provider).encode("utf-8")).hexdigest()[:12].upper()
               drafts.append({
                   "id": "DRAFT-EVENT-DELL-" + dell_digest,
                   "type": "eventid",
@@ -1999,8 +2008,8 @@ jobs:
                   "code": dell_code,
                   "eventIds": [dell_id],
                   "eventProviders": [dell_provider],
-                  "eventLevels": [dell_level],
-                  "description": dell_description + "（Dell Trusted Device固有ログ。対応製品・バージョンは公式資料を確認してください。）",
+                  "eventLevels": dell_levels,
+                  "description": dell_description + "（Dell Trusted Device固有ログ。対応製品・バージョンを公式資料で確認してください。）",
                   "cause": "",
                   "solution": "",
                   "steps": [],
@@ -2013,11 +2022,12 @@ jobs:
                   "sourceType": "manufacturer_official",
                   "sourceLabel": "メーカー公式",
                   "sourceUrl": dell_source_url,
+                  "sourceUrls": [dell_security_url, dell_events_url],
                   "sourceTitle": "Dell Trusted Device Windows Event Log 公式資料",
                   "reliability": "unassessed",
                   "verificationStatus": "unverified",
                   "reviewStatus": "未確認",
-                  "matchedKeywords": ["Event ID", "イベントログ", "Dell Trusted Device", dell_provider, dell_level]
+                  "matchedKeywords": ["Event ID", "イベントログ", "Dell Trusted Device", dell_provider] + dell_levels
               })
 
           # Event ID下書きは必ず1レコード=1 IDに正規化する。
