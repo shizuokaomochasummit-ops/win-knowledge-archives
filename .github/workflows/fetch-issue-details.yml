@@ -681,17 +681,47 @@ jobs:
               (item.get("url") or "").strip()
               for item in recovery_candidates
           }
+          # Event ID / イベントログ資料を独立した優先枠で取得する。
+          # Win32一覧や回復オプションの収集枠を奪わず、残り枠の先頭に配置。
+          event_candidates = [
+              item for item in candidates
+              if (
+                  re.search(
+                      r"event\\s*(?:id|identifier)|event.?log|"
+                      r"イベント\\s*id|イベントログ|イベント\\s*ビューア",
+                      (item.get("title") or "") + " " +
+                      (item.get("url") or "") + " " +
+                      " ".join(item.get("matchedSignals", []) or []),
+                      re.I
+                  )
+                  and (item.get("url") or "").strip() not in recovery_urls
+                  and "microsoft win32 system error codes" not in
+                  (item.get("title") or "").lower()
+              )
+          ]
+          event_candidates.sort(key=lambda item: (
+              0 if item.get("sourceType") == "microsoft_official" else
+              1 if item.get("sourceType") == "manufacturer_official" else 2,
+              candidate_priority(item)
+          ))
+          event_urls = {
+              (item.get("url") or "").strip()
+              for item in event_candidates
+          }
           other_candidates = [
               item for item in candidates
               if (
                   "microsoft win32 system error codes" not in
                   (item.get("title") or "").lower()
                   and (item.get("url") or "").strip() not in recovery_urls
+                  and (item.get("url") or "").strip() not in event_urls
               )
           ]
           selected = win32_catalog_candidates[:MAX_PAGES]
           if len(selected) < MAX_PAGES:
               selected.extend(recovery_candidates[:MAX_PAGES - len(selected)])
+          if len(selected) < MAX_PAGES:
+              selected.extend(event_candidates[:MAX_PAGES - len(selected)])
           if len(selected) < MAX_PAGES:
               selected.extend(
                   select_balanced(
@@ -699,6 +729,11 @@ jobs:
                       MAX_PAGES - len(selected)
                   )
               )
+          # 優先枠間で同じURLが重複した場合は最初の1件だけ残す。
+          selected = list({
+              (item.get("url") or "").strip(): item
+              for item in reversed(selected)
+          }.values())[:MAX_PAGES]
 
           print("候補総数:", len(candidates))
           print("重複除外・安全性確認後:", len(selected))
