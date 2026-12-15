@@ -921,73 +921,171 @@
     const content = $("makerDetailContent");
     content.replaceChildren();
 
-    const addSection = (title, body, color) => {
+    const sectionNav = document.createElement("div");
+    sectionNav.style.cssText = "display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px;";
+    const sectionBody = document.createElement("div");
+    content.append(sectionNav, sectionBody);
+
+    const makeSection = (id, label, build) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.style.cssText = "font-size:12px;padding:9px 11px;";
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        [...sectionNav.children].forEach(node => node.classList.remove("active"));
+        button.classList.add("active");
+        sectionBody.replaceChildren();
+        build(sectionBody);
+      });
+      sectionNav.appendChild(button);
+      if (sectionNav.children.length === 1) button.click();
+    };
+
+    const addText = (parent, title, body, color) => {
       const heading = document.createElement("h3");
       heading.style.cssText = "font-size:14px;margin:14px 0 5px;color:" + color + ";";
       heading.textContent = title;
       const text = document.createElement("p");
       text.style.cssText = "font-size:12px;line-height:1.65;margin:0;color:#334155;white-space:pre-wrap;";
       text.textContent = body;
-      content.append(heading, text);
+      parent.append(heading, text);
     };
 
-    const key = document.createElement("div");
-    key.className = "tag";
-    key.textContent = "BIOS起動キー：" + item.key;
-    content.appendChild(key);
-    addSection("BIOS／UEFI起動方法", item.bios, "#1d4ed8");
-    addSection("ハードウェア診断", item.diag + "\n起動方法：" + item.diagStart, "#0f766e");
+    makeSection("bios", "BIOS・診断", parent => {
+      const key = document.createElement("div");
+      key.className = "tag";
+      key.textContent = "BIOS起動キー：" + item.key;
+      parent.appendChild(key);
+      addText(parent, "BIOS／UEFI起動方法", item.bios, "#1d4ed8");
+      addText(parent, "ハードウェア診断", item.diag + "\n起動方法：" + item.diagStart, "#0f766e");
+      if (Array.isArray(item.biosEvents) && item.biosEvents.length) {
+        addText(parent, "UEFI BIOSイベントログの種類（Windowsの数値Event IDとは別）", item.biosEvents.join("\n"), "#7c3aed");
+      }
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "メーカー公式サポート情報";
+      link.style.cssText = "display:inline-block;font-size:12px;margin-top:10px;";
+      parent.appendChild(link);
+    });
 
     const beep = BEEP_GUIDE[item.maker];
-    const beepHeading = document.createElement("h3");
-    beepHeading.style.cssText = "font-size:14px;margin:16px 0 6px;color:#b45309;";
-    beepHeading.textContent = "BEEP音／起動時診断パターン";
-    content.appendChild(beepHeading);
     if (beep) {
-      const scope = document.createElement("p");
-      scope.style.cssText = "font-size:12px;font-weight:700;margin:0 0 6px;";
-      scope.textContent = beep.title;
-      content.appendChild(scope);
-      if (beep.rows.length) {
-        const table = document.createElement("div");
-        table.style.cssText = "border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;";
-        beep.rows.forEach((entry,index) => {
-          const row = document.createElement("div");
-          row.style.cssText = "display:grid;grid-template-columns:minmax(105px,0.8fr) 1.5fr;gap:8px;padding:9px;border-bottom:" + (index===beep.rows.length-1?"0":"1px solid #e2e8f0") + ";font-size:12px;line-height:1.5;";
-          const pattern = document.createElement("strong");
-          pattern.textContent = entry[0];
-          const meaning = document.createElement("span");
-          meaning.textContent = entry[1];
-          row.append(pattern,meaning);
-          table.appendChild(row);
-        });
-        content.appendChild(table);
-      }
-      const note = document.createElement("p");
-      note.style.cssText = "font-size:11px;line-height:1.6;color:#64748b;margin:7px 0;";
-      note.textContent = beep.note;
-      content.appendChild(note);
-      const beepLink = document.createElement("a");
-      beepLink.href = beep.url;
-      beepLink.target = "_blank";
-      beepLink.rel = "noopener noreferrer";
-      beepLink.textContent = "BEEP音のメーカー資料を開く";
-      beepLink.style.cssText = "display:inline-block;font-size:12px;margin:4px 0 10px;";
-      content.appendChild(beepLink);
-    } else {
-      addSection("BEEP音／起動時診断パターン", "メーカー共通の確かなパターン表はまだ登録されていません。機種・BIOS世代ごとの公式情報を確認して追加します。", "#b45309");
+      makeSection("beep", "BEEP音", parent => {
+        const scope = document.createElement("p");
+        scope.style.cssText = "font-size:12px;font-weight:700;margin:0 0 6px;";
+        scope.textContent = beep.title;
+        parent.appendChild(scope);
+        if (beep.rows.length) {
+          const table = document.createElement("div");
+          table.style.cssText = "border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;";
+          beep.rows.forEach((entry,index) => {
+            const row = document.createElement("div");
+            row.style.cssText = "display:grid;grid-template-columns:minmax(105px,0.8fr) 1.5fr;gap:8px;padding:9px;border-bottom:" + (index===beep.rows.length-1?"0":"1px solid #e2e8f0") + ";font-size:12px;line-height:1.5;";
+            const pattern = document.createElement("strong");
+            pattern.textContent = entry[0];
+            const meaning = document.createElement("span");
+            meaning.textContent = entry[1];
+            row.append(pattern,meaning);
+            table.appendChild(row);
+          });
+          parent.appendChild(table);
+        }
+        const note = document.createElement("p");
+        note.style.cssText = "font-size:11px;line-height:1.6;color:#64748b;margin:7px 0;";
+        note.textContent = beep.note;
+        parent.appendChild(note);
+        const link = document.createElement("a");
+        link.href = beep.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "BEEP音のメーカー資料を開く";
+        link.style.cssText = "display:inline-block;font-size:12px;margin:4px 0 10px;";
+        parent.appendChild(link);
+      });
     }
 
-    if (Array.isArray(item.biosEvents) && item.biosEvents.length) {
-      addSection("UEFI BIOSイベントログの種類（Windowsの数値Event IDとは別）", item.biosEvents.join("\n"), "#7c3aed");
-    }
-    const link = document.createElement("a");
-    link.href = item.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "メーカー公式サポート情報";
-    link.style.cssText = "display:inline-block;font-size:12px;margin-top:10px;";
-    content.appendChild(link);
+    makeSection("issues", "メーカー特有の障害情報", parent => {
+      const makerKey = item.maker.toLowerCase();
+      const aliases = {
+        "dell／alienware":["dell","alienware"],
+        "hp／compaq":["hp","hewlett-packard","compaq"],
+        "lenovo thinkpad／thinkbook":["lenovo","thinkpad","thinkbook"],
+        "lenovo ideapad／yoga／legion":["lenovo","ideapad","yoga","legion"],
+        "dynabook／東芝":["dynabook","東芝","toshiba"],
+        "富士通／fmv":["fujitsu","富士通","fmv"],
+        "panasonic let's note":["panasonic","パナソニック","let's note"],
+        "microsoft surface":["microsoft","surface"],
+        "vaio":["vaio"],
+        "asus":["asus"],
+        "acer":["acer"],
+        "msi":["msi"]
+      };
+      const tokens = aliases[makerKey] || [makerKey.split(/[／ /]/)[0]];
+      const excluded = /FAQ|よくある質問|サポートトップ|サポートホーム|製品一覧|カテゴリ一覧|リンク集|support home|support center|contact us|ドライバ.*一覧/i;
+      const records = allItems().filter(record => {
+        const maker = String(record.manufacturer || "").toLowerCase();
+        if (!maker || !tokens.some(token => maker.includes(token.toLowerCase()))) return false;
+        if (excluded.test(String(record.title || ""))) return false;
+        if (record.sourceType && record.sourceType !== "manufacturer_official" && record.sourceType !== "web_unclassified") return false;
+        return record.type === "windows_issue" || record.type === "stopcode" || record.type === "eventid" || record.type === "troubleshooting";
+      });
+
+      const heading = document.createElement("p");
+      heading.style.cssText = "font-size:12px;color:#475569;line-height:1.6;margin:0 0 10px;";
+      heading.textContent = "現在収集しているメーカー別の障害・診断情報です。未確認の情報も含まれます。出典を開いて対象機種・条件を確認してください。";
+      parent.appendChild(heading);
+
+      if (!records.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "このメーカーの障害情報は、現在まだ登録されていません。";
+        parent.appendChild(empty);
+        return;
+      }
+
+      records.sort((a,b) => String(a.title || "").localeCompare(String(b.title || ""), "ja"));
+      records.forEach(record => {
+        const card = document.createElement("article");
+        card.style.cssText = "padding:10px 0;border-bottom:1px solid #e2e8f0;";
+        const title = document.createElement("div");
+        title.style.cssText = "font-size:13px;font-weight:700;line-height:1.5;";
+        title.textContent = record.title || record.code || "メーカー障害情報";
+        card.appendChild(title);
+
+        if (record.code) {
+          const code = document.createElement("div");
+          code.style.cssText = "font-size:11px;color:#1d4ed8;margin-top:4px;overflow-wrap:anywhere;";
+          code.textContent = "コード：" + record.code;
+          card.appendChild(code);
+        }
+        const status = document.createElement("span");
+        status.className = "tag";
+        status.textContent = record._verificationStatus === "unverified" ? "未確認" : "確認状態未設定";
+        status.style.cssText = "display:inline-block;margin-top:5px;";
+        card.appendChild(status);
+
+        const description = [record.description, record.cause ? "原因：" + record.cause : "", record.solution ? "対処：" + record.solution : ""].filter(Boolean).join("\n\n");
+        if (description) {
+          const detail = document.createElement("p");
+          detail.style.cssText = "font-size:12px;line-height:1.6;color:#475569;white-space:pre-wrap;margin:6px 0;";
+          detail.textContent = description.length > 900 ? description.slice(0,900) + "…" : description;
+          card.appendChild(detail);
+        }
+        if (record.sourceUrl) {
+          const source = document.createElement("a");
+          source.href = record.sourceUrl;
+          source.target = "_blank";
+          source.rel = "noopener noreferrer";
+          source.textContent = "出典・メーカー公式情報";
+          source.style.cssText = "font-size:12px;";
+          card.appendChild(source);
+        }
+        parent.appendChild(card);
+      });
+    });
   }
   function search() {
     const word = $("keyword").value.trim().toLowerCase();
