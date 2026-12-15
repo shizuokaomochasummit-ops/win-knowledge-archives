@@ -1783,10 +1783,33 @@ jobs:
                       or re.match(r"^(skip to|back to|menu|home)\\b", section_text.strip(), re.I)
                   ):
                       continue
-                  # 文中のEvent ID表記に加え、ID / Source / Description形式の表も行単位で抽出。
+                  # Dell Trusted Deviceの公式資料は「Action | Level | Event ID | Task Category」形式。
+                  # 同一IDに複数の動作がある場合も説明と明示レベルをまとめて保持する。
                   table_events = {}
+                  dell_table_row_pattern = re.compile(
+                      r"(?m)^\\s*\\|?\\s*([^|\\n]{3,180}?)\\s*\\|\\s*"
+                      r"(Critical|Error|Warning|Informational|Information|Verbose|重大|エラー|警告|情報)\\s*\\|\\s*"
+                      r"(\\d{1,6})\\s*\\|\\s*(\\d{1,4})\\s*\\|?\\s*$",
+                      re.I
+                  )
+                  for row in dell_table_row_pattern.finditer(section_text):
+                      action, level, row_id, task = row.groups()
+                      key_id = str(int(row_id))
+                      entry = table_events.setdefault(key_id, {
+                          "provider": "Dell Trusted Device",
+                          "descriptions": [],
+                          "levels": []
+                      })
+                      detail = f"{clean(action)} (Level: {clean(level)}; Task Category: {task})"
+                      if detail not in entry["descriptions"]:
+                          entry["descriptions"].append(detail)
+                      normalized_level = normalize_event_level(level)
+                      if normalized_level and normalized_level not in entry["levels"]:
+                          entry["levels"].append(normalized_level)
+
+                  # 従来のID | Provider | Description形式も引き続き処理する。
                   table_row_pattern = re.compile(
-                      r"(?m)^\s*\|?\s*(\d{1,6})\s*\|\s*([^|\n]{2,100}?)\s*\|\s*(.{10,})\s*$"
+                      r"(?m)^\\s*\\|?\\s*(\\d{1,6})\\s*\\|\\s*([^|\\n]{2,100}?)\\s*\\|\\s*(.{10,})\\s*$"
                   )
                   for row in table_row_pattern.finditer(section_text):
                       row_id, row_provider, row_description = row.groups()
@@ -1794,7 +1817,8 @@ jobs:
                       if provider_match:
                           table_events[str(int(row_id))] = {
                               "provider": provider_match.group(1),
-                              "description": clean(row_description)
+                              "description": clean(row_description),
+                              "levels": []
                           }
                   found_ids = list(dict.fromkeys(
                       re.findall(
@@ -1827,11 +1851,14 @@ jobs:
                   for event_id in found_ids:
                       table_event = table_events.get(str(int(event_id)), {})
                       provider_values = [table_event["provider"]] if table_event.get("provider") else page_provider_values
-                      event_description = table_event.get("description") or section_text
+                      table_descriptions = table_event.get("descriptions") or []
+                      event_description = " / ".join(table_descriptions) if table_descriptions else (table_event.get("description") or section_text)
                       level_values = list(dict.fromkeys(
-                          normalize_event_level(match.group(1) or match.group(2))
-                          for match in event_level_pattern.finditer(event_description)
-                          if match.group(1) or match.group(2)
+                          (table_event.get("levels") or []) + [
+                              normalize_event_level(match.group(1) or match.group(2))
+                              for match in event_level_pattern.finditer(event_description)
+                              if match.group(1) or match.group(2)
+                          ]
                       )) or page_level_values
                       event_code = f"Event ID {int(event_id)}"
                       key = (event_code, source_url.rstrip("/").lower())
