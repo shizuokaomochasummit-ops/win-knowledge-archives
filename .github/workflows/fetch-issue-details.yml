@@ -572,8 +572,10 @@ jobs:
                       "failure id", "error"
                   )
 
+                  # URLクエリも判定対象に含め、セッション認証URLを除外する。
+                  query = parsed.query.lower()
                   combined = (
-                      text + " " + path
+                      text + " " + path + " " + query
                   ).lower()
 
                   # 詳細取得枠をログイン・購入・汎用サポート導線で消費しない。
@@ -593,8 +595,20 @@ jobs:
                       "businessportal", "repairstatus", "warrantylookup",
                       "partslookup", "sitemap", "browsercompatibility",
                       "myaccount", "myproducts", "premier", "account-settings",
-                      "profile", "orders", "drivers"
+                      "profile", "orders", "drivers", "session", "authorize",
+                      "logout", "signin", "sign-in", "register"
                   }
+                  # セッション/認証のクエリパラメータを持つリンクは詳細取得しない。
+                  auth_query = any(
+                      key.lower() in {
+                          "client_id", "redirect_uri", "state", "code",
+                          "response_type", "nonce", "session", "token"
+                      }
+                      for key, _ in [
+                          part.split("=", 1) if "=" in part else (part, "")
+                          for part in query.split("&") if part
+                      ]
+                  )
                   generic_support_home = (
                       path.rstrip("/") in (
                           "/support", "/support/home",
@@ -605,6 +619,7 @@ jobs:
                       any(term in combined for term in generic_navigation)
                       or path_parts.intersection(generic_path_parts)
                       or generic_support_home
+                      or auth_query
                   ):
                       continue
 
