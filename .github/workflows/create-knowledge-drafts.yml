@@ -2141,15 +2141,28 @@ jobs:
           # コード抽出は障害タイトル・症状説明に限定する。
           # 解決欄には別の障害の説明や修正KBが混在することがあるため使わない。
           for item in drafts:
-              searchable = " ".join([
+              searchable_parts = [
                   clean(item.get("title", "")),
                   clean(item.get("description", "")),
                   clean(item.get("cause", "")),
-                  # make_draft() が全セクションから抽出したメーカー固有コードを保持する。
-                  # code を含めず再計算すると、Dynabook/MSI等の抽出結果が消える。
-                  clean(item.get("code", "")),
                   clean(item.get("_sourceCodeText", ""))
-              ])
+              ]
+              # 個別のMicrosoft障害記事では、前回の抽出コードを再入力にしない。
+              # 誤って混入したコードが次回以降も残り続けるのを防ぐ。
+              microsoft_issue = (
+                  item.get("type") == "windows_issue"
+                  and clean(item.get("manufacturer", "")).lower() == "microsoft"
+              )
+              catalog_record = bool(re.search(
+                  r"system error codes?|windows error codes?|ntstatus|hresult|"
+                  r"bug.?check code reference|device manager error messages?|"
+                  r"stop code list|bug check codes?|エラーコード一覧|停止コード一覧",
+                  clean(item.get("title", "")),
+                  re.I
+              ))
+              if not (microsoft_issue and not catalog_record):
+                  searchable_parts.append(clean(item.get("code", "")))
+              searchable = " ".join(searchable_parts)
 
               # 発生元KBは説明本文から再抽出し、過去の誤抽出値を引き継がない。
               item["occurrenceCodes"] = list(dict.fromkeys(
