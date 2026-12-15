@@ -2392,6 +2392,24 @@ jobs:
                   )
               item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:5000])
 
+              # Event IDは最終コード再抽出後も必ず1レコード=1番号を維持する。
+              # 説明欄に併記された別IDを検索コードへ混入させない。
+              if item.get("type") == "eventid":
+                  own_event_match = re.fullmatch(
+                      r"Event ID\\s*(\\d{1,6})",
+                      clean(item.get("title", "")),
+                      re.I
+                  )
+                  if own_event_match:
+                      own_event_id = str(int(own_event_match.group(1)))
+                      item["title"] = "Event ID " + own_event_id
+                      item["code"] = "Event ID " + own_event_id
+                      item["eventIds"] = [own_event_id]
+                      item["eventLevels"] = list(dict.fromkeys(
+                          item.get("eventLevels") or []
+                      ))
+
+
           # MSI公式サポート記事で確認できるEZ Debug LEDの基本情報。
           # CPU/DRAM/VGA/BOOTの個別定義は当該ページ本文に含まれないため、具体的な分類を推測で追加しない。
           msi_led_id = "DRAFT-MSI-EZDEBUG-LED-REFERENCE"
