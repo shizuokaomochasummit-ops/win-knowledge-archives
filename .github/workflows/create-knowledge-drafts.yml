@@ -2112,6 +2112,36 @@ jobs:
                           for match in event_level_pattern.finditer(searchable)
                       ]
                   ))
+                  # Dell Trusted Deviceは同一IDでも機能別にレベルが定義される。
+                  # 公式表の値を優先し、説明文に含まれる語から重大度を誤抽出しない。
+                  if clean(item.get("manufacturer", "")).lower() == "dell":
+                      dell_id = str((item.get("eventIds") or [""])[0])
+                      dell_provider = " ".join(item.get("eventProviders") or [])
+                      dell_exact_levels = {
+                          ("13", "Security Assessment"): ["information"],
+                          ("14", "Security Assessment"): ["warning"],
+                          ("15", "Security Assessment"): ["error"],
+                          ("4", "Intel BIOS Verification"): ["error"],
+                          ("2", "Intel BIOS Verification"): ["error", "warning"],
+                          ("9", "Intel BIOS Verification"): ["information"],
+                          ("1", "Intel BIOS Verification"): ["warning"],
+                          ("40", "Intel BIOS Verification"): ["warning"],
+                          ("10", "BIOS Events and IoA"): ["information"],
+                          ("11", "BIOS Events and IoA"): ["warning"],
+                          ("12", "BIOS Events and IoA"): ["error"],
+                          ("18", "Intel ME Verification"): ["information"],
+                          ("19", "Intel ME Verification"): ["warning"],
+                          ("20", "Intel ME Verification"): ["error"],
+                          ("41", "Secured Component Verification"): ["information"],
+                          ("42", "Secured Component Verification"): ["warning"],
+                          ("43", "Secured Component Verification"): ["error"],
+                          ("46", "CVE"): ["information"],
+                          ("47", "CVE"): ["warning"]
+                      }
+                      for (known_id, provider_fragment), exact_levels in dell_exact_levels.items():
+                          if dell_id == known_id and provider_fragment in dell_provider:
+                              item["eventLevels"] = exact_levels
+                              break
               else:
                   item["eventProviders"] = list(dict.fromkeys(
                       event_provider_pattern.findall(searchable)
