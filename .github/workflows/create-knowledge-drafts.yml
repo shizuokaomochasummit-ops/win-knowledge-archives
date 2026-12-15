@@ -1934,41 +1934,30 @@ jobs:
                       )
                   )
 
-              # Microsoft Win32 System Error Codesの表行から、ERROR_名称と10進/16進値を対で抽出。
-              # 表の列順が「名称→値」「値→名称」のどちらでも拾い、説明文中の無関係な数字は採用しない。
-              microsoft_table_text = clean(" ".join(section.get("text", "") for section in item.get("sections", []) if isinstance(section, dict)) or item.get("_sourceCodeText", ""))
-              for match in re.finditer(
-                  r"\b(ERROR_[A-Z0-9_]+)\b\s*(?:\|\s*|[,;:\s]+)"
-                  r"(0x[0-9a-f]{1,8}|\d{1,5})\b",
-                  microsoft_table_text,
+              # Microsoft Win32コードは取得済みの表行だけを解析する。
+              # 定数名・10進値・16進値が同じ行にあるものに限定し、単独の16進数や説明文の数字を混入させない。
+              microsoft_sections = [
+                  clean(section.get("text", ""))
+                  for section in item.get("sections", [])
+                  if isinstance(section, dict)
+              ]
+              win32_row_pattern = re.compile(
+                  r"^([A-Z][A-Z0-9_]+)\\s*\\|\\s*(\\d{1,5})\\s*"
+                  r"\\(0X([0-9A-F]{1,8})\\)\\s*\\|",
                   re.I
-              ):
-                  symbol = match.group(1).upper()
-                  number = match.group(2).upper()
-                  numeric_value = int(number, 16) if number.startswith("0X") else int(number, 10)
-                  actual_codes.append(
-                      symbol + " (" + str(numeric_value) + " / 0x" + format(numeric_value, "X") + ")"
-                  )
-              for match in re.finditer(
-                  r"\b(0x[0-9a-f]{1,8}|\d{1,5})\s*\|\s*"
-                  r"(ERROR_[A-Z0-9_]+)\b",
-                  microsoft_table_text,
-                  re.I
-              ):
-                  number = match.group(1).upper()
-                  numeric_value = int(number, 16) if number.startswith("0X") else int(number, 10)
-                  actual_codes.append(
-                      match.group(2).upper() + " (" + str(numeric_value) + " / 0x" + format(numeric_value, "X") + ")"
-                  )
-              # 数値が隣接していない場合も、実在するWin32エラー定数名を検索対象にする。
-              actual_codes.extend(
-                  value.upper()
-                  for value in re.findall(
-                      r"\bERROR_[A-Z][A-Z0-9_]{2,}\b",
-                      microsoft_table_text,
-                      re.I
-                  )
               )
+              for row in microsoft_sections:
+                  match = win32_row_pattern.match(row.strip())
+                  if not match:
+                      continue
+                  symbol = match.group(1).upper()
+                  decimal_value = int(match.group(2), 10)
+                  hex_value = int(match.group(3), 16)
+                  if decimal_value != hex_value:
+                      continue
+                  actual_codes.append(
+                      symbol + " (" + str(decimal_value) + " / 0x" + format(hex_value, "X") + ")"
+                  )
 
               item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:5000])
 
