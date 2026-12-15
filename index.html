@@ -835,6 +835,59 @@
     {maker:"Microsoft Surface",key:"音量＋ボタンを押しながら電源",bios:"電源オフ状態で音量＋を押し続けながら電源ボタンを押し、UEFI画面が表示されたら音量＋を離します。",diag:"MicrosoftはWindows標準の診断機能（Windowsメモリ診断など）を案内しています。機種専用の起動前診断については公式案内で確認してください。",diagStart:"Windows検索で「Windows メモリ診断」→「今すぐ再起動して問題の有無を確認する」",url:"https://support.microsoft.com/ja-jp/surface/performance/windows-doesn-t-respond-or-stops-working-on-surface"}
   ];
 
+  const BEEP_GUIDE = {
+    "Dell／Alienware": {
+      title:"Dell ノートPC（Inspiron／XPS／Vostro／Precision等。モデル差あり）",
+      rows:[
+        ["1回","BIOS ROM／システムボード異常"],
+        ["2回","メモリ（RAM）未検出"],
+        ["3回","チップセット、RTC、Gate A20、Super I/O、キーボードコントローラー等"],
+        ["4回","メモリ読み書きエラー"],
+        ["5回","リアルタイムクロック／CMOS電池"],
+        ["6回","ビデオBIOS／GPU"],
+        ["7回","CPU（対応CPU・機種に制限あり）"],
+        ["8回","ディスプレイ"]
+      ],
+      note:"Dell公式資料に記載されたノートPC向けの例です。機種により適用されないコードがあります。LED点滅コードとビープ回数が同じ意味とは限らないため、型番別資料を優先してください。",
+      url:"https://www.dell.com/support/kbdoc/en-ph/000132041/understanding-beep-codes-on-a-dell-notebook-pc"
+    },
+    "HP／Compaq": {
+      title:"HP ノートPC（Caps Lock等のLEDコードを含む）",
+      rows:[
+        ["長2回＋短2回","BIOSメイン領域（DXE）の破損。回復イメージがない状態"],
+        ["長2回＋短3回","Embedded Controller／Keyboard Controllerのキーシーケンス要求"],
+        ["長2回＋短4回","Embedded Controllerがブートブロックを確認または回復中"],
+        ["長3回＋短2回","メモリ障害の可能性"],
+        ["長3回＋短4回","電源システム障害の可能性"],
+        ["長3回＋短5回","CPUを検出できない"],
+        ["長3回＋短6回","CPUがサポートしない機能が有効"],
+        ["長4回＋短2回","CPU過熱の可能性"]
+      ],
+      note:"HP公式のノートPC向けランプ／ビープコード例です。すべての機種が音によるコードに対応するわけではありません。長短の色は機種により異なります。",
+      url:"https://support.hp.com/jp-ja/document/ish_2759601-2540191-16"
+    },
+    "Lenovo ThinkPad／ThinkBook": {
+      title:"Lenovo ThinkPad SmartBeep",
+      rows:[
+        ["メロディ状のビープ音","SmartBeep対応機種では、音をスマートフォンアプリで解析してエラーコードと対処を確認"]
+      ],
+      note:"固定の「何回＝何の故障」という共通表ではありません。ThinkPadの対応機種・世代でSmartBeepを利用します。対象外モデルもあるため、公式の対応機種一覧とアプリ案内を確認してください。",
+      url:"https://support.lenovo.com/us/en/solutions/ht503578"
+    },
+    "Acer": {
+      title:"Acer ノートPC",
+      rows:[],
+      note:"Acer公式案内では起動時のBEEP音はBIOSが出すハードウェア診断音と説明されていますが、全機種共通の回数別対応表は確認できませんでした。音の回数・長短を記録し、型番別サポート資料で確認してください。",
+      url:"https://community.acer.com/en/en/kb/articles/18546-what-to-do-when-there-are-beeps-coming-from-your-acer-computer"
+    },
+    "ASUS": {
+      title:"ASUS ノートPC／マザーボード",
+      rows:[],
+      note:"ノートPC全体に共通する公式BEEP音対応表は確認できていません。マザーボードのBIOS種類・世代による違いが大きいため、AMI等の一般的なBEEP表をASUSノートPCにそのまま当てはめないでください。型番・マザーボード別資料を優先します。",
+      url:"https://www.asus.com/jp/support/"
+    }
+  };
+
   function renderBiosGuide() {
     const keyword = $("biosKeyword").value.trim().toLowerCase();
     const list = $("biosList");
@@ -850,51 +903,92 @@
       return;
     }
     matches.forEach(item => {
-      const row = document.createElement("div");
-      row.style.cssText = "padding:10px 2px;border-bottom:1px solid #e2e8f0;";
-      const heading = document.createElement("div");
-      heading.style.cssText = "font-weight:700;font-size:14px;";
-      heading.textContent = item.maker + "　";
-      const keyTag = document.createElement("span");
-      keyTag.className = "tag";
-      keyTag.textContent = "BIOS：" + item.key;
-      heading.appendChild(keyTag);
-      const bios = document.createElement("div");
-      bios.style.cssText = "font-size:12px;line-height:1.6;margin-top:5px;color:#475569;";
-      bios.textContent = "BIOS起動： " + item.bios;
-      const diagTitle = document.createElement("div");
-      diagTitle.style.cssText = "font-size:12px;font-weight:700;margin-top:8px;color:#0f766e;";
-      diagTitle.textContent = "ハードウェア診断";
-      const diag = document.createElement("div");
-      diag.style.cssText = "font-size:12px;line-height:1.6;margin-top:3px;color:#334155;";
-      diag.textContent = item.diag;
-      const start = document.createElement("div");
-      start.style.cssText = "font-size:12px;line-height:1.6;margin-top:3px;color:#475569;";
-      start.textContent = "起動方法： " + item.diagStart;
-      const link = document.createElement("a");
-      link.href = item.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = "メーカー公式サポート情報";
-      link.style.cssText = "display:inline-block;font-size:12px;margin-top:5px;";
-      if (Array.isArray(item.biosEvents) && item.biosEvents.length) {
-        const eventTitle = document.createElement("div");
-        eventTitle.style.cssText = "font-size:12px;font-weight:700;margin-top:8px;color:#7c3aed;";
-        eventTitle.textContent = "UEFI BIOSイベントログの種類（数値Event IDとは別）";
-        const eventList = document.createElement("ul");
-        eventList.style.cssText = "font-size:12px;line-height:1.6;margin:3px 0 0;padding-left:20px;color:#334155;";
-        item.biosEvents.forEach(value => {
-          const li = document.createElement("li");
-          li.textContent = value;
-          eventList.appendChild(li);
-        });
-        row.append(eventTitle, eventList);
-      }
-      row.append(heading, bios, diagTitle, diag, start, link);
-      list.appendChild(row);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.style.cssText = "width:100%;min-height:48px;text-align:left;padding:10px;font-size:13px;";
+      button.textContent = item.maker;
+      button.addEventListener("click", () => renderMakerDetail(item));
+      list.appendChild(button);
     });
   }
 
+  function renderMakerDetail(item) {
+    $("makerListView").classList.add("hidden");
+    $("makerDetailView").classList.remove("hidden");
+    $("windowsUefiHelp").classList.add("hidden");
+    $("makerDetailTitle").textContent = item.maker;
+    const content = $("makerDetailContent");
+    content.replaceChildren();
+
+    const addSection = (title, body, color) => {
+      const heading = document.createElement("h3");
+      heading.style.cssText = "font-size:14px;margin:14px 0 5px;color:" + color + ";";
+      heading.textContent = title;
+      const text = document.createElement("p");
+      text.style.cssText = "font-size:12px;line-height:1.65;margin:0;color:#334155;white-space:pre-wrap;";
+      text.textContent = body;
+      content.append(heading, text);
+    };
+
+    const key = document.createElement("div");
+    key.className = "tag";
+    key.textContent = "BIOS起動キー：" + item.key;
+    content.appendChild(key);
+    addSection("BIOS／UEFI起動方法", item.bios, "#1d4ed8");
+    addSection("ハードウェア診断", item.diag + "\n起動方法：" + item.diagStart, "#0f766e");
+
+    const beep = BEEP_GUIDE[item.maker];
+    const beepHeading = document.createElement("h3");
+    beepHeading.style.cssText = "font-size:14px;margin:16px 0 6px;color:#b45309;";
+    beepHeading.textContent = "BEEP音／起動時診断パターン";
+    content.appendChild(beepHeading);
+    if (beep) {
+      const scope = document.createElement("p");
+      scope.style.cssText = "font-size:12px;font-weight:700;margin:0 0 6px;";
+      scope.textContent = beep.title;
+      content.appendChild(scope);
+      if (beep.rows.length) {
+        const table = document.createElement("div");
+        table.style.cssText = "border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;";
+        beep.rows.forEach((entry,index) => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:grid;grid-template-columns:minmax(105px,0.8fr) 1.5fr;gap:8px;padding:9px;border-bottom:" + (index===beep.rows.length-1?"0":"1px solid #e2e8f0") + ";font-size:12px;line-height:1.5;";
+          const pattern = document.createElement("strong");
+          pattern.textContent = entry[0];
+          const meaning = document.createElement("span");
+          meaning.textContent = entry[1];
+          row.append(pattern,meaning);
+          table.appendChild(row);
+        });
+        content.appendChild(table);
+      }
+      const note = document.createElement("p");
+      note.style.cssText = "font-size:11px;line-height:1.6;color:#64748b;margin:7px 0;";
+      note.textContent = beep.note;
+      content.appendChild(note);
+      const beepLink = document.createElement("a");
+      beepLink.href = beep.url;
+      beepLink.target = "_blank";
+      beepLink.rel = "noopener noreferrer";
+      beepLink.textContent = "BEEP音のメーカー資料を開く";
+      beepLink.style.cssText = "display:inline-block;font-size:12px;margin:4px 0 10px;";
+      content.appendChild(beepLink);
+    } else {
+      addSection("BEEP音／起動時診断パターン", "メーカー共通の確かなパターン表はまだ登録されていません。機種・BIOS世代ごとの公式情報を確認して追加します。", "#b45309");
+    }
+
+    if (Array.isArray(item.biosEvents) && item.biosEvents.length) {
+      addSection("UEFI BIOSイベントログの種類（Windowsの数値Event IDとは別）", item.biosEvents.join("\n"), "#7c3aed");
+    }
+    const link = document.createElement("a");
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "メーカー公式サポート情報";
+    link.style.cssText = "display:inline-block;font-size:12px;margin-top:10px;";
+    content.appendChild(link);
+  }
   function search() {
     const word = $("keyword").value.trim().toLowerCase();
     const category = $("category").value;
@@ -999,6 +1093,9 @@
   $("makerGuideBtn").addEventListener("click", () => {
     $("mainView").classList.add("hidden");
     $("biosPanel").classList.remove("hidden");
+    $("makerListView").classList.remove("hidden");
+    $("makerDetailView").classList.add("hidden");
+    $("windowsUefiHelp").classList.remove("hidden");
     $("biosKeyword").value = "";
     renderBiosGuide();
     window.scrollTo(0, 0);
@@ -1006,6 +1103,12 @@
   $("backToMainBtn").addEventListener("click", () => {
     $("biosPanel").classList.add("hidden");
     $("mainView").classList.remove("hidden");
+    window.scrollTo(0, 0);
+  });
+  $("backToMakerListBtn").addEventListener("click", () => {
+    $("makerDetailView").classList.add("hidden");
+    $("makerListView").classList.remove("hidden");
+    $("windowsUefiHelp").classList.remove("hidden");
     window.scrollTo(0, 0);
   });
   renderBiosGuide();
