@@ -1786,6 +1786,31 @@ jobs:
                       )
                   )
 
+              # メーカー共通の明示ラベル付き診断コードを追加抽出する。
+              # 「Error Code」「Diagnostic Code」「POST Code」等の直後にある実値だけを対象にし、
+              # 単なる数字・機種名・説明文中の英数字は拾わない。
+              labelled_code_pattern = re.compile(
+                  r"(?:error|diagnostic|failure|hardware|system|"
+                  r"POST|beep|LED)\\s*(?:error\\s*)?(?:code|id|number)"
+                  r"|(?:エラー|診断|故障|ハードウェア|システム|POST|ビープ)"
+                  r"\\s*(?:エラー)?コード"
+                  r"\\s*[:：#]?\\s*(?:is\\s+|は\\s*)?"
+                  r"([A-Z0-9][A-Z0-9._/-]{2,23})",
+                  re.I
+              )
+              for match in labelled_code_pattern.finditer(searchable):
+                  value = match.group(1).upper().strip(".,;:)")
+                  if (
+                      re.search(r"\\d", value)
+                      and not re.fullmatch(r"KB\\d{6,8}", value)
+                      and not value.startswith("0X")
+                      and value not in ("123456", "000000", "XXXX", "NNNN")
+                  ):
+                      actual_codes.append(
+                          (manufacturer.upper() + " " if manufacturer else "")
+                          + "Diagnostic " + value
+                      )
+
               item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:200])
 
           output = {
