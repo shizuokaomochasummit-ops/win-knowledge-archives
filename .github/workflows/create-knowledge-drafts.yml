@@ -2125,13 +2125,22 @@ jobs:
                       own_id = own_id_match.group(1)
                       item["eventIds"] = [own_id]
                       own_level_match = re.search(
-                          rf"\\b{re.escape(own_id)}\\s*\\(\\s*(Critical|Error|Warning|Informational|Information|Verbose|重大|エラー|警告|情報)\\s*\\)",
+                          rf"\b{re.escape(own_id)}\s*\(\s*(Critical|Error|Warning|Informational|Information|Verbose|重大|エラー|警告|情報)\s*\)",
                           searchable,
                           re.I
                       )
                       item["eventLevels"] = (
                           [normalize_event_level(own_level_match.group(1))]
                           if own_level_match else []
+                      )
+                      level_label = (
+                          normalize_event_level(own_level_match.group(1))
+                          if own_level_match else "unknown"
+                      )
+                      item["description"] = (
+                          "NTLM監査関連イベント。イベントレベル: "
+                          + level_label
+                          + "。詳細はMicrosoft公式資料を参照してください。"
                       )
               if item.get("type") == "eventid":
                   # Event ID専用生成時のプロバイダー情報を後段処理で消さない。
