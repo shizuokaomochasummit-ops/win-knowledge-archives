@@ -838,18 +838,29 @@ jobs:
 
           print("メーカー公式の直接指定候補:", len(OFFICIAL_ISSUE_SEEDS))
 
-          # 明確に旧世代と分かるメーカー診断情報は収集対象から除外する。
-          # 2016年以前の年号がタイトルに明記された資料、QT-PC/U旧診断は除外。
+          # 年代による除外はメーカーの診断ツール・診断コード情報だけに適用する。
+          # Windows障害情報、更新情報、回復情報、Microsoft公式情報などは年代だけで除外しない。
           obsolete_markers = ("QT-PC/U",)
           obsolete_year = re.compile(r"(?:19|20)\d{2}")
+          diagnostic_terms = re.compile(
+              r"診断|diagnostic|failure id|hardware test|hardware diagnostics|epsa|"
+              r"self.?test|自己診断|POST|エラーコード一覧",
+              re.IGNORECASE
+          )
           excluded_obsolete = []
           for url, item in list(candidates.items()):
+              if item.get("sourceType") != "manufacturer_official":
+                  continue
               title = str(item.get("title", ""))
+              signals = " ".join(str(v) for v in item.get("matchedSignals", item.get("signals", [])))
+              context = title + " " + signals + " " + url
+              if not diagnostic_terms.search(context):
+                  continue
               years = [int(y) for y in obsolete_year.findall(title)]
-              if any(marker.lower() in (title + " " + url).lower() for marker in obsolete_markers) or any(y <= 2016 for y in years):
+              if any(marker.lower() in context.lower() for marker in obsolete_markers) or any(y <= 2016 for y in years):
                   excluded_obsolete.append(title)
                   candidates.pop(url, None)
-          print("旧世代情報の除外:", len(excluded_obsolete), excluded_obsolete[:20])
+          print("旧世代メーカー診断情報の除外:", len(excluded_obsolete), excluded_obsolete[:20])
 
           microsoft = [
               item for item in candidates.values()
