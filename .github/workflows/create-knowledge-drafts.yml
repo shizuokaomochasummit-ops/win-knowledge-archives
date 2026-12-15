@@ -389,6 +389,35 @@ jobs:
               if security_only_signal.search(record_title):
                   return []
 
+              # メーカー共通の診断コード一覧は、機種別見出しに分割せず
+              # ページ全体を1つの未確認下書きとして保持する。
+              diagnostic_catalog_title = bool(re.search(
+                  r"診断.{0,20}(?:エラー)?コード|エラーコード一覧|"
+                  r"diagnostic.{0,30}codes?|error codes?|failure ids?|"
+                  r"reference table.{0,50}(?:error|epsa|psa)",
+                  record_title,
+                  re.I
+              ))
+              diagnostic_catalog_body = " ".join(
+                  clean(section.get("text", ""))
+                  for section in sections
+                  if isinstance(section, dict)
+              )
+              if (
+                  diagnostic_catalog_title
+                  and re.search(
+                      r"error code|diagnostic code|failure id|"
+                      r"エラーコード|診断コード|ePSA|PSA|"
+                      r"Embedded Diagnostic Program",
+                      diagnostic_catalog_body,
+                      re.I
+                  )
+              ):
+                  return [{
+                      "title": record_title,
+                      "sections": sections
+                  }]
+
               # 見出しごとに本文を分割し、個別の障害を抽出する。
               groups = []
               current = None
