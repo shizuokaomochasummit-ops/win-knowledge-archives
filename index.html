@@ -118,6 +118,25 @@
     }
 
     .title-toggle.type-eventid {
+      background: #f1f5f9;
+      border-left-color: #64748b;
+      color: #334155;
+    }
+
+    .title-toggle.event-severity-critical,
+    .title-toggle.event-severity-error {
+      background: #fff1f2;
+      border-left-color: #dc2626;
+      color: #991b1b;
+    }
+
+    .title-toggle.event-severity-warning {
+      background: #fefce8;
+      border-left-color: #eab308;
+      color: #854d0e;
+    }
+
+    .title-toggle.event-severity-information {
       background: #eff6ff;
       border-left-color: #2563eb;
       color: #1e40af;
@@ -543,6 +562,25 @@
         windows_issue: "type-windows_issue"
       }[item.type];
       if (typeClass) titleButton.classList.add(typeClass);
+
+      if (item.type === "eventid") {
+        const rawLevels = [
+          ...(Array.isArray(item.eventLevels) ? item.eventLevels : []),
+          item.eventLevel,
+          item.severity,
+          item.level
+        ].filter(Boolean).join(" ").toLowerCase();
+        if (/critical|重大/.test(rawLevels)) {
+          titleButton.classList.add("event-severity-critical");
+        } else if (/error|エラー/.test(rawLevels)) {
+          titleButton.classList.add("event-severity-error");
+        } else if (/warning|警告/.test(rawLevels)) {
+          titleButton.classList.add("event-severity-warning");
+        } else if (/information|informational|情報/.test(rawLevels)) {
+          titleButton.classList.add("event-severity-information");
+        }
+      }
+
       const listTitle =
         ["stopcode", "eventid"].includes(item.type) && item.code
           ? item.code
@@ -579,6 +617,16 @@
         tag.textContent = toSearchText(value);
         details.appendChild(tag);
       });
+
+      if (item.type === "eventid") {
+        const eventLevelLabel = [
+          ...(Array.isArray(item.eventLevels) ? item.eventLevels : []),
+          item.eventLevel,
+          item.severity,
+          item.level
+        ].filter(Boolean).join(" / ");
+        if (eventLevelLabel) addField(details, "イベントレベル", eventLevelLabel);
+      }
 
       addField(details, "概要", item.description);
       addField(details, item.type === "stopcode" ? "原因（想定を含む）" : "原因", item.cause);
