@@ -77,3 +77,39 @@ jobs:
 
       - name: Check service worker JavaScript syntax
         run: node --check sw.js
+
+      - name: Validate web app manifest
+        run: |
+          python - <<'PY'
+          import json
+          with open("manifest.webmanifest", encoding="utf-8") as f:
+              manifest = json.load(f)
+          for key in ("name", "short_name", "start_url", "scope", "display"):
+              if not isinstance(manifest.get(key), str) or not manifest[key].strip():
+                  raise SystemExit("manifest.webmanifest の必須項目が不正です: " + key)
+          if manifest["display"] not in ("standalone", "fullscreen", "minimal-ui", "browser"):
+              raise SystemExit("manifest.webmanifest の display が不正です")
+          print("Web App Manifest 検査成功")
+          PY
+
+      - name: Check inline app JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html, re.IGNORECASE)
+          if not scripts:
+              raise SystemExit("index.html にインラインJavaScriptがありません")
+          Path("/tmp/app-inline.js").write_text("\\n;".join(scripts), encoding="utf-8")
+          print("検査対象のインラインスクリプト数:", len(scripts))
+          PY
+          node --check /tmp/app-inline.js
+
+      - name: Check required offline app files
+        run: |
+          test -f index.html
+          test -f manifest.webmanifest
+          test -f sw.js
+          test -f data/knowledge.json
+          echo "オフラインアプリ必須ファイルの存在確認成功"
