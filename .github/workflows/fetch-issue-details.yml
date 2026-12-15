@@ -474,6 +474,28 @@ jobs:
                   "候補データの形式が正しくありません。"
               )
 
+          # 診断コード・Failure ID・ハードウェア診断の公式ページを先に取得する。
+          def candidate_priority(item):
+              title = (item.get("title") or "").lower()
+              url = (item.get("url") or "").lower()
+              text = title + " " + url
+              priority = 0
+              keywords = (
+                  "failure id", "failureid", "error code", "diagnostic code",
+                  "diagnostic", "hardware diagnostics", "hardware test",
+                  "epsa", "psa error", "診断コード", "診断", "故障コード",
+                  "エラーコード", "error-code"
+              )
+              if any(keyword in text for keyword in keywords):
+                  priority += 100
+              if item.get("sourceType") == "manufacturer_official":
+                  priority += 20
+              if item.get("manufacturer", "").lower() in ("hp", "dell", "asus", "fujitsu", "lenovo"):
+                  priority += 5
+              return -priority
+
+          candidates = sorted(candidates, key=candidate_priority)
+
           selected = select_balanced(
               candidates,
               MAX_PAGES
