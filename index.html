@@ -297,6 +297,11 @@
   <div class="status" id="updateStatus">
     通常はオフラインで利用できます。
   </div>
+  <div id="importProgressWrap" class="hidden" style="margin-top:10px;">
+    <div id="importProgressLabel" class="status" style="margin:0 0 6px;">データ取得中...</div>
+    <progress id="importProgress" max="100" value="0" style="width:100%;height:12px;accent-color:#1d4ed8;"></progress>
+    <div id="importProgressCount" class="status" style="margin-top:5px;">取得件数を確認しています。</div>
+  </div>
 
 </section>
 
@@ -1287,13 +1292,52 @@
     showItems(items, "検索結果");
   }
 
+  async function readResponseTextWithProgress(response, onBytes) {
+    if (!response.body || !response.body.getReader) {
+      const text = await response.text();
+      onBytes(new TextEncoder().encode(text).length);
+      return text;
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+      onBytes(value.byteLength);
+    }
+    text += decoder.decode();
+    return text;
+  }
+
+  function showImportProgress(label, received, total, countText) {
+    $("importProgressWrap").classList.remove("hidden");
+    $("importProgressLabel").textContent = label;
+    const progress = $("importProgress");
+    if (total > 0) {
+      progress.removeAttribute("value");
+      progress.value = Math.min(100, Math.round(received / total * 100));
+      $("importProgressCount").textContent =
+        Math.round(received / 1024).toLocaleString("ja-JP") + " KB / " +
+        Math.round(total / 1024).toLocaleString("ja-JP") + " KB" +
+        (countText ? " ・ " + countText : "");
+    } else {
+      progress.removeAttribute("value");
+      $("importProgressCount").textContent =
+        "受信データ量を計測中" + (countText ? " ・ " + countText : "");
+    }
+  }
+
   async function updateKnowledge() {
     const button = $("updateBtn");
 
     button.disabled = true;
 
     $("updateStatus").textContent =
-      "最新データを確認しています...";
+      "最新データを取得しています...";
+    showImportProgress("データファイルに接続しています...", 0, 0, "");
 
     try {
       const [response, draftResponse] = await Promise.all([
@@ -1305,10 +1349,21 @@
         throw new Error("登録済みまたは未確認データの取得に失敗しました。");
       }
 
-      const [data, draftData] = await Promise.all([
-        response.json(),
-        draftResponse.json()
+      const responseTotal =
+        Number(response.headers.get("content-length") || 0) +
+        Number(draftResponse.headers.get("content-length") || 0);
+      let receivedBytes = 0;
+      const onBytes = bytes => {
+        receivedBytes += bytes;
+        showImportProgress("ナレッジデータを受信中...", receivedBytes, responseTotal, "");
+      };
+
+      const [dataText, draftText] = await Promise.all([
+        readResponseTextWithProgress(response, onBytes),
+        readResponseTextWithProgress(draftResponse, onBytes)
       ]);
+      const data = JSON.parse(dataText);
+      const draftData = JSON.parse(draftText);
 
       const validItems = value =>
         Array.isArray(value) && value.every(
@@ -1318,6 +1373,19 @@
       if (!validItems(data.knowledge) || !validItems(draftData.knowledge)) {
         throw new Error("データ形式またはデータ検証に問題があります。");
       }
+
+      const totalItems = data.knowledge.length + draftData.knowledge.length;
+      showImportProgress(
+        "データ取得完了。端末に保存しています...",
+        responseTotal || receivedBytes,
+        responseTotal || receivedBytes,
+        "取得済み " + totalItems.toLocaleString("ja-JP") + "件"
+      );
+      $("importProgress").value = 100;
+      $("importProgressCount").textContent =
+        "取得済み " + totalItems.toLocaleString("ja-JP") + "件（登録済み " +
+        data.knowledge.length.toLocaleString("ja-JP") + "件／未確認 " +
+        draftData.knowledge.length.toLocaleString("ja-JP") + "件）・端末へ保存中";
 
       await Promise.all([
         saveLocal(data.knowledge, "knowledge"),
@@ -1329,7 +1397,13 @@
       updateCounts();
 
       $("updateStatus").textContent =
-        `更新完了：既存登録 ${knowledge.length}件 / 未確認 ${drafts.length}件`;
+        `更新完了：合計 ${totalItems.toLocaleString("ja-JP")}件を端末に保存しました。`;
+      $("importProgressLabel").textContent = "取り込み完了";
+      $("importProgress").value = 100;
+      $("importProgressCount").textContent =
+        "保存済み " + totalItems.toLocaleString("ja-JP") + "件（登録済み " +
+        knowledge.length.toLocaleString("ja-JP") + "件／未確認 " +
+        drafts.length.toLocaleString("ja-JP") + "件）";
 
       $("results").classList.add("hidden");
 
@@ -1337,6 +1411,9 @@
       $("updateStatus").textContent =
         "更新できませんでした。保存済みデータをそのまま利用します。 " +
         error.message;
+      $("importProgressLabel").textContent = "取り込み未完了";
+      $("importProgressCount").textContent =
+        "端末に保存済みのデータはそのまま利用できます。";
 
     } finally {
       button.disabled = false;
