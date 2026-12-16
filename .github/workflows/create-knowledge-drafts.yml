@@ -914,6 +914,26 @@ jobs:
                   value.upper()
                   for value in hex_code_pattern.findall(code_source)
               )
+              if recovery_article:
+                  # WinRE・起動修復の記事では、エラーやブート障害を説明する
+                  # セクション内の16進コードだけを追加する。
+                  recovery_code_context = re.compile(
+                      r"error|failure|failed|status|boot|bcd|winload|"
+                      r"回復|失敗|エラー|起動|ブート|構成データ",
+                      re.I
+                  )
+                  recovery_codes = []
+                  for section in record.get("sections", []):
+                      if not isinstance(section, dict):
+                          continue
+                      section_text = clean(section.get("text", ""))
+                      if not section_text or not recovery_code_context.search(section_text):
+                          continue
+                      recovery_codes.extend(
+                          value.upper()
+                          for value in hex_code_pattern.findall(section_text)
+                      )
+                  extracted_codes.extend(recovery_codes)
               if is_microsoft(record) and catalog_title:
                   # Win32システムエラー名・NTSTATUS名を一覧資料から抽出。
                   extracted_codes.extend(
