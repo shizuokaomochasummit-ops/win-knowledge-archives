@@ -3058,7 +3058,10 @@ jobs:
               ("0x00000144", "BUGCODE_USB3_DRIVER"),
               ("0x0000009F", "DRIVER_POWER_STATE_FAILURE"),
               ("0x000000E6", "DRIVER_VERIFIER_DMA_VIOLATION"),
-              ("0x000000FE", "BUGCODE_USB_DRIVER")
+              ("0x000000FE", "BUGCODE_USB_DRIVER"),
+              ("0x0000000A", "IRQL_NOT_LESS_OR_EQUAL"),
+              ("0x0000001A", "MEMORY_MANAGEMENT"),
+              ("0x00000050", "PAGE_FAULT_IN_NONPAGED_AREA")
           ]
           stop_source_url = "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
           existing_stop_codes = {
@@ -3474,7 +3477,26 @@ jobs:
                   "cause": "タイムアウト後にディスプレイドライバーをリセットして回復しようとした処理が失敗したことを示します。GPU処理の停滞、ドライバー、冷却・電源・ハードウェア構成などが関係する場合があります。",
                   "solution": "ディスプレイドライバーを更新または切り戻し、GPUのオーバークロックや冷却・電源状態を確認します。ダンプのパラメーター2から関連ドライバーモジュールを調べ、メーカー診断も実施します。",
                   "steps": ["停止コードのパラメーター1～4を記録する", "イベントビューアーでDisplay関連イベントを確認する", "ディスプレイドライバーをメーカー提供版へ更新または直前の版へ戻す", "オーバークロックを解除し、GPU温度・冷却・電源状態を確認する", "ダンプの !analyze -v でパラメーター2とIMAGE_NAMEを確認する"]
-              }
+              },
+
+              "0x0000000A": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa--irql-not-less-or-equal",
+                  "cause": "IRQLが高い状態で、無効なアドレスまたはページ可能メモリへアクセスした状態です。Microsoft資料では、不正なポインター、解放済みメモリの参照、ページ可能コードの誤使用、スピンロックの扱いなどが原因候補として説明されています。",
+                  "solution": "ダンプのパラメーターとスタックトレースから該当ドライバーを特定します。直前に更新したドライバーやシステムサービスを確認し、更新・ロールバックを検討します。ハードウェア追加後に発生した場合は取り外しやメーカー診断で切り分けます。",
+                  "steps": ["停止コードとパラメーター1～4を記録する", "パラメーター2のIRQLとパラメーター3の読み書き・実行種別を確認する", "WinDbgで !analyze -v とスタックトレースを確認する", "パラメーター1を !pool・!pte・!address などで調べる", "イベントログと直近のドライバー・サービス・BIOS変更を照合する"]
+              },
+              "0x0000001A": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
+                  "cause": "重大なメモリ管理エラーを示します。パラメーター1が違反の種類を識別し、ページテーブルやPFNの不整合、PTE破損、CRC不一致、ドライバーによる不正なメモリ操作など、値によって意味が異なります。ハードウェア障害が疑われるサブタイプもあります。",
+                  "solution": "パラメーター1の値に対応するMicrosoft公式説明を確認し、パラメーター2～4の意味を個別に読み解きます。ダンプでメモリ破損を起こしたドライバーを調査し、Windowsメモリ診断やメーカーのハードウェア診断を実施します。特定の原因を決めつけず、RAM・ドライバー・ストレージの順に証拠を確認します。",
+                  "steps": ["停止コードと4つのパラメーターを記録する", "パラメーター1をMicrosoft公式表と照合する", "WinDbgの !analyze -v で破損したメモリ管理構造とスタックを調べる", "Windowsメモリ診断とメーカー診断を実施する", "直前に更新したドライバーや追加したメモリ・機器を確認する"]
+              },
+              "0x00000050": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
+                  "cause": "無効なシステムメモリが参照された状態です。アドレスが不正、または解放済みメモリを指している場合があります。Microsoft資料では、不良ドライバーやシステムサービス、ウイルス対策ソフト、NTFSボリューム破損、RAMなどのハードウェア障害が原因候補として挙げられています。",
+                  "solution": "パラメーター1の参照アドレス、パラメーター2のアクセス種別、パラメーター3の命令アドレス、パラメーター4のページフォルト種別を確認します。ドライバー名が特定できれば更新または切り戻しを行い、NTFSやメモリの異常はCHKDSK・Windowsメモリ診断・メーカー診断で確認します。",
+                  "steps": ["停止コードとパラメーター1～4を記録する", "WinDbgの !analyze -v でMODULE_NAME・FAULTING_MODULE・スタックを確認する", "パラメーター2から読み取り・書き込み・実行の別を確認する", "イベントログで同時刻のドライバーやディスクのエラーを調べる", "必要に応じてCHKDSK、Windowsメモリ診断、メーカー診断を実施する"]
+              },
           }
 
           for item in drafts:
