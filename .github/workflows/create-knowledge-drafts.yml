@@ -3043,6 +3043,10 @@ jobs:
               ("0xC0000221", "STATUS_IMAGE_CHECKSUM_MISMATCH"),
               ("0xDEADDEAD", "MANUALLY_INITIATED_CRASH1"),
               ("0x000000D1", "DRIVER_IRQL_NOT_LESS_OR_EQUAL"),
+              ("0x000000A1", "PCI_BUS_DRIVER_INTERNAL"),
+              ("0x000000A3", "ACPI_DRIVER_INTERNAL"),
+              ("0x000000B4", "VIDEO_DRIVER_INIT_FAILURE"),
+              ("0x000000F0", "STORAGE_MINIPORT_ERROR"),
               ("0x00000113", "VIDEO_DXGKRNL_FATAL_ERROR"),
               ("0x00000117", "VIDEO_TDR_TIMEOUT_DETECTED"),
               ("0x00000126", "NETIO_INVALID_POOL_CALLER"),
@@ -3377,6 +3381,7 @@ jobs:
                   "steps": ["停止コードと4つのパラメーターを記録する", "WinDbgの !analyze -v で障害モジュールとスタックを確認する", "GPUドライバーをメーカー公式版へ更新または切り戻す", "外付けGPU・ドック・複数GPU構成を最小構成で切り分ける", "メーカーのGPU・システム診断とBIOS/UEFI更新情報を確認する"]
               },
               "0x00000117": {
+                  "description": "注意：0x117はMicrosoft公式資料上、通常のブルースクリーンBug Checkではなくライブダンプ識別用コードです。実際の停止コードとして扱わず、ライブダンプとして調査してください。",
                   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x117---video-tdr-timeout-detected",
                   "cause": "GPUが応答を停止し、Timeout Detection and Recovery（TDR）による検出が行われた状態です。0x116とは異なり、このコードはタイムアウト検出を示します。GPU処理の停止、ディスプレイドライバー、電源・冷却、GPU構成などが調査対象です。",
                   "solution": "イベントビューアーでDisplay関連イベントと発生時刻を照合し、ダンプやライブカーネルダンプを確認します。GPUドライバーを更新・切り戻し、オーバークロックを解除して温度・電源・冷却を調べます。TDRレジストリ値の変更を安易な回避策として行わないでください。",
@@ -3399,6 +3404,30 @@ jobs:
                   "cause": "USB 3.xドライバースタック内で致命的なエラーが検出された状態です。USBホストコントローラー、ハブ、接続機器、USBドライバー間の処理や電源管理が調査対象になります。パラメーターの意味は違反種別に応じて確認します。",
                   "solution": "USB機器・ハブ・ドックを外して最小構成で切り分けます。PCメーカー提供のチップセット・USBホストコントローラードライバーとBIOS/UEFIを確認し、特定のUSB機器で再現する場合は機器側ファームウェアも調べます。",
                   "steps": ["停止コードと4つのパラメーターを記録する", "USB機器・ハブ・ドックを外して最小構成で再現性を確認する", "WinDbgの !analyze -v でUSB関連スタックを調べる", "チップセット・USBホストコントローラードライバーをメーカー公式版へ更新する", "特定機器で再現する場合は別ポート・別PCで切り分け、機器側ファームウェアを確認する"]
+              },
+              "0x000000A1": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa1--pci-bus-driver-internal",
+                  "cause": "PCIバスドライバーが内部データ構造の不整合を検出し、処理を継続できなくなった状態です。Microsoft公式資料ではパラメーターの詳細は示されていません。PCIe機器、チップセット、BIOS/UEFI、関連ドライバーの互換性を調査対象としますが、コードだけで故障機器を特定することはできません。",
+                  "solution": "WinDbgの !analyze -v とダンプのスタックを確認します。最近追加・交換したPCIe機器やドライバーを切り分け、PCメーカー提供のチップセット・BIOS/UEFI更新情報とハードウェア診断を確認します。",
+                  "steps": ["停止コードと発生直前の機器変更を記録する", "WinDbgの !analyze -v でダンプとスタックを確認する", "最近追加・交換したPCIe機器や拡張カードを切り分ける", "メーカー公式のチップセット・BIOS/UEFI更新情報を確認する", "メーカー提供のシステム・PCIe機器診断を実施する"]
+              },
+              "0x000000A3": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa3--acpi-driver-internal",
+                  "cause": "ACPIドライバーが内部不整合を検出した状態です。Microsoft資料では、継続すると重大な問題になるほど深刻な不整合とされ、BIOSの不具合が原因候補として挙げられています。パラメーターは予約済みです。",
+                  "solution": "PCメーカーが対象機種向けに提供するBIOS/UEFI更新情報と既知問題を確認します。直前にBIOS設定やファームウェアを変更した場合は記録し、メーカーの手順に従って切り分けます。機種専用でないBIOSを書き込まないでください。",
+                  "steps": ["PCの正確な機種名・BIOSバージョンを記録する", "停止コードと発生直前のBIOS設定変更を確認する", "メーカー公式サポートで対象機種のBIOS/UEFI更新情報を確認する", "ACPI・電源管理関連の既知問題や修正履歴を確認する", "必要な場合はメーカー手順に従いBIOS設定の初期化や更新を検討する"]
+              },
+              "0x000000B4": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xb4--video-driver-init-failure",
+                  "cause": "Windowsがグラフィックスモードへ移行できず、ディスプレイドライバーを起動できなかった状態です。Microsoft資料では、ビデオミニポートドライバーが正常に読み込めない場合に発生すると説明されています。",
+                  "solution": "セーフモードや回復環境から起動できるか確認し、ディスプレイドライバーを更新・切り戻します。外付けディスプレイ・ドック・GPU構成を切り分け、PCメーカーが提供する機種専用グラフィックスドライバーとBIOS/UEFI情報を確認します。",
+                  "steps": ["発生直前のディスプレイ・GPU・ドライバー変更を記録する", "セーフモードで起動できるか確認する", "デバイスマネージャーや回復環境からディスプレイドライバーを更新または切り戻す", "外付けディスプレイ・ドック・外付けGPUを外して最小構成で確認する", "PCメーカー公式のグラフィックスドライバーとBIOS/UEFI情報を確認する"]
+              },
+              "0x000000F0": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xf0--storage-miniport-error",
+                  "cause": "ストレージMiniportドライバーがSRB要求を完了できなかった状態です。パラメーター1が失敗種別を示し、リセット後も要求が完了しない、Abort後も完了しない、要求タイムアウト、暗号化操作の失敗などに分類されます。パラメーター2には問題のドライバー名文字列へのアドレスが示されます。",
+                  "solution": "WinDbgの !analyze -v でパラメーター1～4を確認し、パラメーター2のドライバー名を特定します。該当するストレージコントローラー・NVMe/SATAドライバーやファームウェアをメーカー公式版へ更新または切り戻し、ストレージ診断を実施します。",
+                  "steps": ["4つのパラメーターを記録し、パラメーター1の失敗種別を確認する", "WinDbgの !analyze -v でパラメーター2のドライバー名を確認する", "Storport・Miniport・NVMe/SATA関連のイベントログを確認する", "ストレージコントローラーのドライバーとSSD/HDDファームウェアを確認する", "重要データをバックアップし、メーカーのストレージ診断を実施する"]
               },
               "0x00000024": {
                   "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x24--ntfs-file-system",
@@ -3435,7 +3464,7 @@ jobs:
               item["steps"] = detail["steps"]
               item["sourceUrl"] = detail["url"]
               item["sourceTitle"] = "Microsoft公式 Bug Check 個別解説"
-              item["description"] = (
+              item["description"] = detail.get("description") or (
                   "Microsoft公式の個別Bug Check解説に基づく情報です。"
                   "停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。"
               )
