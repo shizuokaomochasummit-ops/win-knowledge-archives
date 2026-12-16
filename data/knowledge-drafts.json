@@ -6218,7 +6218,9 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [
+        "情報"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-0000001C",
@@ -6482,7 +6484,9 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [
+        "情報"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-00000023",
@@ -6520,7 +6524,9 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [
+        "情報"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-00000025",
@@ -6558,7 +6564,9 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [
+        "情報"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-00000026",
@@ -10315,20 +10323,20 @@
       "title": "DRIVER_POWER_STATE_FAILURE",
       "code": "0x0000009F",
       "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
-      "cause": "ドライバーが不整合または無効な電源状態になったことを示します。未完了の電源要求、IRPの長時間ブロック、PnPとの同期タイムアウト、Directed Power Transitionの失敗などが公式資料に記載されています。",
-      "solution": "イベントログとデバイスマネージャーで関連ドライバーを特定します。最近追加・更新したドライバーやサービスを元に戻す、または更新し、省電力・休止状態からの復帰時に再現するか確認します。必要に応じてメーカー提供の診断、ACPI/BIOS・ファームウェア更新を確認します。",
+      "cause": "デバイスドライバーが一貫性のない電源状態になった、または電源遷移要求を期限内に完了できなかった状態です。パラメーター1が違反種別を示し、値によって未完了の電源要求、ブロックされたIRP、PnP同期タイムアウトなど原因の見方が異なります。",
+      "solution": "WinDbgで !analyze -v を実行し、パラメーター1に応じて !irp、!devstack、!poaction などで停止しているデバイススタックを調べます。最近追加・更新したドライバーを切り分け、スリープ・休止・復帰に関係するBIOS/UEFIやデバイスファームウェアも確認します。",
       "steps": [
-        "ブルースクリーンのパラメーター1～4と表示されたドライバー名を記録する",
-        "イベントビューアーのシステムログで同時刻の電源・PnP・ドライバー関連イベントを確認する",
-        "デバイスマネージャーで該当デバイスの状態とドライバー版を確認する",
-        "最近追加・更新したドライバーや機器を切り分ける",
-        "ダンプがある場合はWinDbgの !analyze -v で停止パラメーターとブロック中のIRPを調べる"
+        "パラメーター1～4と発生した電源操作（スリープ・復帰・シャットダウン等）を記録する",
+        "パラメーター1の値をMicrosoft公式資料の表と照合する",
+        "WinDbgの !analyze -v で未完了IRPや対象デバイスを調べる",
+        "デバイスマネージャーとSystemログで関連デバイス・ドライバーを確認する",
+        "該当ドライバー・ファームウェアをメーカー公式情報に基づき更新または切り戻す"
       ],
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
       "sourceTitle": "Microsoft公式 Bug Check 個別解説",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -11390,21 +11398,22 @@
       "type": "stopcode",
       "title": "DRIVER_IRQL_NOT_LESS_OR_EQUAL",
       "code": "0x000000D1",
-      "description": "Microsoft公式Bug Check Code Referenceの一覧に掲載されている停止コードです。この索引レコードはコード番号と名称のみを示し、原因や対処を推測していません。",
-      "cause": "",
-      "solution": "原因は停止コードのパラメーター、メモリダンプ、Windowsのバージョンなどを確認して調査してください。",
+      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
+      "cause": "IRQLが高い状態で、カーネルモードドライバーがページ可能メモリまたは無効なメモリアドレスへアクセスした状態です。パラメーター1は参照メモリ、2はIRQL、3は操作種別（読み取り・書き込み・実行）、4はアクセスした命令のアドレスです。ネットワーク・ストレージ・GPUなどのドライバーも調査対象ですが、コードだけで特定の機器が原因とは断定できません。",
+      "solution": "WinDbgの !analyze -v とパラメーター4の ln、スタックトレースを使って障害ドライバーを調べます。KiBugCheckDriverが示されていれば参考にし、該当ドライバーをメーカー公式版へ更新または直前の正常版へ戻します。Driver Verifierは対象を最小限に限定して使用します。",
       "steps": [
-        "画面に表示された停止コードと4つのパラメーターを記録する",
-        "イベントビューアーでBugCheck関連イベントを確認する",
-        "メモリダンプがあればWinDbgの !analyze -v で解析する",
-        "Microsoft公式のコード別資料と照合する"
+        "4つのパラメーターと画面に表示されたドライバー名を記録する",
+        "パラメーター1・3・4を中心にWinDbgの !analyze -v で解析する",
+        "パラメーター4に ln を実行し、アクセス元の関数を確認する",
+        "Systemログとデバイスマネージャーで関連ドライバーを確認する",
+        "該当ドライバーを更新または切り戻し、必要な場合のみ対象を限定してDriver Verifierを使う"
       ],
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
-      "sourceTitle": "Bug Check Code Reference",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
+      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
@@ -12056,21 +12065,22 @@
       "type": "stopcode",
       "title": "DRIVER_VERIFIER_DMA_VIOLATION",
       "code": "0x000000E6",
-      "description": "Microsoft公式Bug Check Code Referenceの一覧に掲載されている停止コードです。この索引レコードはコード番号と名称のみを示し、原因や対処を推測していません。",
-      "cause": "",
-      "solution": "原因は停止コードのパラメーター、メモリダンプ、Windowsのバージョンなどを確認して調査してください。",
+      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
+      "cause": "Driver VerifierのDMA検証で違反が検出された状態です。パラメーター1が違反種別を示し、DMAバッファーの範囲外アクセス、二重解放、未マップ領域のフラッシュ、IOMMUによるDMA違反など多くの種類があります。Driver Verifierを有効にしていない場合にも発生し得るため、設定状態を確認します。",
+      "solution": "パラメーター1をMicrosoft公式資料の違反一覧と照合し、デバッガーの追加メッセージとダンプから対象ドライバーを特定します。Driver Verifierを意図せず有効にした場合は無効化を検討し、対象ドライバーを更新・削除します。起動できない場合はセーフモードや回復環境からVerifier設定を解除します。",
       "steps": [
-        "画面に表示された停止コードと4つのパラメーターを記録する",
-        "イベントビューアーでBugCheck関連イベントを確認する",
-        "メモリダンプがあればWinDbgの !analyze -v で解析する",
-        "Microsoft公式のコード別資料と照合する"
+        "パラメーター1～4とデバッガーの違反メッセージを記録する",
+        "パラメーター1の値をMicrosoft公式資料のDMA違反一覧と照合する",
+        "Driver Verifierの有効状態と対象ドライバーを確認する",
+        "WinDbgの !analyze -v で違反を起こしたドライバーを調べる",
+        "Verifierを意図せず有効にした場合は解除し、対象ドライバーを更新または切り戻す"
       ],
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
-      "sourceTitle": "Bug Check Code Reference",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe6--driver-verifier-dma-violation",
+      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
@@ -12725,21 +12735,22 @@
       "type": "stopcode",
       "title": "BUGCODE_USB_DRIVER",
       "code": "0x000000FE",
-      "description": "Microsoft公式Bug Check Code Referenceの一覧に掲載されている停止コードです。この索引レコードはコード番号と名称のみを示し、原因や対処を推測していません。",
-      "cause": "",
-      "solution": "原因は停止コードのパラメーター、メモリダンプ、Windowsのバージョンなどを確認して調査してください。",
+      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
+      "cause": "USBドライバースタック内でエラーが発生した状態です。パラメーター1が違反種別を示し、USBスタック内部エラー、URB/IRPの不整合、ホストコントローラーのハードウェア異常、USBポートの復帰タイムアウトなどが含まれます。",
+      "solution": "パラメーター1と必要に応じてパラメーター2～4を公式資料の表と照合します。USB機器・ハブ・ドックを最小構成にして切り分け、PCメーカー提供のチップセット・USBコントローラー・BIOS/UEFI更新情報を確認します。特定機器で再現する場合は機器側ファームウェアやドライバーも確認します。",
       "steps": [
-        "画面に表示された停止コードと4つのパラメーターを記録する",
-        "イベントビューアーでBugCheck関連イベントを確認する",
-        "メモリダンプがあればWinDbgの !analyze -v で解析する",
-        "Microsoft公式のコード別資料と照合する"
+        "4つのパラメーターを記録し、特にパラメーター1の違反種別を確認する",
+        "USB機器・ハブ・ドックを取り外して最小構成で再現性を確認する",
+        "WinDbgの !analyze -v でUSBスタックと関連ドライバーを調べる",
+        "チップセット・USBコントローラーのドライバーとBIOS/UEFIの更新情報を確認する",
+        "特定のUSB機器で再現する場合は別ポート・別PCで確認し、機器側の更新情報を調べる"
       ],
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
-      "sourceTitle": "Bug Check Code Reference",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xfe--bugcode-usb-driver",
+      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
