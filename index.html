@@ -629,6 +629,31 @@
       }
     }
 
+    // 回復環境・スタートアップ修復のエラーは、回復関連語とエラーコードの両方が一致した場合だけリンクする。
+    if (item.type === "windows_issue") {
+      const recoveryPattern = /回復環境|回復オプション|スタートアップ修復|自動修復|winre|windows recovery|startup repair|recovery options/i;
+      const errorCodes = value => (
+        String(value || "").toUpperCase().match(/0X[0-9A-F]{8}/g) || []
+      );
+      const currentText = [item.title, item.description, item.cause, item.solution].join(" ");
+      const currentCodes = new Set([
+        ...errorCodes(item.code),
+        ...errorCodes(currentText)
+      ]);
+      if (recoveryPattern.test(currentText) && currentCodes.size) {
+        related.push(...all.filter(candidate => {
+          if (candidate.id === item.id || candidate.type !== "windows_issue") return false;
+          const candidateText = [candidate.title, candidate.description, candidate.cause, candidate.solution].join(" ");
+          if (!recoveryPattern.test(candidateText)) return false;
+          const candidateCodes = [
+            ...errorCodes(candidate.code),
+            ...errorCodes(candidateText)
+          ];
+          return candidateCodes.some(code => currentCodes.has(code));
+        }));
+      }
+    }
+
     // 障害情報同士は、修正KBが完全一致する場合だけ相互リンクする。
     // 類似タイトルや共通キーワードだけでは関連付けない。
     if (item.type === "windows_issue") {
@@ -869,7 +894,7 @@
         relatedSection.className = "related-events";
         relatedSection.style.cssText = "margin:12px 0;padding:10px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;";
         const heading = document.createElement("strong");
-        heading.textContent = item.type === "eventid" ? "関連するイベント（タップして移動）" : item.type === "stopcode" ? "関連する障害事例（Stop Code一致）" : "関連する障害情報（共通の修正KB・Stop Code一致）";
+        heading.textContent = item.type === "eventid" ? "関連するイベント（タップして移動）" : item.type === "stopcode" ? "関連する障害事例（Stop Code一致）" : "関連する障害情報（共通の修正KB・Stop Code・回復エラーコード一致）";
         heading.style.cssText = "display:block;margin-bottom:8px;color:#1e3a8a;";
         relatedSection.appendChild(heading);
         relatedItems.forEach(candidate => {
