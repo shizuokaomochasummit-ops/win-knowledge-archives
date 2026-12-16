@@ -3313,6 +3313,30 @@ jobs:
               "0x0000009C": {"url":"https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9c--machine-check-exception","cause":"致命的なMachine Check Exceptionを示します。パラメーターの意味はCPUアーキテクチャにより異なり、MCA対応CPUではバンク番号やMCA_EXCEPTION構造体、MCi_STATUSの情報が含まれます。Microsoft資料ではWindows Vista以降、この停止コードは通常0x124 WHEA_UNCORRECTABLE_ERRORに置き換えられています。","solution":"Windows Vista以降では通常0x124の記録とWHEA_ERROR_RECORDを優先して調査します。古い環境ではCPU仕様に応じてパラメーターを解釈し、BIOS・冷却・電源・メモリ・CPUなどのメーカー診断を行います。","steps":["WindowsのバージョンとCPUアーキテクチャを確認する","停止コードの4パラメーターを記録する","Vista以降なら0x124やWHEA関連ログ・ダンプも確認する","冷却・電源・オーバークロック設定を標準状態で確認する","メーカーのCPU・メモリ・システム診断を実行する"]},
               "0x000000A5": {"url":"https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa5--acpi-bios-error","cause":"ACPI BIOSがACPI仕様に適合しない、またはWindowsがACPI情報を処理できない場合に発生します。パラメーター1が不整合の種類を示し、他のパラメーターの意味はその値に依存します。BIOSのACPIテーブル、割り込みルーティング、電源管理情報などが調査対象です。","solution":"パラメーター1をMicrosoft公式資料の該当表と照合します。PCメーカーが提供するBIOS/UEFI更新や既知問題を確認し、直前のファームウェア変更があればメーカー手順に従って切り分けます。BIOS更新は機種専用手順と電源確保を確認して実施します。","steps":["停止コードの4パラメーターを記録し、特にパラメーター1を確認する","Microsoft公式資料でパラメーター1に対応する不整合内容を照合する","メーカーのサポートページで対象機種のBIOS/UEFI更新情報を確認する","直前に変更したBIOS設定やファームウェアを確認する","必要な場合はメーカー手順に従ってBIOS更新・診断を行う"]},
               "0x000000C2": {"url":"https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc2--bad-pool-caller","cause":"カーネルメモリプールに対して不正な要求が行われた状態です。パラメーター1が違反種別を示し、二重解放、不正なIRQLでの割り当て・解放、誤ったタグや無効なアドレスの解放など複数のパターンがあります。","solution":"パラメーター1～4をMicrosoft公式資料の表と照合し、WinDbgで !analyze -v を実行して関連ドライバーを調べます。Driver Verifierのメモリプール検証は対象ドライバーを最小限に限定して使用し、Windowsメモリ診断も実施します。","steps":["パラメーター1～4を記録する","パラメーター1の違反種別をMicrosoft公式資料の表と照合する","WinDbgで !analyze -v を実行し、関連ドライバーとプール情報を確認する","Windowsメモリ診断を実行し、Systemログの結果を確認する","必要な場合のみ疑わしいドライバーを限定してDriver Verifierを有効にする"]},
+              "0x0000001B": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1b--pfn-share-count",
+                  "cause": "PFN_SHARE_COUNTを示す古いBug Checkコードです。Microsoft公式資料では、このコードは現在のWindows OSでは使用されていないと明記されています。現行環境で発生したと報告された場合は、表示値・ダンプ・OSバージョンを再確認してください。",
+                  "solution": "現行Windowsでの一般的な修復手順は断定できません。停止コードの表記とダンプを確認し、WinDbgの !analyze -v で実際のBug Check値を特定します。古いOSや特殊な環境の場合は、そのバージョンに対応した資料を参照します。",
+                  "steps": ["OSの製品名・バージョン・ビルドを記録する", "画面表示とイベントログに記録されたBug Check値を照合する", "ダンプをWinDbgで開き !analyze -v を実行する", "Microsoft公式資料で現行OSでは未使用とされている点を確認する", "実際のコードが異なる場合は正しいコードで再検索する"]
+              },
+              "0x00000022": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x22--file-system",
+                  "cause": "FILE_SYSTEMを示す停止コードで、Microsoft資料では発生頻度は非常に低いとされています。コード名だけではファイルシステムやドライバーのどこに問題があるか断定できず、ダンプ解析が必要です。",
+                  "solution": "WinDbgの !analyze で原因情報を確認し、スタック上のファイルシステム関連ドライバーを調べます。イベントログのSystem/Applicationログで同時刻のストレージ・ファイルシステムエラーを照合します。",
+                  "steps": ["停止コードと4つのパラメーターを記録する", "イベントビューアーのSystemログとApplicationログを確認する", "ダンプをWinDbgで開き !analyze -v を実行する", "スタック上のファイルシステム・ストレージ関連モジュールを確認する", "特定されたドライバーやストレージ機器の更新・診断を行う"]
+              },
+              "0x00000023": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x23--fat-file-system",
+                  "cause": "FATファイルシステムで問題が発生した状態です。Microsoft資料ではファイルシステムやディスクの破損、不良セクター、SCSI/IDEドライバーの問題、非ページプールメモリの枯渇などが原因候補として説明されています。",
+                  "solution": "SystemログのSCSI・FASTFAT関連イベントとApplicationログのAutochk記録を確認します。重要データをバックアップし、メーカーのストレージ診断を実行します。ファイルシステム検査は対象ボリュームを確認したうえで実施します。",
+                  "steps": ["パラメーター1～4を記録する", "SystemログでSCSI・FASTFAT関連イベントを確認する", "ApplicationログでAutochkの記録を確認する", "重要データをバックアップしてメーカーのストレージ診断を実行する", "ダンプがあればパラメーター3を使い .cxr と kb で例外発生箇所を確認する"]
+              },
+              "0x00000025": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x25--npfs-file-system",
+                  "cause": "NPFSファイルシステムで問題が発生した状態です。Microsoft資料では非ページプールメモリの枯渇が原因候補として説明されています。インデックス処理中などに空きが極端に少ない場合、非ページプールを必要とする別のカーネルドライバーが引き金になる可能性もあります。",
+                  "solution": "ダンプと !analyze で非ページプールの状態や関連ドライバーを調べます。タスクマネージャーやパフォーマンスモニターで非ページプールの使用量を確認し、メモリを大量に消費するドライバーや常駐ソフトを切り分けます。物理メモリ増設は使用量と機器仕様を確認したうえで検討します。",
+                  "steps": ["停止コードと発生時の状況を記録する", "WinDbgの !analyze -v でダンプを確認する", "非ページプールの使用量と推移を確認する", "最近追加したカーネルドライバーや常駐ソフトを切り分ける", "必要に応じてメーカー診断とメモリ構成の確認を行う"]
+              },
               "0x00000024": {
                   "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x24--ntfs-file-system",
                   "cause": "NTFSボリュームへの読み書きを担うntfs.sysで問題が発生したことを示します。Microsoft公式資料ではNTFSの破損、不良セクター、ストレージドライバーの破損などが原因候補として説明されています。",
