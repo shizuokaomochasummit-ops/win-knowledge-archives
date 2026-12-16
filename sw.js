@@ -1,5 +1,9 @@
+const CACHE_NAME = "win-trouble-navigator-v15";
 
-const CACHE_NAME = "windows-knowledge-v14";
+const OLD_CACHE_PREFIXES = [
+  "windows-knowledge-",
+  "win-trouble-navigator-"
+];
 
 const APP_FILES = [
   "./",
@@ -20,7 +24,10 @@ self.addEventListener("activate", event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key !== CACHE_NAME)
+          .filter(key =>
+            key !== CACHE_NAME &&
+            OLD_CACHE_PREFIXES.some(prefix => key.startsWith(prefix))
+          )
           .map(key => caches.delete(key))
       )
     ).then(() => self.clients.claim())
