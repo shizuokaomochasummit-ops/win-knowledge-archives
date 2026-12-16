@@ -523,6 +523,56 @@
     container.appendChild(p);
   }
 
+  // 再起動調査で相互に参照すると役立つイベントID。
+  // 片方向だけのリンクにならないよう、対応関係を両側に定義する。
+  const RELATED_EVENT_IDS = {
+    "12": ["6005", "6009"],
+    "6005": ["12", "6009"],
+    "6009": ["12", "6005"],
+    "13": ["1074", "6006"],
+    "1074": ["13", "6006"],
+    "6006": ["13", "1074"],
+    "41": ["1001", "6008"],
+    "1001": ["41"],
+    "6008": ["41"]
+  };
+
+  function getEventIds(item) {
+    return [
+      ...(Array.isArray(item.eventIds) ? item.eventIds : []),
+      item.code,
+      item.title
+    ].filter(Boolean).map(value => {
+      const match = String(value).match(/(?:event\\s*id\\s*)?(\\d{1,6})/i);
+      return match ? String(Number(match[1])) : "";
+    }).filter(Boolean);
+  }
+
+  function isMicrosoftRebootEvent(item) {
+    const url = String(item.sourceUrl || "").toLowerCase();
+    return item.type === "eventid" &&
+      url.includes("learn.microsoft.com/") &&
+      [
+        "troubleshoot-unexpected-reboots-system-event-logs",
+        "event-id-41-restart",
+        "windows-boot-issues-troubleshooting"
+      ].some(fragment => url.includes(fragment));
+  }
+
+  function openRelatedEvent(eventId) {
+    const matches = allItems().filter(item =>
+      isMicrosoftRebootEvent(item) && getEventIds(item).includes(String(eventId))
+    );
+    if (!matches.length) return;
+    showItems(matches, "関連イベント Event ID " + eventId);
+    const firstCard = $("resultList").querySelector(".item");
+    const titleButton = firstCard?.querySelector(".title-toggle");
+    if (titleButton) {
+      titleButton.click();
+      firstCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
   function showItems(items, label) {
     favoriteMode = label === "お気に入り";
     unsortedItems = [...items];
@@ -725,6 +775,40 @@
       addField(details, item.type === "stopcode" ? "原因（想定を含む）" : "原因", item.cause);
       addField(details, "対処方法", item.solution);
       addField(details, "確認手順", item.steps);
+
+      if (isMicrosoftRebootEvent(item)) {
+        const currentIds = getEventIds(item);
+        const relatedIds = [...new Set(
+          currentIds.flatMap(id => RELATED_EVENT_IDS[id] || [])
+        )].filter(id => !currentIds.includes(id));
+        const relatedItems = allItems().filter(candidate =>
+          isMicrosoftRebootEvent(candidate) &&
+          getEventIds(candidate).some(id => relatedIds.includes(id))
+        );
+        if (relatedItems.length) {
+          const relatedSection = document.createElement("section");
+          relatedSection.className = "related-events";
+          relatedSection.style.cssText = "margin:12px 0;padding:10px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;";
+          const heading = document.createElement("strong");
+          heading.textContent = "関連するイベント（タップして移動）";
+          heading.style.cssText = "display:block;margin-bottom:8px;color:#1e3a8a;";
+          relatedSection.appendChild(heading);
+          relatedIds.forEach(eventId => {
+            const candidates = relatedItems.filter(candidate =>
+              getEventIds(candidate).includes(eventId)
+            );
+            if (!candidates.length) return;
+            const link = document.createElement("button");
+            link.type = "button";
+            link.className = "light";
+            link.textContent = "Event ID " + eventId + " を開く";
+            link.style.cssText = "display:block;width:100%;margin-top:6px;text-align:left;";
+            link.addEventListener("click", () => openRelatedEvent(eventId));
+            relatedSection.appendChild(link);
+          });
+          details.appendChild(relatedSection);
+        }
+      }
 
       addField(details, "発生時KB", item.code);
       addField(details, "修正KB", item.resolutionCodes);
