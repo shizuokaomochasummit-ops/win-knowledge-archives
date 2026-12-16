@@ -3896,11 +3896,96 @@ jobs:
           print("出力先:", OUTPUT)
           PY
 
+      - name: Auto-register complete drafts as unverified knowledge
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          main_path = Path("data/knowledge.json")
+          draft_path = Path("data/knowledge-drafts.json")
+          main_data = json.loads(main_path.read_text(encoding="utf-8"))
+          draft_data = json.loads(draft_path.read_text(encoding="utf-8"))
+          existing = main_data.get("knowledge", [])
+          drafts = draft_data.get("knowledge", [])
+
+          def as_text(value):
+              if isinstance(value, list):
+                  return "\\n".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
+          def norm(value):
+              if isinstance(value, list):
+                  return ",".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
+              return str(value or "").strip().casefold()
+
+          def identity(item):
+              return "|".join([
+                  norm(item.get("type")), norm(item.get("code")),
+                  norm(item.get("windows")), norm(item.get("server")),
+                  norm(item.get("manufacturer"))
+              ])
+
+          def is_complete(item):
+              if not isinstance(item, dict) or item.get("type") not in ("stopcode", "eventid", "windows_issue"):
+                  return False
+              for field in ("id", "title", "code", "description", "cause", "solution", "sourceUrl"):
+                  if not as_text(item.get(field)):
+                      return False
+              if not as_text(item.get("steps")) or not as_text(item.get("sourceUrl")).startswith("https://"):
+                  return False
+              return True
+
+          existing_ids = {str(x.get("id", "")) for x in existing if isinstance(x, dict)}
+          existing_keys = {identity(x) for x in existing if isinstance(x, dict)}
+          selected = {}
+          for item in drafts:
+              if not is_complete(item):
+                  continue
+              item_id = str(item["id"]).strip()
+              key = identity(item)
+              if item_id in existing_ids or key in existing_keys:
+                  continue
+              score = (len(as_text(item.get("cause"))), len(as_text(item.get("solution"))), len(as_text(item.get("steps"))))
+              if key not in selected or score > selected[key][0]:
+                  selected[key] = (score, item)
+
+          additions = []
+          today = datetime.now(timezone.utc).date().isoformat()
+          for _, source in selected.values():
+              item = dict(source)
+              item["steps"] = as_text(item.get("steps"))
+              item["windows"] = as_text(item.get("windows"))
+              item["server"] = as_text(item.get("server"))
+              item["keywords"] = item.get("keywords") or item.get("matchedKeywords") or [item["title"], item["code"]]
+              item["reviewStatus"] = "未確認"
+              item["verificationStatus"] = "unverified"
+              item["reliability"] = item.get("reliability") or "unassessed"
+              item["updatedAt"] = item.get("updatedAt") or today
+              additions.append(item)
+              existing_ids.add(str(item["id"]))
+              existing_keys.add(identity(item))
+
+          if additions:
+              main_data["knowledge"] = existing + additions
+              main_data["updatedAt"] = today
+              temp_path = main_path.with_suffix(".json.tmp")
+              temp_path.write_text(json.dumps(main_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+              json.loads(temp_path.read_text(encoding="utf-8"))
+              temp_path.replace(main_path)
+
+          print("自動登録件数:", len(additions))
+          print("登録後の正式ナレッジ総数:", len(main_data.get("knowledge", [])))
+          for kind in ("stopcode", "eventid", "windows_issue"):
+              print(kind, sum(1 for x in additions if x.get("type") == kind))
+          print("未確認・未検証の属性を維持。不完全な下書きは保持。")
+          PY
       - name: Commit draft data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/knowledge-drafts.json
+          git add data/knowledge-drafts.json data/knowledge.json
 
           if git diff --cached --quiet; then
             echo "変更がないためコミットをスキップします"
