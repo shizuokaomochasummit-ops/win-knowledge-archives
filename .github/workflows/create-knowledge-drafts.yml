@@ -3085,6 +3085,109 @@ jobs:
               })
               existing_stop_codes.add(stop_code.upper())
 
+          # Microsoft Learnの公式Bug Check一覧を直接取得し、掲載コードを追加収集する。
+          # ネットワーク取得やページ構造変更に失敗した場合も、既存の36件と他カテゴリの生成は継続する。
+          try:
+              import urllib.request
+              from html.parser import HTMLParser
+
+              class BugCheckTableParser(HTMLParser):
+                  def __init__(self):
+                      super().__init__(convert_charrefs=True)
+                      self.in_row = False
+                      self.in_cell = False
+                      self.cells = []
+                      self.cell_text = []
+                      self.rows = []
+
+                  def handle_starttag(self, tag, attrs):
+                      if tag == "tr":
+                          self.in_row = True
+                          self.cells = []
+                      elif tag in ("td", "th") and self.in_row:
+                          self.in_cell = True
+                          self.cell_text = []
+
+                  def handle_data(self, data):
+                      if self.in_row and self.in_cell:
+                          self.cell_text.append(data)
+
+                  def handle_endtag(self, tag):
+                      if tag in ("td", "th") and self.in_row and self.in_cell:
+                          self.cells.append(" ".join(self.cell_text).strip())
+                          self.in_cell = False
+                      elif tag == "tr" and self.in_row:
+                          if self.cells:
+                              self.rows.append(self.cells)
+                          self.in_row = False
+                          self.in_cell = False
+
+              request = urllib.request.Request(
+                  stop_source_url,
+                  headers={"User-Agent": "WindowsKnowledgeArchives/1.0"}
+              )
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  official_html = response.read().decode("utf-8", errors="replace")
+
+              parser = BugCheckTableParser()
+              parser.feed(official_html)
+              remote_added = 0
+
+              for cells in parser.rows:
+                  row_text = " ".join(cells)
+                  code_match = re.search(r"\\b0x[0-9A-Fa-f]{8}\\b", row_text)
+                  if not code_match:
+                      continue
+                  code_value = code_match.group(0).upper()
+                  name_value = ""
+                  for cell in cells:
+                      candidate = re.sub(r"\\s+", " ", cell).strip()
+                      if re.fullmatch(r"[A-Z][A-Z0-9_]{2,}", candidate):
+                          name_value = candidate
+                  if not name_value or code_value in existing_stop_codes:
+                      continue
+
+                  drafts.append({
+                      "id": "DRAFT-MS-STOP-" + code_value[2:],
+                      "type": "stopcode",
+                      "title": name_value,
+                      "code": code_value,
+                      "description": (
+                          "Microsoft公式Bug Check Code Referenceの一覧に掲載されている停止コードです。"
+                          "この索引レコードはコード番号と名称のみを示し、原因や対処を推測していません。"
+                      ),
+                      "cause": "",
+                      "solution": (
+                          "原因は停止コードのパラメーター、メモリダンプ、Windowsのバージョンなどを確認して調査してください。"
+                      ),
+                      "steps": [
+                          "画面に表示された停止コードと4つのパラメーターを記録する",
+                          "イベントビューアーでBugCheck関連イベントを確認する",
+                          "メモリダンプがあればWinDbgの !analyze -v で解析する",
+                          "Microsoft公式のコード別資料と照合する"
+                      ],
+                      "windows": "Windows",
+                      "manufacturer": "Microsoft",
+                      "sourceType": "microsoft_official",
+                      "sourceLabel": "Microsoft公式",
+                      "sourceUrl": stop_source_url,
+                      "sourceTitle": "Bug Check Code Reference",
+                      "reliability": "unassessed",
+                      "verificationStatus": "unverified",
+                      "reviewStatus": "未確認",
+                      "matchedKeywords": ["Stop Code", "Bug Check", "ブルースクリーン", "停止コード", code_value, name_value]
+                  })
+                  existing_stop_codes.add(code_value)
+                  remote_added += 1
+
+              print("Microsoft公式一覧から追加したStop Code:", remote_added)
+              if not parser.rows:
+                  print("警告: 公式一覧の表を解析できませんでした。固定カタログは保持します。")
+
+          except Exception as exc:
+              print("警告: Microsoft公式Stop Code一覧の自動取得に失敗しました:", str(exc))
+              print("固定カタログと他のナレッジ生成は継続します。")
+
           drafts = [
               item for item in drafts
               if not navigation_title.fullmatch(
