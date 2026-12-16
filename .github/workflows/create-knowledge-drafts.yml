@@ -2724,6 +2724,83 @@ jobs:
                   "reviewStatus": "未確認",
                   "matchedKeywords": [code, entry["status_name"], "Active Directory", "DSRM", "NTDS.DIT", "起動エラー"]
               })
+          # Google Cloud公式資料に記載されたCompute Engine上のWindows Server起動エラーを個別登録する。
+          # Azure VMや一般PCの障害として扱わず、対象プラットフォームと出典を明確に分離する。
+          google_cloud_boot_error_definitions = [
+              (
+                  "0xC000000E",
+                  "BCDがファームウェアから到達できない起動デバイスを参照しています。ディスク復元・複製・ディスク構成変更後に発生する場合があります。"
+              ),
+              (
+                  "0xC0000001",
+                  "BCDがファームウェアから到達できない起動デバイスを参照しています。ディスク復元・複製・ディスク構成変更後に発生する場合があります。"
+              ),
+              (
+                  "0xC0000225",
+                  "ブートローダーまたはBCDエントリが欠落しているか、無効になっている状態です。"
+              ),
+              (
+                  "0xC000000F",
+                  "ブートローダーまたはBCDエントリが欠落しているか、無効になっている状態です。"
+              ),
+              (
+                  "0xC000014C",
+                  "BCDストアが欠落、不完全、または破損している状態です。"
+              ),
+              (
+                  "0xC0000034",
+                  "BCDストアが欠落、不完全、または破損している状態です。"
+              ),
+              (
+                  "0xC0000098",
+                  "BCDストアが欠落、不完全、または破損している状態です。"
+              ),
+              (
+                  "0xC0000102",
+                  "BCDストアが欠落、不完全、または破損している状態です。"
+              )
+          ]
+          for code, cause in google_cloud_boot_error_definitions:
+              recovery_boot_error_drafts.append({
+                  "id": "DRAFT-GCP-BOOT-" + code[2:],
+                  "type": "windows_issue",
+                  "title": "Google Cloud Compute Engine Windows Server 起動エラー " + code,
+                  "code": code,
+                  "occurrenceCodes": [],
+                  "description": (
+                      "Google Cloud Compute Engine上のWindows Serverインスタンスで、"
+                      "Windows Boot Managerに表示される起動エラー " + code + " の情報です。"
+                      "Google Cloud公式資料に記載されたコードの意味を登録しています。"
+                      "Azure VMや一般のWindows PCに同じ原因が当てはまることを示すものではありません。"
+                  ),
+                  "cause": cause,
+                  "solution": (
+                      "まず対象ブートディスクのスナップショットを作成します。"
+                      "その後、ブートディスクを別の復旧用Windows VMへデータディスクとして接続し、"
+                      "Windowsのスタートアップ修復などでオフライン修復を行います。"
+                      "修復できない場合はスナップショットからディスクを復元します。"
+                  ),
+                  "steps": [
+                      "Compute Engineのシリアルポート2でWindows Boot ManagerのStatusコードとInfo行を確認する",
+                      "修復作業の前に対象ブートディスクのスナップショットを作成する",
+                      "対象ディスクを復旧用Windows VMへデータディスクとして接続する",
+                      "Windowsのスタートアップ修復ツールを使用してBCD・ブート構成を調査し修復する",
+                      "ディスクを元のVMへ戻して起動を確認し、修復できない場合はスナップショットから復元する"
+                  ],
+                  "status": "未解決",
+                  "resolution": "",
+                  "resolutionCodes": [],
+                  "windows": ["Windows Server"],
+                  "server": ["Google Cloud Compute Engine"],
+                  "manufacturer": "Google Cloud",
+                  "sourceType": "cloud_provider_official",
+                  "sourceLabel": "Google Cloud公式",
+                  "sourceUrl": "https://docs.cloud.google.com/compute/docs/troubleshooting/troubleshooting-windows-boot-issues?hl=ja",
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "reviewStatus": "未確認",
+                  "matchedKeywords": [code, "Google Cloud", "Compute Engine", "Windows Server", "BCD", "Windows Boot Manager", "起動エラー"]
+              })
           # Windows Client向けの一般的なブートローダー障害。個別の16進数コードは資料にないため数値コードとして登録しない。
           recovery_boot_error_drafts.append({
               "id": "DRAFT-MS-WINCLIENT-BOOTLOADER-GENERAL",
