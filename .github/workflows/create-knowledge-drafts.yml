@@ -3043,6 +3043,11 @@ jobs:
               ("0xC0000221", "STATUS_IMAGE_CHECKSUM_MISMATCH"),
               ("0xDEADDEAD", "MANUALLY_INITIATED_CRASH1"),
               ("0x000000D1", "DRIVER_IRQL_NOT_LESS_OR_EQUAL"),
+              ("0x00000113", "VIDEO_DXGKRNL_FATAL_ERROR"),
+              ("0x00000117", "VIDEO_TDR_TIMEOUT_DETECTED"),
+              ("0x00000126", "NETIO_INVALID_POOL_CALLER"),
+              ("0x00000133", "DPC_WATCHDOG_VIOLATION"),
+              ("0x00000144", "BUGCODE_USB3_DRIVER"),
               ("0x0000009F", "DRIVER_POWER_STATE_FAILURE"),
               ("0x000000E6", "DRIVER_VERIFIER_DMA_VIOLATION"),
               ("0x000000FE", "BUGCODE_USB_DRIVER")
@@ -3364,6 +3369,36 @@ jobs:
                   "cause": "USBドライバースタック内でエラーが発生した状態です。パラメーター1が違反種別を示し、USBスタック内部エラー、URB/IRPの不整合、ホストコントローラーのハードウェア異常、USBポートの復帰タイムアウトなどが含まれます。",
                   "solution": "パラメーター1と必要に応じてパラメーター2～4を公式資料の表と照合します。USB機器・ハブ・ドックを最小構成にして切り分け、PCメーカー提供のチップセット・USBコントローラー・BIOS/UEFI更新情報を確認します。特定機器で再現する場合は機器側ファームウェアやドライバーも確認します。",
                   "steps": ["4つのパラメーターを記録し、特にパラメーター1の違反種別を確認する", "USB機器・ハブ・ドックを取り外して最小構成で再現性を確認する", "WinDbgの !analyze -v でUSBスタックと関連ドライバーを調べる", "チップセット・USBコントローラーのドライバーとBIOS/UEFIの更新情報を確認する", "特定のUSB機器で再現する場合は別ポート・別PCで確認し、機器側の更新情報を調べる"]
+              },
+              "0x00000113": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x113---video-dxgkrnl-fatal-error",
+                  "cause": "DirectX Graphics Kernelが致命的な違反を検出した状態です。GPUスケジューリング、グラフィックスカーネルとディスプレイドライバー間の処理、GPUまたは関連ファームウェアの問題が調査対象になります。コードだけでGPU本体の故障とは断定できません。",
+                  "solution": "WinDbgで !analyze -v とグラフィックス関連のスタックを確認し、ディスプレイドライバーをメーカー公式版へ更新または切り戻します。外付けGPU・ドック・複数GPU構成を切り分け、BIOS/UEFIとチップセットの互換性も確認します。",
+                  "steps": ["停止コードと4つのパラメーターを記録する", "WinDbgの !analyze -v で障害モジュールとスタックを確認する", "GPUドライバーをメーカー公式版へ更新または切り戻す", "外付けGPU・ドック・複数GPU構成を最小構成で切り分ける", "メーカーのGPU・システム診断とBIOS/UEFI更新情報を確認する"]
+              },
+              "0x00000117": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x117---video-tdr-timeout-detected",
+                  "cause": "GPUが応答を停止し、Timeout Detection and Recovery（TDR）による検出が行われた状態です。0x116とは異なり、このコードはタイムアウト検出を示します。GPU処理の停止、ディスプレイドライバー、電源・冷却、GPU構成などが調査対象です。",
+                  "solution": "イベントビューアーでDisplay関連イベントと発生時刻を照合し、ダンプやライブカーネルダンプを確認します。GPUドライバーを更新・切り戻し、オーバークロックを解除して温度・電源・冷却を調べます。TDRレジストリ値の変更を安易な回避策として行わないでください。",
+                  "steps": ["発生時刻とGPU負荷、画面のちらつき・ブラックアウトの有無を記録する", "イベントビューアーでDisplay関連イベントを確認する", "WinDbgでダンプを解析しGPU関連モジュールを確認する", "GPUドライバーを更新または直前の版へ戻す", "オーバークロックを解除し、GPU温度・電源・冷却をメーカー診断で確認する"]
+              },
+              "0x00000126": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x126---netio-invalid-pool-caller",
+                  "cause": "ネットワークI/Oサブシステムで無効なメモリプール操作が検出された状態です。ネットワーク関連ドライバーやフィルタードライバーによるプール操作の不整合が調査対象ですが、コードだけで特定のNICやVPN製品が原因とは断定できません。",
+                  "solution": "WinDbgの !analyze -v で障害スタックとネットワーク関連モジュールを確認します。NIC・Wi-Fi・VPN・ファイアウォール・パケットフィルターのドライバーを確認し、メーカー公式版へ更新または切り戻して切り分けます。",
+                  "steps": ["停止コードとパラメーターを記録する", "WinDbgで !analyze -v を実行し、障害スタックを確認する", "NIC・Wi-Fi・VPN・ファイアウォール等のネットワークフィルタードライバーを一覧化する", "直前に更新したネットワーク関連ソフト・ドライバーを切り戻して再現性を確認する", "PCまたはネットワーク機器メーカーの公式ドライバーと診断情報を確認する"]
+              },
+              "0x00000133": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
+                  "cause": "DPC Watchdogが、単一のDPC処理が許容時間を超えた場合、またはDISPATCH_LEVEL以上のIRQLで長時間処理が続いた場合に発生します。パラメーター1が単一処理のタイムアウトか累積時間超過かを区別し、他のパラメーターの意味もそれに依存します。",
+                  "solution": "WinDbgで !analyze -v を実行し、パラメーター1に応じてDPC/ISRの実行時間やスタックを確認します。ストレージ・ネットワーク・GPUなどのドライバーを切り分け、メーカー公式ドライバーへ更新または切り戻します。",
+                  "steps": ["4つのパラメーターを記録し、パラメーター1を確認する", "パラメーター1の値をMicrosoft公式資料の説明と照合する", "WinDbgで !analyze -v を実行しDPC/ISR関連スタックを調べる", "Systemログでストレージ・ネットワーク・Display関連エラーを確認する", "最近更新したドライバーや追加したハードウェアを切り分ける"]
+              },
+              "0x00000144": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x144---bugcode-usb3-driver",
+                  "cause": "USB 3.xドライバースタック内で致命的なエラーが検出された状態です。USBホストコントローラー、ハブ、接続機器、USBドライバー間の処理や電源管理が調査対象になります。パラメーターの意味は違反種別に応じて確認します。",
+                  "solution": "USB機器・ハブ・ドックを外して最小構成で切り分けます。PCメーカー提供のチップセット・USBホストコントローラードライバーとBIOS/UEFIを確認し、特定のUSB機器で再現する場合は機器側ファームウェアも調べます。",
+                  "steps": ["停止コードと4つのパラメーターを記録する", "USB機器・ハブ・ドックを外して最小構成で再現性を確認する", "WinDbgの !analyze -v でUSB関連スタックを調べる", "チップセット・USBホストコントローラードライバーをメーカー公式版へ更新する", "特定機器で再現する場合は別ポート・別PCで切り分け、機器側ファームウェアを確認する"]
               },
               "0x00000024": {
                   "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x24--ntfs-file-system",
