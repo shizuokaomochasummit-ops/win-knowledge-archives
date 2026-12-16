@@ -2590,12 +2590,63 @@ jobs:
                   "matchedKeywords": ["0xC0000225", "Windows Boot Manager", "BCD", "ドライバー", "レジストリ", "起動エラー", "WinRE"]
               }
           ]
-          # Microsoft公式のAzure VMブート診断資料に掲載された追加コード。
-          # 一覧資料では個々の原因を断定していないため、原因は画面のFile/Info欄で要確認とする。
+          # Microsoft公式の個別記事があるコードは、一般一覧の簡易レコードと重複させず詳細情報を登録する。
+          recovery_boot_error_drafts.extend([
+              {
+                  "id": "DRAFT-MS-AZURE-BOOT-0XC0000221",
+                  "type": "windows_issue",
+                  "title": "Windows起動エラー 0xC0000221",
+                  "code": "0xC0000221",
+                  "occurrenceCodes": [],
+                  "description": "Azure Windows VMが起動せず、winload／ntoskrnl.exeの読み込み時にStatus 0xC0000221が表示される問題です。Microsoft公式資料ではファイルシステムの破損が原因として示されています。",
+                  "cause": "ファイルシステムまたはWindowsシステムファイルの破損が原因として示されています。",
+                  "solution": "OSディスクをバックアップしたうえで、Microsoft公式手順に従い別VMへ接続してDISMのRestoreHealthとオフラインSFCを実行します。対象はAzure Windows VMです。",
+                  "steps": ["Status 0xC0000221と画面のFile欄を記録する", "OSディスクのバックアップを確保する", "OSディスクを調査用VMへ接続し、ドライブ文字を確認する", "適切なWinREイメージまたはWindows ISOをソースにDISM RestoreHealthを実行する", "オフラインSFCを実行し、修復後にVMの起動を確認する"],
+                  "status": "未解決",
+                  "resolution": "",
+                  "resolutionCodes": [],
+                  "windows": ["Azure Windows VM"],
+                  "server": ["Azure VM"],
+                  "manufacturer": "Microsoft",
+                  "sourceType": "microsoft_official",
+                  "sourceLabel": "Microsoft公式",
+                  "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000221",
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "reviewStatus": "未確認",
+                  "matchedKeywords": ["0xC0000221", "ntoskrnl.exe", "DISM", "SFC", "ファイルシステム破損"]
+              },
+              {
+                  "id": "DRAFT-MS-AZURE-BOOT-0XC0000605",
+                  "type": "windows_issue",
+                  "title": "Windows起動エラー 0xC0000605（Winload.exe）",
+                  "code": "0xC0000605",
+                  "occurrenceCodes": [],
+                  "description": "Azure Windows VMの起動時にwinload.exeのStatus 0xC0000605が表示され、OSコンポーネントの有効期限切れと示される問題です。Microsoft公式資料では期限付きプレビューイメージの試用期間終了が原因例として説明されています。",
+                  "cause": "VM作成に使用したイメージがRTMではない期限付きプレビューイメージで、試用期間が終了していることが原因として示されています。",
+                  "solution": "期限切れのプレビューイメージを通常の修復コマンドで延命することはできません。Microsoft公式資料に従い、適切なRTMイメージまたは有効なMarketplaceイメージを使用してVMを再デプロイします。対象はAzure Windows VMです。",
+                  "steps": ["File欄がwinload.exe、Statusが0xC0000605であることを確認する", "VMの作成元イメージとプレビュー／評価版の有効期限を確認する", "必要なデータを保全する", "有効なRTMまたはMarketplaceイメージからVMを再デプロイする"],
+                  "status": "未解決",
+                  "resolution": "",
+                  "resolutionCodes": [],
+                  "windows": ["Azure Windows VM"],
+                  "server": ["Azure VM"],
+                  "manufacturer": "Microsoft",
+                  "sourceType": "microsoft_official",
+                  "sourceLabel": "Microsoft公式",
+                  "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/error-code-0xc0000605",
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "reviewStatus": "未確認",
+                  "matchedKeywords": ["0xC0000605", "winload.exe", "プレビューイメージ", "有効期限"]
+              }
+          ])
+          # Microsoft公式のAzure VMブート診断資料に掲載されたコードのうち、個別記事のあるものは除外。
+          # 一覧資料だけでは個々の原因を断定しない。
           for boot_code in [
-              "0xC000000E", "0xC000000F", "0xC0000011", "0xC0000034",
-              "0xC0000098", "0xC00000BA", "0xC000014C", "0xC0000221",
-              "0xC0000225", "0xC0000359", "0xC0000605"
+              "0xC000000E", "0xC0000011", "0xC0000034",
+              "0xC0000098", "0xC00000BA", "0xC000014C",
+              "0xC0000359"
           ]:
               recovery_boot_error_drafts.append({
                   "id": "DRAFT-MS-AZURE-BOOT-" + boot_code.upper(),
