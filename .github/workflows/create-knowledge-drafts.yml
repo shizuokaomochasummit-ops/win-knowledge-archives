@@ -3190,6 +3190,93 @@ jobs:
               print("警告: Microsoft公式Stop Code一覧の自動取得に失敗しました:", str(exc))
               print("固定カタログと他のナレッジ生成は継続します。")
 
+          # Microsoft公式の個別Bug Check解説から確認できた主要コードの原因・対処を補完する。
+          # 内容は各コードのパラメーター説明に依存するため、一般化しすぎない。
+          microsoft_stop_details = {
+              "0x0000009F": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
+                  "cause": "ドライバーが不整合または無効な電源状態になったことを示します。未完了の電源要求、IRPの長時間ブロック、PnPとの同期タイムアウト、Directed Power Transitionの失敗などが公式資料に記載されています。",
+                  "solution": "イベントログとデバイスマネージャーで関連ドライバーを特定します。最近追加・更新したドライバーやサービスを元に戻す、または更新し、省電力・休止状態からの復帰時に再現するか確認します。必要に応じてメーカー提供の診断、ACPI/BIOS・ファームウェア更新を確認します。",
+                  "steps": ["ブルースクリーンのパラメーター1～4と表示されたドライバー名を記録する", "イベントビューアーのシステムログで同時刻の電源・PnP・ドライバー関連イベントを確認する", "デバイスマネージャーで該当デバイスの状態とドライバー版を確認する", "最近追加・更新したドライバーや機器を切り分ける", "ダンプがある場合はWinDbgの !analyze -v で停止パラメーターとブロック中のIRPを調べる"]
+              },
+              "0x0000000A": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xa--irql-not-less-or-equal",
+                  "cause": "カーネルモードのドライバーが、IRQLが高い状態で無効なアドレスやページ可能メモリにアクセスした場合に発生します。不正なポインター、解放済みメモリへのアクセス、ページング可能コードへの不適切なアクセスなどが記載されています。",
+                  "solution": "ダンプのスタックトレースと障害発生時のドライバーを確認します。イベントビューアーで同時刻のエラーを調べ、特定されたドライバーを更新または切り戻します。Driver Verifierは対象ドライバーを最小限に絞って使用します。",
+                  "steps": ["停止コードの4つのパラメーターを記録する", "イベントビューアーのシステムログで同時刻のドライバーエラーを確認する", "ダンプをWinDbgで開き !analyze -v とスタックトレースを確認する", "障害ドライバーが特定できた場合は更新または切り戻す", "必要な場合のみ対象を限定してDriver Verifierを実行する"]
+              },
+              "0x0000003B": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
+                  "cause": "システムサービス実行中に例外が発生したことを示します。NULLポインター参照や不正アドレスへのアクセス、メモリの早期解放、データ構造の破損などが公式資料に記載されています。",
+                  "solution": "パラメーター3のコンテキストレコードを使ってWinDbgで例外発生箇所を調べます。!analyzeで障害モジュールを確認し、ドライバー名が特定できた場合は該当ドライバーを調査します。",
+                  "steps": ["停止コードのパラメーター1～4を記録する", "イベントビューアーで同時刻のシステムエラーを確認する", "ダンプをWinDbgで開き !analyze -v を実行する", "パラメーター3を使って .cxr を実行し、kbでスタックを確認する", "障害モジュールが判明した場合は該当ドライバーの更新・切り戻しを検討する"]
+              },
+              "0x0000007E": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7e--system-thread-exception-not-handled",
+                  "cause": "システムスレッドで発生した例外をエラーハンドラーが処理できなかったことを示します。例外コードにはアクセス違反などがあり、発生した例外の特定が必要です。",
+                  "solution": "パラメーター2の例外アドレスから障害ドライバーや関数を特定します。ブルースクリーンにドライバー名が表示されている場合は、そのドライバーを無効化・削除またはメーカー提供版へ更新し、イベントログとダンプを照合します。",
+                  "steps": ["停止コードとパラメーター1・2を記録する", "イベントビューアーのシステムログで同時刻のエラーを確認する", "ダンプをWinDbgで開き !analyze -v を実行する", "例外コードとパラメーター2の障害アドレスを確認する", "ドライバー名が判明した場合は更新または切り戻す"]
+              },
+              "0x0000007B": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7b--inaccessible-boot-device",
+                  "cause": "Windowsが起動デバイスへアクセスできない状態です。起動デバイスドライバーの初期化失敗、ファイルシステムの認識失敗、システムパーティションの変更、BIOS設定やディスクコントローラーの変更、ストレージ機器の障害などが公式資料に記載されています。",
+                  "solution": "BIOS/UEFIのストレージモードや起動順序、直前に変更したコントローラー設定を確認します。ストレージ接続・認識状態と必要な起動時ドライバーを確認し、回復環境からスタートアップ修復やストレージ診断を行います。設定変更前の状態へ戻す場合は変更内容を記録して慎重に実施します。",
+                  "steps": ["BIOS/UEFIで起動ディスクが認識されているか確認する", "直前に変更したSATA/NVMe/RAID設定やストレージドライバーを確認する", "ディスク・ケーブル・コントローラーの診断を行う", "Windows回復環境からスタートアップ修復を試す", "イベントログやメーカー診断でストレージ障害の有無を確認する"]
+              },
+              "0x00000050": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
+                  "cause": "無効なシステムメモリが参照されたことを示します。障害のあるシステムサービスやドライバー、ウイルス対策ソフト、破損したNTFSボリューム、追加・故障したハードウェア（RAMなど）が原因として記載されています。",
+                  "solution": "ダンプの !analyze -v で参照アドレスと障害モジュールを確認します。最近追加したハードウェアを取り外して再現性を確認し、メーカーのハードウェア診断を実行します。特定されたドライバーやサービスを更新・切り戻します。",
+                  "steps": ["停止コードのパラメーターと障害モジュールを記録する", "イベントビューアーで同時刻のシステムエラーを確認する", "最近追加したハードウェアやドライバーを確認する", "メーカー提供のメモリ・ハードウェア診断を実行する", "ダンプがあれば !analyze -v で参照アドレスと障害モジュールを調べる"]
+              },
+              "0x0000001A": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
+                  "cause": "メモリ管理に関する重大なエラーです。パラメーター1がエラー種別を示し、公式資料にはページイン時のCRCエラー、メモリ管理構造やページテーブルの破損、ドライバーによるメモリ破損など複数の原因が記載されています。パラメーター1を確認せず原因を一つに断定できません。",
+                  "solution": "停止パラメーター1に対応する公式資料の説明を確認し、WinDbgの !analyze で原因を絞り込みます。物理メモリの問題が疑われる場合はWindowsメモリ診断を実行します。",
+                  "steps": ["4つの停止パラメーター、特にパラメーター1を記録する", "WinDbgの !analyze -v でエラー種別と関連アドレスを確認する", "パラメーター1の値をMicrosoft公式資料の一覧と照合する", "Windowsメモリ診断で物理メモリを確認する", "ダンプでドライバーやメモリ構造の破損が示される場合は該当箇所を調査する"]
+              },
+              "0x00000124": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error",
+                  "cause": "WHEAが報告した致命的なハードウェアエラーです。CPU、メモリ、熱、PCI Express機器などの物理ハードウェア障害が代表例ですが、ドライバーが関与する可能性も公式資料に記載されています。パラメーター1・2とWHEA_ERROR_RECORDで詳細を確認する必要があります。",
+                  "solution": "オーバークロックを無効にし、冷却ファンなどの動作を確認します。メーカーのシステム診断とメモリ診断を実行し、ダンプのWHEA_ERROR_RECORDをWinDbgで調査します。",
+                  "steps": ["停止コードのパラメーター1～4を記録する", "オーバークロック設定を標準値に戻す", "冷却ファンや温度、電源・接続状態を確認する", "メーカーのハードウェア診断とメモリ診断を実行する", "ダンプがあれば !analyze と !errrec でWHEA_ERROR_RECORDを確認する"]
+              },
+              "0x00000133": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x133--dpc-watchdog-violation",
+                  "cause": "DPC Watchdogが、DISPATCH_LEVEL以上での処理時間が許容範囲を超えたことを検出しました。単一のDPC/ISRが時間枠を超えた場合と、IRQL DISPATCH_LEVEL以上で累積的に長時間処理した場合があり、パラメーター1で区別します。",
+                  "solution": "ダンプのスタックトレースと !analyze で処理中のコンポーネントを特定します。障害モジュールが判明した場合は、そのデバイスのドライバーやファームウェアをメーカー提供版へ更新し、直前の変更があれば切り戻します。",
+                  "steps": ["パラメーター1が0か1かを確認する", "イベントビューアーで同時刻のドライバー・デバイス関連イベントを確認する", "ダンプをWinDbgで開き !analyze -v とスタックトレースを確認する", "IMAGE_NAMEや障害モジュールを確認する", "該当デバイスのドライバー・ファームウェアを確認する"]
+              },
+              "0x00000139": {
+                  "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x139--kernel-security-check-failure",
+                  "cause": "カーネルが重要なデータ構造の破損を検出したことを示します。パラメーター1が破損の種類を表し、LIST_ENTRYの二重削除やドライバーによる同期オブジェクト・タイマーなどの破損が原因例として記載されています。",
+                  "solution": "パラメーター1とダンプを使って破損したデータ構造を調査します。複数のダンプで共通する障害モジュールを確認し、必要に応じてDriver Verifierを限定的に使用します。",
+                  "steps": ["パラメーター1の値を記録して公式資料の破損種別と照合する", "WinDbgの !analyze -v で破損箇所と障害モジュールを確認する", "複数回発生している場合は各ダンプの共通点を比較する", "関連ドライバーを更新または切り戻す", "必要な場合のみ対象ドライバーを限定してDriver Verifierを使用する"]
+              }
+          }
+
+          for item in drafts:
+              if item.get("type") != "stopcode":
+                  continue
+              code_match = re.search(r"0x[0-9a-f]{8}", clean(item.get("code", "")), re.I)
+              if not code_match:
+                  continue
+              code_key = code_match.group(0).upper().replace("0X", "0x")
+              detail = microsoft_stop_details.get(code_key)
+              if not detail:
+                  continue
+              item["cause"] = detail["cause"]
+              item["solution"] = detail["solution"]
+              item["steps"] = detail["steps"]
+              item["sourceUrl"] = detail["url"]
+              item["sourceTitle"] = "Microsoft公式 Bug Check 個別解説"
+              item["description"] = (
+                  "Microsoft公式の個別Bug Check解説に基づく情報です。"
+                  "停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。"
+              )
+              item["verificationStatus"] = "unverified"
+              item["reviewStatus"] = "未確認"
+
           # Stop Codeのコード欄を正規化し、同一コードの重複下書きを統合する。
           # 公式一覧から再取得しても同じコードが増殖しないよう、8桁のBug Check値で一意化。
           normalized_stop_drafts = []
