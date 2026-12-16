@@ -3042,6 +3042,10 @@ jobs:
               ("0xC000021A", "WINLOGON_FATAL_ERROR"),
               ("0xC0000221", "STATUS_IMAGE_CHECKSUM_MISMATCH"),
               ("0xDEADDEAD", "MANUALLY_INITIATED_CRASH1")
+              ("0x000000D1", "DRIVER_IRQL_NOT_LESS_OR_EQUAL"),
+              ("0x0000009F", "DRIVER_POWER_STATE_FAILURE"),
+              ("0x000000E6", "DRIVER_VERIFIER_DMA_VIOLATION"),
+              ("0x000000FE", "BUGCODE_USB_DRIVER")
           ]
           stop_source_url = "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
           existing_stop_codes = {
@@ -3336,6 +3340,30 @@ jobs:
                   "cause": "NPFSファイルシステムで問題が発生した状態です。Microsoft資料では非ページプールメモリの枯渇が原因候補として説明されています。インデックス処理中などに空きが極端に少ない場合、非ページプールを必要とする別のカーネルドライバーが引き金になる可能性もあります。",
                   "solution": "ダンプと !analyze で非ページプールの状態や関連ドライバーを調べます。タスクマネージャーやパフォーマンスモニターで非ページプールの使用量を確認し、メモリを大量に消費するドライバーや常駐ソフトを切り分けます。物理メモリ増設は使用量と機器仕様を確認したうえで検討します。",
                   "steps": ["停止コードと発生時の状況を記録する", "WinDbgの !analyze -v でダンプを確認する", "非ページプールの使用量と推移を確認する", "最近追加したカーネルドライバーや常駐ソフトを切り分ける", "必要に応じてメーカー診断とメモリ構成の確認を行う"]
+              },
+              "0x000000D1": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
+                  "cause": "IRQLが高い状態で、カーネルモードドライバーがページ可能メモリまたは無効なメモリアドレスへアクセスした状態です。パラメーター1は参照メモリ、2はIRQL、3は操作種別（読み取り・書き込み・実行）、4はアクセスした命令のアドレスです。ネットワーク・ストレージ・GPUなどのドライバーも調査対象ですが、コードだけで特定の機器が原因とは断定できません。",
+                  "solution": "WinDbgの !analyze -v とパラメーター4の ln、スタックトレースを使って障害ドライバーを調べます。KiBugCheckDriverが示されていれば参考にし、該当ドライバーをメーカー公式版へ更新または直前の正常版へ戻します。Driver Verifierは対象を最小限に限定して使用します。",
+                  "steps": ["4つのパラメーターと画面に表示されたドライバー名を記録する", "パラメーター1・3・4を中心にWinDbgの !analyze -v で解析する", "パラメーター4に ln を実行し、アクセス元の関数を確認する", "Systemログとデバイスマネージャーで関連ドライバーを確認する", "該当ドライバーを更新または切り戻し、必要な場合のみ対象を限定してDriver Verifierを使う"]
+              },
+              "0x0000009F": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
+                  "cause": "デバイスドライバーが一貫性のない電源状態になった、または電源遷移要求を期限内に完了できなかった状態です。パラメーター1が違反種別を示し、値によって未完了の電源要求、ブロックされたIRP、PnP同期タイムアウトなど原因の見方が異なります。",
+                  "solution": "WinDbgで !analyze -v を実行し、パラメーター1に応じて !irp、!devstack、!poaction などで停止しているデバイススタックを調べます。最近追加・更新したドライバーを切り分け、スリープ・休止・復帰に関係するBIOS/UEFIやデバイスファームウェアも確認します。",
+                  "steps": ["パラメーター1～4と発生した電源操作（スリープ・復帰・シャットダウン等）を記録する", "パラメーター1の値をMicrosoft公式資料の表と照合する", "WinDbgの !analyze -v で未完了IRPや対象デバイスを調べる", "デバイスマネージャーとSystemログで関連デバイス・ドライバーを確認する", "該当ドライバー・ファームウェアをメーカー公式情報に基づき更新または切り戻す"]
+              },
+              "0x000000E6": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe6--driver-verifier-dma-violation",
+                  "cause": "Driver VerifierのDMA検証で違反が検出された状態です。パラメーター1が違反種別を示し、DMAバッファーの範囲外アクセス、二重解放、未マップ領域のフラッシュ、IOMMUによるDMA違反など多くの種類があります。Driver Verifierを有効にしていない場合にも発生し得るため、設定状態を確認します。",
+                  "solution": "パラメーター1をMicrosoft公式資料の違反一覧と照合し、デバッガーの追加メッセージとダンプから対象ドライバーを特定します。Driver Verifierを意図せず有効にした場合は無効化を検討し、対象ドライバーを更新・削除します。起動できない場合はセーフモードや回復環境からVerifier設定を解除します。",
+                  "steps": ["パラメーター1～4とデバッガーの違反メッセージを記録する", "パラメーター1の値をMicrosoft公式資料のDMA違反一覧と照合する", "Driver Verifierの有効状態と対象ドライバーを確認する", "WinDbgの !analyze -v で違反を起こしたドライバーを調べる", "Verifierを意図せず有効にした場合は解除し、対象ドライバーを更新または切り戻す"]
+              },
+              "0x000000FE": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xfe--bugcode-usb-driver",
+                  "cause": "USBドライバースタック内でエラーが発生した状態です。パラメーター1が違反種別を示し、USBスタック内部エラー、URB/IRPの不整合、ホストコントローラーのハードウェア異常、USBポートの復帰タイムアウトなどが含まれます。",
+                  "solution": "パラメーター1と必要に応じてパラメーター2～4を公式資料の表と照合します。USB機器・ハブ・ドックを最小構成にして切り分け、PCメーカー提供のチップセット・USBコントローラー・BIOS/UEFI更新情報を確認します。特定機器で再現する場合は機器側ファームウェアやドライバーも確認します。",
+                  "steps": ["4つのパラメーターを記録し、特にパラメーター1の違反種別を確認する", "USB機器・ハブ・ドックを取り外して最小構成で再現性を確認する", "WinDbgの !analyze -v でUSBスタックと関連ドライバーを調べる", "チップセット・USBコントローラーのドライバーとBIOS/UEFIの更新情報を確認する", "特定のUSB機器で再現する場合は別ポート・別PCで確認し、機器側の更新情報を調べる"]
               },
               "0x00000024": {
                   "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x24--ntfs-file-system",
