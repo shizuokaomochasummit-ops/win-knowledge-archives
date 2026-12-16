@@ -2582,6 +2582,81 @@ jobs:
                           item["eventLevels"] = ["critical"]
                       break
 
+          # Microsoft公式の再起動トラブルシューティング資料に基づく日本語の調査補助情報。
+          # 情報イベントを障害扱いせず、重大度が明示されないIDは未設定のままにする。
+          microsoft_reboot_guidance = {
+              "12": {
+                  "cause": "OSの起動時刻を記録するイベントです。単独では障害を示しません。",
+                  "solution": "起動履歴の時系列を確認し、Event ID 6005・6009や直前のシャットダウン記録と照合します。",
+                  "steps": ["イベント ビューアーの［Windowsログ］→［システム］でEvent ID 12を確認します。", "同じ起動時刻付近のEvent ID 6005・6009を確認します。", "予期しない再起動が疑われる場合はEvent ID 41・6008・1001も確認します。"]
+              },
+              "13": {
+                  "cause": "OSがシャットダウン処理を開始した時刻を記録するイベントです。通常のシャットダウン履歴の確認に使います。",
+                  "solution": "Event ID 1074・6009と組み合わせ、正常な再起動か予期しない停止かを確認します。",
+                  "steps": ["Event ID 13の発生時刻を確認します。", "直前のEvent ID 1074で開始プロセスやユーザーを確認します。", "再起動後のEvent ID 6009などと時系列で照合します。"]
+              },
+              "19": {
+                  "cause": "Windows Updateの更新プログラムが正常にインストールされたことを示します。更新後の再起動との時間的な関係を調べる手掛かりです。",
+                  "solution": "記録された更新プログラム名やKB番号を確認し、再起動・障害の発生時刻と照合します。",
+                  "steps": ["イベント本文から更新プログラム名とKB番号を確認します。", "インストール時刻と再起動発生時刻を比較します。", "同時刻のドライバー更新・アプリ更新・Event ID 41・1001も確認します。"]
+              },
+              "41": {
+                  "cause": "Windowsが正常なシャットダウンを完了しないまま再起動したことを示します。電源断、システム停止、クラッシュ、Stopエラーなどが考えられますが、このイベントだけでは原因を特定できません。",
+                  "solution": "EventDataのBugcheckCodeや電源ボタン関連データを確認し、Event ID 1001・6008および直前のログと照合します。",
+                  "steps": ["イベントの［詳細］→［EventData］でBugcheckCodeとBugcheckParameterを確認します。", "BugcheckCodeが0以外なら10進数から16進数へ変換し、Stopコードを調べます。", "Event ID 1001のダンプ情報、Event ID 6008の停止時刻、直前のドライバー・更新履歴を確認します。", "BugcheckCodeが0の場合も、電源・過熱・ハードウェア・応答停止などを切り分けます。"]
+              },
+              "1001": {
+                  "cause": "WindowsがBug Check（Stopエラー／ブルースクリーン）により再起動したことを示します。イベント本文にBug Checkコードとダンプ保存先が記録されます。",
+                  "solution": "Bug Checkコードとメモリダンプを確認し、該当するStopコードやドライバーを調査します。",
+                  "steps": ["イベント本文からBug Checkコード、4つのパラメーター、ダンプ保存先を記録します。", "同時刻のEvent ID 41と照合します。", "ダンプファイルを保全し、Stopコードやドライバー情報を解析します。"]
+              },
+              "1074": {
+                  "cause": "アプリケーションまたはユーザーがシャットダウン／再起動を開始したことを示します。プロセス名、ユーザー、理由コード、終了種別が記録されます。",
+                  "solution": "開始元プロセスと理由コードを確認し、意図した再起動か、更新・管理ソフトなどによる再起動かを判断します。",
+                  "steps": ["イベント本文のProcess Nameとユーザー名を確認します。", "Reason Code、Shutdown Type、Commentを確認します。", "同時刻のWindows Update、管理エージェント、アプリケーションのログと照合します。"]
+              },
+              "6005": {
+                  "cause": "イベントログサービスが開始したことを示すイベントです。Windowsの起動履歴を追う目安になります。",
+                  "solution": "Event ID 12・6009などと組み合わせて起動時刻を確認します。",
+                  "steps": ["Event ID 6005の発生時刻を確認します。", "同じ起動付近のEvent ID 12・6009を確認します。", "予期しない停止があった場合はEvent ID 41・6008も照合します。"]
+              },
+              "6006": {
+                  "cause": "イベントログサービスが停止したことを示し、正常なシャットダウンの確認に使われます。",
+                  "solution": "Event ID 1074・13と組み合わせて、正常な終了処理が行われたか確認します。",
+                  "steps": ["Event ID 6006の発生時刻を確認します。", "直前のEvent ID 1074・13と時系列で照合します。", "6006が記録されず6008が記録されている場合は、予期しない停止の可能性を調べます。"]
+              },
+              "6008": {
+                  "cause": "直前のシステムシャットダウンが予期しないものだったことを示します。原因そのものを特定するイベントではありません。",
+                  "solution": "本文に記録された前回の停止時刻を基準に、SystemログとApplicationログの直前のイベントを調べます。",
+                  "steps": ["Event ID 6008に記録された前回の停止日時を確認します。", "その時刻より前のSystemログとApplicationログを確認します。", "Event ID 41・1001、電源関連、ドライバーや更新の記録と照合します。"]
+              },
+              "6009": {
+                  "cause": "起動時にWindowsのバージョン情報を記録するイベントです。起動履歴やOS情報の確認に使います。",
+                  "solution": "Event ID 12・6005と組み合わせて起動履歴を確認します。",
+                  "steps": ["Event ID 6009の本文に記録されたOS情報を確認します。", "Event ID 12・6005の発生時刻と照合します。", "更新前後で記録内容が変化した場合は、更新履歴も確認します。"]
+              }
+          }
+          for item in drafts:
+              if item.get("type") != "eventid":
+                  continue
+              source_url = clean(item.get("sourceUrl", "")).lower()
+              if "learn.microsoft.com/" not in source_url:
+                  continue
+              if not any(fragment in source_url for fragment in (
+                  "troubleshoot-unexpected-reboots-system-event-logs",
+                  "event-id-41-restart",
+                  "windows-boot-issues-troubleshooting"
+              )):
+                  continue
+              event_match = re.fullmatch(r"Event ID\s+(\d+)", clean(item.get("title", "")), re.I)
+              if not event_match:
+                  continue
+              guidance = microsoft_reboot_guidance.get(event_match.group(1))
+              if guidance:
+                  item["cause"] = guidance["cause"]
+                  item["solution"] = guidance["solution"]
+                  item["steps"] = guidance["steps"]
+
           # 既存下書きとの統合やメーカー固定下書きの追加後に、最終段階でもう一度除外する。
           # 先行フィルターより後に混入したナビゲーション見出しもここで確実に除去する。
           drafts = [
