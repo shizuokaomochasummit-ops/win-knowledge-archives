@@ -396,6 +396,16 @@
 
   const $ = id => document.getElementById(id);
 
+  function safeExternalUrl(value) {
+    try {
+      const url = new URL(String(value || "").trim());
+      if (url.protocol !== "https:" || url.username || url.password) return null;
+      return url.href;
+    } catch {
+      return null;
+    }
+  }
+
   function openDB() {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, 1);
@@ -411,23 +421,37 @@
     });
   }
 
-  async function saveLocal(items, key = "knowledge") {
+  async function saveLocalBatch(entries) {
     const db = await openDB();
 
     return new Promise((resolve, reject) => {
+      let settled = false;
       const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
 
-      tx.objectStore(STORE_NAME).put(items, key);
-
-      tx.oncomplete = () => {
+      const closeAndSettle = (callback, value) => {
+        if (settled) return;
+        settled = true;
         db.close();
-        resolve();
+        callback(value);
       };
 
-      tx.onerror = () => {
-        db.close();
-        reject(tx.error);
-      };
+      tx.oncomplete = () => closeAndSettle(resolve);
+      tx.onabort = () => closeAndSettle(
+        reject,
+        tx.error || new Error("データ保存が中断されました。")
+      );
+
+      try {
+        for (const entry of entries) {
+          store.put(entry.items, entry.key);
+        }
+      } catch (error) {
+        try {
+          tx.abort();
+        } catch {}
+        closeAndSettle(reject, error);
+      }
     });
   }
 
@@ -997,10 +1021,11 @@
       addField(details, "一致した検索語", item.matchedKeywords);
       addField(details, "更新日", item.updatedAt);
 
-      if (item.sourceUrl) {
+      const itemSourceUrl = safeExternalUrl(item.sourceUrl);
+      if (itemSourceUrl) {
         const a = document.createElement("a");
 
-        a.href = item.sourceUrl;
+        a.href = itemSourceUrl;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         a.textContent = "参考情報・出典を開く";
@@ -1191,13 +1216,16 @@
       if (Array.isArray(item.biosEvents) && item.biosEvents.length) {
         addText(parent, "UEFI BIOSイベントログの種類（Windowsの数値Event IDとは別）", item.biosEvents.join("\n"), "#7c3aed");
       }
-      const link = document.createElement("a");
-      link.href = item.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = "メーカー公式サポート情報";
-      link.style.cssText = "display:inline-block;font-size:12px;margin-top:10px;";
-      parent.appendChild(link);
+      const makerGuideUrl = safeExternalUrl(item.url);
+      if (makerGuideUrl) {
+        const link = document.createElement("a");
+        link.href = makerGuideUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "メーカー公式サポート情報";
+        link.style.cssText = "display:inline-block;font-size:12px;margin-top:10px;";
+        parent.appendChild(link);
+      }
     });
 
     const beep = BEEP_GUIDE[item.maker];
@@ -1227,13 +1255,16 @@
         note.style.cssText = "font-size:11px;line-height:1.6;color:#64748b;margin:7px 0;";
         note.textContent = beep.note;
         parent.appendChild(note);
-        const link = document.createElement("a");
-        link.href = beep.url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "BEEP音のメーカー資料を開く";
-        link.style.cssText = "display:inline-block;font-size:12px;margin:4px 0 10px;";
-        parent.appendChild(link);
+        const beepGuideUrl = safeExternalUrl(beep.url);
+        if (beepGuideUrl) {
+          const link = document.createElement("a");
+          link.href = beepGuideUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "BEEP音のメーカー資料を開く";
+          link.style.cssText = "display:inline-block;font-size:12px;margin:4px 0 10px;";
+          parent.appendChild(link);
+        }
       });
     }
 
@@ -1309,9 +1340,10 @@
           detail.textContent = description.length > 900 ? description.slice(0,900) + "…" : description;
           card.appendChild(detail);
         }
-        if (record.sourceUrl) {
+        const recordSourceUrl = safeExternalUrl(record.sourceUrl);
+        if (recordSourceUrl) {
           const source = document.createElement("a");
-          source.href = record.sourceUrl;
+          source.href = recordSourceUrl;
           source.target = "_blank";
           source.rel = "noopener noreferrer";
           source.textContent = "出典を開く";
@@ -1430,9 +1462,9 @@
         data.knowledge.length.toLocaleString("ja-JP") + "件／未確認 " +
         draftData.knowledge.length.toLocaleString("ja-JP") + "件）・端末へ保存中";
 
-      await Promise.all([
-        saveLocal(data.knowledge, "knowledge"),
-        saveLocal(draftData.knowledge, "drafts")
+      await saveLocalBatch([
+        { key: "knowledge", items: data.knowledge },
+        { key: "drafts", items: draftData.knowledge }
       ]);
 
       knowledge = data.knowledge;
