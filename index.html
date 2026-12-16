@@ -559,18 +559,58 @@
       ].some(fragment => url.includes(fragment));
   }
 
-  function openRelatedEvent(eventId) {
-    const matches = allItems().filter(item =>
-      isMicrosoftRebootEvent(item) && getEventIds(item).includes(String(eventId))
-    );
+  function openRelatedItem(itemId) {
+    const matches = allItems().filter(item => item.id === itemId);
     if (!matches.length) return;
-    showItems(matches, "関連イベント Event ID " + eventId);
+    showItems(matches, "関連イベント");
     const firstCard = $("resultList").querySelector(".item");
     const titleButton = firstCard?.querySelector(".title-toggle");
     if (titleButton) {
       titleButton.click();
       firstCard.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+  }
+
+  function getRelatedEventItems(item) {
+    if (item.type !== "eventid") return [];
+    const all = allItems();
+    const related = [];
+
+    // Microsoftの再起動調査イベントは、用途に基づく対応関係で結ぶ。
+    if (isMicrosoftRebootEvent(item)) {
+      const currentIds = getEventIds(item);
+      const targetIds = [...new Set(
+        currentIds.flatMap(id => RELATED_EVENT_IDS[id] || [])
+      )].filter(id => !currentIds.includes(id));
+      related.push(...all.filter(candidate =>
+        isMicrosoftRebootEvent(candidate) &&
+        candidate.id !== item.id &&
+        getEventIds(candidate).some(id => targetIds.includes(id))
+      ));
+    }
+
+    // メーカー固有イベントは、同じ公式資料・同じProvider内のイベント同士を結ぶ。
+    // Event IDの数字だけでは別メーカー・別Providerを混同するため、出典とProviderを両方一致させる。
+    const source = String(item.sourceUrl || "").trim();
+    const providers = Array.isArray(item.eventProviders)
+      ? item.eventProviders.map(value => String(value).trim()).filter(Boolean)
+      : [];
+    if (source && providers.length) {
+      related.push(...all.filter(candidate =>
+        candidate.id !== item.id &&
+        candidate.type === "eventid" &&
+        String(candidate.sourceUrl || "").trim() === source &&
+        Array.isArray(candidate.eventProviders) &&
+        candidate.eventProviders.some(provider => providers.includes(String(provider).trim()))
+      ));
+    }
+
+    const seen = new Set([item.id]);
+    return related.filter(candidate => {
+      if (seen.has(candidate.id)) return false;
+      seen.add(candidate.id);
+      return true;
+    });
   }
 
   function showItems(items, label) {
@@ -776,38 +816,29 @@
       addField(details, "対処方法", item.solution);
       addField(details, "確認手順", item.steps);
 
-      if (isMicrosoftRebootEvent(item)) {
-        const currentIds = getEventIds(item);
-        const relatedIds = [...new Set(
-          currentIds.flatMap(id => RELATED_EVENT_IDS[id] || [])
-        )].filter(id => !currentIds.includes(id));
-        const relatedItems = allItems().filter(candidate =>
-          isMicrosoftRebootEvent(candidate) &&
-          getEventIds(candidate).some(id => relatedIds.includes(id))
-        );
-        if (relatedItems.length) {
-          const relatedSection = document.createElement("section");
-          relatedSection.className = "related-events";
-          relatedSection.style.cssText = "margin:12px 0;padding:10px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;";
-          const heading = document.createElement("strong");
-          heading.textContent = "関連するイベント（タップして移動）";
-          heading.style.cssText = "display:block;margin-bottom:8px;color:#1e3a8a;";
-          relatedSection.appendChild(heading);
-          relatedIds.forEach(eventId => {
-            const candidates = relatedItems.filter(candidate =>
-              getEventIds(candidate).includes(eventId)
-            );
-            if (!candidates.length) return;
-            const link = document.createElement("button");
-            link.type = "button";
-            link.className = "light";
-            link.textContent = "Event ID " + eventId + " を開く";
-            link.style.cssText = "display:block;width:100%;margin-top:6px;text-align:left;";
-            link.addEventListener("click", () => openRelatedEvent(eventId));
-            relatedSection.appendChild(link);
-          });
-          details.appendChild(relatedSection);
-        }
+      const relatedItems = getRelatedEventItems(item);
+      if (relatedItems.length) {
+        const relatedSection = document.createElement("section");
+        relatedSection.className = "related-events";
+        relatedSection.style.cssText = "margin:12px 0;padding:10px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;";
+        const heading = document.createElement("strong");
+        heading.textContent = "関連するイベント（タップして移動）";
+        heading.style.cssText = "display:block;margin-bottom:8px;color:#1e3a8a;";
+        relatedSection.appendChild(heading);
+        relatedItems.forEach(candidate => {
+          const eventId = getEventIds(candidate)[0] || candidate.code || candidate.title || "イベント";
+          const provider = Array.isArray(candidate.eventProviders)
+            ? candidate.eventProviders.join(" / ")
+            : "";
+          const link = document.createElement("button");
+          link.type = "button";
+          link.className = "light";
+          link.textContent = "Event ID " + eventId + (provider ? "（" + provider + "）" : "") + " を開く";
+          link.style.cssText = "display:block;width:100%;margin-top:6px;text-align:left;";
+          link.addEventListener("click", () => openRelatedItem(candidate.id));
+          relatedSection.appendChild(link);
+        });
+        details.appendChild(relatedSection);
       }
 
       addField(details, "発生時KB", item.code);
