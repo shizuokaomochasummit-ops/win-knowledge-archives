@@ -3499,6 +3499,41 @@ jobs:
               item["verificationStatus"] = "unverified"
               item["reviewStatus"] = "未確認"
 
+          # 詳細辞書にあるコードが一覧索引生成から漏れた場合も、最終データに必ずレコード化する。
+          stop_catalog_names = dict(microsoft_stop_code_catalog)
+          present_stop_codes = {
+              re.search(r"0x[0-9a-f]{8}", clean(item.get("code", "")), re.I).group(0).upper()
+              for item in drafts
+              if item.get("type") == "stopcode"
+              and re.search(r"0x[0-9a-f]{8}", clean(item.get("code", "")), re.I)
+          }
+          for detail_code, detail in microsoft_stop_details.items():
+              normalized_detail_code = detail_code.upper()
+              if normalized_detail_code in present_stop_codes:
+                  continue
+              stop_name = stop_catalog_names.get(detail_code, detail_code)
+              drafts.append({
+                  "id": "DRAFT-MS-STOP-" + detail_code[2:].upper(),
+                  "type": "stopcode",
+                  "title": stop_name,
+                  "code": detail_code,
+                  "description": detail.get("description") or "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターとWindowsバージョンも確認してください。",
+                  "cause": detail["cause"],
+                  "solution": detail["solution"],
+                  "steps": detail["steps"],
+                  "windows": "Windows",
+                  "manufacturer": "Microsoft",
+                  "sourceType": "microsoft_official",
+                  "sourceLabel": "Microsoft公式",
+                  "sourceUrl": detail["url"],
+                  "sourceTitle": "Microsoft公式 Bug Check 個別解説",
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "reviewStatus": "未確認",
+                  "matchedKeywords": ["Stop Code", "Bug Check", detail_code, stop_name]
+              })
+              present_stop_codes.add(normalized_detail_code)
+
           # Stop Codeのコード欄を正規化し、同一コードの重複下書きを統合する。
           # 公式一覧から再取得しても同じコードが増殖しないよう、8桁のBug Check値で一意化。
           normalized_stop_drafts = []
