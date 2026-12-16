@@ -6,8 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#172554">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Win Trouble Navi">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Windows障害ナレッジ検索</title>
+  <title>Win Trouble Navigator</title>
   <link rel="manifest" href="./manifest.webmanifest">
 
   <style>
@@ -83,6 +84,7 @@
     }
 
     .status {
+      white-space: pre-line;
       font-size: 12px;
       color: #475569;
       margin-top: 10px;
@@ -274,8 +276,8 @@
 <body>
 
 <header>
-  <h1>Windows障害ナレッジ検索</h1>
-  <p>オフライン対応・障害情報データベース</p>
+  <h1>Win Trouble Navigator</h1>
+  <p>Windows・PC・サーバーの障害調査ナレッジ / オフライン対応</p>
 </header>
 
 <main id="mainView">
@@ -372,7 +374,7 @@
 </section>
 
 <footer>
-  Windows障害ナレッジ検索アプリ
+  Win Trouble Navigator
 </footer>
 
 <script>
@@ -475,15 +477,61 @@
   }
 
   function allItems() {
-    return [
-      ...knowledge.map(item => ({ ...item, _verificationStatus: item.verificationStatus || "unverified" })),
-      ...drafts.map(item => ({ ...item, _verificationStatus: item.verificationStatus || "unverified" }))
-    ];
+    const itemsById = new Map();
+    const itemsWithoutId = [];
+
+    const addWithoutId = item => {
+      itemsWithoutId.push({
+        ...item,
+        _verificationStatus: item.verificationStatus || "unverified"
+      });
+    };
+
+    const addItems = items => {
+      for (const item of items) {
+        if (!item || typeof item !== "object") continue;
+        const id = typeof item.id === "string" ? item.id.trim() : "";
+
+        if (!id) {
+          addWithoutId(item);
+          continue;
+        }
+
+        const existing = itemsById.get(id);
+        if (!existing) {
+          itemsById.set(id, {
+            ...item,
+            _verificationStatus: item.verificationStatus || "unverified"
+          });
+          continue;
+        }
+
+        const keywords = [
+          ...(Array.isArray(existing.keywords) ? existing.keywords : []),
+          ...(Array.isArray(item.keywords) ? item.keywords : [])
+        ];
+
+        itemsById.set(id, {
+          ...existing,
+          keywords: [...new Set(keywords.filter(Boolean))]
+        });
+      }
+    };
+
+    // 登録済みデータを優先し、未確認データは不足キーワードのみ補完する。
+    addItems(knowledge);
+    addItems(drafts);
+
+    return [...itemsById.values(), ...itemsWithoutId];
   }
 
   function updateCounts() {
+    const searchCount = allItems().length;
+    const rawCount = knowledge.length + drafts.length;
+    const duplicateCount = rawCount - searchCount;
+
     $("status").textContent =
-      `既存登録：${knowledge.length}件 / 未確認：${drafts.length}件 / 合計：${knowledge.length + drafts.length}件`;
+      `登録済みファイル：${knowledge.length}件 / 未確認ファイル：${drafts.length}件\n重複ID：${duplicateCount}件を除外 / 検索対象：${searchCount}件`;
   }
 
   function loadFavorites() {
