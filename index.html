@@ -171,6 +171,31 @@
       content: "－";
     }
 
+    .list-summary {
+      margin: 8px 2px 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+      font-size: 12px;
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+
+    .list-summary.stopcode-summary {
+      background: #fff7f7;
+      border-color: #ffe4e6;
+    }
+
+    .list-summary.eventid-summary {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+    }
+
     .item-details {
       margin-top: 12px;
     }
@@ -860,6 +885,20 @@
       titleButton.setAttribute("aria-expanded", "false");
 
       card.appendChild(titleButton);
+
+      // Stop Code / Event IDは一覧の段階で概要も見せ、詳細を開かなくても内容を把握できるようにする。
+      if (item.type === "stopcode" || item.type === "eventid") {
+        const summaryText = String(
+          item.description || item.summary || item.overview || item.cause || ""
+        ).replace(/\\s+/g, " ").trim();
+        if (summaryText) {
+          const summary = document.createElement("p");
+          summary.className = "list-summary " +
+            (item.type === "stopcode" ? "stopcode-summary" : "eventid-summary");
+          summary.textContent = summaryText;
+          card.appendChild(summary);
+        }
+      }
 
       if (item._verificationStatus === "unverified") {
         const draftTag = document.createElement("span");
