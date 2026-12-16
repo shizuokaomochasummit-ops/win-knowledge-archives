@@ -605,6 +605,30 @@
       }
     }
 
+    // Stop Codeと障害事例は、Bug Check名または16進コードが完全一致する場合だけ相互リンクする。
+    if (item.type === "stopcode" || item.type === "windows_issue") {
+      const extractBugChecks = value => (
+        String(value || "").toUpperCase().match(/0X[0-9A-F]{1,8}|[A-Z][A-Z0-9_]{4,}/g) || []
+      );
+      const currentChecks = new Set([
+        ...extractBugChecks(item.code),
+        ...extractBugChecks(item.title)
+      ]);
+      if (currentChecks.size) {
+        related.push(...all.filter(candidate => {
+          const allowedType = item.type === "stopcode"
+            ? candidate.type === "windows_issue"
+            : candidate.type === "stopcode";
+          if (!allowedType || candidate.id === item.id) return false;
+          const candidateChecks = [
+            ...extractBugChecks(candidate.code),
+            ...extractBugChecks(candidate.title)
+          ];
+          return candidateChecks.some(value => currentChecks.has(value));
+        }));
+      }
+    }
+
     // 障害情報同士は、修正KBが完全一致する場合だけ相互リンクする。
     // 類似タイトルや共通キーワードだけでは関連付けない。
     if (item.type === "windows_issue") {
@@ -845,7 +869,7 @@
         relatedSection.className = "related-events";
         relatedSection.style.cssText = "margin:12px 0;padding:10px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;";
         const heading = document.createElement("strong");
-        heading.textContent = item.type === "eventid" ? "関連するイベント（タップして移動）" : "関連する障害情報（共通の修正KB・タップして移動）";
+        heading.textContent = item.type === "eventid" ? "関連するイベント（タップして移動）" : item.type === "stopcode" ? "関連する障害事例（Stop Code一致）" : "関連する障害情報（共通の修正KB・Stop Code一致）";
         heading.style.cssText = "display:block;margin-bottom:8px;color:#1e3a8a;";
         relatedSection.appendChild(heading);
         relatedItems.forEach(candidate => {
