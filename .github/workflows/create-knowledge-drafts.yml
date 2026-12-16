@@ -3044,9 +3044,11 @@ jobs:
           ]
           stop_source_url = "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
           existing_stop_codes = {
-              clean(item.get("code", "")).upper()
+              match.group(0).upper()
               for item in drafts
               if item.get("type") == "stopcode"
+              for match in [re.search(r"0x[0-9a-f]{8}", clean(item.get("code", "")), re.I)]
+              if match
           }
           for stop_code, stop_name in microsoft_stop_code_catalog:
               if stop_code.upper() in existing_stop_codes:
@@ -3187,6 +3189,44 @@ jobs:
           except Exception as exc:
               print("警告: Microsoft公式Stop Code一覧の自動取得に失敗しました:", str(exc))
               print("固定カタログと他のナレッジ生成は継続します。")
+
+          # Stop Codeのコード欄を正規化し、同一コードの重複下書きを統合する。
+          # 公式一覧から再取得しても同じコードが増殖しないよう、8桁のBug Check値で一意化。
+          normalized_stop_drafts = []
+          stop_positions = {}
+          for item in drafts:
+              if item.get("type") != "stopcode":
+                  normalized_stop_drafts.append(item)
+                  continue
+              code_match = re.search(
+                  r"0x[0-9a-f]{8}",
+                  clean(item.get("code", "")) + " " + clean(item.get("title", "")),
+                  re.I
+              )
+              if code_match:
+                  normalized_code = code_match.group(0).upper().replace("0X", "0x")
+                  item["code"] = normalized_code
+                  item["matchedKeywords"] = list(dict.fromkeys(
+                      (item.get("matchedKeywords") or []) + [normalized_code]
+                  ))
+                  identity = normalized_code
+              else:
+                  identity = "NAME:" + normalize_title(item.get("title", ""))
+              if identity in stop_positions:
+                  previous_index = stop_positions[identity]
+                  previous = normalized_stop_drafts[previous_index]
+                  def stop_record_score(record):
+                      return sum(
+                          1 for field in ("description", "cause", "solution", "steps", "sourceUrl")
+                          if record.get(field)
+                      )
+                  if stop_record_score(item) > stop_record_score(previous):
+                      normalized_stop_drafts[previous_index] = item
+              else:
+                  stop_positions[identity] = len(normalized_stop_drafts)
+                  normalized_stop_drafts.append(item)
+          drafts = normalized_stop_drafts
+          print("Stop Code重複統合後:", sum(1 for item in drafts if item.get("type") == "stopcode"))
 
           drafts = [
               item for item in drafts
