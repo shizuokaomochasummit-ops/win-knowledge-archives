@@ -3002,6 +3002,89 @@ jobs:
 
           # 既存下書きとの統合やメーカー固定下書きの追加後に、最終段階でもう一度除外する。
           # 先行フィルターより後に混入したナビゲーション見出しもここで確実に除去する。
+          # Microsoft公式Bug Check Code Referenceの一覧から、既存Stop Codeと重複しないコード索引を生成。
+          # 一覧表にあるコード名・番号のみを登録し、個別の原因を推測して書き足さない。
+          microsoft_stop_code_catalog = [
+              ("0x00000001", "APC_INDEX_MISMATCH"),
+              ("0x00000019", "BAD_POOL_HEADER"),
+              ("0x00000024", "NTFS_FILE_SYSTEM"),
+              ("0x0000002E", "DATA_BUS_ERROR"),
+              ("0x0000004E", "PFN_LIST_CORRUPT"),
+              ("0x00000051", "REGISTRY_ERROR"),
+              ("0x0000005A", "CRITICAL_SERVICE_FAILED"),
+              ("0x0000007A", "KERNEL_DATA_INPAGE_ERROR"),
+              ("0x0000007E", "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED"),
+              ("0x0000007F", "UNEXPECTED_KERNEL_MODE_TRAP"),
+              ("0x0000009C", "MACHINE_CHECK_EXCEPTION"),
+              ("0x000000A5", "ACPI_BIOS_ERROR"),
+              ("0x000000BE", "ATTEMPTED_WRITE_TO_READONLY_MEMORY"),
+              ("0x000000C1", "SPECIAL_POOL_DETECTED_MEMORY_CORRUPTION"),
+              ("0x000000C2", "BAD_POOL_CALLER"),
+              ("0x000000C4", "DRIVER_VERIFIER_DETECTED_VIOLATION"),
+              ("0x000000CA", "PNP_DETECTED_FATAL_ERROR"),
+              ("0x000000EA", "THREAD_STUCK_IN_DEVICE_DRIVER"),
+              ("0x000000ED", "UNMOUNTABLE_BOOT_VOLUME"),
+              ("0x000000F4", "CRITICAL_OBJECT_TERMINATION"),
+              ("0x000000F7", "DRIVER_OVERRAN_STACK_BUFFER"),
+              ("0x00000101", "CLOCK_WATCHDOG_TIMEOUT"),
+              ("0x00000109", "CRITICAL_STRUCTURE_CORRUPTION"),
+              ("0x00000119", "VIDEO_SCHEDULER_INTERNAL_ERROR"),
+              ("0x00000124", "WHEA_UNCORRECTABLE_ERROR"),
+              ("0x0000012B", "FAULTY_HARDWARE_CORRUPTED_PAGE"),
+              ("0x00000139", "KERNEL_SECURITY_CHECK_FAILURE"),
+              ("0x0000013A", "KERNEL_MODE_HEAP_CORRUPTION"),
+              ("0x00000145", "SECURE_BOOT_VIOLATION"),
+              ("0x00000154", "UNEXPECTED_STORE_EXCEPTION"),
+              ("0x0000018B", "SECURE_KERNEL_ERROR"),
+              ("0x00020001", "HYPERVISOR_ERROR"),
+              ("0xC0000218", "STATUS_CANNOT_LOAD_REGISTRY_FILE"),
+              ("0xC000021A", "WINLOGON_FATAL_ERROR"),
+              ("0xC0000221", "STATUS_IMAGE_CHECKSUM_MISMATCH"),
+              ("0xDEADDEAD", "MANUALLY_INITIATED_CRASH1")
+          ]
+          stop_source_url = "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          existing_stop_codes = {
+              clean(item.get("code", "")).upper()
+              for item in drafts
+              if item.get("type") == "stopcode"
+          }
+          for stop_code, stop_name in microsoft_stop_code_catalog:
+              if stop_code.upper() in existing_stop_codes:
+                  continue
+              drafts.append({
+                  "id": "DRAFT-MS-STOP-" + stop_code[2:].upper(),
+                  "type": "stopcode",
+                  "title": stop_name,
+                  "code": stop_code,
+                  "description": (
+                      "Microsoft公式Bug Check Code Referenceに掲載されている停止コードです。"
+                      "コード名と番号は公式一覧に基づきます。個別の発生条件・原因・対処は、"
+                      "停止コードのパラメーターやWindowsバージョンを確認して追加調査してください。"
+                  ),
+                  "cause": "",
+                  "solution": (
+                      "この索引レコードだけでは原因を特定できません。"
+                      "Microsoft公式のコード別資料と、発生時のダンプ・イベントログを確認してください。"
+                  ),
+                  "steps": [
+                      "ブルースクリーンに表示された停止コードとパラメーターを記録する",
+                      "イベントビューアーのWindowsログでBugCheck関連イベントを確認する",
+                      "メモリダンプがあればWinDbgで !analyze -v を実行する",
+                      "コード別の公式資料を確認し、Windowsのバージョンと直前の変更を照合する"
+                  ],
+                  "windows": "Windows",
+                  "manufacturer": "Microsoft",
+                  "sourceType": "microsoft_official",
+                  "sourceLabel": "Microsoft公式",
+                  "sourceUrl": stop_source_url,
+                  "sourceTitle": "バグ チェック コード リファレンス",
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "reviewStatus": "未確認",
+                  "matchedKeywords": ["Stop Code", "Bug Check", "ブルースクリーン", "停止コード", stop_code, stop_name]
+              })
+              existing_stop_codes.add(stop_code.upper())
+
           drafts = [
               item for item in drafts
               if not navigation_title.fullmatch(
