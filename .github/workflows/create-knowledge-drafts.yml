@@ -2901,6 +2901,30 @@ jobs:
                           item["eventLevels"] = ["critical"]
                       break
 
+          # Microsoft公式資料のイベントログ実例でLevelが明示された場合のみ重大度を補完する。
+          # Event IDだけで重大度を推測せず、ProviderとイベントIDを照合する。
+          microsoft_event_level_evidence = {
+              ("1074", "User32"): {
+                  "level": "information",
+                  "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/system-management-components/identify-cause-of-wmi-shutdown"
+              }
+          }
+          for item in drafts:
+              if item.get("type") != "eventid":
+                  continue
+              event_match = re.fullmatch(r"Event ID\\s+(\\d+)", clean(item.get("title", "")), re.I)
+              if not event_match:
+                  continue
+              event_id = event_match.group(1)
+              providers = [clean(value) for value in item.get("eventProviders", [])]
+              for provider in providers:
+                  evidence = microsoft_event_level_evidence.get((event_id, provider))
+                  if not evidence or item.get("eventLevels"):
+                      continue
+                  item["eventLevels"] = [evidence["level"]]
+                  item["eventLevelSourceUrl"] = evidence["sourceUrl"]
+                  break
+
           # Microsoft公式の再起動トラブルシューティング資料に基づく日本語の調査補助情報。
           # 情報イベントを障害扱いせず、重大度が明示されないIDは未設定のままにする。
           microsoft_reboot_guidance = {
