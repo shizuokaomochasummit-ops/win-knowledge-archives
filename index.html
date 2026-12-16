@@ -571,38 +571,61 @@
     }
   }
 
-  function getRelatedEventItems(item) {
-    if (item.type !== "eventid") return [];
+  function getRelatedItems(item) {
     const all = allItems();
     const related = [];
 
-    // Microsoftの再起動調査イベントは、用途に基づく対応関係で結ぶ。
-    if (isMicrosoftRebootEvent(item)) {
-      const currentIds = getEventIds(item);
-      const targetIds = [...new Set(
-        currentIds.flatMap(id => RELATED_EVENT_IDS[id] || [])
-      )].filter(id => !currentIds.includes(id));
-      related.push(...all.filter(candidate =>
-        isMicrosoftRebootEvent(candidate) &&
-        candidate.id !== item.id &&
-        getEventIds(candidate).some(id => targetIds.includes(id))
-      ));
+    if (item.type === "eventid") {
+      // Microsoftの再起動調査イベントは、用途に基づく対応関係で結ぶ。
+      if (isMicrosoftRebootEvent(item)) {
+        const currentIds = getEventIds(item);
+        const targetIds = [...new Set(
+          currentIds.flatMap(id => RELATED_EVENT_IDS[id] || [])
+        )].filter(id => !currentIds.includes(id));
+        related.push(...all.filter(candidate =>
+          isMicrosoftRebootEvent(candidate) &&
+          candidate.id !== item.id &&
+          getEventIds(candidate).some(id => targetIds.includes(id))
+        ));
+      }
+
+      // メーカー固有イベントは、同じ出典URL・同じProviderの範囲で結ぶ。
+      const source = String(item.sourceUrl || "").trim();
+      const providers = Array.isArray(item.eventProviders)
+        ? item.eventProviders.map(value => String(value).trim()).filter(Boolean)
+        : [];
+      if (source && providers.length) {
+        related.push(...all.filter(candidate =>
+          candidate.id !== item.id &&
+          candidate.type === "eventid" &&
+          String(candidate.sourceUrl || "").trim() === source &&
+          Array.isArray(candidate.eventProviders) &&
+          candidate.eventProviders.some(provider => providers.includes(String(provider).trim()))
+        ));
+      }
     }
 
-    // メーカー固有イベントは、同じ公式資料・同じProvider内のイベント同士を結ぶ。
-    // Event IDの数字だけでは別メーカー・別Providerを混同するため、出典とProviderを両方一致させる。
-    const source = String(item.sourceUrl || "").trim();
-    const providers = Array.isArray(item.eventProviders)
-      ? item.eventProviders.map(value => String(value).trim()).filter(Boolean)
-      : [];
-    if (source && providers.length) {
-      related.push(...all.filter(candidate =>
-        candidate.id !== item.id &&
-        candidate.type === "eventid" &&
-        String(candidate.sourceUrl || "").trim() === source &&
-        Array.isArray(candidate.eventProviders) &&
-        candidate.eventProviders.some(provider => providers.includes(String(provider).trim()))
-      ));
+    // 障害情報同士は、修正KBが完全一致する場合だけ相互リンクする。
+    // 類似タイトルや共通キーワードだけでは関連付けない。
+    if (item.type === "windows_issue") {
+      const kbPattern = /^KB\d{6,8}$/i;
+      const currentKbs = new Set(
+        (Array.isArray(item.resolutionCodes) ? item.resolutionCodes : [item.resolutionCodes])
+          .flatMap(value => String(value || "").match(/KB\d{6,8}/gi) || [])
+          .map(value => value.toUpperCase())
+          .filter(value => kbPattern.test(value))
+      );
+      if (currentKbs.size) {
+        related.push(...all.filter(candidate => {
+          if (candidate.id === item.id || candidate.type !== "windows_issue") return false;
+          const candidateKbs = (
+            Array.isArray(candidate.resolutionCodes)
+              ? candidate.resolutionCodes
+              : [candidate.resolutionCodes]
+          ).flatMap(value => String(value || "").match(/KB\d{6,8}/gi) || []);
+          return candidateKbs.some(value => currentKbs.has(value.toUpperCase()));
+        }));
+      }
     }
 
     const seen = new Set([item.id]);
@@ -816,13 +839,13 @@
       addField(details, "対処方法", item.solution);
       addField(details, "確認手順", item.steps);
 
-      const relatedItems = getRelatedEventItems(item);
+      const relatedItems = getRelatedItems(item);
       if (relatedItems.length) {
         const relatedSection = document.createElement("section");
         relatedSection.className = "related-events";
         relatedSection.style.cssText = "margin:12px 0;padding:10px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;";
         const heading = document.createElement("strong");
-        heading.textContent = "関連するイベント（タップして移動）";
+        heading.textContent = item.type === "eventid" ? "関連するイベント（タップして移動）" : "関連する障害情報（共通の修正KB・タップして移動）";
         heading.style.cssText = "display:block;margin-bottom:8px;color:#1e3a8a;";
         relatedSection.appendChild(heading);
         relatedItems.forEach(candidate => {
@@ -833,7 +856,7 @@
           const link = document.createElement("button");
           link.type = "button";
           link.className = "light";
-          link.textContent = "Event ID " + eventId + (provider ? "（" + provider + "）" : "") + " を開く";
+          link.textContent = candidate.type === "eventid" ? "Event ID " + eventId + (provider ? "（" + provider + "）" : "") + " を開く" : (candidate.title || candidate.code || "関連情報") + " を開く";
           link.style.cssText = "display:block;width:100%;margin-top:6px;text-align:left;";
           link.addEventListener("click", () => openRelatedItem(candidate.id));
           relatedSection.appendChild(link);
