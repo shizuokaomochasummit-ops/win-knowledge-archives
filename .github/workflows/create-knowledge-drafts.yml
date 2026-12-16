@@ -2621,6 +2621,58 @@ jobs:
                   "reviewStatus": "未確認",
                   "matchedKeywords": [boot_code.upper(), "Windows Boot Manager", "ブート診断", "起動エラー", "WinRE"]
               })
+          # Microsoft公式資料でコードの意味と対象OSが明示されたAD DS起動停止エラー。
+          # 0xC00002E1はWindows Server 2008 R2、0xC00002E2はWindows Server 2012以降のDC向け。
+          directory_service_boot_errors = [
+              {
+                  "code": "0xC00002E1",
+                  "status_name": "STATUS_DS_CANT_START",
+                  "windows": ["Windows Server 2008 R2"],
+                  "description": "Active Directoryドメインコントローラーの起動時にディレクトリサービスを開始できず、Stopエラー0xC00002E1が発生する問題です。Microsoft公式資料ではSTATUS_DS_CANT_STARTに対応し、Azure VMのBoot diagnosticsでもWindows Server 2008 R2の事例が示されています。",
+                  "cause": "ディレクトリサービスの初期化・起動に問題がある状態です。停電、システムハング、更新プログラム適用、ディスクやパーティションの変更、ストレージ障害、NTDS.DITまたはログファイルの不整合などが調査対象として挙げられています。個々の環境で原因を特定するにはDirectory Services関連イベントの確認が必要です。",
+                  "solution": "ドメインコントローラーをDirectory Services Restore Mode（DSRM）で起動し、Directory Services関連イベントとActive Directoryデータベース・ログの状態を調査します。修復前にシステム状態バックアップを確保し、複製元からのファイル置換などを安易に行わないでください。"
+              },
+              {
+                  "code": "0xC00002E2",
+                  "status_name": "STATUS_DS_INIT_FAILURE",
+                  "windows": ["Windows Server 2012以降"],
+                  "description": "Active Directoryドメインコントローラーの起動時にディレクトリサービスの初期化に失敗し、Stopエラー0xC00002E2が発生する問題です。Microsoft公式資料ではSTATUS_DS_INIT_FAILUREに対応し、Azure VMのBoot diagnosticsでもWindows Server 2012以降の事例が示されています。",
+                  "cause": "ディレクトリサービスの初期化に失敗した状態です。停電、システムハング、更新プログラム適用、ディスクやパーティションの変更、ストレージ障害、NTDS.DITまたはログファイルの不整合などが調査対象として挙げられています。LSASS.exeがディレクトリサービスの起動失敗を受けて再起動を繰り返す場合があります。",
+                  "solution": "ドメインコントローラーをDirectory Services Restore Mode（DSRM）で起動し、Directory Services関連イベントとActive Directoryデータベース・ログの状態を調査します。修復前にシステム状態バックアップを確保し、Microsoft公式のJetデータベース回復手順と照合してください。"
+              }
+          ]
+          for entry in directory_service_boot_errors:
+              code = entry["code"]
+              recovery_boot_error_drafts.append({
+                  "id": "DRAFT-MS-DS-BOOT-" + code.upper(),
+                  "type": "windows_issue",
+                  "title": "Windows Server ドメインコントローラー起動エラー " + code,
+                  "code": code,
+                  "occurrenceCodes": [],
+                  "description": entry["description"],
+                  "cause": entry["cause"],
+                  "solution": entry["solution"],
+                  "steps": [
+                      "Windows Serverのバージョンとドメインコントローラーであることを確認する",
+                      "Stopコードが0xC00002E1または0xC00002E2のどちらかを記録する",
+                      "DSRMで起動し、Directory Services関連イベントを確認する",
+                      "NTDS.DIT・トランザクションログ・ストレージ状態を調査する",
+                      "修復操作の前にシステム状態バックアップを確保する"
+                  ],
+                  "status": "未解決",
+                  "resolution": "",
+                  "resolutionCodes": [],
+                  "windows": entry["windows"],
+                  "server": ["Windows Server", "Active Directory Domain Controller"],
+                  "manufacturer": "Microsoft",
+                  "sourceType": "microsoft_official",
+                  "sourceLabel": "Microsoft公式",
+                  "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/troubleshoot-directory-service-initialization-failure",
+                  "reliability": "unassessed",
+                  "verificationStatus": "unverified",
+                  "reviewStatus": "未確認",
+                  "matchedKeywords": [code, entry["status_name"], "Active Directory", "DSRM", "NTDS.DIT", "起動エラー"]
+              })
           for recovery_draft in recovery_boot_error_drafts:
               existing_index = next(
                   (i for i, item in enumerate(drafts)
