@@ -3274,6 +3274,18 @@ jobs:
                   "solution": "WinDbgで !analyze -v を実行し、例外コードと障害モジュールを確認します。必要に応じて !thread や例外レコード・コンテキストレコードを調べます。特定されたドライバーを更新または無効化し、ACPI・ファームウェア更新や追加ハードウェアの互換性も確認します。",
                   "steps": ["停止パラメーター1～4を記録する", "パラメーター1の例外コードを確認する", "WinDbgの !analyze -v で障害モジュールとスタックを調べる", "必要に応じて !thread と例外・コンテキストレコードを確認する", "該当ドライバーの更新・切り戻し、ファームウェアと追加機器の互換性を確認する"]
               },
+              "0x000000BE": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbe--attempted-write-to-readonly-memory",
+                  "cause": "読み取り専用として扱われるメモリ領域への書き込みが試みられたことを示します。パラメーター1は書き込み先アドレス、2は実行時のIRQL、3は書き込み操作を行った命令アドレス、4は予約値です。原因モジュールやスタックを確認せずに、特定ドライバーやRAM故障と断定できません。",
+                  "solution": "WinDbgで !analyze -v を実行し、パラメーター3の命令アドレスとスタックから書き込み元を特定します。障害モジュールが判明した場合は、そのドライバーや関連ソフトを更新・ロールバックします。直近のドライバー変更やメモリ関連ツールも確認します。",
+                  "steps": ["4つの停止パラメーターを記録する", "パラメーター1の書き込み先とパラメーター2のIRQLを確認する", "WinDbgの !analyze -v でパラメーター3の命令とスタックを調べる", "障害モジュールのドライバーを更新または切り戻す", "再発時はダンプを保存し、同時刻のシステムログも確認する"]
+              },
+              "0x000000C1": {
+                  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
+                  "cause": "Special Poolで監視されているメモリ領域に破損が検出されたことを示します。典型的にはドライバーが割り当て領域の境界を越えて書き込む、または解放済み領域を不正に参照するなどのメモリ管理違反です。パラメーターは破損の種類と対象アドレスを示すため、値に沿った解析が必要です。",
+                  "solution": "WinDbgで !analyze -v を実行し、パラメーターとスタックから違反したドライバーを調査します。Driver VerifierのSpecial Pool機能は原因ドライバーの特定に役立ちますが、検証設定は起動不能を招く場合があるため、対象ドライバーを絞り、回復手段を確保した上で管理者・技術者が使用してください。",
+                  "steps": ["停止パラメーターとダンプファイルを保存する", "WinDbgの !analyze -v で破損アドレスと障害モジュールを確認する", "!pool や !verifier でプール領域と検証情報を調べる", "該当ドライバーを更新・切り戻しする", "必要な場合のみ対象を限定してDriver VerifierのSpecial Poolを使用する"]
+              },
               "0x00000050": {
                   "url": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
                   "cause": "無効なシステムメモリが参照されたことを示します。障害のあるシステムサービスやドライバー、ウイルス対策ソフト、破損したNTFSボリューム、追加・故障したハードウェア（RAMなど）が原因として記載されています。",
