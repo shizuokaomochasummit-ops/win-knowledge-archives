@@ -3077,6 +3077,7 @@ jobs:
               drafts.append({
                   "id": "DRAFT-MS-STOP-" + stop_code[2:].upper(),
                   "type": "stopcode",
+                  "knowledgeLevel": "index",
                   "title": stop_name,
                   "code": stop_code,
                   "description": (
@@ -3173,6 +3174,7 @@ jobs:
                   drafts.append({
                       "id": "DRAFT-MS-STOP-" + code_value[2:],
                       "type": "stopcode",
+                      "knowledgeLevel": "index",
                       "title": name_value,
                       "code": code_value,
                       "description": (
@@ -3930,11 +3932,19 @@ jobs:
           def is_complete(item):
               if not isinstance(item, dict) or item.get("type") not in ("stopcode", "eventid", "windows_issue"):
                   return False
-              for field in ("id", "title", "code", "description", "cause", "solution", "sourceUrl"):
+              # Stop Codeの索引レコードは、公式一覧で番号・名称・出典が
+              # 確認できていれば原因未記載でも収録する。原因を推測で補わない。
+              required_fields = ["id", "title", "code", "description", "solution", "sourceUrl"]
+              if item.get("type") != "stopcode" or item.get("knowledgeLevel") != "index":
+                  required_fields.append("cause")
+              for field in required_fields:
                   if not as_text(item.get(field)):
                       return False
               if not as_text(item.get("steps")) or not as_text(item.get("sourceUrl")).startswith("https://"):
                   return False
+              if item.get("type") == "stopcode" and item.get("knowledgeLevel") == "index":
+                  if item.get("sourceType") != "microsoft_official":
+                      return False
               return True
 
           existing_ids = {str(x.get("id", "")) for x in existing if isinstance(x, dict)}
