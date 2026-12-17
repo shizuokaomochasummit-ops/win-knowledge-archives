@@ -70,6 +70,25 @@ jobs:
           if len(ids) != len(set(ids)):
               raise SystemExit("エラー: knowledge.json に重複したIDがあります")
 
+          # Stop Codeは一覧索引と詳細解説を区別する。
+          # SC-INDEX-* はMicrosoftのBug Check一覧を起点とする索引レコード。
+          # 詳細な対処手順がないことだけを理由にエラー扱いしない。
+          stopcodes = [x for x in data["knowledge"] if x.get("type") == "stopcode"]
+          index_stopcodes = [x for x in stopcodes if str(x.get("id", "")).startswith("SC-INDEX-")]
+          detailed_stopcodes = [x for x in stopcodes if not str(x.get("id", "")).startswith("SC-INDEX-")]
+          detailed_with_steps = [
+              x for x in detailed_stopcodes
+              if (isinstance(x.get("steps"), list) and len(x["steps"]) > 0)
+              or (isinstance(x.get("steps"), str) and x["steps"].strip())
+          ]
+          for item in index_stopcodes:
+              if not item.get("code") or not item.get("title") or not (item.get("sourceUrl") or item.get("sourceUrls")):
+                  raise SystemExit(f"エラー: Stop Code索引レコードの基本情報または出典が不足: {item.get('id')}")
+          print("Stop Code総数:", len(stopcodes))
+          print("Stop Code索引レコード:", len(index_stopcodes))
+          print("Stop Code詳細レコード:", len(detailed_stopcodes))
+          print("詳細レコードのうち対処手順あり:", len(detailed_with_steps))
+
           # コマンドリファレンスは knowledge.json とは独立した data/commands.json を検査する。
           command_path = "data/commands.json"
           with open(command_path, "r", encoding="utf-8") as f:
