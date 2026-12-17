@@ -271,6 +271,16 @@
     <option value="drafts">未確認情報のみ</option>
   </select>
 
+  <div id="eventOsFilterWrap" class="hidden">
+    <label for="eventOsFilter">Event IDの対象OS</label>
+    <select id="eventOsFilter">
+      <option value="all">すべてのOS（未特定を含む）</option>
+      <option value="client">Windows 10 / 11（未特定を含む）</option>
+      <option value="server">Windows Server（未特定を含む）</option>
+    </select>
+    <div class="status">OS情報が登録されていないEvent IDは、絞り込み時にも候補から除外しません。</div>
+  </div>
+
   <label for="keyword">検索キーワード</label>
 
   <input
@@ -368,8 +378,33 @@
   let unsortedItems = [];
   let codeSortMode = "original";
   let page = 1;
+  let eventOsFilter = "all";
 
   const $ = id => document.getElementById(id);
+
+  function eventOsMatch(item) {
+    if (item.type !== "eventid" || eventOsFilter === "all") return true;
+
+    const windowsText = toSearchText(item.windows).toLowerCase();
+    const serverText = toSearchText(item.server).toLowerCase();
+    const hasClientScope = /windows\\s*10|windows\\s*11|windows 10|windows 11/.test(windowsText);
+    const hasServerScope = /windows\\s*server/.test(windowsText) ||
+      /windows\\s*server|server|primergy|express5800/.test(serverText);
+
+    if (eventOsFilter === "client") {
+      return hasClientScope || (!hasServerScope && !hasClientScope);
+    }
+    if (eventOsFilter === "server") {
+      return hasServerScope || (!hasServerScope && !hasClientScope);
+    }
+    return true;
+  }
+
+  function eventOsLabel() {
+    if (eventOsFilter === "client") return "Windows 10 / 11（OS未特定を含む）";
+    if (eventOsFilter === "server") return "Windows Server（OS未特定を含む）";
+    return "すべてのOS";
+  }
 
   function safeExternalUrl(value) {
     try {
@@ -1368,13 +1403,16 @@
         (category === "drafts" && item._verificationStatus === "unverified") ||
         (category !== "drafts" && item.type === category);
 
-      const wordMatch =
-        !word || normalize(item).includes(word);
+      const osMatch = category !== "eventid" || eventOsMatch(item);
+      const wordMatch = !word || normalize(item).includes(word);
 
-      return categoryMatch && wordMatch;
+      return categoryMatch && osMatch && wordMatch;
     });
 
-    showItems(items, "検索結果");
+    const label = category === "eventid"
+      ? "検索結果（" + eventOsLabel() + "）"
+      : "検索結果";
+    showItems(items, label);
   }
 
   async function readResponseTextWithProgress(response, onBytes) {
@@ -1564,6 +1602,20 @@
 
   $("searchBtn").addEventListener("click", search);
 
+  $("category").addEventListener("change", () => {
+    $("eventOsFilterWrap").classList.toggle(
+      "hidden",
+      $("category").value !== "eventid"
+    );
+  });
+
+  $("eventOsFilter").addEventListener("change", e => {
+    eventOsFilter = e.target.value;
+    if (!$("results").classList.contains("hidden") && $("category").value === "eventid") {
+      search();
+    }
+  });
+
   $("keyword").addEventListener("keydown", e => {
     if (e.key === "Enter") search();
   });
@@ -1572,12 +1624,16 @@
     const category = $("category").value;
 
     const items = allItems().filter(x =>
-      category === "all" ||
+      (category === "all" ||
       (category === "drafts" && x._verificationStatus === "unverified") ||
-      (category !== "drafts" && x.type === category)
+      (category !== "drafts" && x.type === category)) &&
+      (category !== "eventid" || eventOsMatch(x))
     );
 
-    showItems(items, "一覧");
+    const label = category === "eventid"
+      ? "一覧（" + eventOsLabel() + "）"
+      : "一覧";
+    showItems(items, label);
   });
 
   $("updateBtn").addEventListener(
