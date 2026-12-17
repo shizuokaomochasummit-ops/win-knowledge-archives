@@ -267,7 +267,6 @@
     <option value="all">すべて</option>
     <option value="stopcode">Stop Code</option>
     <option value="eventid">Event ID</option>
-    <option value="command">コマンドリファレンス（CMD / PowerShell）</option>
     <option value="windows_issue">Windows障害情報（メーカー情報含む）</option>
     <option value="drafts">未確認情報のみ</option>
   </select>
@@ -306,6 +305,9 @@
   <div class="buttons">
     <button id="updateBtn">ナレッジ更新</button>
     <button id="makerGuideBtn" class="secondary">メーカー別</button>
+  <div style="margin-top:9px;">
+    <button id="commandGuideBtn" class="secondary" style="width:100%;">コマンドリファレンス（CMD / PowerShell）</button>
+  </div>
   </div>
 
   <div class="status" id="updateStatus">
@@ -341,6 +343,26 @@
     <h2 id="makerDetailTitle" style="font-size:17px;margin:0 0 10px;"></h2>
     <div id="makerDetailContent"></div>
   </div>
+</section>
+
+<section id="commandPanel" class="panel hidden">
+  <button id="backFromCommandsBtn" class="light" style="margin-bottom:12px;">← メイン画面に戻る</button>
+  <h2 style="font-size:18px;margin:0 0 6px;">コマンドリファレンス</h2>
+  <p style="font-size:12px;color:#64748b;line-height:1.6;margin:0 0 12px;">Windowsの障害調査・状態確認に役立つCMD / PowerShellコマンドを検索できます。コマンドは実行せず、内容を確認してからコピーしてください。</p>
+  <label for="commandShellFilter">コマンド種別</label>
+  <select id="commandShellFilter">
+    <option value="all">すべて</option>
+    <option value="CMD">コマンドプロンプト（CMD）</option>
+    <option value="PowerShell">PowerShell</option>
+  </select>
+  <label for="commandKeyword">コマンド名・用途・パラメータで検索</label>
+  <input id="commandKeyword" type="search" placeholder="例：イベントログ、-FilterHashtable、DNS">
+  <div class="buttons">
+    <button id="commandSearchBtn">検索</button>
+    <button id="commandListBtn" class="secondary">全件表示</button>
+  </div>
+  <div class="status" id="commandResultCount">コマンドを選択してください。</div>
+  <div id="commandResultList"></div>
 </section>
 
 <section id="results" class="hidden">
@@ -592,7 +614,15 @@
       item.matchedKeywords,
       item.status,
       item.reviewStatus,
-      item.verificationStatus
+      item.verificationStatus,
+      item.shell,
+      item.name,
+      item.usage,
+      item.syntax,
+      item.example,
+      item.options,
+      item.caution,
+      item.privilege
     ].map(toSearchText).join(" ").toLowerCase();
   }
 
@@ -811,6 +841,109 @@
       `${label}：${items.length}件`;
 
     renderPage();
+  }
+
+  function renderCommandReferences() {
+    const word = $("commandKeyword").value.trim().toLowerCase();
+    const shell = $("commandShellFilter").value;
+    const items = allItems().filter(item => {
+      if (item.type !== "command") return false;
+      if (shell !== "all" && item.shell !== shell) return false;
+      return !word || normalize(item).includes(word);
+    }).sort((a, b) => String(a.shell).localeCompare(String(b.shell)) || String(a.name).localeCompare(String(b.name)));
+
+    $("commandResultCount").textContent = "該当コマンド：" + items.length + "件";
+    const list = $("commandResultList");
+    list.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "該当するコマンドはありません。";
+      list.appendChild(empty);
+      return;
+    }
+
+    items.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "item";
+      const heading = document.createElement("button");
+      heading.type = "button";
+      heading.className = "title-toggle";
+      heading.textContent = item.name + " — " + item.title;
+      heading.setAttribute("aria-expanded", "false");
+      const details = document.createElement("div");
+      details.className = "item-details hidden";
+      heading.addEventListener("click", () => {
+        const open = heading.getAttribute("aria-expanded") === "true";
+        heading.setAttribute("aria-expanded", String(!open));
+        details.classList.toggle("hidden", open);
+      });
+      card.appendChild(heading);
+      const shellTag = document.createElement("span");
+      shellTag.className = "tag";
+      shellTag.textContent = item.shell;
+      details.appendChild(shellTag);
+      addField(details, "用途", item.usage);
+      addField(details, "実行権限", item.privilege);
+      addField(details, "対応OS", item.windows);
+      addField(details, "基本構文", item.syntax);
+      addField(details, "実行例", item.example);
+      addField(details, "注意事項", item.caution);
+
+      if (Array.isArray(item.options) && item.options.length) {
+        const optionSection = document.createElement("section");
+        optionSection.style.cssText = "margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;";
+        const optionHeading = document.createElement("strong");
+        optionHeading.textContent = "オプションパラメータの説明";
+        optionHeading.style.cssText = "display:block;margin-bottom:8px;";
+        optionSection.appendChild(optionHeading);
+        item.options.forEach(option => {
+          const entry = document.createElement("div");
+          entry.style.cssText = "padding:8px 0;border-top:1px solid #e2e8f0;";
+          const parameter = document.createElement("code");
+          parameter.textContent = option.parameter;
+          parameter.style.cssText = "font-weight:700;white-space:pre-wrap;";
+          entry.appendChild(parameter);
+          const description = document.createElement("p");
+          description.textContent = option.description;
+          description.style.cssText = "font-size:13px;line-height:1.6;margin:5px 0;";
+          entry.appendChild(description);
+          if (option.example) {
+            const example = document.createElement("pre");
+            example.textContent = option.example;
+            example.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#fff;padding:7px;border-radius:6px;margin:4px 0 0;";
+            entry.appendChild(example);
+          }
+          optionSection.appendChild(entry);
+        });
+        details.appendChild(optionSection);
+      }
+
+      const copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.className = "secondary";
+      copyButton.textContent = "基本コマンドをコピー";
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(String(item.example || item.syntax || ""));
+          copyButton.textContent = "コピーしました";
+        } catch (_) {
+          copyButton.textContent = "コピーできませんでした";
+        }
+      });
+      details.appendChild(copyButton);
+      if (item.sourceUrl) {
+        const source = document.createElement("a");
+        source.href = item.sourceUrl;
+        source.target = "_blank";
+        source.rel = "noopener noreferrer";
+        source.textContent = "Microsoft Learn 公式リファレンス";
+        source.style.cssText = "display:block;margin-top:10px;color:#1d4ed8;font-size:13px;";
+        details.appendChild(source);
+      }
+      card.appendChild(details);
+      list.appendChild(card);
+    });
   }
 
   function getNumericCode(item) {
@@ -1618,6 +1751,31 @@
         .catch(() => {});
     }
   }
+
+  $("commandGuideBtn").addEventListener("click", () => {
+    $("mainView").classList.add("hidden");
+    $("biosPanel").classList.add("hidden");
+    $("results").classList.add("hidden");
+    $("commandPanel").classList.remove("hidden");
+    $("commandKeyword").value = "";
+    $("commandShellFilter").value = "all";
+    renderCommandReferences();
+    window.scrollTo(0, 0);
+  });
+  $("backFromCommandsBtn").addEventListener("click", () => {
+    $("commandPanel").classList.add("hidden");
+    $("mainView").classList.remove("hidden");
+    window.scrollTo(0, 0);
+  });
+  $("commandSearchBtn").addEventListener("click", renderCommandReferences);
+  $("commandListBtn").addEventListener("click", () => {
+    $("commandKeyword").value = "";
+    renderCommandReferences();
+  });
+  $("commandKeyword").addEventListener("keydown", event => {
+    if (event.key === "Enter") renderCommandReferences();
+  });
+  $("commandShellFilter").addEventListener("change", renderCommandReferences);
 
   $("makerGuideBtn").addEventListener("click", () => {
     $("mainView").classList.add("hidden");
