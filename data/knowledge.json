@@ -6846,27 +6846,27 @@
       "id": "DRAFT-EVENT-25AD2AFCC339",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "title": "Event ID 158",
+      "title": "Microsoft MPIO - Event ID 158 同一ディスクGUIDの重複",
       "code": "Event ID 158",
       "eventIds": [
         "158"
       ],
       "eventProviders": [],
       "eventLevels": [],
-      "description": "イベント ID 158 が繰り返し発生する場合は、次の PowerShell コマンドレットを使用して VHD のディスク GUID をリセットします。 Set-VHD -Path \\<VHD-Path> -ResetDiskIdentifier",
-      "cause": "",
-      "solution": "",
-      "steps": "",
+      "description": "同一のディスクGUIDを持つディスクが検出された場合に発生するイベントです。MicrosoftのMPIOトラブルシューティング資料では、重複GUIDの原因としてMPIO未構成、または複製されたVHDなどを挙げています。",
+      "cause": "MPIOが有効でない状態で複数パスの同一LUNが認識された場合や、同じディスク識別子を持つVHDを複製・接続した場合などが考えられます。イベント本文とディスク識別情報を確認して原因を切り分けます。",
+      "solution": "物理ストレージのマルチパス構成を確認し、MPIOとDSMがサポートされた構成であることを確認します。複製VHDのGUID重複が原因の場合は、対象VHDを特定したうえで Set-VHD -Path <VHD-Path> -ResetDiskIdentifier を検討します。対象を誤るとディスク識別子が変わるため、バックアップを取得し、VM停止など安全なメンテナンス条件で実施してください。",
+      "steps": "1. イベント本文、発生時刻、ディスク番号、接続先を記録\n2. Disk ManagementとMPIO管理画面で同一ディスクが重複して見えていないか確認\n3. 管理者コマンドプロンプトで mpclaim -s -d を実行し、MPIOの認識状態とパスを確認\n4. 複製VHDを利用している場合は、元VHDと複製VHDの識別子を確認\n5. VHDのGUID重複が原因と特定できた場合のみ、バックアップと停止条件を確保して Set-VHD -Path <VHD-Path> -ResetDiskIdentifier を実行\n6. 物理LUN/MPIO側の重複の場合は、DSM・ゾーニング・パス構成をストレージベンダーと確認",
       "status": "未解決",
       "resolution": "",
       "resolutionCodes": [],
       "windows": "",
-      "server": "",
+      "server": "Supported versions of Windows Server（Microsoft MPIO資料の適用対象）",
       "manufacturer": "",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
-      "sourceTitle": "Microsoft Windows Server MPIO・ストレージパス障害イベントID 11・51・129・140・153・158",
+      "sourceTitle": "Microsoft Windows Server MPIO Troubleshooting Guidance",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
@@ -6879,7 +6879,9 @@
         "Event ID",
         "イベントログ"
       ],
-      "updatedAt": "2026-12-17"
+      "updatedAt": "2026-12-18",
+      "eventProviderScope": "Microsoft MPIO資料はEvent ID 158の症状と対処例を説明しているが、固定のProvider名はこの資料から確認できない。実機のイベントソースを確認する。",
+      "platformScopeNote": "Microsoft公式MPIOガイダンスに基づく。VHD識別子の再設定は、複製VHDのGUID重複と確認できた場合に限る。"
     },
     {
       "id": "DRAFT-EVENT-173C0A1D32AE",
@@ -25739,6 +25741,124 @@
       "reviewStatus": "未確認",
       "updatedAt": "2026-12-18",
       "platformScopeNote": "Windows ServerのFailover Clustering / CSVが対象。CSVはストレージ接続障害や一部のストレージ操作時にI/Oをコーディネーターノード経由へリダイレクトする。VSSバックアップ中の一時的なリダイレクトと、継続するストレージ接続障害を区別する。"
+    },
+    {
+      "id": "DRAFT-EVENT-5142",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "title": "Microsoft-Windows-FailoverClustering - Event ID 5142 CSVがノードからアクセス不能",
+      "code": "Event ID 5142",
+      "eventIds": [
+        "5142"
+      ],
+      "eventLevels": [
+        "error"
+      ],
+      "description": "クラスター共有ボリューム（CSV）が対象クラスター ノードからアクセスできなくなったことを示します。Microsoftの資料では、例としてERROR_TIMEOUT（1460）が示され、CSVへの接続とネットワーク接続の調査が案内されています。",
+      "cause": "CSV所有ノードへのSMB通信経路、クラスター ネットワーク、NIC設定、ストレージ接続などの問題が考えられます。Event ID 5120の一時的なI/Oキューイングと異なり、5142ではCSVが当該ノードからアクセス不能になった状態を示します。",
+      "solution": "対象ノードからCSV所有ノードへのSMB経路を確認します。クラスターで使用されるネットワークアダプターに「Client for Microsoft Networks」と「File and Printer Sharing for Microsoft Networks」が有効か確認し、ストレージ接続・MPIO・HBA/SANも調査します。",
+      "steps": "1. イベント本文からCSV名、Cluster Disk名、エラーコード、発生ノード、時刻を記録\n2. Get-ClusterSharedVolume で全CSVの状態と所有ノードを確認\n3. 対象ノードからCSV所有ノードへのクラスター ネットワークとSMB通信を確認\n4. クラスターで使用可能なNICのプロパティでClient for Microsoft NetworksとFile and Printer Sharing for Microsoft Networksが有効か確認\n5. ERROR_TIMEOUT（1460）や接続断がある場合は、ネットワーク・SMB・HBA・SAN・MPIO・ストレージログを同時刻で照合\n6. 接続復旧後、対象ノードからCSVへアクセスできることを確認",
+      "status": "未解決",
+      "resolution": "",
+      "resolutionCodes": [],
+      "windows": "",
+      "server": "Supported versions of Windows Server（Microsoft公式資料の適用対象）",
+      "manufacturer": "",
+      "product": "",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-5120-5142-access-clusterstorage-folder",
+      "sourceTitle": "Unable to access ClusterStorage folder on a passive node in a server cluster",
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID 5142",
+        "FailoverClustering",
+        "CSV",
+        "Cluster Shared Volume",
+        "SMB",
+        "MPIO",
+        "SAN",
+        "ERROR_TIMEOUT"
+      ],
+      "keywords": [
+        "Event ID 5142",
+        "FailoverClustering",
+        "CSV",
+        "Cluster Shared Volume",
+        "SMB",
+        "MPIO",
+        "SAN",
+        "ERROR_TIMEOUT"
+      ],
+      "updatedAt": "2026-12-18",
+      "eventProviders": [
+        "Microsoft-Windows-FailoverClustering"
+      ],
+      "eventProviderScope": "Microsoft公式資料のイベント例に記載されたSource名。実機のイベント詳細でも確認する。",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-5120-5142-access-clusterstorage-folder",
+        "https://techcommunity.microsoft.com/blog/failoverclustering/troubleshooting-cluster-shared-volume-recovery-failure-8211-system-event-5142/371997"
+      ]
+    },
+    {
+      "id": "DRAFT-EVENT-1135",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "title": "Microsoft-Windows-FailoverClustering - Event ID 1135 クラスターノードがメンバーシップから除外",
+      "code": "Event ID 1135",
+      "eventIds": [
+        "1135"
+      ],
+      "eventLevels": [
+        "error"
+      ],
+      "description": "1つ以上のノードがアクティブなフェールオーバークラスターのメンバーシップから除外されたことを示します。Microsoftは、ノードのCluster Service停止、または他ノードとの通信喪失などを原因候補として説明しています。",
+      "cause": "ノード間ネットワークの通信断・パケット損失、NICやスイッチの障害、ネットワーク設定やファイアウォール、Cluster Serviceの停止、OS・ドライバー問題などが考えられます。",
+      "solution": "全ノードのSystemログとFailoverClusteringログを同時刻で比較し、どのノードがどのノードとの通信を失ったかを特定します。クラスター検証、ネットワーク経路、NICドライバー・ファームウェア、スイッチ、UDP 3343等の通信要件を確認します。",
+      "steps": "1. 全ノードのSystemログでEvent ID 1135の発生時刻と除外されたノード名を記録\n2. 全ノードのFailoverClusteringログを同じ時刻で比較し、通信断を検知したノードを特定\n3. Cluster Serviceが全ノードで稼働しているか確認\n4. クラスター ネットワークの状態、NIC teaming、パケット損失、スイッチ・ケーブルを確認\n5. クラスター検証ウィザードのNetworkテストを実行し、警告・エラーを確認\n6. NICドライバー・ファームウェアとWindows更新状態を確認\n7. 同時刻のEvent ID 1069、1177、1006等の関連イベントを照合",
+      "status": "未解決",
+      "resolution": "",
+      "resolutionCodes": [],
+      "windows": "",
+      "server": "Supported versions of Windows Server（Microsoft公式資料の適用対象）",
+      "manufacturer": "",
+      "product": "",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/troubleshoot/troubleshooting-cluster-event-id-1135",
+      "sourceTitle": "Troubleshoot cluster issue with Event ID 1135",
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID 1135",
+        "FailoverClustering",
+        "Cluster node",
+        "ノード除外",
+        "クラスター通信",
+        "ネットワーク",
+        "Quorum"
+      ],
+      "keywords": [
+        "Event ID 1135",
+        "FailoverClustering",
+        "Cluster node",
+        "ノード除外",
+        "クラスター通信",
+        "ネットワーク",
+        "Quorum"
+      ],
+      "updatedAt": "2026-12-18",
+      "eventProviders": [
+        "Microsoft-Windows-FailoverClustering"
+      ],
+      "eventProviderScope": "Microsoft公式資料に記載されたイベントSource。",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-server/troubleshoot/troubleshooting-cluster-event-id-1135",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/high-availability/troubleshoot-unexpected-cluster-failover-issue"
+      ]
     }
   ]
 }
