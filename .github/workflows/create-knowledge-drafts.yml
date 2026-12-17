@@ -1961,6 +1961,7 @@ jobs:
                       event_drafts.append({
                           "id": "DRAFT-EVENT-" + digest,
                           "type": "eventid",
+                          "knowledgeLevel": "index",
                           "title": event_code,
                           "code": event_code,
                           "eventIds": [str(int(event_id))],
@@ -3934,16 +3935,25 @@ jobs:
                   return False
               # Stop Codeの索引レコードは、公式一覧で番号・名称・出典が
               # 確認できていれば原因未記載でも収録する。原因を推測で補わない。
-              required_fields = ["id", "title", "code", "description", "solution", "sourceUrl"]
-              if item.get("type") != "stopcode" or item.get("knowledgeLevel") != "index":
-                  required_fields.append("cause")
+              required_fields = ["id", "title", "code", "description", "sourceUrl"]
+              is_index = item.get("knowledgeLevel") == "index"
+              if item.get("type") in ("stopcode", "eventid") and not is_index:
+                  required_fields.extend(["solution", "cause", "steps"])
+              elif item.get("type") == "windows_issue":
+                  required_fields.extend(["solution", "cause", "steps"])
               for field in required_fields:
-                  if not as_text(item.get(field)):
+                  value = item.get(field)
+                  if field == "steps":
+                      if not isinstance(value, list) or not value:
+                          return False
+                  elif not as_text(value):
                       return False
-              if not as_text(item.get("steps")) or not as_text(item.get("sourceUrl")).startswith("https://"):
+              if not as_text(item.get("sourceUrl")).startswith("https://"):
                   return False
-              if item.get("type") == "stopcode" and item.get("knowledgeLevel") == "index":
-                  if item.get("sourceType") != "microsoft_official":
+              if is_index:
+                  if item.get("type") == "stopcode" and item.get("sourceType") != "microsoft_official":
+                      return False
+                  if item.get("type") == "eventid" and item.get("sourceType") not in ("microsoft_official", "manufacturer_official"):
                       return False
               return True
 
