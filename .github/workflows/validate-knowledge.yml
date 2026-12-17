@@ -70,19 +70,43 @@ jobs:
           if len(ids) != len(set(ids)):
               raise SystemExit("エラー: knowledge.json に重複したIDがあります")
 
-          commands = [x for x in data["knowledge"] if x.get("type") == "command"]
-          command_ids = [x.get("id") for x in commands]
-          if len(command_ids) != len(set(command_ids)):
-              raise SystemExit("エラー: コマンドリファレンスIDが重複しています")
-          required_command_fields = ("shell", "name", "title", "description", "example", "caution", "privilege", "sourceUrl")
+          # コマンドリファレンスは knowledge.json とは独立した data/commands.json を検査する。
+          command_path = "data/commands.json"
+          with open(command_path, "r", encoding="utf-8") as f:
+              command_data = json.load(f)
+
+          commands = command_data.get("commands") if isinstance(command_data, dict) else None
+          if not isinstance(commands, list):
+              raise SystemExit("エラー: commands.json の commands は配列にしてください")
+
+          command_ids = []
+          required_command_fields = ("id", "shell", "name", "title", "description", "example", "caution", "privilege", "sourceUrl")
           for i, item in enumerate(commands):
+              if not isinstance(item, dict):
+                  raise SystemExit(f"エラー: コマンド {i + 1} 件目がオブジェクトではありません")
+              command_id = item.get("id")
+              if not isinstance(command_id, str) or not command_id.strip():
+                  raise SystemExit(f"エラー: コマンド {i + 1} 件目にIDがありません")
+              command_ids.append(command_id)
               missing = [key for key in required_command_fields if not item.get(key)]
               if missing:
-                  raise SystemExit(f"エラー: コマンド {item.get('id', i)} の必須項目不足: {missing}")
+                  raise SystemExit(f"エラー: コマンド {command_id} の必須項目不足: {missing}")
+              if item.get("type") != "command":
+                  raise SystemExit(f"エラー: コマンド種別が不正です: {command_id}")
               if item.get("shell") not in ("CMD", "PowerShell"):
-                  raise SystemExit(f"エラー: コマンド種別が不正です: {item.get('id')}")
+                  raise SystemExit(f"エラー: シェル種別が不正です: {command_id}")
               if not str(item.get("sourceUrl", "")).startswith("https://learn.microsoft.com/"):
-                  raise SystemExit(f"エラー: Microsoft Learn以外の参照URLです: {item.get('id')}")
+                  raise SystemExit(f"エラー: Microsoft Learn以外の参照URLです: {command_id}")
+              options = item.get("options", [])
+              if not isinstance(options, list):
+                  raise SystemExit(f"エラー: options が配列ではありません: {command_id}")
+              for option_index, option in enumerate(options):
+                  if not isinstance(option, dict) or not all(option.get(k) for k in ("parameter", "description", "example")):
+                      raise SystemExit(f"エラー: オプション説明が不足しています: {command_id} / {option_index + 1}")
+
+          if len(command_ids) != len(set(command_ids)):
+              raise SystemExit("エラー: commands.json に重複したIDがあります")
+
           print("正式ナレッジ検査成功")
           print("正式ナレッジ件数:", len(ids))
           print("コマンドリファレンス件数:", len(commands))
