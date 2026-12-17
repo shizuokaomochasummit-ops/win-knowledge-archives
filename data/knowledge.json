@@ -6781,42 +6781,57 @@
       "id": "DRAFT-EVENT-25AD2AFCC339",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "title": "Microsoft MPIO - Event ID 158 同一ディスクGUIDの重複",
+      "title": "Disk - Event ID 158 同一ディスクGUIDの重複",
       "code": "Event ID 158",
       "eventIds": [
         "158"
       ],
       "eventProviders": [],
-      "eventLevels": [],
-      "description": "同一のディスクGUIDを持つディスクが検出された場合に発生するイベントです。MicrosoftのMPIOトラブルシューティング資料では、重複GUIDの原因としてMPIO未構成、または複製されたVHDなどを挙げています。",
-      "cause": "MPIOが有効でない状態で複数パスの同一LUNが認識された場合や、同じディスク識別子を持つVHDを複製・接続した場合などが考えられます。イベント本文とディスク識別情報を確認して原因を切り分けます。",
-      "solution": "物理ストレージのマルチパス構成を確認し、MPIOとDSMがサポートされた構成であることを確認します。複製VHDのGUID重複が原因の場合は、対象VHDを特定したうえで Set-VHD -Path <VHD-Path> -ResetDiskIdentifier を検討します。対象を誤るとディスク識別子が変わるため、バックアップを取得し、VM停止など安全なメンテナンス条件で実施してください。",
-      "steps": "1. イベント本文、発生時刻、ディスク番号、接続先を記録\n2. Disk ManagementとMPIO管理画面で同一ディスクが重複して見えていないか確認\n3. 管理者コマンドプロンプトで mpclaim -s -d を実行し、MPIOの認識状態とパスを確認\n4. 複製VHDを利用している場合は、元VHDと複製VHDの識別子を確認\n5. VHDのGUID重複が原因と特定できた場合のみ、バックアップと停止条件を確保して Set-VHD -Path <VHD-Path> -ResetDiskIdentifier を実行\n6. 物理LUN/MPIO側の重複の場合は、DSM・ゾーニング・パス構成をストレージベンダーと確認",
+      "eventLevels": [
+        "error",
+        "エラー"
+      ],
+      "description": "2つ以上のディスクデバイスに同一のディスクGUIDや識別情報が割り当てられていることを示します。Microsoft公式資料では、同じ物理ディスクへの複数パスでMPIOが有効でない場合や、複製したVHDの識別情報が重複する場合が原因として挙げられています。",
+      "cause": "主な原因は、同一物理ディスクへの複数パスが存在するのにMPIOが有効でないこと、またはVHDをコピーして複数VMに使用し、内部のディスク識別情報が複製されたことです。",
+      "solution": "物理ディスクへの複数パスが原因ならMPIOを構成し、再起動後にディスクが1つのデバイスとして認識されることを確認します。重複VHDが原因なら、対象VHDを特定してからSet-VHD -Path <VHD-Path> -ResetDiskIdentifierを検討します。MicrosoftのWindows Client向け資料では、このイベントメッセージ自体はクライアントシステムの機能やパフォーマンスに影響しないと説明されています。",
+      "steps": "1. イベント本文、発生時刻、ディスク番号、識別情報を記録\n2. 同一物理ディスクへの複数パスがある場合はMPIOが有効か確認\n3. MPIO管理画面と mpclaim -s -d でパスとデバイス認識を確認\n4. VHDを複製して複数VMに接続している場合は、元VHDと複製VHDを特定\n5. VHDの識別情報重複が原因と確認できた場合のみ、バックアップ・VM停止など安全条件を確保して Set-VHD -Path <VHD-Path> -ResetDiskIdentifier を実行\n6. 対応後、再起動またはディスク再スキャン後に重複表示が解消したか確認",
       "status": "未解決",
       "resolution": "",
       "resolutionCodes": [],
-      "windows": "",
-      "server": "Supported versions of Windows Server（Microsoft MPIO資料の適用対象）",
+      "windows": "Windows 10（全エディション。Microsoft公式資料の明示対象）",
+      "server": "",
       "manufacturer": "",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
-      "sourceTitle": "Microsoft Windows Server MPIO Troubleshooting Guidance",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/backup-and-storage/event-id-158-for-identical-disk-guids",
+      "sourceTitle": "Event ID 158 is logged for identical disk GUIDs",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "Event ID",
-        "イベントログ"
+        "Event ID 158",
+        "Disk",
+        "同一ディスクGUID",
+        "MPIO",
+        "VHD",
+        "重複識別子"
       ],
       "occurrenceCodes": [],
       "keywords": [
-        "Event ID",
-        "イベントログ"
+        "Event ID 158",
+        "Disk",
+        "同一ディスクGUID",
+        "MPIO",
+        "VHD",
+        "重複識別子"
       ],
       "updatedAt": "2026-12-18",
-      "eventProviderScope": "Microsoft MPIO資料はEvent ID 158の症状と対処例を説明しているが、固定のProvider名はこの資料から確認できない。実機のイベントソースを確認する。",
-      "platformScopeNote": "Microsoft公式MPIOガイダンスに基づく。VHD識別子の再設定は、複製VHDのGUID重複と確認できた場合に限る。"
+      "eventProviderScope": "参照したMicrosoft公式資料では固定のイベントソース名を確認できないためProviderは未設定。実機のイベント詳細でSource名を確認する。",
+      "platformScopeNote": "Windows Client向けMicrosoft公式資料の明示対象はWindows 10全エディション。イベントメッセージ自体はクライアントの機能・性能に影響しないと説明される。MPIO未構成の複数パスと複製VHDの識別子重複を区別する。",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/backup-and-storage/event-id-158-for-identical-disk-guids",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+      ]
     },
     {
       "id": "DRAFT-EVENT-173C0A1D32AE",
