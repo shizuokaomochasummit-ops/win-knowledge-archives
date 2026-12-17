@@ -531,6 +531,7 @@
       item.description,
       item.cause,
       item.solution,
+      item.eventActions,
       item.steps,
       item.windows,
       item.server,
@@ -965,6 +966,19 @@
       addField(details, "概要", item.description);
       addField(details, item.type === "stopcode" ? "原因（想定を含む）" : "原因", item.cause);
       addField(details, "対処方法", item.solution);
+      if (Array.isArray(item.eventActions) && item.eventActions.length) {
+        const actionSection = document.createElement("section");
+        actionSection.style.cssText = "margin:10px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;";
+        const actionHeading = document.createElement("strong");
+        actionHeading.textContent = "イベントID別の対処（公式マニュアル）";
+        actionHeading.style.cssText = "display:block;margin-bottom:8px;";
+        actionSection.appendChild(actionHeading);
+        item.eventActions.forEach(entry => {
+          if (!entry || !entry.eventId || !entry.action) return;
+          addField(actionSection, "Event ID " + entry.eventId, entry.action);
+        });
+        details.appendChild(actionSection);
+      }
       addField(details, "確認手順", item.steps);
 
       const relatedItems = getRelatedItems(item);
