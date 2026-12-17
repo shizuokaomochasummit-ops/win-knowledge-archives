@@ -1808,11 +1808,30 @@ jobs:
                   "verbose": "verbose", "詳細": "verbose"
               }.get(raw, raw)
 
+          def event_platform(item):
+              windows = " ".join(clean(x) for x in (item.get("windows", []) or []))
+              servers = " ".join(clean(x) for x in (item.get("server", []) or []))
+              if "server" in servers.casefold():
+                  return "windows-server"
+              if "windows 10" in windows.casefold() or "windows 11" in windows.casefold():
+                  return "windows-client"
+              return "unspecified"
+
           existing_event_keys = {
-              (clean(item.get("code", "")),
-               clean(item.get("sourceUrl", "")).rstrip("/").lower())
+              (clean(item.get("code", "")), event_platform(item))
               for item in drafts if item.get("type") == "eventid"
           }
+
+          MAIN = Path("data/knowledge.json")
+          if MAIN.exists():
+              with MAIN.open("r", encoding="utf-8") as f:
+                  main_data = json.load(f)
+              for item in main_data.get("knowledge", []):
+                  if isinstance(item, dict) and item.get("type") == "eventid":
+                      existing_event_keys.add((
+                          clean(item.get("code", "")),
+                          event_platform(item)
+                      ))
 
           for source_record in records:
               if not isinstance(source_record, dict):
@@ -1953,7 +1972,19 @@ jobs:
                           ] or page_level_values
                       ))
                       event_code = f"Event ID {int(event_id)}"
-                      key = (event_code, source_url.rstrip("/").lower())
+                      platform_probe = {
+                          "windows": (
+                              ["Windows 10 / Windows 11"]
+                              if "/windows-client/" in source_url.lower()
+                              else []
+                          ),
+                          "server": (
+                              ["Windows Server"]
+                              if "/windows-server/" in source_url.lower()
+                              else []
+                          )
+                      }
+                      key = (event_code, event_platform(platform_probe))
                       if key in existing_event_keys:
                           continue
                       identity = source_url + "|" + event_code + "|" + "|".join(provider_values)
@@ -1974,8 +2005,16 @@ jobs:
                           "status": "未解決",
                           "resolution": "",
                           "resolutionCodes": [],
-                          "windows": [],
-                          "server": [],
+                          "windows": (
+                              ["Windows 10 / Windows 11"]
+                              if "/windows-client/" in source_url.lower()
+                              else []
+                          ),
+                          "server": (
+                              ["Windows Server"]
+                              if "/windows-server/" in source_url.lower()
+                              else []
+                          ),
                           "manufacturer": manufacturer_name,
                           "sourceType": source_type,
                           "sourceLabel": source_label or (
