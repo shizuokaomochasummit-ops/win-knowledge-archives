@@ -382,21 +382,25 @@
 
   const $ = id => document.getElementById(id);
 
+  function eventOsClassification(item) {
+    const windowsText = toSearchText(item.windows).toLowerCase();
+    const serverText = toSearchText(item.server).toLowerCase();
+    const hasClientScope = /windows\s*10|windows\s*11/.test(windowsText);
+    const hasServerScope = /windows\s*server/.test(windowsText) ||
+      /windows\s*server|server|primergy|express5800/.test(serverText);
+
+    if (hasClientScope && hasServerScope) return "Windows 10 / 11・Windows Server";
+    if (hasClientScope) return "Windows 10 / 11";
+    if (hasServerScope) return "Windows Server";
+    return "OS未特定・共通";
+  }
+
   function eventOsMatch(item) {
     if (item.type !== "eventid" || eventOsFilter === "all") return true;
 
-    const windowsText = toSearchText(item.windows).toLowerCase();
-    const serverText = toSearchText(item.server).toLowerCase();
-    const hasClientScope = /windows\\s*10|windows\\s*11|windows 10|windows 11/.test(windowsText);
-    const hasServerScope = /windows\\s*server/.test(windowsText) ||
-      /windows\\s*server|server|primergy|express5800/.test(serverText);
-
-    if (eventOsFilter === "client") {
-      return hasClientScope || (!hasServerScope && !hasClientScope);
-    }
-    if (eventOsFilter === "server") {
-      return hasServerScope || (!hasServerScope && !hasClientScope);
-    }
+    const scope = eventOsClassification(item);
+    if (eventOsFilter === "client") return scope !== "Windows Server";
+    if (eventOsFilter === "server") return scope !== "Windows 10 / 11";
     return true;
   }
 
@@ -1073,6 +1077,9 @@
         item.resolution
       );
 
+      if (item.type === "eventid") {
+        addField(details, "OS分類（登録情報に基づく）", eventOsClassification(item));
+      }
       addField(details, "対象Windows", item.windows);
       addField(details, "対象Windows Server", item.server);
       addField(details, "メーカー", item.manufacturer);
