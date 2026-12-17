@@ -70,21 +70,40 @@ jobs:
               return []
 
           def platform_identity(item):
+              # windows / server のどちらに記載されていてもOS区分を拾う。
               windows = " ".join(str(x) for x in as_values(item.get("windows")))
               servers = " ".join(str(x) for x in as_values(item.get("server")))
-              if "server" in servers.casefold():
+              combined = (windows + " " + servers).casefold()
+              if "server" in combined:
                   return "windows-server"
-              if "windows 10" in windows.casefold() or "windows 11" in windows.casefold():
+              if "windows 10" in combined or "windows 11" in combined:
                   return "windows-client"
               return "unspecified"
 
+          def event_provider(item):
+              # Event IDは番号だけで比較せず、イベントプロバイダーも識別に含める。
+              for field in ("provider", "eventProvider", "eventSource", "sourceProvider"):
+                  value = norm(item.get(field))
+                  if value:
+                      return value
+              title = str(item.get("title") or "").strip()
+              if " - " in title:
+                  return norm(title.split(" - ", 1)[0])
+              code = str(item.get("code") or "")
+              if " / " in code:
+                  return norm(code.split(" / ", 1)[-1])
+              return norm(title)
+
           def identity(item):
               # クライアント版とServer版は別レコードとして保持する。
-              # URL単独では重複判定しない。
+              # Event IDはプロバイダーも照合し、URL単独では重複判定しない。
+              item_type = norm(item.get("type"))
+              provider = event_provider(item) if item_type == "eventid" else ""
               return (
-                  norm(item.get("type")),
+                  item_type,
                   norm(item.get("title")),
                   norm(item.get("code")),
+                  provider,
                   norm(item.get("manufacturer")),
                   platform_identity(item),
               )
@@ -151,9 +170,10 @@ jobs:
                   if not item["reasons"]
               ),
               "duplicatePolicy": (
-                  "種別・タイトル・コード・メーカーを照合。"
-                  "同一URLだけでは重複としない。"
-                  "候補同士も照合する。"
+                  "種別・タイトル・コード・メーカー・OS区分を照合。"
+                  "Event IDはイベントプロバイダーも識別に含める。"
+                  "WindowsクライアントとWindows Serverは別区分として保持する。"
+                  "同一URLだけでは重複としない。候補同士も照合する。"
               ),
               "items": results
           }
