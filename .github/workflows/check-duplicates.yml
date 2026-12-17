@@ -57,51 +57,79 @@ jobs:
                   ""
               ))
 
+          def norm(value):
+              value = str(value or "").casefold()
+              value = re.sub(r"\\s+", " ", value)
+              return value.strip()
+
+          def identity(item):
+              # URL単独では重複判定しない。同一ページに複数コードが
+              # 掲載されるStop Code/Event IDカタログを保護する。
+              return (
+                  norm(item.get("type")),
+                  norm(item.get("title")),
+                  norm(item.get("code")),
+                  norm(item.get("manufacturer")),
+              )
+
+          def title_identity(item):
+              return (
+                  norm(item.get("type")),
+                  norm(item.get("title")),
+                  norm(item.get("manufacturer")),
+              )
+
           existing_ids = {
               item.get("id")
               for item in existing
               if item.get("id")
           }
 
-          existing_urls = {
-              normalize_url(
-                  item.get("sourceUrl")
-                  or item.get("url")
-                  or ""
-              )
-              for item in existing
-          }
-
-          existing_titles = {
-              normalize_title(item.get("title"))
-              for item in existing
-              if item.get("title")
-          }
+          existing_identity = {}
+          existing_title_identity = {}
+          for item in existing:
+              existing_identity.setdefault(identity(item), []).append(item)
+              existing_title_identity.setdefault(title_identity(item), []).append(item)
 
           results = []
+          seen_draft_identity = {}
+          seen_draft_title_identity = {}
 
           for draft in drafts:
               reasons = []
+              key = identity(draft)
+              title_key = title_identity(draft)
 
               if draft.get("id") in existing_ids:
                   reasons.append("ID重複")
 
-              url = normalize_url(draft.get("sourceUrl"))
-              title = normalize_title(draft.get("title"))
+              if key in existing_identity:
+                  reasons.append("正式データと種別・タイトル・コード・メーカーが一致")
 
-              if url and url in existing_urls:
-                  reasons.append("URL重複")
+              if key in seen_draft_identity:
+                  reasons.append("未確認候補内で種別・タイトル・コード・メーカーが一致")
 
-              if title and title in existing_titles:
-                  reasons.append("タイトル一致")
+              # タイトル等が同一でもコードが異なる場合は、
+              # 同じEvent ID名などの複数の診断パターンを誤って統合しない。
+              if (
+                  title_key in existing_title_identity
+                  and key in existing_identity
+              ):
+                  reasons.append("正式データ内の同一レコード")
 
               results.append({
                   "id": draft.get("id", ""),
                   "title": draft.get("title", ""),
+                  "type": draft.get("type", ""),
+                  "code": draft.get("code", ""),
+                  "manufacturer": draft.get("manufacturer", ""),
                   "sourceUrl": draft.get("sourceUrl", ""),
                   "result": "重複の可能性あり" if reasons else "既存データとの一致なし",
-                  "reasons": reasons
+                  "reasons": list(dict.fromkeys(reasons))
               })
+
+              seen_draft_identity.setdefault(key, []).append(draft)
+              seen_draft_title_identity.setdefault(title_key, []).append(draft)
 
           report = {
               "existingCount": len(existing),
@@ -113,6 +141,11 @@ jobs:
               "newCandidateCount": sum(
                   1 for item in results
                   if not item["reasons"]
+              ),
+              "duplicatePolicy": (
+                  "種別・タイトル・コード・メーカーを照合。"
+                  "同一URLだけでは重複としない。"
+                  "候補同士も照合する。"
               ),
               "items": results
           }
