@@ -6804,26 +6804,28 @@
       "id": "DRAFT-EVENT-C5AE7EACA08E",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "title": "Event ID 1069",
+      "title": "Microsoft-Windows-FailoverClustering - Event ID 1069 クラスターリソースのオンライン失敗",
       "code": "Event ID 1069",
       "eventIds": [
         "1069"
       ],
-      "eventProviders": [],
+      "eventProviders": [
+        "Microsoft-Windows-FailoverClustering"
+      ],
       "eventLevels": [],
-      "description": "クラスター ディスク リソースがオンラインになるまでに 3 ~ 5 分かかる場合があります。 この動作により、イベント ID 1069 とイベント ID 4874 も生成されます。",
-      "cause": "",
-      "solution": "",
-      "steps": "",
+      "description": "フェールオーバークラスターのリソースがオンラインになれなかったことを示します。物理ディスクリソースの場合は、同時刻のDisk・MPIO関連イベントも確認します。",
+      "cause": "ディスク・ストレージ経路、ネットワーク、DNS、IPアドレス、リソース固有の問題など、リソース種別によって原因が異なります。Event ID 1069単独では原因を特定できません。",
+      "solution": "対象リソースの種類を確認し、関連するSystemログとクラスター ログを調査します。ディスクの場合はEvent ID 129/153等、ネットワーク名ならDNS、IPリソースならNIC関連イベントを確認します。",
+      "steps": "1. イベント本文からリソース名・リソース種別・クラスターロールを確認\n2. 同時刻のSystemログで追加エラーを確認\n3. 物理ディスクならEvent ID 129/153等のストレージイベントを確認\n4. 他に手掛かりがなければ管理者PowerShellで Get-ClusterLog -Destination C:\\temp を実行\n5. クラスターログ内のリソースオンライン処理とエラーコードを確認",
       "status": "未解決",
       "resolution": "",
       "resolutionCodes": [],
       "windows": "",
-      "server": "",
+      "server": "Supported versions of Windows Server（Failover Clusteringが対象）",
       "manufacturer": "",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/high-availability/troubleshoot-cannot-bring-resource-online-guidance",
       "sourceTitle": "Microsoft Windows Server MPIO・ストレージパス障害イベントID 11・51・129・140・153・158",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -6837,7 +6839,8 @@
         "Event ID",
         "イベントログ"
       ],
-      "updatedAt": "2026-12-17"
+      "updatedAt": "2026-12-18",
+      "eventProviderScope": "Microsoft公式資料の例に記載されたProvider名。"
     },
     {
       "id": "DRAFT-EVENT-25AD2AFCC339",
@@ -25539,6 +25542,112 @@
       "verificationStatus": "verified",
       "reliability": "official_code_name_only",
       "updatedAt": "2026-12-17"
+    },
+    {
+      "type": "eventid",
+      "manufacturer": "",
+      "keywords": [
+        "ストレージ",
+        "Windows Server",
+        "イベントログ"
+      ],
+      "eventLevels": [
+        "error",
+        "warning"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "updatedAt": "2026-12-18",
+      "id": "DRAFT-EVENT-0050",
+      "title": "Ftdisk / Disk - Event ID 50 遅延書き込みデータの損失",
+      "code": "Event ID 50",
+      "description": "物理ディスクへの遅延書き込み中にエラーが発生し、バッファー内のデータをディスクへ正常に転送できなかったことを示します。Microsoftの例ではイベントソースはFtdiskです。",
+      "cause": "ディスク書き込み経路の一般的なエラーです。フィルタードライバー、ミニポートドライバー、ストレージ装置、接続経路などが関係する可能性があります。Event ID 50だけで物理ディスク故障とは断定できません。",
+      "solution": "対象ボリュームと同時刻のDisk・Ntfs・Storport関連イベントを確認し、ストレージ経路とドライバーを調査します。データまたはボリューム整合性に影響する可能性があるため、重要データのバックアップを優先します。",
+      "steps": "1. イベント本文の\\Device\\HarddiskVolume番号とイベントソースを確認\n2. 同時刻のEvent ID 9・11・51などのDiskイベントと照合\n3. ストレージ装置、ケーブル、HBA/RAIDコントローラー、フィルタードライバーを確認\n4. 重要データのバックアップとボリューム整合性を確認\n5. 再発時はストレージベンダーとログ・ドライバー情報を共有",
+      "windows": "",
+      "server": "Supported versions of Windows Server（Microsoft資料の適用対象）",
+      "eventIds": [
+        "50"
+      ],
+      "eventProviders": [
+        "Ftdisk"
+      ],
+      "eventProviderScope": "Microsoft公式資料の例ではFtdisk。別のEvent ID 50はソースが異なる場合があるため、実際のイベントソースを確認する。",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/troubleshoot-event-id-50-error"
+    },
+    {
+      "type": "eventid",
+      "manufacturer": "",
+      "keywords": [
+        "ストレージ",
+        "Windows Server",
+        "イベントログ"
+      ],
+      "eventLevels": [
+        "error",
+        "warning"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "updatedAt": "2026-12-18",
+      "id": "DRAFT-EVENT-0140",
+      "title": "MPIO / Disk - Event ID 140 デバイスが存在しない",
+      "code": "Event ID 140",
+      "description": "MicrosoftのMPIOトラブルシューティング資料では、ストレージ関連イベントの一つとしてEvent ID 140「Device specified does not exist」が挙げられています。",
+      "cause": "MPIOパスの欠落・構成不整合、ストレージまたはネットワークのボトルネック、HBA・SAN経路の問題などが考えられます。イベント本文と実際のProviderを確認する必要があります。",
+      "solution": "MPIOの認識状態、パス、HBA、SANゾーニング、ケーブル、ストレージ・ネットワーク負荷を確認します。イベントソースを確認せずProviderを決めつけないでください。",
+      "steps": "1. イベント本文・イベントソース・対象デバイスを確認\n2. 管理者権限のコマンドプロンプトで mpclaim -s -d を実行し、MPIOデバイスを確認\n3. MPIO管理画面のDiscover Multi-PathsでデバイスIDとパスを確認\n4. SANゾーニング、ケーブル、HBA状態、ストレージ・ネットワーク負荷を確認\n5. 変更前にバックアップとメンテナンス時間を確保し、ベンダー手順に従う",
+      "windows": "",
+      "server": "Supported versions of Windows Server（Microsoft MPIO資料の適用対象）",
+      "eventIds": [
+        "140"
+      ],
+      "eventProviders": [],
+      "eventProviderScope": "Microsoft資料はイベントの説明を示すが、この一覧だけでは固定のProvider名を特定できない。実際のイベントソースを確認する。",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+    },
+    {
+      "type": "eventid",
+      "manufacturer": "",
+      "keywords": [
+        "ストレージ",
+        "Windows Server",
+        "イベントログ"
+      ],
+      "eventLevels": [
+        "error",
+        "warning"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "updatedAt": "2026-12-18",
+      "id": "DRAFT-EVENT-5120",
+      "title": "Microsoft-Windows-FailoverClustering - Event ID 5120 CSV通信中断",
+      "code": "Event ID 5120",
+      "description": "クラスター共有ボリューム（CSV）とクラスター ノード間の通信が中断したことを示します。イベント本文にSTATUSコードが含まれ、その内容によって原因と対応が異なります。",
+      "cause": "CSV所有ノードへのSMB通信経路、ネットワークアダプター、HBA、ディスク、MPIO、ストレージ経路などの問題が考えられます。一部のSTATUS_CLUSTER_CSV_AUTO_PAUSE_ERROR（0xC0130021）は、Microsoftが散発的な場合に無視可能と説明していますが、他のエラーコードや関連イベントがある場合は調査が必要です。",
+      "solution": "イベント本文のSTATUSコードを確認し、CSVの状態、所有ノード、SMBネットワーク、ストレージ経路を調査します。単発の番号だけで無視せず、同時刻のSystem/Applicationログと他ノードのイベントを照合します。",
+      "steps": "1. イベント本文からCSV名、STATUSコード、発生ノード、時刻を記録\n2. Failover Cluster ManagerでCluster Shared Volumesの状態を確認\n3. クラスターノード上で Get-ClusterSharedVolume を実行\n4. STATUS_BAD_NETWORK_PATH / STATUS_CONNECTION_DISCONNECTEDならノード間ネットワークとSMB経路を確認\n5. STATUS_DEVICE_NOT_CONNECTED / STATUS_IO_TIMEOUT等ならHBA・ディスク・SAN・MPIO・ドライバー・ファームウェアを確認\n6. 0xC0130021のみが散発し、他の異常がない場合はMicrosoft資料の説明と照合して判断",
+      "windows": "",
+      "server": "Supported versions of Windows Server（Failover Clustering / CSVが対象）",
+      "eventIds": [
+        "5120"
+      ],
+      "eventProviders": [
+        "Microsoft-Windows-FailoverClustering"
+      ],
+      "eventProviderScope": "Microsoft公式資料のイベント例に記載されたProvider名。",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/high-availability/event-id-5120-cluster-shared-volume-troubleshooting-guidance"
     }
   ]
 }
