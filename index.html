@@ -533,6 +533,8 @@
       item.solution,
       item.officialAction,
       item.eventActions,
+      item.eventProviderFamilies,
+      item.eventProviderScope,
       item.steps,
       item.windows,
       item.server,
@@ -659,18 +661,18 @@
         ));
       }
 
-      // メーカー固有イベントは、同じ出典URL・同じProviderの範囲で結ぶ。
+      // 同じ公式マニュアルを出典とするメーカーイベントを関連付ける。
+      // 個別Providerは実機ログで確認できるまで関連付け条件に使わない。
       const source = String(item.sourceUrl || "").trim();
-      const providers = Array.isArray(item.eventProviders)
-        ? item.eventProviders.map(value => String(value).trim()).filter(Boolean)
-        : [];
-      if (source && providers.length) {
+      const manufacturer = String(item.manufacturer || "").trim().toLowerCase();
+      const product = String(item.product || "").trim().toLowerCase();
+      if (source && manufacturer && product) {
         related.push(...all.filter(candidate =>
           candidate.id !== item.id &&
           candidate.type === "eventid" &&
           String(candidate.sourceUrl || "").trim() === source &&
-          Array.isArray(candidate.eventProviders) &&
-          candidate.eventProviders.some(provider => providers.includes(String(provider).trim()))
+          String(candidate.manufacturer || "").trim().toLowerCase() === manufacturer &&
+          String(candidate.product || "").trim().toLowerCase() === product
         ));
       }
     }
@@ -962,6 +964,12 @@
           item.level
         ].filter(Boolean).join(" / ");
         if (eventLevelLabel) addField(details, "イベントレベル", eventLevelLabel);
+        if (Array.isArray(item.eventProviderFamilies) && item.eventProviderFamilies.length) {
+          addField(details, "マニュアル記載のProvider対応表（個別イベントの発行元ではありません）", item.eventProviderFamilies);
+        }
+        if (item.eventProviderScope) {
+          addField(details, "Providerの確認上の注意", item.eventProviderScope);
+        }
       }
 
       addField(details, "概要", item.description);
@@ -1003,13 +1011,10 @@
         relatedSection.appendChild(heading);
         relatedItems.forEach(candidate => {
           const eventId = getEventIds(candidate)[0] || candidate.code || candidate.title || "イベント";
-          const provider = Array.isArray(candidate.eventProviders)
-            ? candidate.eventProviders.join(" / ")
-            : "";
           const link = document.createElement("button");
           link.type = "button";
           link.className = "light";
-          link.textContent = candidate.type === "eventid" ? "Event ID " + eventId + (provider ? "（" + provider + "）" : "") + " を開く" : (candidate.title || candidate.code || "関連情報") + " を開く";
+          link.textContent = candidate.type === "eventid" ? "Event ID " + eventId + " を開く" : (candidate.title || candidate.code || "関連情報") + " を開く";
           link.style.cssText = "display:block;width:100%;margin-top:6px;text-align:left;";
           link.addEventListener("click", () => openRelatedItem(candidate.id));
           relatedSection.appendChild(link);
