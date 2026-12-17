@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17",
+  "updatedAt": "2026-12-18",
   "knowledge": [
     {
       "id": "SC-0001",
@@ -720,12 +720,12 @@
     {
       "id": "EV-0013",
       "type": "eventid",
-      "title": "storport - ストレージデバイスへのリセット要求",
-      "code": "Event ID 129 / storport",
-      "description": "Storport.sysがディスクへの要求をタイムアウトし、対象デバイス（例：\\Device\\RaidPort1）へリセットを発行したときに記録されます。MicrosoftはEvent ID 129をStorportドライバー側のタイムアウトとしてEvent ID 153と区別しています。",
-      "cause": "ストレージサブシステムの過負荷や応答遅延、LUNの無応答、SANルーターなどのハードウェア問題による要求のドロップなどが考えられます。",
-      "solution": "ストレージネットワークの安定性とLUNの応答を確認し、HBA・RAIDコントローラーやストレージベンダーのログを調査します。ベンダーの指示なしにレジストリのディスクタイムアウト値を変更しないでください。",
-      "steps": "1. イベント本文からRaidPort番号と関連するストレージアダプターを記録\n2. ストレージネットワークの安定性とLUNの応答を確認\n3. HBA/RAIDコントローラー、SAN経路、ストレージ装置のログを確認\n4. Event ID 153や関連するDiskイベントと時刻を照合\n5. 改善しない場合はハードウェアベンダーにドライバーのタイムアウト情報を確認。ベンダー指示なしにレジストリ値を変更しない",
+      "title": "Storport - Event ID 129 ディスク要求タイムアウト・デバイスリセット",
+      "code": "Event ID 129",
+      "description": "Storport.sysがディスクへのI/O要求をタイムアウトし、対象デバイス（例：\\Device\\RaidPort1）にリセットを発行したことを示します。イベント情報には、影響を受けたStorportドライバーに関連するHBAミニポートドライバー名が含まれる場合があります。",
+      "cause": "ストレージサブシステムの過負荷、LUNの無応答、SANルーター等のハードウェアによる要求ドロップ、ストレージ経路の不安定などが考えられます。Event ID 129だけで物理ディスク故障とは断定できません。",
+      "solution": "ストレージネットワークの安定性とLUNの応答を確認し、HBA・RAIDコントローラー・SAN・ストレージ装置のログを調査します。ディスクタイムアウト値をレジストリで変更する場合は、必ずストレージベンダーの具体的な指示を得てください。",
+      "steps": "1. イベント本文からRaidPort番号、HBAミニポート名、発生時刻を記録\n2. ストレージネットワークの安定性とLUNの応答を確認\n3. 同時刻のEvent ID 153・140・157やMPIO/DSMログを照合\n4. SANスイッチ、ケーブル、HBA、iSCSIネットワーク、ストレージ装置のログを確認\n5. mpclaim -s -d でMPIOデバイスとパスを確認\n6. HBA・DSM・MPIO・ストレージのドライバーとファームウェアの対応版を確認\n7. 改善しない場合は採取ログを添えてストレージベンダーへ照会",
       "windows": "",
       "manufacturer": "",
       "keywords": [
@@ -750,15 +750,23 @@
         "storport"
       ],
       "server": "Windows Server（Microsoft公式資料の適用対象）",
-      "platformScopeNote": "参照したMicrosoft LearnページはWindows Server向け。Event ID 129はStorport.sys側のディスク要求タイムアウト。Event ID 153とはタイムアウトを記録するドライバー層が異なる。"
+      "platformScopeNote": "Microsoft公式資料はWindows Server向け。Event ID 129はStorport.sys側の要求タイムアウトで、Event ID 153とは記録するドライバー層が異なる。",
+      "eventIds": [
+        "129"
+      ],
+      "sourceTitle": "Guidance for Troubleshooting Data Corruption and Disk Errors",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+      ]
     },
     {
       "id": "EV-0014",
       "type": "eventid",
-      "title": "Disk - ストレージI/O操作の再試行",
-      "code": "Event ID 153 / Disk",
-      "description": "ディスクへのI/O操作が再試行されたことを示します。Microsoftによると、Storportミニポートドライバー（アダプター/HBAドライバー）が要求をタイムアウトした場合に記録されます。Event ID 129とはタイムアウトを記録するドライバー層が異なります。",
-      "cause": "ストレージサブシステムの過負荷、コントローラー容量不足、コントローラーのスロットリング設定、iSCSIネットワークやMPIO構成の問題などが考えられます。",
+      "title": "Disk - Event ID 153 ストレージI/O操作の再試行",
+      "code": "Event ID 153",
+      "description": "ディスクへのI/O操作が再試行されたことを示します。Microsoftによると、Storportミニポート（アダプター/HBA）ドライバーが要求をタイムアウトした場合に記録されます。Event ID 129とはタイムアウトを記録するドライバー層が異なります。",
+      "cause": "ストレージサブシステムの過負荷、コントローラー容量不足、コントローラーのスロットリング設定、iSCSIネットワークやMPIO構成の問題などが考えられます。Event ID 153だけで物理ディスク故障とは断定できません。",
       "solution": "パフォーマンス統計でI/Oトラフィックの分散を確認し、コントローラー容量・設定、iSCSI経路、MPIO構成を調査します。改善しない場合はハードウェアベンダーにドライバー固有のタイムアウトを確認します。",
       "steps": "1. イベント本文のディスク番号と論理ブロックアドレスを記録\n2. パフォーマンスモニターでI/O負荷とトラフィックの分散を確認\n3. コントローラー数・容量・スロットリング設定を確認\n4. iSCSIのケーブルやネットワークアダプター、MPIOのパス構成を確認\n5. 改善しない場合はハードウェアベンダーにドライバーのタイムアウト情報を確認",
       "windows": "",
@@ -785,7 +793,15 @@
         "Disk"
       ],
       "server": "Windows Server（Microsoft公式資料の適用対象）",
-      "platformScopeNote": "参照したMicrosoft LearnページはWindows Server向け。Event ID 153はStorportミニポート（アダプター/HBA）ドライバー側の要求タイムアウト。Event ID 129とは記録するドライバー層が異なる。"
+      "platformScopeNote": "Microsoft公式資料はWindows Server向け。Event ID 153はStorportミニポート（アダプター/HBA）ドライバー側の要求タイムアウト。Event ID 129とは記録するドライバー層が異なる。",
+      "eventIds": [
+        "153"
+      ],
+      "sourceTitle": "Guidance for Troubleshooting Data Corruption and Disk Errors",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+      ]
     },
     {
       "id": "EV-0015",
@@ -6621,99 +6637,6 @@
       "keywords": [
         "Event ID",
         "イベントログ",
-        "disk"
-      ],
-      "updatedAt": "2026-12-17",
-      "platformScopeNote": "Windows Server向けMicrosoft公式資料に基づく登録。Windowsクライアント版への適用可否は別途確認が必要。"
-    },
-    {
-      "id": "DRAFT-EVENT-ACDE0947097E",
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "title": "Storport - Event ID 129 ディスク要求タイムアウト・デバイスリセット",
-      "code": "Event ID 129",
-      "eventIds": [
-        "129"
-      ],
-      "eventProviders": [
-        "disk"
-      ],
-      "eventLevels": [
-        "Error"
-      ],
-      "description": "Storport.sysがディスクへのI/O要求をタイムアウトし、対象デバイス（例：\\Device\\RaidPort1）にリセットを発行したことを示します。イベント情報には関連するHBAミニポートドライバー名が含まれる場合があります。",
-      "cause": "LUNが応答しない、SANルーター等のハードウェアが要求を破棄する、ストレージネットワークやI/Oパスが過負荷・不安定、HBA/DSM/MPIOのドライバーやファームウェアに問題がある等が考えられます。Event ID 129だけでディスク故障とは断定できません。",
-      "solution": "ストレージネットワークの安定性とLUN応答を確認し、同時刻のEvent ID 153・140・157、HBA/MPIO/DSMログを照合します。ストレージのタイムアウト値をレジストリで変更しないでください。変更が必要な場合はストレージベンダーの具体的な指示を得てください。",
-      "steps": "1. イベント本文からRaidPort番号、HBAミニポート名、時刻を記録\n2. 同時刻のEvent ID 153・140・157とMPIO/DSMログを確認\n3. SANスイッチ、ケーブル、HBA、iSCSIネットワーク、LUNの応答状態を確認\n4. mpclaim -s -d でMPIOデバイスとパスを確認\n5. HBA・DSM・MPIO・ストレージのドライバーとファームウェアの対応版を確認\n6. PerfMonでディスク待ち時間・キュー長・コントローラー負荷を採取\n7. 改善しない場合は採取ログを添えてストレージベンダーへ照会",
-      "status": "未解決",
-      "resolution": "",
-      "resolutionCodes": [],
-      "windows": "",
-      "server": "Supported versions of Windows Server",
-      "manufacturer": "",
-      "sourceType": "microsoft_official",
-      "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
-      "sourceTitle": "Data corruption and disk errors troubleshooting guidance",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "イベントログ",
-        "disk"
-      ],
-      "occurrenceCodes": [],
-      "keywords": [
-        "Event ID",
-        "イベントログ",
-        "disk"
-      ],
-      "updatedAt": "2026-12-18",
-      "platformScopeNote": "Windows Server向けMicrosoft公式資料に基づく登録。Windowsクライアント版への適用可否は別途確認が必要。"
-    },
-    {
-      "id": "DRAFT-EVENT-AF5789E628D2",
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "title": "Event ID 153",
-      "code": "Event ID 153",
-      "eventIds": [
-        "153"
-      ],
-      "eventProviders": [
-        "Disk",
-        "disk"
-      ],
-      "eventLevels": [],
-      "description": "イベント ID 153、 The IO operation at logical block address 123456 for Disk 2 was retried.",
-      "cause": "",
-      "solution": "",
-      "steps": "",
-      "status": "未解決",
-      "resolution": "",
-      "resolutionCodes": [],
-      "windows": "",
-      "server": "Windows Server（参照したMicrosoft公式資料の適用対象。クライアントOSへの適用は未確認）",
-      "manufacturer": "",
-      "sourceType": "microsoft_official",
-      "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
-      "sourceTitle": "Microsoft Windows Server ディスク・RAIDストレージ関連イベントID 55・98・129・153・157",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "イベントログ",
-        "Disk",
-        "disk"
-      ],
-      "occurrenceCodes": [],
-      "keywords": [
-        "Event ID",
-        "イベントログ",
-        "Disk",
         "disk"
       ],
       "updatedAt": "2026-12-17",
