@@ -1,4 +1,4 @@
-const CACHE_NAME = "win-trouble-navigator-v20";
+const CACHE_NAME = "win-trouble-navigator-v21";
 
 const OLD_CACHE_PREFIXES = [
   "windows-knowledge-",
@@ -8,7 +8,8 @@ const OLD_CACHE_PREFIXES = [
 const APP_FILES = [
   "./",
   "./index.html",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./data/commands.json"
 ];
 
 self.addEventListener("install", event => {
@@ -38,6 +39,21 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
 
   if (url.origin !== self.location.origin) return;
+
+  if (url.pathname.endsWith("/data/commands.json")) {
+    event.respondWith(
+      caches.match(event.request).then(cached =>
+        cached || fetch(event.request).then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+          }
+          return response;
+        })
+      )
+    );
+    return;
+  }
 
   if (url.pathname.endsWith("/data/knowledge.json")) {
     event.respondWith(
