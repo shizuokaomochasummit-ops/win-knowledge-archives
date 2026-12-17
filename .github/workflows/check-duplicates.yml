@@ -62,14 +62,24 @@ jobs:
               value = re.sub(r"\s+", " ", value)
               return value.strip()
 
+          def platform_identity(item):
+              windows = " ".join(str(x) for x in (item.get("windows", []) or []))
+              servers = " ".join(str(x) for x in (item.get("server", []) or []))
+              if "server" in servers.casefold():
+                  return "windows-server"
+              if "windows 10" in windows.casefold() or "windows 11" in windows.casefold():
+                  return "windows-client"
+              return "unspecified"
+
           def identity(item):
-              # URL単独では重複判定しない。同一ページに複数コードが
-              # 掲載されるStop Code/Event IDカタログを保護する。
+              # クライアント版とServer版は別レコードとして保持する。
+              # URL単独では重複判定しない。
               return (
                   norm(item.get("type")),
                   norm(item.get("title")),
                   norm(item.get("code")),
                   norm(item.get("manufacturer")),
+                  platform_identity(item),
               )
 
           def title_identity(item):
@@ -77,6 +87,7 @@ jobs:
                   norm(item.get("type")),
                   norm(item.get("title")),
                   norm(item.get("manufacturer")),
+                  platform_identity(item),
               )
 
           existing_ids = {
