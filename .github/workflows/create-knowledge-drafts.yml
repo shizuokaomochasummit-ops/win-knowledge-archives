@@ -4011,6 +4011,40 @@ jobs:
                   "matchedKeywords": ["富士通", "PRIMERGY", provider, event_code, kind, "ハードウェア障害"]
               })
 
+          # ServerView RAID Managerの対応コントローラ一覧を補助情報として付与する。
+          # これは管理ソフトの対応一覧であり、個々のEvent IDが全型番で発生する意味ではない。
+          fujitsu_serverview_controller_models = [
+              "PRAID CP400i", "PRAID CP500i", "PRAID CP600i",
+              "PRAID EP400i", "PRAID EP420i", "PRAID EP440i",
+              "PRAID EP520i", "PRAID EP540i", "PRAID EP540e",
+              "PRAID EP580i", "PRAID EP640i", "PRAID EP680i",
+              "PRAID EP680e", "PRAID EP420e",
+              "PSAS CP200i", "PSAS CP400i", "PSAS CP400e",
+              "PSAS CP402i", "PSAS CP403i", "PSAS CP503i",
+              "PSAS CP600i", "PSAS CP500e", "PSAS CP 2100-8i",
+              "PSAS CP 2200-16i",
+              "PRAID CM400i", "PRAID CM500i", "PRAID EM400i",
+              "PDUAL CP100", "PDUAL CP200", "PDUAL CP300",
+              "PRAID EP 3252-8i", "PRAID EP 3254-8i", "PRAID EP 3258-16i"
+          ]
+          fujitsu_controller_list_url = "https://download.ts.fujitsu.com/prim_supportcd/SVSSoftware/Software/ServerView/Windows/ServerView_RAID/SupportedSystems.htm"
+          fujitsu_controller_scope = (
+              "ServerView RAID Manager Version 7.22.5の対応コントローラ一覧に掲載された型名。"
+              "個々のイベントIDが全型番で発生することを示すものではありません。"
+              "イベントごとの適用型番は各イベント定義・サーバー機種の構成資料で別途確認が必要です。"
+          )
+          for item in drafts:
+              if item.get("id") in {
+                  "DRAFT-FUJITSU-SERVERVIEW-10263",
+                  "DRAFT-FUJITSU-SERVERVIEW-10340",
+                  "DRAFT-FUJITSU-SERVERVIEW-10346",
+                  "DRAFT-FUJITSU-SERVERVIEW-10303"
+              }:
+                  item["controllerModels"] = fujitsu_serverview_controller_models
+                  item["controllerModelScope"] = fujitsu_controller_scope
+                  item["controllerModelSourceUrl"] = fujitsu_controller_list_url
+                  item["controllerModelSourceTitle"] = "富士通 ServerView RAID Manager Version 7.22.5 Supported Systems - Controller一覧"
+
           output = {
               "updatedAt": datetime.now(
                   timezone.utc
@@ -4199,6 +4233,23 @@ jobs:
                       return False
               return True
 
+          # 同一IDの既存ナレッジにも、今回確認したコントローラ参照情報を追記する。
+          drafts_by_id = {
+              str(item.get("id", "")): item
+              for item in drafts if isinstance(item, dict) and item.get("id")
+          }
+          enriched_existing = 0
+          for current in existing:
+              if not isinstance(current, dict):
+                  continue
+              update = drafts_by_id.get(str(current.get("id", "")))
+              if not update:
+                  continue
+              for field in ("controllerModels", "controllerModelScope", "controllerModelSourceUrl", "controllerModelSourceTitle"):
+                  if update.get(field) and current.get(field) != update[field]:
+                      current[field] = update[field]
+                      enriched_existing += 1
+
           existing_ids = {str(x.get("id", "")) for x in existing if isinstance(x, dict)}
           existing_keys = {identity(x) for x in existing if isinstance(x, dict)}
           selected = {}
@@ -4229,7 +4280,7 @@ jobs:
               existing_ids.add(str(item["id"]))
               existing_keys.add(identity(item))
 
-          if additions:
+          if additions or enriched_existing:
               main_data["knowledge"] = existing + additions
               main_data["updatedAt"] = today
               temp_path = main_path.with_suffix(".json.tmp")
@@ -4237,6 +4288,7 @@ jobs:
               json.loads(temp_path.read_text(encoding="utf-8"))
               temp_path.replace(main_path)
 
+          print("既存ナレッジへのコントローラ情報追記フィールド数:", enriched_existing)
           print("自動登録件数:", len(additions))
           print("登録後の正式ナレッジ総数:", len(main_data.get("knowledge", [])))
           for kind in ("stopcode", "eventid", "windows_issue"):
