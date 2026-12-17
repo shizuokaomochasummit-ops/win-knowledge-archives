@@ -267,6 +267,7 @@
     <option value="all">すべて</option>
     <option value="stopcode">Stop Code</option>
     <option value="eventid">Event ID</option>
+    <option value="command">コマンドリファレンス（CMD / PowerShell）</option>
     <option value="windows_issue">Windows障害情報（メーカー情報含む）</option>
     <option value="drafts">未確認情報のみ</option>
   </select>
@@ -1013,9 +1014,44 @@
         }
       }
 
-      addField(details, "概要", item.description);
-      addField(details, item.type === "stopcode" ? "原因（想定を含む）" : "原因", item.cause);
-      addField(details, (item.officialAction || item.eventActions) ? "補足メモ（公式対処とは別）" : "対処方法", item.solution);
+      if (item.type === "command") {
+        addField(details, "コマンド種別", item.shell);
+        addField(details, "コマンド", item.name);
+        addField(details, "用途", item.usage);
+        addField(details, "実行権限", item.privilege);
+        addField(details, "対応OS", item.windows);
+        addField(details, "注意事項", item.caution);
+        const commandBlock = document.createElement("section");
+        commandBlock.style.cssText = "margin:10px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;";
+        const commandHeading = document.createElement("strong");
+        commandHeading.textContent = "実行例（コピーして利用）";
+        commandHeading.style.cssText = "display:block;margin-bottom:8px;";
+        commandBlock.appendChild(commandHeading);
+        const commandText = document.createElement("pre");
+        commandText.textContent = String(item.example || item.syntax || "");
+        commandText.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0 0 8px;";
+        commandBlock.appendChild(commandText);
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.className = "secondary";
+        copyButton.textContent = "コマンドをコピー";
+        copyButton.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(commandText.textContent);
+            copyButton.textContent = "コピーしました";
+          } catch (_) {
+            copyButton.textContent = "コピーできませんでした";
+          }
+        });
+        commandBlock.appendChild(copyButton);
+        details.appendChild(commandBlock);
+        addField(details, "基本構文・補足", item.syntax);
+        addField(details, "参照先", item.sourceUrl);
+      } else {
+        addField(details, "概要", item.description);
+        addField(details, item.type === "stopcode" ? "原因（想定を含む）" : "原因", item.cause);
+        addField(details, (item.officialAction || item.eventActions) ? "補足メモ（公式対処とは別）" : "対処方法", item.solution);
+      }
       if (item.officialAction) {
         const officialSection = document.createElement("section");
         officialSection.style.cssText = "margin:10px 0;padding:10px;border:1px solid #94a3b8;border-radius:9px;background:#f8fafc;";
