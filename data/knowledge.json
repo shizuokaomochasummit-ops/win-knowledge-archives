@@ -25702,10 +25702,10 @@
       "type": "eventid",
       "title": "FailoverClustering - Event ID 5121 CSVへの直接I/Oができずリダイレクトモードへ移行",
       "code": "Event ID 5121",
-      "description": "クラスター共有ボリューム（CSV）への直接I/Oができず、I/Oアクセスがボリュームを所有するノード経由にリダイレクトされたことを示す場合があります。FujitsuのHyper-V向け公式マニュアルでは、VSSバックアップ中にコーディネーターノードがCSVをロックするため、バックアップ処理中に非コーディネーターノードのI/Oがリダイレクトされる動作を説明しています。",
-      "cause": "VSSバックアップなど、CSVのコーディネーターノードがボリュームをロックする処理に伴う一時的なリダイレクトの場合があります。バックアップ完了後も継続する場合は、CSV所有ノード、ストレージ経路、ネットワーク、フィルタードライバーなどの問題を調査します。",
-      "solution": "バックアップ処理中に発生し、処理完了後に直接I/Oへ戻り、性能・機能障害がなければ正常な一時動作の可能性があります。継続する場合や性能低下を伴う場合は、CSV状態、バックアップソフトのログ、FailoverClusteringログ、ストレージとネットワーク経路を確認します。",
-      "steps": "1. イベント発生時刻とVSS/バックアップジョブの実行時刻を照合\n2. CSVのコーディネーターノードと対象ボリュームを確認\n3. バックアップ完了後にリダイレクト状態が解除されるか確認\n4. 継続する場合はFailover Cluster ManagerとGet-ClusterSharedVolumeでCSV状態を確認\n5. Event ID 5120/5142、Disk 129/153など同時刻の関連イベントを確認\n6. 継続的な性能低下があればバックアップ製品・HBA・ストレージ・ネットワークのベンダーログを調査",
+      "description": "クラスター共有ボリューム（CSV）が対象ノードから直接アクセスできなくなり、I/Oがボリューム所有ノード経由にリダイレクトされたことを示します。ストレージ接続障害や、VSSバックアップなどの特定のストレージ操作で発生します。",
+      "cause": "ストレージ接続障害、HBA/SAN/ディスク経路の問題、またはCSVスナップショット・VSSバックアップなどのストレージ操作が考えられます。富士通の公式資料では、VSSバックアップ中はコーディネーターノードがCSVをロックし、非コーディネーターノードのI/Oをリダイレクトする動作が説明されています。",
+      "solution": "VSS/バックアップ処理中に発生し、処理後に直接I/Oへ戻る場合は一時的な正常動作の可能性があります。処理後も継続する場合や性能低下がある場合は、対象ノードのストレージ接続、CSV所有ノード、クラスター ネットワーク、HBA/SAN経路を調査します。",
+      "steps": "1. イベント本文と発生ノード、CSV名、発生時刻を記録\n2. 同時刻のVSS/バックアップジョブの実行有無を確認\n3. Get-ClusterSharedVolumeState でノードごとのCSV状態とリダイレクト理由を確認\n4. バックアップ完了後に直接I/Oへ戻るか確認\n5. 継続する場合はHBA・SAN・ディスク・ネットワーク関連イベントを照合\n6. Get-ClusterSharedVolume、Get-ClusterLog -UseLocalTime -TimeSpan 60 で状態とログを収集",
       "windows": "",
       "server": "Windows Server（Failover Clustering / CSVが対象）",
       "manufacturer": "Fujitsu",
@@ -25723,17 +25723,22 @@
       "eventLevels": [
         "warning"
       ],
-      "eventProviders": [],
-      "eventProviderScope": "Fujitsu公式マニュアルはEvent ID 5121のイベントソース名を明示していないため、Providerは未確定。実機のイベント詳細で確認する。",
+      "eventProviders": [
+        "Microsoft-Windows-FailoverClustering"
+      ],
+      "eventProviderScope": "Microsoft LearnのCSVトラブルシューティング資料およびクラスターイベント例に基づく。実機ではイベント詳細のソース名も確認する。",
       "sourceType": "manufacturer_official",
       "sourceLabel": "メーカー公式",
       "sourceUrls": [
-        "https://sp.ts.fujitsu.com/dmsp/Publications/public/ca08871-016-EN.pdf#page=51"
+        "https://sp.ts.fujitsu.com/dmsp/Publications/public/ca08871-016-EN.pdf#page=51",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/storage-issues-in-hyper-v-and-windows-server-failover-clusters",
+        "https://learn.microsoft.com/en-us/windows-server/failover-clustering/failover-cluster-csvs"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
-      "updatedAt": "2026-12-18"
+      "updatedAt": "2026-12-18",
+      "platformScopeNote": "Windows ServerのFailover Clustering / CSVが対象。CSVはストレージ接続障害や一部のストレージ操作時にI/Oをコーディネーターノード経由へリダイレクトする。VSSバックアップ中の一時的なリダイレクトと、継続するストレージ接続障害を区別する。"
     }
   ]
 }
