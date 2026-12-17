@@ -391,12 +391,14 @@
 
   const DATA_URL = "./data/knowledge.json";
   const DRAFTS_URL = "./data/knowledge-drafts.json";
+  const COMMANDS_URL = "./data/commands.json";
   const DB_NAME = "WindowsKnowledgeDB";
   const STORE_NAME = "data";
   const PAGE_SIZE = 50;
 
   let knowledge = [];
   let drafts = [];
+  let commands = [];
   let visibleItems = [];
   let unsortedItems = [];
   let codeSortMode = "original";
@@ -846,8 +848,7 @@
   function renderCommandReferences() {
     const word = $("commandKeyword").value.trim().toLowerCase();
     const shell = $("commandShellFilter").value;
-    const items = allItems().filter(item => {
-      if (item.type !== "command") return false;
+    const items = commands.filter(item => {
       if (shell !== "all" && item.shell !== shell) return false;
       return !word || normalize(item).includes(word);
     }).sort((a, b) => String(a.shell).localeCompare(String(b.shell)) || String(a.name).localeCompare(String(b.name)));
@@ -1662,7 +1663,7 @@
       ]);
       showImportProgress("登録済みデータを確認中...", 72, "1 / 2ファイルを受信しました。登録済みデータを解析しています。");
       const data = JSON.parse(dataText);
-      const registeredCount = Array.isArray(data.knowledge) ? data.knowledge.length : 0;
+      const registeredCount = Array.isArray(data.knowledge) ? data.knowledge.filter(x => x && x.type !== "command").length : 0;
       showImportProgress("未確認データを確認中...", 84, "登録済みデータ：" + registeredCount.toLocaleString("ja-JP") + "件を取得。2 / 2ファイル目を解析しています。");
       const draftData = JSON.parse(draftText);
       const unverifiedCount = Array.isArray(draftData.knowledge) ? draftData.knowledge.length : 0;
@@ -1677,7 +1678,8 @@
         throw new Error("データ形式またはデータ検証に問題があります。");
       }
 
-      const totalItems = data.knowledge.length + draftData.knowledge.length;
+      const registeredKnowledge = data.knowledge.filter(x => x.type !== "command");
+      const totalItems = registeredKnowledge.length + draftData.knowledge.length;
       showImportProgress(
         "データ取得完了。端末に保存しています...",
         96,
@@ -1689,11 +1691,11 @@
         draftData.knowledge.length.toLocaleString("ja-JP") + "件）・端末へ保存中";
 
       await saveLocalBatch([
-        { key: "knowledge", items: data.knowledge },
+        { key: "knowledge", items: registeredKnowledge },
         { key: "drafts", items: draftData.knowledge }
       ]);
 
-      knowledge = data.knowledge;
+      knowledge = registeredKnowledge;
       drafts = draftData.knowledge;
       updateCounts();
 
@@ -1723,18 +1725,52 @@
 
   async function start() {
 
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
     try {
-      const [savedKnowledge, savedDrafts] = await Promise.all([
+      const [savedKnowledge, savedDrafts, savedCommands] = await Promise.all([
         readLocal("knowledge"),
-        readLocal("drafts")
+        readLocal("drafts"),
+        readLocal("commands")
       ]);
 
-      knowledge = savedKnowledge;
+      // 旧バージョンのknowledge保存領域に残るコマンドを新しい領域へ移行する。
+      const legacyCommands = savedKnowledge.filter(item => item && item.type === "command");
+      knowledge = savedKnowledge.filter(item => item && item.type !== "command");
       drafts = savedDrafts;
+      commands = savedCommands.length ? savedCommands : legacyCommands;
+
+      if (commands.length && savedCommands.length === 0) {
+        await saveLocalBatch([
+          { key: "knowledge", items: knowledge },
+          { key: "commands", items: commands }
+        ]);
+      }
+
+      // コマンドファイルはナレッジ更新とは独立して初回のみ取得・保存する。
+      if (commands.length === 0) {
+        try {
+          const response = await fetch(COMMANDS_URL);
+          if (!response.ok) throw new Error("コマンドファイルを取得できません。");
+          const commandData = await response.json();
+          if (!Array.isArray(commandData.commands) ||
+              !commandData.commands.every(x => x && typeof x.id === "string" && x.type === "command")) {
+            throw new Error("コマンドファイルの形式が正しくありません。");
+          }
+          commands = commandData.commands;
+          await saveLocalBatch([{ key: "commands", items: commands }]);
+        } catch {
+          // オフライン時などに取得できない場合も、障害ナレッジの利用は継続する。
+          commands = [];
+        }
+      }
+
       updateCounts();
 
-      // 初回起動など、端末にデータがない場合は自動取得する。
-      // 既に保存済みデータがある場合は、オフライン利用を優先して自動通信しない。
+      // 初回起動など、端末にナレッジデータがない場合だけ取得する。
+      // 保存済みデータがある場合はオフライン利用を優先して自動通信しない。
       if (knowledge.length === 0 && drafts.length === 0) {
         $("status").textContent = "初回データを取得しています...";
         await updateKnowledge();
@@ -1743,12 +1779,6 @@
     } catch {
       $("status").textContent =
         "保存済みデータを読み込めません。";
-    }
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("./sw.js")
-        .catch(() => {});
     }
   }
 
