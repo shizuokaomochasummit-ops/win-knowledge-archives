@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#172554">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Win Trouble Navi">
+  <meta name="apple-mobile-web-app-title" content="Win Trouble Navigator">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Win Trouble Navigator</title>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -144,18 +144,6 @@
       color: #1e40af;
     }
 
-    .title-toggle.type-case {
-      background: #f5f3ff;
-      border-left-color: #7c3aed;
-      color: #5b21b6;
-    }
-
-    .title-toggle.type-troubleshooting {
-      background: #ecfdf5;
-      border-left-color: #059669;
-      color: #065f46;
-    }
-
     .title-toggle.type-windows_issue {
       background: #fffbeb;
       border-left-color: #d97706;
@@ -224,16 +212,6 @@
     .item a {
       color: #1d4ed8;
       overflow-wrap: anywhere;
-      font-size: 13px;
-    }
-
-    .item-actions {
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    .item-actions button {
-      padding: 8px 12px;
       font-size: 13px;
     }
 
@@ -316,7 +294,6 @@
 
   <div class="buttons">
     <button id="updateBtn">ナレッジ更新</button>
-    <button id="favoriteBtn" class="light">お気に入り一覧</button>
     <button id="makerGuideBtn" class="secondary">メーカー別</button>
   </div>
 
@@ -391,8 +368,6 @@
   let unsortedItems = [];
   let codeSortMode = "original";
   let page = 1;
-  let favorites = new Set();
-  let favoriteMode = false;
 
   const $ = id => document.getElementById(id);
 
@@ -530,23 +505,6 @@
 
     $("status").textContent =
       `登録済みファイル：${knowledge.length}件 / 未確認ファイル：${drafts.length}件\n重複ID：${duplicateCount}件を除外 / 検索対象：${searchCount}件`;
-  }
-
-  function loadFavorites() {
-    try {
-      favorites = new Set(
-        JSON.parse(localStorage.getItem("wk_favorites") || "[]")
-      );
-    } catch {
-      favorites = new Set();
-    }
-  }
-
-  function saveFavorites() {
-    localStorage.setItem(
-      "wk_favorites",
-      JSON.stringify([...favorites])
-    );
   }
 
   function toSearchText(value) {
@@ -796,7 +754,6 @@
   }
 
   function showItems(items, label) {
-    favoriteMode = label === "お気に入り";
     unsortedItems = [...items];
     codeSortMode = "original";
     visibleItems = [...unsortedItems];
@@ -914,8 +871,6 @@
       const typeClass = {
         stopcode: "type-stopcode",
         eventid: "type-eventid",
-        case: "type-case",
-        troubleshooting: "type-troubleshooting",
         windows_issue: "type-windows_issue"
       }[item.type];
       if (typeClass) titleButton.classList.add(typeClass);
@@ -1079,40 +1034,6 @@
         details.appendChild(a);
       }
 
-      const actions = document.createElement("div");
-      actions.className = "item-actions";
-
-      const fav = document.createElement("button");
-
-      fav.className = favorites.has(item.id)
-        ? "light"
-        : "secondary";
-
-      fav.textContent = favorites.has(item.id)
-        ? "★ お気に入り済み"
-        : "☆ お気に入り";
-
-      fav.addEventListener("click", () => {
-        if (favorites.has(item.id)) {
-          favorites.delete(item.id);
-        } else {
-          favorites.add(item.id);
-        }
-
-        saveFavorites();
-
-        if (favoriteMode) {
-          showItems(
-            allItems().filter(x => favorites.has(x.id)),
-            "お気に入り"
-          );
-        } else {
-          renderPage();
-        }
-      });
-
-      actions.appendChild(fav);
-      details.appendChild(actions);
       card.appendChild(details);
       list.appendChild(card);
     });
@@ -1542,7 +1463,6 @@
   }
 
   async function start() {
-    loadFavorites();
 
     try {
       const [savedKnowledge, savedDrafts] = await Promise.all([
@@ -1621,13 +1541,6 @@
     );
 
     showItems(items, "一覧");
-  });
-
-  $("favoriteBtn").addEventListener("click", () => {
-    showItems(
-      allItems().filter(x => favorites.has(x.id)),
-      "お気に入り"
-    );
   });
 
   $("updateBtn").addEventListener(
