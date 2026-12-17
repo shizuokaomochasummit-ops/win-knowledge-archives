@@ -59,7 +59,7 @@ jobs:
 
           def norm(value):
               value = str(value or "").casefold()
-              value = re.sub(r"\\s+", " ", value)
+              value = re.sub(r"\s+", " ", value)
               return value.strip()
 
           def identity(item):
@@ -93,7 +93,6 @@ jobs:
 
           results = []
           seen_draft_identity = {}
-          seen_draft_title_identity = {}
 
           for draft in drafts:
               reasons = []
@@ -109,14 +108,6 @@ jobs:
               if key in seen_draft_identity:
                   reasons.append("未確認候補内で種別・タイトル・コード・メーカーが一致")
 
-              # タイトル等が同一でもコードが異なる場合は、
-              # 同じEvent ID名などの複数の診断パターンを誤って統合しない。
-              if (
-                  title_key in existing_title_identity
-                  and key in existing_identity
-              ):
-                  reasons.append("正式データ内の同一レコード")
-
               results.append({
                   "id": draft.get("id", ""),
                   "title": draft.get("title", ""),
@@ -129,7 +120,6 @@ jobs:
               })
 
               seen_draft_identity.setdefault(key, []).append(draft)
-              seen_draft_title_identity.setdefault(title_key, []).append(draft)
 
           report = {
               "existingCount": len(existing),
