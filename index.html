@@ -531,6 +531,7 @@
       item.description,
       item.cause,
       item.solution,
+      item.officialAction,
       item.eventActions,
       item.steps,
       item.windows,
@@ -965,7 +966,17 @@
 
       addField(details, "概要", item.description);
       addField(details, item.type === "stopcode" ? "原因（想定を含む）" : "原因", item.cause);
-      addField(details, "対処方法", item.solution);
+      addField(details, (item.officialAction || item.eventActions) ? "補足メモ（公式対処とは別）" : "対処方法", item.solution);
+      if (item.officialAction) {
+        const officialSection = document.createElement("section");
+        officialSection.style.cssText = "margin:10px 0;padding:10px;border:1px solid #94a3b8;border-radius:9px;background:#f8fafc;";
+        const officialHeading = document.createElement("strong");
+        officialHeading.textContent = "公式マニュアルの対処";
+        officialHeading.style.cssText = "display:block;margin-bottom:8px;";
+        officialSection.appendChild(officialHeading);
+        addField(officialSection, "Event ID " + (item.eventIds || [item.code])[0], item.officialAction);
+        details.appendChild(officialSection);
+      }
       if (Array.isArray(item.eventActions) && item.eventActions.length) {
         const actionSection = document.createElement("section");
         actionSection.style.cssText = "margin:10px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;";
