@@ -528,6 +528,12 @@
     return new Set(values.map(value => String(value).trim().toLowerCase()).filter(Boolean));
   }
 
+  function eventModelIdentifiers(item) {
+    const raw = [item.model, item.models].filter(Boolean).map(toSearchText).join(" ");
+    const matches = raw.match(/\\bN\\d{4}-\\d{3}\\b|\\bP\\d{3,4}i(?:-[a-z])?\\b|\\bPERC\\s+\\d+\\/[A-Z]\\b|\\bGen\\d+\\b/gi) || [];
+    return new Set(matches.map(value => value.replace(/\\s+/g, "").toLowerCase()));
+  }
+
   function eventRecordsCompatible(a, b) {
     if (a.type !== "eventid" || b.type !== "eventid") return true;
 
@@ -548,6 +554,12 @@
     const productA = String(a.product || "").trim().toLowerCase();
     const productB = String(b.product || "").trim().toLowerCase();
     if (productA && productB && productA !== productB) return false;
+
+    // 型番の対象範囲が異なる資料は、同じEvent IDでも統合しない。
+    const modelsA = eventModelIdentifiers(a);
+    const modelsB = eventModelIdentifiers(b);
+    if (modelsA.size && modelsB.size &&
+        (modelsA.size !== modelsB.size || ![...modelsA].every(value => modelsB.has(value)))) return false;
 
     return true;
   }
