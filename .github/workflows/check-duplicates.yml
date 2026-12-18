@@ -182,15 +182,20 @@ jobs:
           }
 
           def same_record_signature(a, b):
-              # IDだけで同一扱いしない。基本属性と出典URLまで一致する場合のみ
-              # 下書きが既に正式データへ昇格済みと判定する。
-              return (
+              # IDだけで同一扱いしない。Event IDは種別・番号・出典URL・メーカーが
+              # 一致すれば、抽出時のタイトル省略やOS欄欠落だけではID衝突にしない。
+              # それ以外の種別はタイトルも一致することを要求する。
+              same_base = (
                   norm(a.get("type")) == norm(b.get("type"))
-                  and norm(a.get("title")) == norm(b.get("title"))
                   and norm(a.get("code")) == norm(b.get("code"))
                   and normalize_url(a.get("sourceUrl")) == normalize_url(b.get("sourceUrl"))
                   and norm(a.get("manufacturer")) == norm(b.get("manufacturer"))
               )
+              if not same_base:
+                  return False
+              if norm(a.get("type")) == "eventid":
+                  return True
+              return norm(a.get("title")) == norm(b.get("title"))
 
           for draft in drafts:
               reasons = []
