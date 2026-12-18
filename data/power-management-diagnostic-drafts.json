@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "title": "Windows電源管理・Modern Standby診断リファレンス",
+  "generatedAt": "2026-12-19",
+  "count": 1,
+  "records": [
+    {
+      "id": "DRAFT-POWER-DIAG-001",
+      "type": "troubleshooting_reference",
+      "category": "電源管理・スリープ・復帰・PCIe/デバイス電源",
+      "title": "powercfg・SleepStudy・WPR/WPAによる電源管理トラブルの切り分け",
+      "summary": "スリープに入れない、勝手に復帰する、Modern Standby中にバッテリーが減る、USBやPCIeデバイスが復帰後に認識されない場合、まず対応スリープ方式を確認し、powercfgレポートと必要に応じたETWトレースを組み合わせる。固定Event IDだけで原因を決めつけない。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "対応スリープ方式を確認",
+          "command": "powercfg /a",
+          "purpose": "S0 Low Power Idle（Modern Standby）とS3等、機器で利用可能なスリープ状態を確認する。"
+        },
+        {
+          "step": 2,
+          "title": "直前の復帰要因を確認",
+          "command": "powercfg /lastwake",
+          "purpose": "最後にシステムを復帰させた要因の情報を確認する。"
+        },
+        {
+          "step": 3,
+          "title": "復帰可能デバイスとタイマーを確認",
+          "command": "powercfg /devicequery wake_armed\npowercfg /waketimers",
+          "purpose": "Wake許可デバイスと有効な復帰タイマーを確認する。"
+        },
+        {
+          "step": 4,
+          "title": "スリープを妨げる要求を確認",
+          "command": "powercfg /requests",
+          "purpose": "アプリケーション・サービス・ドライバーの電源要求を確認する。"
+        },
+        {
+          "step": 5,
+          "title": "Modern Standbyの品質・消費電力を確認",
+          "command": "powercfg /sleepstudy /duration 7",
+          "purpose": "Modern Standby対応機で、セッションごとの活動・アイドル時間・電力消費・長時間活動の原因候補を確認する。最大28日まで指定可能。"
+        },
+        {
+          "step": 6,
+          "title": "一般的な電力効率問題を確認",
+          "command": "powercfg /energy /duration 120",
+          "purpose": "USB selective suspend、CPU使用率、タイマー解像度、電源ポリシー等の一般的な問題をレポート化する。管理者権限で実行し、可能ならアイドル状態で測定する。"
+        },
+        {
+          "step": 7,
+          "title": "詳細な電源ETWを取得",
+          "command": "wpr -start power -filemode\nrem 問題を再現\nwpr -stop power-trace.etl",
+          "purpose": "再現中の電源動作をETLとして記録し、Windows Performance Analyzerで分析する。WPRプロファイルが利用可能な環境で実施する。"
+        }
+      ],
+      "analysisPoints": [
+        "powercfg /aでModern Standby非対応と分かった機器に、SleepStudyの結果を無理に適用しない。",
+        "SleepStudyはModern Standby対応機向け。通常のS3スリープの全問題を診断する万能レポートではない。",
+        "powercfg /lastwakeは最後の復帰に関する情報であり、常に根本原因を特定できるわけではない。",
+        "USB selective suspendの問題はpowercfg /energyとUSB ETWの両方を必要に応じて使用する。",
+        "PCIeデバイスの復帰失敗は、Kernel-PnP・ドライバーイベント、デバイスInstanceId、電源ETW、WPAの時系列を組み合わせて調べる。Event IDを推測で固定しない。",
+        "ETLにはデバイス名やシステム動作情報が含まれる可能性があるため、共有前に内容を確認する。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/design/device-experiences/tools-available",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/design/device-experiences/modern-standby-sleepstudy",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/design/device-experiences/powercfg-command-line-options",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/usbcon/usb-etw-and-power-management",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/devtest/pwrtest-requests-scenario"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に記載されたコマンド・診断用途を整理した補助リファレンス。wpr -start powerは利用可能なWPRプロファイルに依存するため、対象OSでwpr -profiles等を確認する。"
+    }
+  ]
+}
