@@ -245,6 +245,22 @@ jobs:
               title_detail_a = norm(str(a.get("title") or "").rsplit(" - ", 1)[-1])
               title_detail_b = norm(str(b.get("title") or "").rsplit(" - ", 1)[-1])
               same_event_detail = bool(title_detail_a and title_detail_a == title_detail_b)
+              # Dell OpenManage Alert 2334は、資料により汎用見出し
+              # 「Controller event log」と具体的な可変メッセージ例
+              # 「... Battery Capacity Above Threshold」が使われる。
+              # 同一Provider・同一Alert IDのこの表記差だけを同一イベントとする。
+              same_dell_2334_family = bool(
+                  item_type == "eventid"
+                  and norm(a.get("code")) == "alert id 2334"
+                  and provider_key(pra) == "openmanage storage management service"
+                  and provider_key(prb) == "openmanage storage management service"
+                  and "controllereventlog" in title_detail_a
+                  and "controllereventlog" in title_detail_b
+                  and (
+                      title_detail_a.startswith(title_detail_b)
+                      or title_detail_b.startswith(title_detail_a)
+                  )
+              )
               same_product = (
                   norm(a.get("product")) == norm(b.get("product"))
                   and norm(a.get("model")) == norm(b.get("model"))
@@ -260,7 +276,10 @@ jobs:
                   return False
               # 同一Provider・同一タイトルなら、参照資料や型番説明の表記差を許容。
               # 同一資料・同一Providerなら、タイトルの要約・翻訳差も許容する。
-              if same_provider and (same_title or same_event_detail or same_source):
+              if same_provider and (
+                  same_title or same_event_detail or same_source
+                  or same_dell_2334_family
+              ):
                   return True
               if same_source and same_provider:
                   return True
