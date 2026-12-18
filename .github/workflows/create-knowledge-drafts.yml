@@ -2915,13 +2915,14 @@ jobs:
               source_url = clean(item.get("sourceUrl", "")).lower()
               if "intel-vroc_software_jp.pdf" not in source_url:
                   continue
-              if clean(item.get("manufacturer", "")).lower() != "富士通":
+              if clean(item.get("manufacturer", "")).lower() not in ("富士通", "fujitsu"):
                   continue
-              item["eventProviders"] = ["iaStorE", "iaStorB", "iaVROC"]
+              # 実際のProviderを確定できないため eventProviders には書き込まない。
+              # 検索候補と実ログ上のProviderを混同しないよう別フィールドに保持する。
+              item["eventProviderCandidates"] = ["iaStorE", "iaStorB", "iaVROC"]
               item["eventProviderNote"] = (
-                  "イベントソース名はコントローラーにより異なります。"
-                  "iaStorE=SATA、iaStorB=sSATA、iaVROC=VMD NVMe。"
-                  "実機のイベント詳細に表示されたソース名を優先してください。"
+                  "Provider未確定。Intel VROCの構成により iaStorE / iaStorB / iaVROC "
+                  "などが使われる可能性があります。実機ログのソース名を確認してください。"
               )
 
           # Microsoft公式の再起動関連資料に限り、Event IDとProviderの誤結合を補正する。
