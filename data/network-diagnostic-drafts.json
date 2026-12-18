@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "title": "Windowsネットワーク診断リファレンス",
+  "generatedAt": "2026-12-19",
+  "count": 1,
+  "records": [
+    {
+      "id": "DRAFT-NETWORK-DIAG-001",
+      "type": "troubleshooting_reference",
+      "category": "ネットワーク・DNS・DHCP・TCP/IP・Wi-Fi・VPN",
+      "title": "Windowsネットワーク障害の基本診断とログ・トレース収集",
+      "summary": "ネットワーク障害は、物理リンク、NIC、IP設定、デフォルトゲートウェイ、DNS、TCPポート、認証、VPNの順に層を分けて確認する。単一のEvent IDやping結果だけで原因を決めず、該当ログとパケット/ETWトレースを時系列で照合する。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "NICとリンク状態",
+          "commands": [
+            "Get-NetAdapter -IncludeHidden",
+            "Get-NetIPConfiguration -Detailed"
+          ],
+          "purpose": "アダプター状態、InterfaceIndex、IPアドレス、DNSサーバー、ゲートウェイを確認する。"
+        },
+        {
+          "step": 2,
+          "title": "IP構成とDHCP",
+          "commands": [
+            "ipconfig /all",
+            "ipconfig /release",
+            "ipconfig /renew"
+          ],
+          "purpose": "DHCP割り当て、APIPA、サブネット、ゲートウェイ、DNSサフィックスを確認。release/renewは接続を一時中断するため影響を確認してから実行する。"
+        },
+        {
+          "step": 3,
+          "title": "経路とTCP到達性",
+          "commands": [
+            "route print",
+            "Test-NetConnection <server> -Port <port>",
+            "Test-NetConnection <server> -TraceRoute"
+          ],
+          "purpose": "経路選択、指定TCPポートの接続、経路上の問題を切り分ける。ICMP ping不可だけでTCP通信不可と断定しない。"
+        },
+        {
+          "step": 4,
+          "title": "DNS名前解決",
+          "commands": [
+            "nslookup <name>",
+            "Resolve-DnsName <name>",
+            "ipconfig /displaydns",
+            "ipconfig /flushdns"
+          ],
+          "purpose": "DNSサーバー応答、レコード、キャッシュを確認。flushdnsはキャッシュを消去する操作なので、実行前に必要な情報を記録する。"
+        },
+        {
+          "step": 5,
+          "title": "Wi-Fi",
+          "commands": [
+            "netsh wlan show drivers",
+            "netsh wlan show interfaces",
+            "netsh wlan show networks mode=bssid",
+            "netsh wlan show profiles",
+            "netsh wlan show wlanreport"
+          ],
+          "purpose": "無線ドライバー、接続状態、BSSID、信号、チャネル、プロファイル、最近の切断理由を確認する。"
+        },
+        {
+          "step": 6,
+          "title": "ログの確認",
+          "commands": [
+            "Event Viewer: Microsoft-Windows-DHCP Client Events/Operational",
+            "Event Viewer: Microsoft-Windows-WLAN-AutoConfig/Operational",
+            "Event Viewer: Microsoft-Windows-Wired-AutoConfig/Operational"
+          ],
+          "purpose": "DHCPクライアント、Wi-Fi、802.1X有線認証のログを確認する。"
+        },
+        {
+          "step": 7,
+          "title": "トレース収集",
+          "commands": [
+            "netsh trace show scenarios",
+            "netsh trace start scenario=InternetClient capture=yes report=yes tracefile=C:\\\\Temp\\\\network.etl",
+            "rem 問題を再現",
+            "netsh trace stop"
+          ],
+          "purpose": "問題に合うシナリオを確認してから短時間収集。管理者権限が必要。"
+        },
+        {
+          "step": 8,
+          "title": "DHCP詳細トレース",
+          "commands": [
+            "netsh dhcpclient trace enable",
+            "netsh dhcpclient trace dump > C:\\\\Temp\\\\dhcp_trace.txt",
+            "netsh dhcpclient trace disable"
+          ],
+          "purpose": "DHCPクライアントの詳細な直近トレースを取得する。"
+        },
+        {
+          "step": 9,
+          "title": "サポート用データ",
+          "commands": [
+            "ipconfig /all > C:\\\\Temp\\\\ipconfig.txt",
+            "route print > C:\\\\Temp\\\\routes.txt"
+          ],
+          "purpose": "再現時刻、影響範囲、NICドライバー、VPN/プロキシ/ファイアウォール変更履歴と併せて記録する。"
+        }
+      ],
+      "interpretation": [
+        "IPアドレスが169.254.0.0/16の場合はDHCP応答を得られずAPIPAになっている可能性を調べる。ただし固定IP環境では当てはまらない。",
+        "DNS名解決に失敗しても、IP直指定でTCP接続できるならDNS側を優先して調査する。",
+        "Test-NetConnectionのTcpTestSucceededは指定したTCP接続の結果であり、アプリケーション層全体の正常性を保証しない。",
+        "Wi-Fi接続済みでもインターネット到達性があるとは限らない。DHCP、DNS、プロキシ、VPN、ファイアウォールを別々に検証する。",
+        "WLAN AutoConfigとWired AutoConfigのOperationalログは用途が異なる。802.1Xでは証明書、EAP方式、Reason Codeを確認する。",
+        "netsh traceやwlanreportにはネットワーク名、端末名、アダプター識別情報、通信メタデータが含まれる場合がある。外部共有前に内容を確認する。",
+        "ipconfig /release、/renew、/flushdns、trace開始/停止は環境へ影響する場合がある。業務端末・サーバーでは作業許可と影響範囲を確認する。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/networking/dns/troubleshoot/troubleshoot-dns-client",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-problems-dhcp-client",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/powershell/module/nettcpip/test-netconnection",
+        "https://learn.microsoft.com/ja-jp/powershell/module/nettcpip/get-netipconfiguration",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-trace",
+        "https://learn.microsoft.com/en-gb/windows-server/administration/windows-commands/netsh-dhcpclient",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に基づく診断手順の要約。ネットワーク変更やトレース取得は管理者権限・作業許可・影響確認の上で実行する。VPNの専用診断はVPN製品/方式別に追加予定。"
+    }
+  ]
+}
