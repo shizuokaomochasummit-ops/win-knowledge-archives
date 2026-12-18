@@ -102,10 +102,21 @@ jobs:
                       return value
               title = str(item.get("title") or "").strip()
               if " - " in title:
-                  return norm(title.split(" - ", 1)[0])
+                  prefix = norm(title.split(" - ", 1)[0])
+                  if prefix and not prefix.startswith("event id"):
+                      return prefix
               code = str(item.get("code") or "")
               if " / " in code:
-                  return norm(code.split(" / ", 1)[-1])
+                  suffix = norm(code.split(" / ", 1)[-1])
+                  if suffix and not suffix.startswith("event id"):
+                      return suffix
+              # 自動抽出済みのProvider一覧も利用する。複数ある場合は
+              # どれが当該Event IDのProviderか断定せず、未特定として扱う。
+              providers = item.get("eventProviders")
+              if isinstance(providers, list) and len(providers) == 1:
+                  return norm(providers[0])
+              if isinstance(providers, str) and providers.strip():
+                  return norm(providers)
               return ""
 
           def event_numbers(item):
