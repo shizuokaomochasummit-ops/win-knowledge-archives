@@ -4417,7 +4417,15 @@ jobs:
                       return norm(prefix)
               code = as_text(item.get("code"))
               if " / " in code:
-                  return norm(code.split(" / ", 1)[-1])
+                  suffix = code.split(" / ", 1)[-1].strip()
+                  if suffix and not suffix.casefold().startswith("event id"):
+                      return norm(suffix)
+              # 既存レコードのeventProvidersも利用。複数候補は一意に決めない。
+              providers = item.get("eventProviders")
+              if isinstance(providers, list) and len(providers) == 1:
+                  return norm(providers[0])
+              if isinstance(providers, str) and providers.strip():
+                  return norm(providers)
               return ""
 
           def identity(item):
