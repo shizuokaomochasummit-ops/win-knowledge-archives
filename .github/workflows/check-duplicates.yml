@@ -246,8 +246,16 @@ jobs:
                   and bool(norm(a.get("product")) or norm(a.get("model")))
               )
               same_provider = bool(pra and prb and provider_key(pra) == provider_key(prb))
+              model_a, model_b = norm(a.get("model")), norm(b.get("model"))
+              # 同一資料・同一Providerでも、両方に異なる型番が明記されていれば別候補。
+              if model_a and model_b and model_a != model_b:
+                  return False
+              # 同一資料とProviderが一致すれば、タイトルの要約・翻訳差は重複扱い。
+              # Providerが不足する場合は、同一資料かつ製品/型番一致まで要求する。
+              if same_source and same_provider:
+                  return True
               return same_title and (same_provider or same_source) or (
-                  same_source and same_product and (not pra or not prb or provider_key(pra) == provider_key(prb))
+                  same_source and same_product and (not pra or not prb)
               )
 
           for draft in drafts:
