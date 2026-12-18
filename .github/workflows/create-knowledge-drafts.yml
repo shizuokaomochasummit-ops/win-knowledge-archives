@@ -2169,25 +2169,6 @@ jobs:
                   "matchedKeywords": ["Event ID", "イベントログ", "Dell Trusted Device", dell_provider] + dell_levels
               })
 
-          # 富士通PRIMERGYのIntel VROC公式ガイドでは、イベントソース名は
-          # 搭載コントローラーにより iaStorE / iaStorB / iaVROC と異なる。
-          # Event IDだけから一つに断定せず、検索用の候補別名として保持する。
-          for item in drafts:
-              if item.get("type") != "eventid":
-                  continue
-              source_url = clean(item.get("sourceUrl", "")).lower()
-              if "intel-vroc_software_jp.pdf" not in source_url:
-                  continue
-              if clean(item.get("manufacturer", "")).lower() not in ("富士通", "fujitsu"):
-                  continue
-              # 実際のProviderを確定できないため eventProviders には書き込まない。
-              # 検索候補と実ログ上のProviderを混同しないよう別フィールドに保持する。
-              item["eventProviderCandidates"] = ["iaStorE", "iaStorB", "iaVROC"]
-              item["eventProviderNote"] = (
-                  "Provider未確定。Intel VROCの構成により iaStorE / iaStorB / iaVROC "
-                  "などが使われる可能性があります。実機ログのソース名を確認してください。"
-              )
-
           # Event ID下書きは必ず1レコード=1 IDに正規化する。
           # 説明文中の複数ID列挙を1つのcodeへ混在させない。
           normalized_event_drafts = []
@@ -4267,6 +4248,24 @@ jobs:
                   item["controllerModelScope"] = fujitsu_controller_scope
                   item["controllerModelSourceUrl"] = fujitsu_controller_list_url
                   item["controllerModelSourceTitle"] = "富士通 ServerView RAID Manager Version 7.22.5 Supported Systems - Controller一覧"
+
+          # すべてのイベント下書き（後段で追加されるIntel VROCを含む）を
+          # 正規化・除外した後にProvider候補を付与する。
+          # 実Providerは確定せず、候補としてのみ保持する。
+          for item in drafts:
+              if item.get("type") != "eventid":
+                  continue
+              source_url = clean(item.get("sourceUrl", "")).lower()
+              manufacturer = clean(item.get("manufacturer", "")).lower()
+              if "intel-vroc_software_jp.pdf" not in source_url:
+                  continue
+              if manufacturer not in ("富士通", "fujitsu"):
+                  continue
+              item["eventProviderCandidates"] = ["iaStorE", "iaStorB", "iaVROC"]
+              item["eventProviderNote"] = (
+                  "Provider未確定。Intel VROCの構成により iaStorE / iaStorB / iaVROC "
+                  "などが使われる可能性があります。実機のイベントビューアーに表示されたSource名を確認してください。"
+              )
 
           output = {
               "updatedAt": datetime.now(
