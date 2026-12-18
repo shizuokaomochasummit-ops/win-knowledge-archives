@@ -359,7 +359,17 @@
         "cause": "DPC Watchdogが、単一のDPC処理が許容時間を超えた場合、またはDISPATCH_LEVEL以上のIRQLで長時間処理が続いた場合に発生します。パラメーター1が単一処理のタイムアウトか累積時間超過かを区別し、他のパラメーターの意味もそれに依存します。",
         "solution": "WinDbgで !analyze -v を実行し、パラメーター1に応じてDPC/ISRの実行時間やスタックを確認します。ストレージ・ネットワーク・GPUなどのドライバーを切り分け、メーカー公式ドライバーへ更新または切り戻します。",
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
-        "reviewStatus": "未確認"
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：0 の場合、単一の DPC または ISR が許容時間を超えたことを示します。この場合、パラメーター2～4は単一処理のタイムアウト情報です。",
+          "パラメーター2（パラメーター1が0）：DPC の実行時間カウント（tick単位）です。",
+          "パラメーター3（パラメーター1が0）：DPC に割り当てられた許容時間（tick単位）です。",
+          "パラメーター4（パラメーター1が0）：nt!DPC_WATCHDOG_GLOBAL_TRIAGE_BLOCK として解釈する追加情報のアドレスです。",
+          "パラメーター1：1 の場合、DISPATCH_LEVEL 以上で処理した時間が累積的に長すぎたことを示します。この場合、パラメーター2は watchdog period、パラメーター3は nt!DPC_WATCHDOG_GLOBAL_TRIAGE_BLOCK のアドレス、パラメーター4は予約済みです。",
+          "注意：パラメーター2～4の意味はパラメーター1の値で変わります。ポインターの内容や原因ドライバーの特定には、ダンプをWinDbgで解析する必要があります。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
+        "parameterReviewStatus": "Microsoft Learnの個別コード資料に基づく転記。公開前の二次確認待ち"
       },
       "reviewStatus": "確認済み",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
@@ -391,7 +401,16 @@
         "cause": "Windowsの動作に不可欠な重要プロセスが終了したことを示します。プロセス状態の破損などが関係し、パラメーター2でプロセス終了かスレッド終了かを区別します。",
         "solution": "イベントログとダンプを確認し、直前に追加・更新したドライバーやサービス、ハードウェアを切り分けます。システムファイル破損が疑われる場合はSFCなどの修復を検討します。",
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died",
-        "reviewStatus": "未確認"
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：終了した重要プロセスのプロセスオブジェクトを示します。",
+          "パラメーター2：0 の場合はプロセスが終了、1 の場合はスレッドが終了したことを示します。",
+          "パラメーター3：予約済みです。",
+          "パラメーター4：予約済みです。",
+          "注意：パラメーター2でプロセス終了かスレッド終了かを判別できます。終了した対象や異常の原因を特定するには、ダンプやイベントログの追加調査が必要です。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died",
+        "parameterReviewStatus": "Microsoft Learnの個別コード資料に基づく転記。公開前の二次確認待ち"
       },
       "reviewStatus": "確認済み",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
@@ -34411,7 +34430,18 @@
         "0x000000EF"
       ],
       "updatedAt": "2026-12-18",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：終了した重要プロセスのプロセスオブジェクトを示します。",
+          "パラメーター2：0 の場合はプロセスが終了、1 の場合はスレッドが終了したことを示します。",
+          "パラメーター3：予約済みです。",
+          "パラメーター4：予約済みです。",
+          "注意：パラメーター2でプロセス終了かスレッド終了かを判別できます。終了した対象や異常の原因を特定するには、ダンプやイベントログの追加調査が必要です。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died",
+        "parameterReviewStatus": "Microsoft Learnの個別コード資料に基づく転記。公開前の二次確認待ち"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-00000116",
@@ -34514,7 +34544,19 @@
         "0x00000133"
       ],
       "updatedAt": "2026-12-18",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：0 の場合、単一の DPC または ISR が許容時間を超えたことを示します。この場合、パラメーター2～4は単一処理のタイムアウト情報です。",
+          "パラメーター2（パラメーター1が0）：DPC の実行時間カウント（tick単位）です。",
+          "パラメーター3（パラメーター1が0）：DPC に割り当てられた許容時間（tick単位）です。",
+          "パラメーター4（パラメーター1が0）：nt!DPC_WATCHDOG_GLOBAL_TRIAGE_BLOCK として解釈する追加情報のアドレスです。",
+          "パラメーター1：1 の場合、DISPATCH_LEVEL 以上で処理した時間が累積的に長すぎたことを示します。この場合、パラメーター2は watchdog period、パラメーター3は nt!DPC_WATCHDOG_GLOBAL_TRIAGE_BLOCK のアドレス、パラメーター4は予約済みです。",
+          "注意：パラメーター2～4の意味はパラメーター1の値で変わります。ポインターの内容や原因ドライバーの特定には、ダンプをWinDbgで解析する必要があります。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
+        "parameterReviewStatus": "Microsoft Learnの個別コード資料に基づく転記。公開前の二次確認待ち"
+      }
     },
     {
       "id": "DRAFT-EVENT-5F6C20699363",
