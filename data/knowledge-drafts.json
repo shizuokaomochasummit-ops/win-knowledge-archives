@@ -4620,15 +4620,17 @@
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
         "reviewStatus": "未確認",
         "parameterDetails": [
-          "パラメーター1：違反種別に応じたアドレス、現在のIRQLなどを示します。例として0x20では解放しようとしたアドレス、0x30/0x31では現在のIRQLを示します。",
-          "パラメーター2：違反種別に応じて予約値、要求バイト数、破損位置、プール種類などを示します。",
-          "パラメーター3：違反種別に応じて予約値、実際に割り当てられたバイト数、解放対象アドレスなどを示します。",
-          "パラメーター4：違反の種類を示します。Microsoft資料の例は0x20、0x21/0x22、0x23、0x24、0x30、0x31、0x32です。",
-          "注意：0x20～0x32の値ごとにパラメーター1～3の解釈が異なります。表示値を公式表の該当行と照合してください。"
-        ]
+          "パラメーター1：違反種別（パラメーター4）に応じた値です。0x20～0x24・0x32ではドライバーが解放しようとしたアドレス、0x30・0x31では現在のIRQLを示します。",
+          "パラメーター2：0x20では予約済み、0x21/0x22では要求バイト数、0x23/0x24/0x32では破損ビット位置のアドレス、0x30/0x31ではプール種別を示します。",
+          "パラメーター3：0x20/0x23/0x24/0x32では予約値、0x21/0x22では実際に呼び出し元へ渡されたバイト数、0x30ではバイト数、0x31では解放対象アドレスを示します。",
+          "パラメーター4：違反種別です。0x20＝未割り当てプールの解放、0x21/0x22＝不正アドレスの解放、0x23＝解放領域近傍の破損、0x24＝割り当て領域末尾以降への上書き、0x30＝不正IRQLでの割り当て、0x31＝不正IRQLでの解放、0x32＝近傍の単一ビット破損です。",
+          "注意：プール種別は0が非ページプール、1がページプールです。必ずパラメーター4の値に対応する行で4つの値を解釈してください。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
+        "parameterReviewStatus": "Microsoft Learnの個別Bug Checkパラメーター表に基づく整理。二次確認待ち"
       },
       "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
-      "parameterReviewStatus": "Microsoft Learnの個別Bug Check資料に基づく整理。公開前の二次確認待ち",
+      "parameterReviewStatus": "Microsoft Learnの個別Bug Checkパラメーター表に基づく整理。二次確認待ち",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
     },
     {
@@ -4725,16 +4727,17 @@
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
         "reviewStatus": "未確認",
         "parameterDetails": [
-          "パラメーター1：Driver Verifierが検出した違反のサブコードです。0x00～0x70、0xA0～0x140、0x1000番台、0x2000番台など、値によって違反の種類を特定します。",
-          "パラメーター2：サブコードに応じて現在のIRQL、対象アドレス、ドライバー名、MDL、IRPなどを示します。",
-          "パラメーター3：サブコードに応じてプール種類、割り当てサイズ、対象オブジェクト、ルール状態などを示します。",
-          "パラメーター4：サブコードに応じてサイズ、予約値、追加状態情報などを示します。全サブコードで共通の意味ではありません。",
-          "例：サブコード0x2000では、パラメーター2はドライバーコード内の検出位置、パラメーター3はプール種類、パラメーター4はプールタグ（指定されている場合）です。",
-          "注意：これは全サブコードの完全な一覧ではありません。パラメーター1をMicrosoft公式表と照合し、該当サブコードの行で残りの値を解釈してください。"
-        ]
+          "パラメーター1：Driver Verifierが検出した違反サブコードです。残り3つの意味を決めるため、最初に公式パラメーター表でこの値を特定します。",
+          "パラメーター2：サブコードごとに異なります。例として0x00では現在のIRQL、0x01では現在のIRQL、0x70では現在のIRQL、0x1000ではリソースのアドレス、0x2000では違反を検出したドライバーコード内のアドレスを示します。",
+          "パラメーター3：サブコードごとに異なります。例として0x00/0x01ではプール種別、0x70ではMDLアドレス、0x1000では予約値、0x2000ではプール種別を示します。",
+          "パラメーター4：サブコードごとに異なります。例として0x00/0x01では割り当てサイズ、0x70ではアクセスモード、0x1000では予約値、0x2000ではプールタグ（指定されている場合）を示します。",
+          "注意：0xC4は多くの違反を扱う汎用コードです。上記は代表例であり全サブコードの一覧ではありません。必ずパラメーター1の値を公式表と照合してください。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
+        "parameterReviewStatus": "Microsoft Learnの個別Bug Checkパラメーター表に基づく整理。二次確認待ち"
       },
       "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
-      "parameterReviewStatus": "Microsoft Learnの個別Bug Check資料に基づく整理。公開前の二次確認待ち",
+      "parameterReviewStatus": "Microsoft Learnの個別Bug Checkパラメーター表に基づく整理。二次確認待ち",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
     },
     {
