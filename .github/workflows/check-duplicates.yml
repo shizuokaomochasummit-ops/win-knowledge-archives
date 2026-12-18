@@ -120,9 +120,13 @@ jobs:
               return ""
 
           def event_numbers(item):
-              # 1レコードに複数IDが含まれる場合も、個別番号の集合として扱う。
+              # Event IDとメーカー管理ソフトのAlert IDを抽出する。
+              # 番号一致だけでは同一障害と判断せず、Provider等を別途照合する。
               text = " ".join(str(item.get(field) or "") for field in ("code", "title"))
-              return set(re.findall(r"(?i)\bevent\s*id\s*[:#]?\s*(\d+)\b", text))
+              return set(re.findall(
+                  r"(?i)\\b(?:event\\s*id|alert\\s*id)\\s*[:#]?\\s*(\\d+)\\b",
+                  text
+              ))
 
           def event_match_quality(a, b):
               # same=Providerまで一致、uncertain=Provider等の情報不足、none=別物。
@@ -193,20 +197,29 @@ jobs:
           }
 
           def same_record_signature(a, b):
-              # IDだけで同一扱いしない。Event IDは種別・番号・出典URL・メーカーが
-              # 一致すれば、抽出時のタイトル省略やOS欄欠落だけではID衝突にしない。
-              # それ以外の種別はタイトルも一致することを要求する。
+              # IDだけで同一扱いしない。
+              item_type = norm(a.get("type"))
               same_base = (
-                  norm(a.get("type")) == norm(b.get("type"))
+                  item_type == norm(b.get("type"))
                   and norm(a.get("code")) == norm(b.get("code"))
-                  and normalize_url(a.get("sourceUrl")) == normalize_url(b.get("sourceUrl"))
                   and norm(a.get("manufacturer")) == norm(b.get("manufacturer"))
               )
               if not same_base:
                   return False
-              if norm(a.get("type")) == "eventid":
-                  return True
-              return norm(a.get("title")) == norm(b.get("title"))
+              if item_type == "eventid":
+                  # Event IDはタイトルも照合する。URLだけ異なる場合は
+                  # 同じ障害説明の別資料の可能性があるためID衝突にしない。
+                  if norm(a.get("title")) != norm(b.get("title")):
+                      return False
+                  pa, pb = platform_identity(a), platform_identity(b)
+                  if pa != pb and pa != "unspecified" and pb != "unspecified":
+                      return False
+                  pra, prb = event_provider(a), event_provider(b)
+                  return not (pra and prb and pra != prb)
+              return (
+                  normalize_url(a.get("sourceUrl")) == normalize_url(b.get("sourceUrl"))
+                  and norm(a.get("title")) == norm(b.get("title"))
+              )
 
           for draft in drafts:
               reasons = []
