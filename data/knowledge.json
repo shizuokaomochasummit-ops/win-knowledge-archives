@@ -32536,8 +32536,8 @@
       ],
       "eventProviders": [],
       "eventLevels": [],
-      "description": "MicrosoftのWindows Server MPIOトラブルシューティング資料では、アプリケーションのダウンタイムとイベントログの繰り返し発生を伴うストレージ関連イベントの例としてEvent ID 11（controller error）が挙げられています。この資料だけではProvider名や個別メッセージ本文は特定できないため、実機のイベントソースと本文を確認してください。",
-      "cause": "ストレージコントローラー、HBA、SAN経路、ドライバー／ファームウェア、接続先ストレージなどが関係する可能性があります。Event ID 11だけで故障部品やMPIO障害を断定できません。",
+      "description": "Microsoft公式のSANブート資料では、Event ID 11の例として、SourceがHBAドライバー名、本文が「ドライバーが Device\\ScsiPort0 でコントローラー エラーを検出しました」と示されています。MPIOガイダンスでも、アプリケーション停止と繰り返しイベントの例にEvent ID 11（controller error）が含まれます。実際のProvider名・デバイス名・本文はHBAドライバーや環境により異なります。",
+      "cause": "HBAまたはストレージコントローラー、SAN経路、ドライバー／ファームウェア、接続先ストレージなどが関係する可能性があります。Event ID 11だけで故障部品やMPIO障害を断定できません。SANブート環境ではページファイル待機時間やディスクアクセス遅延と関連する場合もあります。",
       "solution": "イベント本文とProviderを確認し、同時刻のEvent ID 129・140・153、MPIO／DSMログ、HBA・SAN・ストレージ装置のログを照合します。物理パスと論理パスの状態、ストレージのファームウェアとドライバーの対応状況を確認してください。",
       "steps": "1. イベントビューアーでEvent ID 11のSource、General本文、発生時刻を記録\n2. 同時刻のEvent ID 129・140・153およびMPIO／DSM関連イベントを照合\n3. HBA、ケーブル、SANスイッチ、ゾーニング、ストレージ装置のログを確認\n4. mpclaim -s -dでMPIOデバイスとパスの状態を確認\n5. HBA・DSM・ストレージのドライバーとファームウェアの対応状況を確認\n6. Providerとメッセージ本文から対象コントローラーを特定できない場合は、ベンダー資料と実機ログで追加確認",
       "status": "未解決",
@@ -32552,13 +32552,14 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
       "sourceTitle": "Multipath I/O (MPIO) troubleshooting guidance",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
-      "eventProviderScope": "Microsoft MPIOガイダンスはEvent ID 11をcontroller errorの例として挙げるが、この資料だけではProvider名やイベント本文を特定できない。実機のイベント詳細で確認する。",
-      "platformScopeNote": "Microsoft MPIOガイダンスの適用対象はSupported versions of Windows Server。MPIO関連ストレージ障害の索引として登録し、Event ID 11単独でMPIO故障と断定しない。",
+      "eventProviderScope": "Microsoft SANブート資料の例ではSourceは%HBA_DRIVER_NAME%。実機ではイベント詳細のSourceと本文を確認する。",
+      "platformScopeNote": "MPIOガイダンスおよびSANブート資料に基づくWindows Serverのストレージ関連索引。イベントIDだけで原因を確定しない。",
       "matchedKeywords": [
         "Event ID 11",
         "MPIO",
@@ -32577,6 +32578,72 @@
         "コントローラーエラー",
         "HBA",
         "SAN",
+        "ストレージ"
+      ],
+      "updatedAt": "2026-12-18",
+      "relatedEventIds": [
+        "9",
+        "51",
+        "129",
+        "153"
+      ]
+    },
+    {
+      "id": "DRAFT-EVENT-MPIO-0009",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "title": "HBA - Event ID 9 デバイス応答タイムアウト",
+      "code": "Event ID 9",
+      "eventIds": [
+        "9"
+      ],
+      "eventProviders": [],
+      "eventLevels": [],
+      "description": "Microsoft公式のSANブート資料では、HBAドライバー名をSourceとし、デバイスがタイムアウト期間内に応答しなかった例が示されています。例示デバイスは\\Device\\ScsiPort0です。Providerと本文はHBAドライバーや環境によって異なります。",
+      "cause": "HBA、ストレージ経路、SANスイッチ、接続先ストレージの応答遅延や通信断、ドライバー／ファームウェアの問題などが考えられます。イベントIDだけでは原因を特定できません。",
+      "solution": "同時刻のEvent ID 11・51・129・153、HBAドライバーのログ、SANスイッチとストレージ装置のログを照合し、物理接続・パス状態・LUN応答・ドライバー／ファームウェアを確認します。ディスクタイムアウト値の変更はベンダーの指示なしに行わないでください。",
+      "steps": "1. イベント詳細のSource、General本文、発生時刻を記録\n2. 同時刻のDisk、Storport、MPIO、HBA関連イベントを照合\n3. HBA・SANスイッチ・ストレージ装置のログと物理接続を確認\n4. MPIO環境ではmpclaim -s -dでパス状態を確認\n5. HBAドライバーとファームウェアの対応状況を確認",
+      "status": "未解決",
+      "resolution": "",
+      "resolutionCodes": [],
+      "windows": "",
+      "server": "Supported versions of Windows Server（参照したMicrosoft SANブート資料の適用対象）",
+      "manufacturer": "",
+      "product": "",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+      "sourceTitle": "Support for booting from Storage Area Network",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "eventProviderScope": "Microsoft資料の例ではSourceは%HBA_DRIVER_NAME%。実機のSourceと本文で確認する。",
+      "platformScopeNote": "Microsoft SANブート資料のWindows Server向け例。Event ID 9だけでHBA故障を断定しない。",
+      "relatedEventIds": [
+        "11",
+        "51",
+        "129",
+        "153"
+      ],
+      "matchedKeywords": [
+        "Event ID 9",
+        "HBA",
+        "SAN",
+        "ScsiPort",
+        "timeout",
+        "タイムアウト",
+        "ストレージ"
+      ],
+      "keywords": [
+        "Event ID 9",
+        "HBA",
+        "SAN",
+        "ScsiPort",
+        "timeout",
+        "タイムアウト",
         "ストレージ"
       ],
       "updatedAt": "2026-12-18"
