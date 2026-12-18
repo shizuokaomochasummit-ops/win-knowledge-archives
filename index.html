@@ -524,8 +524,11 @@
   }
 
   function eventProviderSet(item) {
-    const values = Array.isArray(item.eventProviders) ? item.eventProviders : [];
-    return new Set(values.map(value => String(value).trim().toLowerCase()).filter(Boolean));
+    const values = [
+      ...(Array.isArray(item.eventProviders) ? item.eventProviders : []),
+      item.eventProvider
+    ];
+    return new Set(values.map(value => String(value || "").trim().toLowerCase()).filter(Boolean));
   }
 
   function eventModelIdentifiers(item) {
@@ -671,6 +674,7 @@
       item.officialAction,
       item.eventActions,
       item.eventProviders,
+      item.eventProvider,
       item.eventProviderCandidates,
       item.eventProviderNote,
       item.eventProviderFamilies,
@@ -1173,9 +1177,10 @@
         quickMeta.className = "event-quick-meta";
         quickMeta.style.cssText = "margin:5px 0 8px;font-size:12px;line-height:1.55;color:#475569;overflow-wrap:anywhere;";
         const metaParts = [];
-        const confirmedProviders = Array.isArray(item.eventProviders)
-          ? item.eventProviders.map(value => String(value).trim()).filter(Boolean)
-          : [];
+        const confirmedProviders = [
+          ...(Array.isArray(item.eventProviders) ? item.eventProviders : []),
+          item.eventProvider
+        ].map(value => String(value || "").trim()).filter(Boolean);
         const candidateProviders = Array.isArray(item.eventProviderCandidates)
           ? item.eventProviderCandidates.map(value => String(value).trim()).filter(Boolean)
           : [];
