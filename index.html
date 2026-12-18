@@ -513,6 +513,45 @@
     });
   }
 
+  function eventRecordScope(item) {
+    const windowsText = toSearchText(item.windows).toLowerCase();
+    const serverText = toSearchText(item.server).toLowerCase();
+    return {
+      client: /windows\\s*10|windows\\s*11/.test(windowsText),
+      server: /windows\\s*server|server|primergy|express5800/.test(serverText) ||
+        /windows\\s*server/.test(windowsText)
+    };
+  }
+
+  function eventProviderSet(item) {
+    const values = Array.isArray(item.eventProviders) ? item.eventProviders : [];
+    return new Set(values.map(value => String(value).trim().toLowerCase()).filter(Boolean));
+  }
+
+  function eventRecordsCompatible(a, b) {
+    if (a.type !== "eventid" || b.type !== "eventid") return true;
+
+    const providersA = eventProviderSet(a);
+    const providersB = eventProviderSet(b);
+    if (providersA.size && providersB.size &&
+        ![...providersA].some(value => providersB.has(value))) return false;
+
+    const scopeA = eventRecordScope(a);
+    const scopeB = eventRecordScope(b);
+    if ((scopeA.client && scopeB.server && !scopeB.client) ||
+        (scopeA.server && scopeB.client && !scopeB.server)) return false;
+
+    const manufacturerA = String(a.manufacturer || "").trim().toLowerCase();
+    const manufacturerB = String(b.manufacturer || "").trim().toLowerCase();
+    if (manufacturerA && manufacturerB && manufacturerA !== manufacturerB) return false;
+
+    const productA = String(a.product || "").trim().toLowerCase();
+    const productB = String(b.product || "").trim().toLowerCase();
+    if (productA && productB && productA !== productB) return false;
+
+    return true;
+  }
+
   function allItems() {
     const itemsById = new Map();
     const itemsWithoutId = [];
@@ -534,12 +573,15 @@
           continue;
         }
 
-        const existing = itemsById.get(id);
+        const sameIdRecords = itemsById.get(id) || [];
+        const existing = sameIdRecords.find(candidate => eventRecordsCompatible(candidate, item));
+
         if (!existing) {
-          itemsById.set(id, {
+          sameIdRecords.push({
             ...item,
             _verificationStatus: item.verificationStatus || "unverified"
           });
+          itemsById.set(id, sameIdRecords);
           continue;
         }
 
@@ -547,19 +589,27 @@
           ...(Array.isArray(existing.keywords) ? existing.keywords : []),
           ...(Array.isArray(item.keywords) ? item.keywords : [])
         ];
+        const providerCandidates = [
+          ...(Array.isArray(existing.eventProviderCandidates) ? existing.eventProviderCandidates : []),
+          ...(Array.isArray(item.eventProviderCandidates) ? item.eventProviderCandidates : [])
+        ];
 
-        itemsById.set(id, {
-          ...existing,
-          keywords: [...new Set(keywords.filter(Boolean))]
+        Object.assign(existing, {
+          keywords: [...new Set(keywords.filter(Boolean))],
+          ...(providerCandidates.length
+            ? { eventProviderCandidates: [...new Set(providerCandidates.filter(Boolean))] }
+            : {}),
+          eventProviderNote: existing.eventProviderNote || item.eventProviderNote || ""
         });
       }
     };
 
-    // 登録済みデータを優先し、未確認データは不足キーワードのみ補完する。
+    // 同一IDでもProvider・メーカー・対象OSが異なるEvent IDは別レコードとして保持する。
+    // 同一レコードの正式データと下書きは、正式データを優先しつつ検索語と候補情報のみ補完する。
     addItems(knowledge);
     addItems(drafts);
 
-    return [...itemsById.values(), ...itemsWithoutId];
+    return [...itemsById.values()].flat(), ...itemsWithoutId];
   }
 
   function updateCounts() {
@@ -1155,7 +1205,7 @@
         if (Array.isArray(item.eventProviders) && item.eventProviders.length) {
           addField(details, "イベントソース（公式資料から確認）", item.eventProviders);
         }
-        if (Array.isArray(item.eventProviderFamilies) && item.eventProviderFamilies.length) {
+        if (Array.isArray(item.eventProviderCandidates) && item.eventProviderCandidates.length) {\n          addField(details, "未確認のProvider候補（実機ログで要確認）", item.eventProviderCandidates);\n        }\n        if (item.eventProviderNote) {\n          addField(details, "Provider候補に関する注意", item.eventProviderNote);\n        }\n        if (Array.isArray(item.eventProviderFamilies) && item.eventProviderFamilies.length) {
           addField(details, "マニュアル記載のProvider対応表（個別イベントの発行元ではありません）", item.eventProviderFamilies);
         }
         if (item.eventProviderScope) {
