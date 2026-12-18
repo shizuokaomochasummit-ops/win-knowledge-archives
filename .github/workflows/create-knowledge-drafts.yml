@@ -4421,6 +4421,53 @@ jobs:
                   return ",".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
               return str(value or "").strip().casefold()
 
+          # 正式ナレッジにあるStop Codeのパラメーター解説を、
+          # 同一コード・同一タイトルの下書きへ引き継ぐ。
+          # IDだけでは照合せず、複数候補がある場合は安全のため同期しない。
+          def stop_code_key(item):
+              match = re.search(r"0x[0-9a-f]{8}", as_text(item.get("code", "")), re.I)
+              return match.group(0).lower() if match else ""
+
+          formal_stop_details = {}
+          for current in existing:
+              if not isinstance(current, dict) or current.get("type") != "stopcode":
+                  continue
+              detail = current.get("microsoftDetail")
+              if not isinstance(detail, dict) or not detail.get("parameterDetails"):
+                  continue
+              key = (stop_code_key(current), norm(current.get("title")))
+              if key[0] and key[1]:
+                  formal_stop_details.setdefault(key, []).append(current)
+
+          parameter_details_synced = 0
+          for draft in drafts:
+              if not isinstance(draft, dict) or draft.get("type") != "stopcode":
+                  continue
+              key = (stop_code_key(draft), norm(draft.get("title")))
+              matches = formal_stop_details.get(key, [])
+              if len(matches) != 1:
+                  continue
+              source = matches[0]
+              source_detail = source.get("microsoftDetail")
+              draft_detail = draft.get("microsoftDetail")
+              if not isinstance(draft_detail, dict):
+                  draft_detail = {}
+              if draft_detail.get("parameterDetails"):
+                  continue
+              draft["microsoftDetail"] = dict(source_detail)
+              if source.get("causeEvidenceStatus"):
+                  draft["causeEvidenceStatus"] = source["causeEvidenceStatus"]
+              parameter_details_synced += 1
+
+          if parameter_details_synced:
+              draft_data["knowledge"] = drafts
+              draft_path.write_text(
+                  json.dumps(draft_data, ensure_ascii=False, indent=2) + "\\n",
+                  encoding="utf-8"
+              )
+              json.loads(draft_path.read_text(encoding="utf-8"))
+          print("正式データから下書きへのStop Codeパラメーター情報同期:", parameter_details_synced)
+
           def event_provider(item):
               # Event IDは番号だけでなくProviderも識別する。
               # 明示フィールドを優先し、未設定時はタイトル接頭辞やcode表記を補助利用する。
