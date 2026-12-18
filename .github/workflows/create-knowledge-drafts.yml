@@ -4430,6 +4430,7 @@ jobs:
               return match.group(0).lower() if match else ""
 
           formal_stop_details = {}
+          formal_stop_details_by_id = {}
           for current in existing:
               if not isinstance(current, dict) or current.get("type") != "stopcode":
                   continue
@@ -4439,21 +4440,48 @@ jobs:
               key = (stop_code_key(current), norm(current.get("title")))
               if key[0] and key[1]:
                   formal_stop_details.setdefault(key, []).append(current)
+              current_id = str(current.get("id", "")).strip()
+              if current_id:
+                  formal_stop_details_by_id.setdefault(current_id, []).append(current)
 
           parameter_details_synced = 0
+          parameter_details_skipped_ambiguous = 0
           for draft in drafts:
               if not isinstance(draft, dict) or draft.get("type") != "stopcode":
                   continue
-              key = (stop_code_key(draft), norm(draft.get("title")))
-              matches = formal_stop_details.get(key, [])
-              if len(matches) != 1:
-                  continue
-              source = matches[0]
-              source_detail = source.get("microsoftDetail")
               draft_detail = draft.get("microsoftDetail")
               if not isinstance(draft_detail, dict):
                   draft_detail = {}
               if draft_detail.get("parameterDetails"):
+                  continue
+
+              # 最優先：IDが完全一致し、type・code・titleも一致する正式記録。
+              # 同じコードの別レコードへ誤転記しないよう、複数ID一致は除外する。
+              draft_id = str(draft.get("id", "")).strip()
+              id_matches = formal_stop_details_by_id.get(draft_id, [])
+              source = None
+              if len(id_matches) == 1:
+                  candidate = id_matches[0]
+                  if (
+                      candidate.get("type") == draft.get("type")
+                      and stop_code_key(candidate) == stop_code_key(draft)
+                      and norm(candidate.get("title")) == norm(draft.get("title"))
+                  ):
+                      source = candidate
+
+              # IDが一致しない場合のみ、コード・タイトルの一意一致へフォールバック。
+              if source is None:
+                  key = (stop_code_key(draft), norm(draft.get("title")))
+                  matches = formal_stop_details.get(key, [])
+                  if len(matches) == 1:
+                      source = matches[0]
+                  elif len(matches) > 1:
+                      parameter_details_skipped_ambiguous += 1
+
+              if source is None:
+                  continue
+              source_detail = source.get("microsoftDetail")
+              if not isinstance(source_detail, dict) or not source_detail.get("parameterDetails"):
                   continue
               draft["microsoftDetail"] = dict(source_detail)
               if source.get("causeEvidenceStatus"):
@@ -4468,6 +4496,7 @@ jobs:
               )
               json.loads(draft_path.read_text(encoding="utf-8"))
           print("正式データから下書きへのStop Codeパラメーター情報同期:", parameter_details_synced)
+          print("曖昧な複数候補のため同期を見送った件数:", parameter_details_skipped_ambiguous)
 
           def event_provider(item):
               # Event IDは番号だけでなくProviderも識別する。
