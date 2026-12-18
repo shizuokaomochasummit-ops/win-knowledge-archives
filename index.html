@@ -533,14 +533,15 @@
     const matches = [
       ...(raw.match(/\bN\d{4}-\d{3}\b/gi) || []),
       ...(raw.match(/\bP\d{3,4}i(?:-[a-z])?\b/gi) || []),
-      ...(raw.match(/\bPERC\s+\d+\b/gi) || []),
+      ...(raw.match(/\bPERC\s+\d+(?:\/[A-Z])?\b/gi) || []),
       ...(raw.match(/\bGen\d+\b/gi) || [])
     ];
     return new Set(matches.map(value => value.replace(/\s+/g, "").toLowerCase()));
   }
 
   function eventRecordsCompatible(a, b) {
-    if (a.type !== "eventid" || b.type !== "eventid") return true;
+    if (a.type !== b.type) return false;
+    if (a.type !== "eventid") return true;
 
     const providersA = eventProviderSet(a);
     const providersB = eventProviderSet(b);
