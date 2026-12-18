@@ -247,10 +247,11 @@ jobs:
               )
               same_provider = bool(pra and prb and provider_key(pra) == provider_key(prb))
               model_a, model_b = norm(a.get("model")), norm(b.get("model"))
-              # 同一資料・同一Providerでも、両方に異なる型番が明記されていれば別候補。
-              if model_a and model_b and model_a != model_b:
+              # 型番表記が異なる場合でも、同一の公式資料・同一Providerなら
+              # 型番説明の要約差として扱う。出典が異なる場合の型番差は保護する。
+              if model_a and model_b and model_a != model_b and not (same_source and same_provider):
                   return False
-              # 同一資料とProviderが一致すれば、タイトルの要約・翻訳差は重複扱い。
+              # 同一資料とProviderが一致すれば、タイトルや型番説明の要約差は重複扱い。
               # Providerが不足する場合は、同一資料かつ製品/型番一致まで要求する。
               if same_source and same_provider:
                   return True
