@@ -153,13 +153,14 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
         "reviewStatus": "未確認",
         "parameterDetails": [
-          "パラメーター1：停止エラーを引き起こした例外コードです。NTSTATUSとして確認します。",
-          "パラメーター2：例外を発生させた命令のアドレスです。",
-          "パラメーター3：例外コンテキストレコードのアドレスです。WinDbgで .cxr に渡してコンテキストを切り替え、kbでスタックを確認します。",
-          "パラメーター4：未使用（0）です。"
+          "パラメーター1：停止エラーを引き起こした例外コード（NTSTATUS）。",
+          "パラメーター2：例外を発生させた命令アドレス。",
+          "パラメーター3：例外コンテキストレコードのアドレス。WinDbgで .cxr <Arg3> を実行してコンテキストを切り替えます。",
+          "パラメーター4：予約済み（通常0）。",
+          "調査：コンテキスト切替後に kb、!analyze -v を実行し、例外コード・呼び出し元・ドライバーを照合します。"
         ],
-        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
-        "parameterReviewStatus": "Microsoft Learnの個別コード資料に基づく転記。公開前の二次確認待ち"
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照。OS・アーキテクチャ依存の解釈を注記。二次確認待ち"
       },
       "reviewStatus": "確認済み",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
@@ -195,12 +196,13 @@
         "reviewStatus": "未確認",
         "parameterDetails": [
           "パラメーター1：参照されたメモリアドレス。",
-          "パラメーター2：アクセス操作。Windows 10 Version 1507以降のx64/x86では0=読み取り、2=書き込み、10=実行。ARMでは0=読み取り、1=書き込み、8=実行。古いx64/x86では0=読み取り、1=書き込み。",
-          "パラメーター3：不正なメモリを参照した命令のアドレス（判明している場合）。",
-          "パラメーター4：ページフォールト種別。例：0x0=解放済みPTE、0x2=有効なページテーブルエントリなし、0x4=非正規仮想アドレス、0xF=カーネルモードからの不整合なユーザー仮想アドレス参照。0x3は旧Windows 10 RS3までのWrong Sessionを示します。"
+          "パラメーター2：アクセス操作。WindowsのバージョンとCPUアーキテクチャにより読み取り・書き込み・実行の値の定義が異なります。該当OSの公式表を確認してください。",
+          "パラメーター3：不正なメモリ参照を行った命令アドレス（判明している場合）。",
+          "パラメーター4：ページフォールトの種類を示すサブタイプ。値の解釈はWindowsバージョンに依存します。",
+          "注意：P2/P4の値はOSバージョン・CPUアーキテクチャ依存です。値だけで原因を断定せず、該当バージョンの公式資料とダンプを確認してください。"
         ],
         "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
-        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。環境・バージョン依存の値は注記済み。二次確認待ち"
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照。OS・アーキテクチャ依存の解釈を注記。二次確認待ち"
       },
       "reviewStatus": "確認済み",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
@@ -2815,7 +2817,18 @@
         "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED"
       ],
       "updatedAt": "2026-12-16",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：処理されなかった例外コード（通常はNTSTATUS）。",
+          "パラメーター2：例外が発生した命令アドレス。",
+          "パラメーター3：例外レコードのアドレス。WinDbgで .exr <Arg3> を確認します。",
+          "パラメーター4：コンテキストレコードのアドレス。WinDbgで .cxr <Arg4> を実行してから kb でスタックを確認します。",
+          "注意：障害を起こしたモジュール名だけで原因を断定せず、例外コード・スタック・関連ドライバーのバージョンを照合します。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7e--system-thread-exception-not-handled",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照。OS・アーキテクチャ依存の解釈を注記。二次確認待ち"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-0000007F",
@@ -34106,7 +34119,18 @@
         "0x0000003B"
       ],
       "updatedAt": "2026-12-18",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：停止エラーを引き起こした例外コード（NTSTATUS）。",
+          "パラメーター2：例外を発生させた命令アドレス。",
+          "パラメーター3：例外コンテキストレコードのアドレス。WinDbgで .cxr <Arg3> を実行してコンテキストを切り替えます。",
+          "パラメーター4：予約済み（通常0）。",
+          "調査：コンテキスト切替後に kb、!analyze -v を実行し、例外コード・呼び出し元・ドライバーを照合します。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照。OS・アーキテクチャ依存の解釈を注記。二次確認待ち"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-00000050",
@@ -34152,7 +34176,18 @@
         "0x00000050"
       ],
       "updatedAt": "2026-12-18",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：参照されたメモリアドレス。",
+          "パラメーター2：アクセス操作。WindowsのバージョンとCPUアーキテクチャにより読み取り・書き込み・実行の値の定義が異なります。該当OSの公式表を確認してください。",
+          "パラメーター3：不正なメモリ参照を行った命令アドレス（判明している場合）。",
+          "パラメーター4：ページフォールトの種類を示すサブタイプ。値の解釈はWindowsバージョンに依存します。",
+          "注意：P2/P4の値はOSバージョン・CPUアーキテクチャ依存です。値だけで原因を断定せず、該当バージョンの公式資料とダンプを確認してください。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照。OS・アーキテクチャ依存の解釈を注記。二次確認待ち"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-0000007B",
