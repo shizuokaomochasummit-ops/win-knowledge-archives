@@ -1317,13 +1317,23 @@
       } else {
         addField(details, "概要", item.description);
         if (item.type === "stopcode") {
+          if (item.causeEvidenceStatus) {
+            addField(details, "原因説明の根拠状況", item.causeEvidenceStatus);
+          }
           if (item.microsoftDetail && item.microsoftDetail.cause) {
-            addField(details, "Microsoft公式資料に基づく説明", item.microsoftDetail.cause);
+            addField(details, "Microsoft公式資料に基づく説明（内容確認は未完了）", item.microsoftDetail.cause);
           }
           addField(details, "原因候補・補足（個別環境では要検証）", item.cause);
           if (item.cause) {
-            addField(details, "診断上の注意", "原因候補は停止コード名だけで確定できません。バグチェックのパラメーター、メモリダンプ、イベントログ、障害直前の変更内容と照合してください。Microsoft公式資料の説明と、一般的な原因候補・追加調査メモは分けて表示しています。");
+            addField(details, "診断上の注意", "原因候補は停止コード名だけで確定できません。イベントビューアーでBugCheckイベントの4つのパラメーターを確認し、メモリダンプをWinDbgで !analyze -v 解析してください。コードとパラメーターを指定した !analyze -show でも公式の説明を確認できます。");
           }
+          const diagnosticLink = document.createElement("a");
+          diagnosticLink.href = "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/blue-screen-data";
+          diagnosticLink.target = "_blank";
+          diagnosticLink.rel = "noopener noreferrer";
+          diagnosticLink.textContent = "Microsoft公式：停止コードのパラメーターとダンプの分析方法";
+          diagnosticLink.style.cssText = "display:inline-block;margin:8px 0;color:#1d4ed8;";
+          details.appendChild(diagnosticLink);
         } else {
           addField(details, "原因", item.cause);
         }
