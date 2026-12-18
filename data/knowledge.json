@@ -111,7 +111,15 @@
         "cause": "重大なメモリ管理エラーを示します。パラメーター1が違反の種類を識別し、ページテーブルやPFNの不整合、PTE破損、CRC不一致、ドライバーによる不正なメモリ操作など、値によって意味が異なります。ハードウェア障害が疑われるサブタイプもあります。",
         "solution": "パラメーター1の値に対応するMicrosoft公式説明を確認し、パラメーター2～4の意味を個別に読み解きます。ダンプでメモリ破損を起こしたドライバーを調査し、Windowsメモリ診断やメーカーのハードウェア診断を実施します。特定の原因を決めつけず、RAM・ドライバー・ストレージの順に証拠を確認します。",
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
-        "reviewStatus": "未確認"
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：メモリ管理違反のサブタイプを識別します。値ごとにパラメーター2～4の意味が異なります。",
+          "パラメーター2～4：パラメーター1のサブタイプに応じて、ページファイルオフセット、CRC値、ページテーブル／PFN情報などを示します。サブタイプを確認せず一律に解釈しないでください。",
+          "例：P1=0x3Fではページイン操作のCRCエラーを示し、P2=ページファイルオフセット、P3=ページCRC値、P4=期待されるCRC値です。P1=0x403ではページテーブルとPFNの不整合を示します。",
+          "注意：ハードウェア障害を示唆するサブタイプもありますが、停止コードだけでメモリモジュール故障と断定できません。ダンプとメモリ診断結果を照合してください。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。パラメーター1依存の条件を明記。二次確認待ち"
       },
       "reviewStatus": "確認済み",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
@@ -3071,7 +3079,18 @@
         "BAD_POOL_CALLER"
       ],
       "updatedAt": "2026-12-16",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：不正なプール要求の種類を示します。これによりパラメーター2～4の意味が変わります。",
+          "例：P1=0x00はゼロバイト割り当て要求（P2=0、P3=プール種別、P4=プールタグ）。P1=0x06は既に解放されたプールの再解放（P3=プールヘッダーのポインター、P4=ヘッダー内容）。P1=0x08は不正なIRQLでの割り当て（P2=IRQL、P3=プール種別、P4=割り当てサイズ）。",
+          "例：P1=0x0Aは誤ったタグでの解放（P2=プールアドレス、P3=割り当て時のタグ、P4=解放時に使われたタグ）。P1=0x42/0x43はプールに属さない仮想アドレスの解放を示します。",
+          "プール種別：0=非ページプール、1=ページプール。",
+          "調査：WinDbgで !analyze -v を実行し、必要に応じてDriver Verifierのプール検証を限定したドライバーに対して使用します。Driver Verifierはシステム負荷や停止を引き起こす場合があるため、本番機では慎重に扱ってください。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc2--bad-pool-caller",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。パラメーター1依存の条件を明記。二次確認待ち"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-000000C4",
@@ -3622,7 +3641,18 @@
         "KERNEL_SECURITY_CHECK_FAILURE"
       ],
       "updatedAt": "2026-12-16",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：破損の種類。0=スタックベースのバッファーオーバーラン、1=不正な仮想関数テーブルの使用検出、2=スタックCookieの破損、3=LIST_ENTRYの破損、5=致命的な無効パラメーター、7=致命的なプログラム終了要求、8=配列境界チェック違反。その他の値は公式資料の表で確認してください。",
+          "パラメーター2：例外を引き起こしたトラップフレームのアドレス。WinDbgで .trap <Arg2> を使ってコンテキストを確認します。",
+          "パラメーター3：例外レコードのアドレス。WinDbgで .exr <Arg3> を確認します。",
+          "パラメーター4：予約済みです。",
+          "注意：破損が検出された位置と実際に破損させた処理は異なる場合があります。複数ダンプの比較、スタック、関連ドライバーを調査してください。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x139--kernel-security-check-failure",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。パラメーター1依存の条件を明記。二次確認待ち"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-0000013A",
@@ -34020,7 +34050,17 @@
         "0x0000001A"
       ],
       "updatedAt": "2026-12-18",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：メモリ管理違反のサブタイプを識別します。値ごとにパラメーター2～4の意味が異なります。",
+          "パラメーター2～4：パラメーター1のサブタイプに応じて、ページファイルオフセット、CRC値、ページテーブル／PFN情報などを示します。サブタイプを確認せず一律に解釈しないでください。",
+          "例：P1=0x3Fではページイン操作のCRCエラーを示し、P2=ページファイルオフセット、P3=ページCRC値、P4=期待されるCRC値です。P1=0x403ではページテーブルとPFNの不整合を示します。",
+          "注意：ハードウェア障害を示唆するサブタイプもありますが、停止コードだけでメモリモジュール故障と断定できません。ダンプとメモリ診断結果を照合してください。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。パラメーター1依存の条件を明記。二次確認待ち"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-0000003B",
