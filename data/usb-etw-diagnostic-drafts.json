@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "title": "USB ETW診断リファレンス候補",
+  "generatedAt": "2026-12-19",
+  "count": 1,
+  "records": [
+    {
+      "id": "DRAFT-USB-ETW-001",
+      "type": "troubleshooting_reference",
+      "category": "USB診断・ETW",
+      "title": "USBHUB3・USBXHCI・UCX ETWトレースによるUSB接続・電源状態の調査",
+      "summary": "USBの接続・切断、列挙失敗、ポート状態変化、ハブ・デバイスの電源状態を調査する場合、イベントビューアーの固定Event IDだけに依存せず、Microsoft-Windows-USB-USBHUB3、Microsoft-Windows-USB-USBXHCI、Microsoft-Windows-USB-UCX等のETWプロバイダーを有効にしてトレースを取得する。",
+      "providers": [
+        {
+          "name": "Microsoft-Windows-USB-USBHUB3",
+          "purpose": "USB 3.xハブ、ポート状態変化、ハブ・デバイスの電源状態、列挙処理段階"
+        },
+        {
+          "name": "Microsoft-Windows-USB-USBXHCI",
+          "purpose": "xHCIホストコントローラーの動作とハードウェアとのコマンド・完了コード"
+        },
+        {
+          "name": "Microsoft-Windows-USB-UCX",
+          "purpose": "USBクライアントドライバーI/O、エンドポイント・ストリームの開閉"
+        },
+        {
+          "name": "Microsoft-Windows-Kernel-IoTrace",
+          "purpose": "USBトレースと併用するI/O関連の補助情報"
+        }
+      ],
+      "captureCommands": [
+        "logman create trace -n usbtrace -o %SystemRoot%\\Tracing\\usbtrace.etl -nb 128 640 -bs 128",
+        "logman update trace -n usbtrace -p Microsoft-Windows-USB-USBXHCI (Rundown,Power)",
+        "logman update trace -n usbtrace -p Microsoft-Windows-USB-UCX (Rundown,Power)",
+        "logman update trace -n usbtrace -p Microsoft-Windows-USB-USBHUB3 (Rundown,Power)",
+        "logman update trace -n usbtrace -p Microsoft-Windows-Kernel-IoTrace 0 2",
+        "logman start -n usbtrace"
+      ],
+      "stopCommand": "logman stop -n usbtrace",
+      "analysisPoints": [
+        "対象外のUSB機器を外し、問題再現の直前に短時間だけ記録する。",
+        "ETLは大容量になり得るため常時収集しない。",
+        "Hub3のポート状態・列挙段階、USBXHCIの完了コード、UCXのI/Oを時系列で照合する。",
+        "USB ETWのイベント番号は固定のWindows Event Log Event IDとして扱わず、プロバイダー名・イベント名・キーワード・ペイロードで識別する。",
+        "通常のEvent ViewerログとETWトレースを混同しない。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/usbcon/usb-event-tracing-for-windows",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/usbcon/how-to-capture-a-usb-event-trace",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/usbcon/case-study--troubleshooting-an-unknown-usb-device-by-using-etw-and-netmon"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "これはEvent ID候補ではなく、USB障害調査用の補助リファレンス。固定Event IDを創作・推定して登録しないために、ETW方式を別データとして管理する。Microsoft公式資料に基づくが、コマンドは対象OS・管理者権限・トレース対象に応じて調整する。"
+    }
+  ]
+}
