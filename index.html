@@ -1316,9 +1316,16 @@
         }
       } else {
         addField(details, "概要", item.description);
-        addField(details, item.type === "stopcode" ? "原因・発生条件（説明／想定を含む）" : "原因", item.cause);
-        if (item.type === "stopcode" && item.cause) {
-          addField(details, "診断上の注意", "ここに記載した内容は、停止コードから考えられる発生条件や原因候補です。停止コードだけで故障部品や根本原因を断定せず、バグチェックのパラメーター、メモリダンプ、イベントログ、発生直前の変更内容などと照合してください。");
+        if (item.type === "stopcode") {
+          if (item.microsoftDetail && item.microsoftDetail.cause) {
+            addField(details, "Microsoft公式資料に基づく説明", item.microsoftDetail.cause);
+          }
+          addField(details, "原因候補・補足（個別環境では要検証）", item.cause);
+          if (item.cause) {
+            addField(details, "診断上の注意", "原因候補は停止コード名だけで確定できません。バグチェックのパラメーター、メモリダンプ、イベントログ、障害直前の変更内容と照合してください。Microsoft公式資料の説明と、一般的な原因候補・追加調査メモは分けて表示しています。");
+          }
+        } else {
+          addField(details, "原因", item.cause);
         }
         addField(details, (item.officialAction || item.eventActions) ? "補足メモ（公式対処とは別）" : "対処方法", item.solution);
       }
