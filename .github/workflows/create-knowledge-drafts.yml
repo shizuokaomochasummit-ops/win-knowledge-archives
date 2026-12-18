@@ -4403,12 +4403,32 @@ jobs:
                   return ",".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
               return str(value or "").strip().casefold()
 
+          def event_provider(item):
+              # Event IDは番号だけでなくProviderも識別する。
+              # 明示フィールドを優先し、未設定時はタイトル接頭辞やcode表記を補助利用する。
+              for field in ("provider", "eventProvider", "eventSource", "sourceProvider"):
+                  value = norm(item.get(field))
+                  if value:
+                      return value
+              title = as_text(item.get("title"))
+              if " - " in title:
+                  prefix = title.split(" - ", 1)[0].strip()
+                  if prefix and not prefix.casefold().startswith("event id"):
+                      return norm(prefix)
+              code = as_text(item.get("code"))
+              if " / " in code:
+                  return norm(code.split(" / ", 1)[-1])
+              return ""
+
           def identity(item):
-              return "|".join([
+              parts = [
                   norm(item.get("type")), norm(item.get("code")),
                   norm(item.get("windows")), norm(item.get("server")),
                   norm(item.get("manufacturer"))
-              ])
+              ]
+              if norm(item.get("type")) == "eventid":
+                  parts.append(event_provider(item))
+              return "|".join(parts)
 
           def is_complete(item):
               if not isinstance(item, dict) or item.get("type") not in ("stopcode", "eventid", "windows_issue"):
