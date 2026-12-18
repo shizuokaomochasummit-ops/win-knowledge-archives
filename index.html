@@ -1256,8 +1256,12 @@
         if (item.eventCombinationType) addField(details, "複合イベントの分類", item.eventCombinationType);
         if (item.eventCombinationNote) addField(details, "複合イベントの読み方", item.eventCombinationNote);
         if (item.sourceReviewNote) addField(details, "出典に関する注意", item.sourceReviewNote);
-        if (Array.isArray(item.eventProviders) && item.eventProviders.length) {
-          addField(details, "イベントソース（公式資料から確認）", item.eventProviders);
+        const confirmedProviderDetails = [
+          ...(Array.isArray(item.eventProviders) ? item.eventProviders : []),
+          item.eventProvider
+        ].map(value => String(value || "").trim()).filter(Boolean);
+        if (confirmedProviderDetails.length) {
+          addField(details, "イベントソース（確認済みProvider）", [...new Set(confirmedProviderDetails)]);
         }
         if (Array.isArray(item.eventProviderCandidates) && item.eventProviderCandidates.length) {
           addField(details, "未確認のProvider候補（実機ログで要確認）", item.eventProviderCandidates);
@@ -1271,6 +1275,14 @@
         if (item.eventProviderScope) {
           addField(details, "Providerの確認上の注意", item.eventProviderScope);
         }
+        if (item.eventIdentifierType) {
+          addField(details, "イベント識別子の種類", item.eventIdentifierType);
+        }
+        addField(details, "対象OS（Windowsクライアント）", item.windows);
+        addField(details, "対象サーバーOS・環境", item.server);
+        addField(details, "対象メーカー", item.manufacturer);
+        addField(details, "対象製品", item.product);
+        addField(details, "対象機種・型番", item.model || item.models);
       }
 
       if (item.type === "command") {
