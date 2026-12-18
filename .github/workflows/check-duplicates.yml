@@ -122,6 +122,14 @@ jobs:
                   return norm(providers)
               return ""
 
+          def event_channel(item):
+              # ログ名は明示されている場合だけ採用する。Provider名から推測しない。
+              for field in ("eventLog", "logName", "channel", "logChannel"):
+                  value = norm(item.get(field))
+                  if value:
+                      return value
+              return ""
+
           def event_numbers(item):
               # Event IDとメーカー管理ソフトのAlert IDを抽出する。
               # 番号一致だけでは同一障害と判断せず、Provider等を別途照合する。
@@ -148,7 +156,13 @@ jobs:
               pra, prb = event_provider(a), event_provider(b)
               if pra and prb and pra != prb:
                   return "none"
-              if not pra or not prb or pa != pb or bool(ma) != bool(mb):
+              cha, chb = event_channel(a), event_channel(b)
+              if cha and chb and cha != chb:
+                  return "none"
+              if (
+                  not pra or not prb or not cha or not chb
+                  or pa != pb or bool(ma) != bool(mb)
+              ):
                   return "uncertain"
               return "same"
 
@@ -219,6 +233,9 @@ jobs:
                   return False
 
               pra, prb = event_provider(a), event_provider(b)
+              cha, chb = event_channel(a), event_channel(b)
+              if cha and chb and cha != chb:
+                  return False
               def provider_key(value):
                   value = norm(value)
                   if value in ("ntlm", "microsoft-windows-ntlm/operational"):
@@ -383,6 +400,7 @@ jobs:
                   "異なるIDの照合では種別・タイトル・コード・メーカー・OS区分を照合する。"
                   "Event IDは番号を抽出し、Providerが一致した場合に重複候補とする。"
                   "Provider不明は重複確定せず要確認、Providerが異なる場合は別レコードとする。"
+                  "明示されたログ名が異なる場合は別レコードとし、ログ名不明は要確認とする。"
                   "複数Event IDを含む総合資料は番号の重なりだけで統合しない。"
                   "WindowsクライアントとWindows Serverは別区分として保持する。"
                   "同一URLだけでは重複としない。候補同士も照合する。"
