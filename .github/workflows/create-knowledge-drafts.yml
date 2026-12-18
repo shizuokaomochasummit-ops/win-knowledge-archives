@@ -2169,6 +2169,25 @@ jobs:
                   "matchedKeywords": ["Event ID", "イベントログ", "Dell Trusted Device", dell_provider] + dell_levels
               })
 
+          # 富士通PRIMERGYのIntel VROC公式ガイドでは、イベントソース名は
+          # 搭載コントローラーにより iaStorE / iaStorB / iaVROC と異なる。
+          # Event IDだけから一つに断定せず、検索用の候補別名として保持する。
+          for item in drafts:
+              if item.get("type") != "eventid":
+                  continue
+              source_url = clean(item.get("sourceUrl", "")).lower()
+              if "intel-vroc_software_jp.pdf" not in source_url:
+                  continue
+              if clean(item.get("manufacturer", "")).lower() not in ("富士通", "fujitsu"):
+                  continue
+              # 実際のProviderを確定できないため eventProviders には書き込まない。
+              # 検索候補と実ログ上のProviderを混同しないよう別フィールドに保持する。
+              item["eventProviderCandidates"] = ["iaStorE", "iaStorB", "iaVROC"]
+              item["eventProviderNote"] = (
+                  "Provider未確定。Intel VROCの構成により iaStorE / iaStorB / iaVROC "
+                  "などが使われる可能性があります。実機ログのソース名を確認してください。"
+              )
+
           # Event ID下書きは必ず1レコード=1 IDに正規化する。
           # 説明文中の複数ID列挙を1つのcodeへ混在させない。
           normalized_event_drafts = []
@@ -2905,25 +2924,6 @@ jobs:
                   continue
               item["eventProviders"] = ["TPM-WMI"]
               item["eventLevels"] = [secure_boot_event_levels[event_id]]
-
-          # 富士通PRIMERGYのIntel VROC公式ガイドでは、イベントソース名は
-          # 搭載コントローラーにより iaStorE / iaStorB / iaVROC と異なる。
-          # Event IDだけから一つに断定せず、検索用の候補別名として保持する。
-          for item in drafts:
-              if item.get("type") != "eventid":
-                  continue
-              source_url = clean(item.get("sourceUrl", "")).lower()
-              if "intel-vroc_software_jp.pdf" not in source_url:
-                  continue
-              if clean(item.get("manufacturer", "")).lower() not in ("富士通", "fujitsu"):
-                  continue
-              # 実際のProviderを確定できないため eventProviders には書き込まない。
-              # 検索候補と実ログ上のProviderを混同しないよう別フィールドに保持する。
-              item["eventProviderCandidates"] = ["iaStorE", "iaStorB", "iaVROC"]
-              item["eventProviderNote"] = (
-                  "Provider未確定。Intel VROCの構成により iaStorE / iaStorB / iaVROC "
-                  "などが使われる可能性があります。実機ログのソース名を確認してください。"
-              )
 
           # Microsoft公式の再起動関連資料に限り、Event IDとProviderの誤結合を補正する。
           # Event ID 41のCriticalは専用資料に明記された値。その他の重大度は推測しない。
