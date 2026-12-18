@@ -185,28 +185,48 @@ jobs:
               r"\s*[:#]?\s*(\d{1,6})\b", re.I
           )
           event_provider_pattern = re.compile(
-              r"\b(Kernel-Power|Kernel-General|WHEA-Logger|Disk|Ntfs|"
-              r"Service Control Manager|DistributedCOM|DNS Client Events|"
-              r"WindowsUpdateClient|Microsoft-Windows-WindowsUpdateClient|"
-              r"Microsoft-Windows-GroupPolicy|Schannel|"
-              r"User Profile Service|WLAN-AutoConfig|"
-              r"Microsoft-Windows-Kernel-Boot|EventLog|User32|"
-              r"Application Error|WER-SystemErrorReporting|storport|"
-              r"Application Hang|Windows Error Reporting|"
-              r"Microsoft-Windows-Kernel-PnP|Microsoft-Windows-DriverFrameworks-UserMode|"
+              r"(?<![A-Z0-9_])("
+              r"Microsoft-Windows-Kernel-Power|Kernel-Power|"
+              r"Microsoft-Windows-Kernel-General|Kernel-General|"
+              r"Microsoft-Windows-WHEA-Logger|WHEA-Logger|"
+              r"Microsoft-Windows-DistributedCOM|DistributedCOM|"
+              r"Service Control Manager|"
+              r"Microsoft-Windows-DNS-Client|DNS Client Events|"
+              r"Microsoft-Windows-WindowsUpdateClient|WindowsUpdateClient|"
+              r"Microsoft-Windows-GroupPolicy|"
+              r"Microsoft-Windows-Security-Auditing|"
+              r"Microsoft-Windows-Windows Defender|Windows Defender|"
+              r"Microsoft-Windows-Eventlog|EventLog|"
+              r"Microsoft-Windows-TaskScheduler|TaskScheduler|"
+              r"Microsoft-Windows-User Profiles Service|User Profile Service|"
+              r"Microsoft-Windows-WLAN-AutoConfig|WLAN-AutoConfig|"
+              r"Microsoft-Windows-Kernel-Boot|"
+              r"Microsoft-Windows-Kernel-PnP|Kernel-PnP|"
+              r"Microsoft-Windows-DriverFrameworks-UserMode|"
               r"Microsoft-Windows-PrintService|PrintService|"
-              r"Microsoft-Windows-WLAN-AutoConfig|"
-              r"Dell SupportAssist|DellIntegratedSupport|"
-              r"HP.*?(?:Diagnostics|Support Assistant)|"
-              r"Lenovo.*?(?:Diagnostics|System Interface)|"
-              r"Intel.*?(?:PROSet|Wireless|Ethernet)|"
-              r"ASUS.*?(?:System Control|Hardware)|"
-              r"Acer.*?(?:Care Center|System)|"
-              r"Dynabook.*?(?:Service Station|System)|"
-              r"Panasonic.*?(?:PC Information|Hardware)|"
-              r"NEC.*?(?:PC Information|Hardware))\b", re.I
+              r"Microsoft-Windows-Bluetooth-BthLEPrepairing|BTHUSB|"
+              r"Microsoft-Windows-USB-USBHUB3|USBHUB3|"
+              r"Microsoft-Windows-NDIS|NDIS|"
+              r"Microsoft-Windows-TCPIP|Tcpip|"
+              r"Microsoft-Windows-Winlogon|Winlogon|"
+              r"Microsoft-Windows-Wininit|Wininit|"
+              r"Microsoft-Windows-User32|User32|"
+              r"Application Error|Application Hang|Windows Error Reporting|WER-SystemErrorReporting|"
+              r".NET Runtime|SideBySide|MsiInstaller|"
+              r"Disk|Ntfs|storport|stornvme|storahci|volmgr|volsnap|VSS|"
+              r"Schannel|Microsoft-Windows-CAPI2|"
+              r"Microsoft-Windows-BitLocker-Driver|BitLocker-Driver|"
+              r"Microsoft-Windows-TPM-WMI|"
+              r"Microsoft-Windows-Hyper-V-VMMS|Microsoft-Windows-Hyper-V-Worker|"
+              r"Microsoft-Windows-FailoverClustering|Microsoft-Windows-Backup|"
+              r"Dell SupportAssist|DellTrustedDevice|DellIntegratedSupport|"
+              r"HP Sure Start|HP PC Hardware Diagnostics|"
+              r"Lenovo System Interface Foundation|Intel PROSet|Intel Wireless|"
+              r"ASUS System Control Interface|MyASUS|Acer Care Center|"
+              r"Dynabook Service Station|Panasonic PC Information|NEC PC Information"
+              r")(?![A-Z0-9_])", re.I
           )
-          event_level_pattern = re.compile(
+                    event_level_pattern = re.compile(
               r"\b(critical|error|warning|information|informational|verbose)\b|"
               r"(重大|エラー|警告|情報|詳細)", re.I
           )
@@ -1773,29 +1793,9 @@ jobs:
           # Event IDは独立した検索レコードとして生成する。
           # 番号・プロバイダー・レベルは同じ本文セクションに明記された情報だけを採用。
           event_drafts = []
-          event_provider_extended = re.compile(
-              r"\b(Kernel-Power|Kernel-General|WHEA-Logger|Disk|Ntfs|"
-              r"Service Control Manager|DistributedCOM|DNS Client Events|"
-              r"WindowsUpdateClient|Microsoft-Windows-WindowsUpdateClient|"
-              r"Microsoft-Windows-GroupPolicy|Schannel|"
-              r"User Profile Service|WLAN-AutoConfig|"
-              r"Microsoft-Windows-Kernel-Boot|EventLog|User32|"
-              r"Application Error|WER-SystemErrorReporting|storport|"
-              r"Application Hang|Windows Error Reporting|"
-              r"Microsoft-Windows-Kernel-PnP|Microsoft-Windows-DriverFrameworks-UserMode|"
-              r"Microsoft-Windows-PrintService|PrintService|"
-              r"Microsoft-Windows-WLAN-AutoConfig|"
-              r"Dell SupportAssist|DellIntegratedSupport|"
-              r"HP.*?(?:Diagnostics|Support Assistant)|"
-              r"Lenovo.*?(?:Diagnostics|System Interface)|"
-              r"Intel.*?(?:PROSet|Wireless|Ethernet)|"
-              r"ASUS.*?(?:System Control|Hardware)|"
-              r"Acer.*?(?:Care Center|System)|"
-              r"Dynabook.*?(?:Service Station|System)|"
-              r"Panasonic.*?(?:PC Information|Hardware)|"
-              r"NEC.*?(?:PC Information|Hardware))\b",
-              re.I
-          )
+          # 同一の厳密なProvider辞書を全抽出処理で共有する。
+          # ベンダー名から任意の後続テキストを拾う曖昧な .*? パターンは使わない。
+          event_provider_extended = event_provider_pattern
 
           def normalize_event_level(value):
               raw = clean(value).lower()
