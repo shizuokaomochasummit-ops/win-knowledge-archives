@@ -1167,6 +1167,33 @@
 
       card.appendChild(titleButton);
 
+      // Event IDはProvider・OS・メーカー・機種を一覧でも見分けられるようにする。
+      if (item.type === "eventid") {
+        const quickMeta = document.createElement("p");
+        quickMeta.className = "event-quick-meta";
+        quickMeta.style.cssText = "margin:5px 0 8px;font-size:12px;line-height:1.55;color:#475569;overflow-wrap:anywhere;";
+        const metaParts = [];
+        const confirmedProviders = Array.isArray(item.eventProviders)
+          ? item.eventProviders.map(value => String(value).trim()).filter(Boolean)
+          : [];
+        const candidateProviders = Array.isArray(item.eventProviderCandidates)
+          ? item.eventProviderCandidates.map(value => String(value).trim()).filter(Boolean)
+          : [];
+        if (confirmedProviders.length) {
+          metaParts.push("Provider: " + confirmedProviders.join(" / "));
+        } else if (candidateProviders.length) {
+          metaParts.push("Provider候補（未確認）: " + candidateProviders.join(" / "));
+        } else {
+          metaParts.push("Provider未確認");
+        }
+        metaParts.push("OS: " + eventOsClassification(item));
+        if (item.manufacturer) metaParts.push("メーカー: " + toSearchText(item.manufacturer));
+        const productModel = item.product || item.model || item.models;
+        if (productModel) metaParts.push("機種: " + toSearchText(productModel));
+        quickMeta.textContent = metaParts.join("　|　");
+        card.appendChild(quickMeta);
+      }
+
       // Stop Code / Event IDは一覧の段階で概要も見せ、詳細を開かなくても内容を把握できるようにする。
       if (item.type === "stopcode" || item.type === "eventid") {
         const summaryText = String(
