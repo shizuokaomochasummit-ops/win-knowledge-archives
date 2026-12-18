@@ -197,28 +197,54 @@ jobs:
           }
 
           def same_record_signature(a, b):
-              # IDだけで同一扱いしない。
+              # 同じIDでもProvider・製品・OS区分が異なるログは統合しない。
               item_type = norm(a.get("type"))
-              same_base = (
-                  item_type == norm(b.get("type"))
-                  and norm(a.get("code")) == norm(b.get("code"))
-                  and norm(a.get("manufacturer")) == norm(b.get("manufacturer"))
-              )
-              if not same_base:
+              if (
+                  item_type != norm(b.get("type"))
+                  or norm(a.get("code")) != norm(b.get("code"))
+                  or norm(a.get("manufacturer")) != norm(b.get("manufacturer"))
+              ):
                   return False
-              if item_type == "eventid":
-                  # Event IDはタイトルも照合する。URLだけ異なる場合は
-                  # 同じ障害説明の別資料の可能性があるためID衝突にしない。
-                  if norm(a.get("title")) != norm(b.get("title")):
-                      return False
-                  pa, pb = platform_identity(a), platform_identity(b)
-                  if pa != pb and pa != "unspecified" and pb != "unspecified":
-                      return False
-                  pra, prb = event_provider(a), event_provider(b)
-                  return not (pra and prb and pra != prb)
-              return (
-                  normalize_url(a.get("sourceUrl")) == normalize_url(b.get("sourceUrl"))
-                  and norm(a.get("title")) == norm(b.get("title"))
+              if item_type != "eventid":
+                  return (
+                      normalize_url(a.get("sourceUrl")) == normalize_url(b.get("sourceUrl"))
+                      and norm(a.get("title")) == norm(b.get("title"))
+                  )
+
+              pa, pb = platform_identity(a), platform_identity(b)
+              if pa != pb and pa != "unspecified" and pb != "unspecified":
+                  return False
+
+              pra, prb = event_provider(a), event_provider(b)
+              def provider_key(value):
+                  value = norm(value)
+                  if value in ("ntlm", "microsoft-windows-ntlm/operational"):
+                      return "ntlm"
+                  if value in (
+                      "cissesrv / smart array sr event notification service",
+                      "smart array sr event notification service",
+                  ):
+                      return "hpe-smart-array-sr"
+                  return value
+
+              if pra and prb and provider_key(pra) != provider_key(prb):
+                  return False
+
+              # 同じ公式資料・同じコード・同じ製品構成でタイトル表記だけ異なる場合、
+              # またはタイトル/Providerが一致し資料URLだけ異なる場合は同一候補。
+              same_source = (
+                  normalize_url(a.get("sourceUrl"))
+                  == normalize_url(b.get("sourceUrl"))
+              )
+              same_title = norm(a.get("title")) == norm(b.get("title"))
+              same_product = (
+                  norm(a.get("product")) == norm(b.get("product"))
+                  and norm(a.get("model")) == norm(b.get("model"))
+                  and bool(norm(a.get("product")) or norm(a.get("model")))
+              )
+              same_provider = bool(pra and prb and provider_key(pra) == provider_key(prb))
+              return same_title and (same_provider or same_source) or (
+                  same_source and same_product and (not pra or not prb or provider_key(pra) == provider_key(prb))
               )
 
           for draft in drafts:
