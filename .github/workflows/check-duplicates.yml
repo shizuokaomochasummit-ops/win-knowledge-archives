@@ -240,6 +240,11 @@ jobs:
                   == normalize_url(b.get("sourceUrl"))
               )
               same_title = norm(a.get("title")) == norm(b.get("title"))
+              # タイトル先頭の製品名・管理ソフト名の表記差を除き、
+              # 「 - 」以降のイベント内容が完全一致するかも確認する。
+              title_detail_a = norm(str(a.get("title") or "").rsplit(" - ", 1)[-1])
+              title_detail_b = norm(str(b.get("title") or "").rsplit(" - ", 1)[-1])
+              same_event_detail = bool(title_detail_a and title_detail_a == title_detail_b)
               same_product = (
                   norm(a.get("product")) == norm(b.get("product"))
                   and norm(a.get("model")) == norm(b.get("model"))
@@ -255,7 +260,7 @@ jobs:
                   return False
               # 同一Provider・同一タイトルなら、参照資料や型番説明の表記差を許容。
               # 同一資料・同一Providerなら、タイトルの要約・翻訳差も許容する。
-              if same_provider and (same_title or same_source):
+              if same_provider and (same_title or same_event_detail or same_source):
                   return True
               if same_source and same_provider:
                   return True
