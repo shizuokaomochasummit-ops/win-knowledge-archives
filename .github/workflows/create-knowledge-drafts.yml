@@ -2906,6 +2906,24 @@ jobs:
               item["eventProviders"] = ["TPM-WMI"]
               item["eventLevels"] = [secure_boot_event_levels[event_id]]
 
+          # 富士通PRIMERGYのIntel VROC公式ガイドでは、イベントソース名は
+          # 搭載コントローラーにより iaStorE / iaStorB / iaVROC と異なる。
+          # Event IDだけから一つに断定せず、検索用の候補別名として保持する。
+          for item in drafts:
+              if item.get("type") != "eventid":
+                  continue
+              source_url = clean(item.get("sourceUrl", "")).lower()
+              if "intel-vroc_software_jp.pdf" not in source_url:
+                  continue
+              if clean(item.get("manufacturer", "")).lower() != "富士通":
+                  continue
+              item["eventProviders"] = ["iaStorE", "iaStorB", "iaVROC"]
+              item["eventProviderNote"] = (
+                  "イベントソース名はコントローラーにより異なります。"
+                  "iaStorE=SATA、iaStorB=sSATA、iaVROC=VMD NVMe。"
+                  "実機のイベント詳細に表示されたソース名を優先してください。"
+              )
+
           # Microsoft公式の再起動関連資料に限り、Event IDとProviderの誤結合を補正する。
           # Event ID 41のCriticalは専用資料に明記された値。その他の重大度は推測しない。
           microsoft_reboot_provider_map = {
