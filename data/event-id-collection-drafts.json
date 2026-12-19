@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 269,
+  "recordCount": 272,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -14417,7 +14417,7 @@
       ],
       "code": "Event ID 8193",
       "title": "VSS - Event ID 8193 VSS処理中の予期しないエラー",
-      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗する状況で確認対象となるVSSイベント。VSSスナップショットの孤立・破損、ReFSスナップショット非対応、リソース不足、バックアップツール互換性などが候補。イベント本文のHRESULTや呼び出し元を確認する。",
+      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗する状況で確認対象となるVSSイベント。VSSスナップショットの孤立・破損、ReFSスナップショット非対応、リソース不足、バックアップツール互換性などが候補。イベント本文のHRESULTや呼び出し元を確認する。 DHCP Serverロール導入後の特定条件では0x80070005の8193が記録されてもVSS/DHCP機能は正常で、Microsoftは重大障害として扱わないよう説明している。",
       "cause": "VSSスナップショットの孤立・破損、ReFSスナップショット非対応、システムリソース不足、バックアップエージェントの互換性・競合など。",
       "solution": "イベント本文のHRESULT、Writer名/Writer ID、対象ボリューム、Requester/Backup製品、発生時刻を記録し、vssadmin list writers・vssadmin list shadowsで状態を確認する。原因を特定せずにシャドウコピーや保存領域を削除しない。",
       "status": "要確認",
@@ -14438,7 +14438,8 @@
       "sourceTitle": "ReFS ボリュームのトラブルシューティング ガイダンス",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-refs-volumes",
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/hyper-v-virtual-machine-backup-checkpoint-storage"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/hyper-v-virtual-machine-backup-checkpoint-storage",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/vss-error-8193-restart-cryptographic-services"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -14460,7 +14461,7 @@
         "バックアップジョブの重複、VSS処理の競合、ReFSのサポート状況、OS・バックアップエージェントの互換性、ストレージ空き容量を確認する。",
         "バックアップを確保し、対象Writerやエージェントの製品手順に沿って復旧する。シャドウコピー削除・VSSサービス再起動・ホスト再起動は影響範囲を確認してから実施し、バックアップを再テストする。"
       ],
-      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。",
+      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft LearnにはDHCP Serverロール導入後、Cryptographic Services再起動時にSystem Writerの初期化で0x80070005が記録されてもVSS/DHCP機能は正常で、重大障害ではない特定事例がある。8193はHRESULT・Operation・Writer Nameを確認し、IDだけでバックアップ失敗と断定しない。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -15180,6 +15181,186 @@
         "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。"
       ],
       "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-VSS-12292",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "VSS"
+      ],
+      "eventLog": "Application",
+      "eventProviderScope": "Microsoft Learnのイベントログ例でProviderとLogを確認。イベント本文・対象サービス/Writer・OS世代も照合する。",
+      "eventIds": [
+        "12292"
+      ],
+      "code": "Event ID 12292",
+      "title": "VSS - Event ID 12292 Shadow Copy Providerの作成失敗",
+      "description": "VSSがShadow Copy ProviderのCOMクラスを作成できず、シャドウコピー処理に失敗。Microsoftの事例ではSoftware Shadow Copy Provider（swprv）のServiceDll設定不備が原因。",
+      "cause": "swprvサービスのServiceDll値が欠落・誤設定、Provider COMクラスの登録/起動異常など。例示事例では0x80080005および0x8004230F。",
+      "solution": "同時刻のVSS、Service Control Manager、Windows Server Backupイベントを時系列で照合し、サービス名、Writer名、HRESULT/Win32エラー、COM CLSID、ServiceDll、実行アカウントを記録する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 12292"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "VSS",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11",
+      "sourceTitle": "Microsoft Learn - VSS backup troubleshooting",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "VSS",
+        "Volume Shadow Copy",
+        "swprv",
+        "Software Shadow Copy Provider",
+        "Writer",
+        "Service Control Manager",
+        "COM",
+        "ServiceDll",
+        "backup"
+      ],
+      "steps": [
+        "該当ログでイベントXMLを保存し、Provider、Channel、サービス名/Writer名、エラーコード、HRESULT、CLSIDを記録する。",
+        "VSS関連イベント12292やService Control Manager 7023など、同時刻の関連イベントを時系列で照合する。",
+        "Software Shadow Copy Provider（swprv）のサービス状態と、HKLM\\SYSTEM\\CurrentControlSet\\services\\swprv\\Parameters の ServiceDll値が %Systemroot%\\System32\\swprv.dll であるかを確認する。",
+        "レジストリやサービス設定を変更する前にバックアップを取得し、対象OS・製品バージョンに合ったMicrosoft/製品ベンダーの手順と照合する。",
+        "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのVSS/Windows Server Backup障害事例に記載されたログ例。12292と7023は同時発生する場合があり、相関して調査する。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-SCM-7023",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Service Control Manager"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft Learnのイベントログ例でProviderとLogを確認。イベント本文・対象サービス/Writer・OS世代も照合する。",
+      "eventIds": [
+        "7023"
+      ],
+      "code": "Event ID 7023",
+      "title": "Service Control Manager - Event ID 7023 Microsoft Software Shadow Copy Providerサービス終了",
+      "description": "Microsoft Software Shadow Copy Providerサービスがエラーで終了。VSS Event ID 12292と同時発生する事例ではswprvのServiceDll設定を確認。",
+      "cause": "Microsoftの事例ではswprvのServiceDllレジストリ値が欠落または不正。一般にはイベント本文のサービス名と終了コードを確認する。",
+      "solution": "同時刻のVSS、Service Control Manager、Windows Server Backupイベントを時系列で照合し、サービス名、Writer名、HRESULT/Win32エラー、COM CLSID、ServiceDll、実行アカウントを記録する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 7023"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Service Control Manager",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11",
+      "sourceTitle": "Microsoft Learn - VSS backup troubleshooting",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "VSS",
+        "Volume Shadow Copy",
+        "swprv",
+        "Software Shadow Copy Provider",
+        "Writer",
+        "Service Control Manager",
+        "COM",
+        "ServiceDll",
+        "backup"
+      ],
+      "steps": [
+        "該当ログでイベントXMLを保存し、Provider、Channel、サービス名/Writer名、エラーコード、HRESULT、CLSIDを記録する。",
+        "VSS関連イベント12292やService Control Manager 7023など、同時刻の関連イベントを時系列で照合する。",
+        "Software Shadow Copy Provider（swprv）のサービス状態と、HKLM\\SYSTEM\\CurrentControlSet\\services\\swprv\\Parameters の ServiceDll値が %Systemroot%\\System32\\swprv.dll であるかを確認する。",
+        "レジストリやサービス設定を変更する前にバックアップを取得し、対象OS・製品バージョンに合ったMicrosoft/製品ベンダーの手順と照合する。",
+        "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのVSS/Windows Server Backup障害事例に記載されたログ例。12292と7023は同時発生する場合があり、相関して調査する。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-VSS-8213",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "VSS"
+      ],
+      "eventLog": "Application",
+      "eventProviderScope": "Microsoft Learnのイベントログ例でProviderとLogを確認。イベント本文・対象サービス/Writer・OS世代も照合する。",
+      "eventIds": [
+        "8213"
+      ],
+      "code": "Event ID 8213",
+      "title": "VSS - Event ID 8213 VSS Writerプロセスのアクセス権不足",
+      "description": "VSS Writerをホストするプロセスが必要なアクセス権を持たず、Writer初期化に失敗。Microsoftの旧SharePoint Services Writer事例ではWriter実行アカウントの権限不足が原因。",
+      "cause": "Writerプロセスの実行アカウントが必要な権限を持たない、VSSAccessControlやレジストリACLの不整合など。Writer名とWriter Class IDを確認する。",
+      "solution": "同時刻のVSS、Service Control Manager、Windows Server Backupイベントを時系列で照合し、サービス名、Writer名、HRESULT/Win32エラー、COM CLSID、ServiceDll、実行アカウントを記録する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 8213"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "VSS",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/vss-warnings-sbs-2011",
+      "sourceTitle": "Microsoft Learn - VSS backup troubleshooting",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/vss-warnings-sbs-2011"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "VSS",
+        "Volume Shadow Copy",
+        "swprv",
+        "Software Shadow Copy Provider",
+        "Writer",
+        "Service Control Manager",
+        "COM",
+        "ServiceDll",
+        "backup"
+      ],
+      "steps": [
+        "該当ログでイベントXMLを保存し、Provider、Channel、サービス名/Writer名、エラーコード、HRESULT、CLSIDを記録する。",
+        "VSS関連イベント12292やService Control Manager 7023など、同時刻の関連イベントを時系列で照合する。",
+        "vssadmin list writersで失敗したWriterを特定し、Writer名・Class ID・実行アカウントを確認する。8213ではWriterプロセスの実行アカウントとVSSAccessControl/関連ACLを重点確認。",
+        "レジストリやサービス設定を変更する前にバックアップを取得し、対象OS・製品バージョンに合ったMicrosoft/製品ベンダーの手順と照合する。",
+        "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。"
+      ],
+      "supportingSourceNote": "MicrosoftのSBS 2011/SharePoint Services Writerの旧事例に基づく。全Writerに共通する固定的な権限変更を推奨するものではない。",
       "updatedAt": "2026-12-19"
     }
   ]
