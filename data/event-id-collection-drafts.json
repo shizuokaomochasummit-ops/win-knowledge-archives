@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 299,
+  "recordCount": 300,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -17193,6 +17193,75 @@
         "DCOMアクセス許可を変更する方法は意図しない副作用がありMicrosoft非推奨。対象外イベントや実際のアプリ障害がある場合はCLSID/APPIDを特定して個別調査する。"
       ],
       "supportingSourceNote": "Microsoft Learn（KB 4022522）は、文書内に列挙した特定のDistributedCOM Event ID 10016について、Microsoftコンポーネントの再試行実装に伴う仕様上の動作であり、機能に悪影響がないため安全に無視できると明記。DCOM権限変更は副作用の可能性があるため推奨していない。適用範囲は記事に示された既知パターンであり、Event ID 10016全般への包括的な免除ではない。"
+    },
+    {
+      "id": "DRAFT-EVENT-DCOM-10010",
+      "type": "eventid",
+      "knowledgeLevel": "detailed",
+      "eventProviders": [
+        "Microsoft-Windows-DistributedCOM"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft-Windows-DistributedCOM / System / Event ID 10010。Microsoft Q&A掲載のイベントXML例とNEC公式Windows ServerセットアップガイドでProvider・ログ・イベント内容を照合。発生条件はアプリケーションのCLSID/APPID、OS起動・終了、ドライバー導入後の再起動などで異なるため、イベントIDだけで原因を一意に決めない。",
+      "eventIds": [
+        "10010"
+      ],
+      "code": "Event ID 10010",
+      "title": "DistributedCOM - Event ID 10010 DCOMサーバーが規定時間内に登録されない",
+      "description": "DCOMが起動を要求したCOMサーバーが、必要なタイムアウト期間内にDCOMへ登録されなかったことを示すSystemログのエラー。イベント本文には対象サーバーのCLSIDなどが含まれる。OS起動・シャットダウン時やドライバー導入直後の再起動時に記録されても、特定の条件ではシステム動作に影響しない場合がある。一方、特定アプリケーションの起動失敗や機能停止を伴う場合は、対象CLSID/APPIDと関連サービスを調査する。",
+      "cause": "COM/DCOMサーバーの初期化・登録がタイムアウト内に完了しない。対象コンポーネントの起動遅延、関連サービスの起動失敗、ドライバー導入・再起動に伴う強制終了相当の処理、アプリケーション側の応答停止などが候補。Microsoft Q&Aの事例では個別のCLSIDが記録されているが、それだけで共通原因を断定できない。NECのWindows Serverセットアップガイドでは、OS稼働中に記録されてもシステム動作に影響しないケースを示している。",
+      "solution": "イベント詳細/XMLからCLSID（param1）、発生時刻、Systemログ、同時刻のサービス・アプリケーション・ドライバー関連イベントを確認する。OS起動・終了時やドライバー導入直後に単発で発生し、対象機能に問題がなければ、まず経過観察する。繰り返し発生する場合やアプリケーション障害を伴う場合は、CLSID/APPIDから対象COMサーバーと実行ファイル・関連サービスを特定し、サービスの起動状態、アプリケーションログ、直前の更新・ドライバー変更を調査する。DCOMアクセス許可の一括変更やレジストリ編集を最初の対処として行わない。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 10010"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client",
+        "Windows Server"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "NEC",
+      "product": "Distributed Component Object Model (DCOM)",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式（NEC）＋Microsoft Q&A実機XML例",
+      "sourceUrl": "https://www.58support.nec.co.jp/global/download/starterpack/810/010/09/ws2019_ig_en.pdf",
+      "sourceTitle": "NEC Windows Server 2019 Installation Guide - List of Windows Event Logs",
+      "sourceUrls": [
+        "https://www.58support.nec.co.jp/global/download/starterpack/810/010/09/ws2019_ig_en.pdf",
+        "https://learn.microsoft.com/en-us/answers/questions/2521084/the-error-event-id-10010-is-observed-in-eventviewe",
+        "https://mskb.pkisolutions.com/kb/2989735"
+      ],
+      "reliability": "mixed_manufacturer_official_and_microsoft_community_example",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "DistributedCOM",
+        "Microsoft-Windows-DistributedCOM",
+        "DCOM",
+        "Event ID 10010",
+        "System",
+        "CLSID",
+        "APPID",
+        "COM Server",
+        "timeout",
+        "タイムアウト",
+        "サーバー登録",
+        "ドライバー導入後",
+        "再起動"
+      ],
+      "steps": [
+        "イベントビューアー→Windowsログ→SystemでProvider Microsoft-Windows-DistributedCOM、Event ID 10010を確認する。",
+        "イベントの詳細/XMLでparam1のCLSID、発生時刻、イベント本文を記録する。必要に応じてCLSIDからAPPIDや対象COMサーバーを特定する。",
+        "同時刻のService Control Manager、Applicationログ、ドライバー導入・更新履歴、OS起動・終了イベントを照合する。",
+        "OS起動・シャットダウン時やドライバー導入直後の単発イベントで、対象機能に問題がなければ、直ちにDCOM権限を変更せず経過観察する。",
+        "同じCLSIDで繰り返す、または対象アプリ・サービスの起動失敗を伴う場合は、関連サービスの状態、実行ファイル、依存関係、直前の変更を調査する。",
+        "DCOMアクセス許可やレジストリを変更する場合は、対象コンポーネントと適用条件を確認し、復元手段を確保してから個別に実施する。"
+      ],
+      "supportingSourceNote": "NEC公式Windows Server 2019 Installation GuideはSystemログのMicrosoft-Windows-DistributedCOM / Event ID 10010を掲載し、OS稼働中に記録されてもシステム動作に影響しないケースを説明。Microsoft Q&Aは同Provider・System・Event ID 10010のXML例を掲載。Microsoft KB 2989735のアーカイブ情報は、Windows 8.1/Server 2012 R2でデバイスドライバー導入後の再起動時に発生する特定ケースを説明する。これらは条件別の例であり、全ての10010を無視できる根拠ではない。"
     }
   ],
   "updatedAt": "2026-12-19"
