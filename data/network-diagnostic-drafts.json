@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19",
-  "count": 4,
+  "count": 5,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -316,6 +316,152 @@
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認"
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-DNS-005",
+      "type": "troubleshooting_reference",
+      "category": "DNS・動的更新・ゾーン転送・Active Directory",
+      "title": "Windows DNSの動的更新失敗・ゾーン転送失敗の切り分け",
+      "summary": "DNSレコードが登録・更新されない場合は、クライアント/DHCPによる更新要求、権威DNSゾーンの書き込み可否、動的更新ポリシーと認証、DNSサーバー側の監査ログを順に確認する。セカンダリゾーンの更新遅延・期限切れでは、SOAシリアル、NOTIFY、ゾーン転送許可、TCP 53を確認する。Event IDだけで原因を決めず、DNS応答コード、イベント本文、ゾーン名、対象レコード、発生元を組み合わせる。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "影響範囲と対象レコードの特定",
+          "commands": [
+            "ipconfig /all",
+            "Get-DnsClient",
+            "Get-DnsClientServerAddress",
+            "Resolve-DnsName <FQDN> -Type A -Server <DNSサーバーIP>",
+            "Resolve-DnsName <FQDN> -Type PTR -Server <DNSサーバーIP>"
+          ],
+          "purpose": "影響端末・サブネット・DNSサーバーを特定し、A/PTR/SRV等の対象レコード、応答サーバー、応答コードを記録する。特定DNSサーバーを指定して比較し、キャッシュと権威DNSの差を切り分ける。"
+        },
+        {
+          "step": 2,
+          "title": "クライアントの動的更新設定",
+          "commands": [
+            "Get-DnsClient | Format-Table InterfaceAlias,RegisterThisConnectionsAddress,ConnectionSpecificSuffix",
+            "ipconfig /registerdns",
+            "ipconfig /all"
+          ],
+          "purpose": "対象NICでRegisterThisConnectionsAddressが有効か、接続固有DNSサフィックスが適切か確認する。ipconfig /registerdnsは登録要求を再送する操作であり、実行前後の時刻とログを記録する。"
+        },
+        {
+          "step": 3,
+          "title": "権威ゾーンと書き込み可能性",
+          "commands": [
+            "Get-DnsServerZone -ComputerName <DNSサーバー>",
+            "Get-DnsServerResourceRecord -ComputerName <DNSサーバー> -ZoneName <ゾーン名> -Name <ホスト名>",
+            "nslookup -type=SOA <ゾーン名> <DNSサーバーIP>"
+          ],
+          "purpose": "更新先が対象ゾーンの権威DNSであり、書き込み可能なプライマリまたはAD統合ゾーンか確認する。セカンダリ/キャッシュ専用DNSに更新を送っていないか、SOAのMNAMEとシリアルを確認する。"
+        },
+        {
+          "step": 4,
+          "title": "動的更新ポリシーと認証",
+          "commands": [
+            "Get-DnsServerZone -ComputerName <DNSサーバー> | Format-List ZoneName,ZoneType,IsDsIntegrated,DynamicUpdate",
+            "Get-DhcpServerv4DnsSetting -ComputerName <DHCPサーバー>",
+            "Get-DhcpServerDnsCredential -ComputerName <DHCPサーバー>"
+          ],
+          "purpose": "ゾーンのDynamicUpdate設定、AD統合ゾーンのSecure only設定、DHCPサーバーが代行更新する構成と資格情報を確認する。DHCP Option 81の交渉結果や、既存レコードの所有者/ACLによる更新拒否も調べる。"
+        },
+        {
+          "step": 5,
+          "title": "DNS/DHCP監査ログとクライアントログ",
+          "commands": [
+            "Get-WinEvent -LogName 'Microsoft-Windows-DNSServer/Audit' -MaxEvents 200",
+            "Get-WinEvent -LogName 'Microsoft-Windows-DNS-Server/Analytical' -MaxEvents 200",
+            "Get-WinEvent -LogName System -MaxEvents 300 | Where-Object {$_.ProviderName -match 'DNS|Netlogon|DHCP'}"
+          ],
+          "purpose": "DNS Server AuditのEvent ID 519（動的更新によるレコード作成）や520（削除）を確認し、更新要求がどのDNSサーバーで処理されたか照合する。分析ログは既定で無効の場合がある。DHCP監査ログはサーバーの%SystemRoot%\\\\System32\\\\DHCP配下も確認する。"
+        },
+        {
+          "step": 6,
+          "title": "ドメインコントローラーのSRVレコード登録",
+          "commands": [
+            "nltest /dsgetdc:<DNSドメイン名>",
+            "nltest /dsregdns",
+            "dcdiag /test:dns /v"
+          ],
+          "purpose": "DCのNetlogonによるSRVレコード登録、DC探索、DNS基本テストを確認する。LDAP/Kerberos等のSRVレコードが欠落している場合は、Netlogonログ、DNS Serverログ、AD DS/複製状態を同じ時刻で確認する。"
+        },
+        {
+          "step": 7,
+          "title": "プライマリ/セカンダリのSOAと転送確認",
+          "commands": [
+            "nslookup -type=SOA <ゾーン名> <プライマリDNS-IP>",
+            "nslookup -type=SOA <ゾーン名> <セカンダリDNS-IP>",
+            "Test-NetConnection <プライマリDNS-IP> -Port 53",
+            "dnscmd <セカンダリDNS名> /zonerefresh <ゾーン名>"
+          ],
+          "purpose": "両サーバーのSOAシリアルを比較し、セカンダリからプライマリへのTCP 53到達性を確認する。必要に応じてセカンダリ側でゾーン更新を要求し、DNS Managerとイベントログで結果を確認する。"
+        },
+        {
+          "step": 8,
+          "title": "ゾーン転送・NOTIFY設定",
+          "commands": [
+            "Get-DnsServerZone -ComputerName <DNSサーバー> -Name <ゾーン名> | Format-List *",
+            "Get-DnsServerSetting -ComputerName <DNSサーバー> -All"
+          ],
+          "purpose": "プライマリ側のゾーン転送許可対象、セカンダリ側のマスターDNS、Notify先、SOA Refresh/Retry/Expire値を確認する。転送許可は必要なセカンダリに限定し、安易に全サーバーへ開放しない。"
+        },
+        {
+          "step": 9,
+          "title": "分析ログ/デバッグログによる通信追跡",
+          "commands": [
+            "Get-WinEvent -ListLog '*DNS-Server*'",
+            "wevtutil epl 'Microsoft-Windows-DNSServer/Audit' C:\\\\Temp\\\\DNS-Audit.evtx",
+            "rem DNS ManagerのDebug LoggingでUpdates/Notifies、UDP/TCP、Send/Receiveを必要な範囲だけ有効化",
+            "rem 問題を短時間再現後、Debug Loggingを無効化"
+          ],
+          "purpose": "DNS分析ログのUpdate in/responseやIXFR/AXFR/NOTIFYイベントを時系列で追跡する。デバッグログは高負荷・大量出力となる可能性があるため、必要な方向・パケット種別に絞って短時間だけ取得する。"
+        }
+      ],
+      "interpretation": [
+        "DNSクライアントが更新要求を送らない場合、NICのRegisterThisConnectionsAddress、DNSサフィックス、グループポリシー、DHCP Option 81の交渉を確認する。",
+        "更新先DNSが対象ゾーンをホストしていない、または読み取り専用のセカンダリである場合、更新先を権威ある書き込み可能DNSへ到達させる必要がある。",
+        "AD統合ゾーンのSecure onlyでは、更新主体のコンピューターアカウント/サービスアカウントと既存レコードのアクセス許可が重要。認証・所有者不一致をDNSサービス停止と混同しない。",
+        "Event ID 519はDNS監査ログ上のレコード作成を追跡する手掛かりであり、全ての更新失敗を示すイベントではない。該当DNSサーバーのローカルAuditログを確認する。",
+        "Event ID 4000/4004/4011/4015/4016はAD統合DNSとActive Directory操作の問題を示す場合がある。エラーコード、対象ゾーン、AD DS状態、複製状態を確認し、すべてを同一原因と扱わない。",
+        "セカンダリのSOAシリアルがプライマリより古い場合、NOTIFY未達、転送許可、マスターDNS設定、TCP 53、SOA Refresh/Retryを調べる。",
+        "DNSゾーン転送はTCP 53を使用する。通常の名前解決でUDP 53が通ることだけではゾーン転送可能と判断できない。",
+        "Event ID 563はDNS監査イベント一覧上のExpire zone。セカンダリゾーンの期限切れに関するイベントであり、実際の名前解決影響はセカンダリの応答とゾーン状態を確認する。",
+        "DNS分析ログの257～280は通信・更新・ゾーン転送の追跡に利用できるが、分析ログは既定で無効。高負荷環境では性能とログ容量を監視しながら短時間だけ有効化する。",
+        "DNS動的更新失敗はクライアント、DHCP、DNSゾーン権限、AD DS、ネットワークのいずれでも発生し得る。単一のイベントIDだけで原因を確定しない。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshooting-dns-dynamic-update-issues",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/dynamic-update",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/dns-logging-and-diagnostics",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/troubleshoot/troubleshoot-dns-server",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/event-4016-4004-dns-updates-time-out",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/troubleshoot/verify-dns-functionality-to-support-directory-replication"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に基づく診断手順。Get-DnsServerZone等のDnsServer PowerShellモジュールはDNS Server管理ツール/RSATが必要。環境によってコマンドレットの利用可否やログ名が異なるため、Get-WinEvent -ListLogで確認する。ipconfig /registerdns、dnscmd /zonerefresh、デバッグログ有効化は運用影響・権限を確認して実行する。ログ/ETLには内部ホスト名・IP等が含まれる場合があるため外部共有前に確認する。",
+      "matchedKeywords": [
+        "DNS",
+        "動的更新",
+        "Dynamic Update",
+        "Event ID 519",
+        "Event ID 520",
+        "Event ID 563",
+        "DNS Audit",
+        "DNS Analytical",
+        "ゾーン転送",
+        "AXFR",
+        "IXFR",
+        "NOTIFY",
+        "SOA",
+        "TCP 53",
+        "Active Directory",
+        "DHCP Option 81"
+      ]
     }
   ]
 }
