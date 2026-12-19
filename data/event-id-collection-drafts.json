@@ -5210,7 +5210,7 @@
         "Microsoft-Windows-Time-Service"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Microsoft Learnの該当トラブルシューティング資料に示されたProvider/ログを基準に登録。実機イベントXMLとOS別差異は未検証。",
+      "eventProviderScope": "Systemログ。Provider Microsoft-Windows-Time-Service、Event ID 35。Microsoft LearnのW32Timeトラブルシューティング資料に実例が掲載されている。",
       "eventIds": [
         "35"
       ],
@@ -5238,8 +5238,8 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -5250,8 +5250,14 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "steps": [
+        "イベント本文のTimeSourceを確認する",
+        "w32tm /query /sourceで現在の時刻ソースを確認する",
+        "w32tm /query /statusで最終同期時刻と同期状態を確認する",
+        "VM IC Time Synchronization Providerが選択されている場合はHyper-V側の時刻同期設定とドメイン階層の設計を照合する"
+      ],
+      "supportingSourceNote": "Microsoft LearnにSystemログ、Microsoft-Windows-Time-Service、Event ID 35の実例とTimeSourceが記載されている。情報イベントであり、単独では障害を意味しない。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-37",
@@ -16646,15 +16652,15 @@
         "Microsoft-Windows-WindowsUpdateClient"
       ],
       "eventLog": "Microsoft-Windows-WindowsUpdateClient/Operational",
-      "eventProviderScope": "Microsoft Q&Aコミュニティ投稿のPowerShell例を出発点にした候補。Systemログの同じProvider・Event IDとは別チャネルのレコード。OSビルド別のイベントマニフェストと実機XMLは未検証。",
+      "eventProviderScope": "Microsoft Q&Aに掲載されたOperationalログの実イベントXML例を基にした候補。Provider Microsoft-Windows-WindowsUpdateClient、Channel Microsoft-Windows-WindowsUpdateClient/Operational。OSビルド別マニフェストでの検証は未実施。",
       "eventIds": [
         "31"
       ],
       "code": "Event ID 31",
-      "title": "Windows Update / Operational Event ID 31 更新プログラムのダウンロード開始",
-      "description": "Microsoft-Windows-WindowsUpdateClient/Operationalログに記録される候補イベント。Microsoft Q&Aの抽出例ではEvent ID 31をダウンロード開始として分類している。別環境では本文やタスク情報を確認し、IDだけで処理結果を断定しない。",
-      "cause": "イベント番号だけでは処理結果を確定できない場合がある。実際のTask、Opcode、Level、Keywords、EventData、エラーコードと更新IDを確認する。",
-      "solution": "イベント本文のTask、Opcode、Level、Keywords、errorCode、更新IDを確認する。WindowsUpdate.logのDownloadManager/ProtocolTalkerと照合する。",
+      "title": "Windows Update / Operational Event ID 31 更新プログラムのダウンロード失敗",
+      "description": "Microsoft-Windows-WindowsUpdateClient/OperationalログのEvent ID 31。Microsoft Q&Aに掲載された実イベントXMLではLevel=Error、Opcode=Download、Keywords=Download,Failureで「Windows Update failed to download an update」と記録されている。イベントデータのerrorCode、updateTitle、updateGuidを確認する。",
+      "cause": "更新プログラムのダウンロード処理に失敗したことを示す。原因はerrorCode、更新元（Windows Update/WSUS）、ネットワーク・プロキシ・配信最適化・更新コンテンツ状態などに依存する。",
+      "solution": "EventDataのerrorCode、updateTitle、updateGuid、updateRevisionNumberを確認し、同時刻のWindowsUpdate.logでDownloadManager/ProtocolTalkerを調査する。エラーコード別の対処を行い、Event ID 31だけでネットワーク障害と断定しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -16671,11 +16677,12 @@
       "manufacturer": "",
       "product": "Windows Update",
       "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft Q&A（未確認）",
-      "sourceUrl": "https://learn.microsoft.com/en-ca/answers/questions/2279981/native-methods-of-working-with-updates",
-      "sourceTitle": "Microsoft Q&A: Native methods of working with updates",
+      "sourceLabel": "Microsoft Q&A（実イベントXML例・未確認）",
+      "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/445931/wsus-cant-send-the-latest-update-to-the-client",
+      "sourceTitle": "Microsoft Q&A - WSUS client download failure, Event ID 31",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-ca/answers/questions/2279981/native-methods-of-working-with-updates",
+        "https://learn.microsoft.com/en-us/answers/questions/445931/wsus-cant-send-the-latest-update-to-the-client",
+        "https://learn.microsoft.com/en-us/answers/questions/185794/windows-update-fails-on-w2k19-core",
         "https://learn.microsoft.com/ja-jp/windows/deployment/update/windows-update-logs"
       ],
       "reliability": "unassessed",
@@ -16692,12 +16699,13 @@
         "CBS.log"
       ],
       "steps": [
-        "OperationalログのEvent ID 31を抽出する",
-        "更新ID・時刻・Task・Opcode・EventDataを記録する",
-        "WindowsUpdate.logのDownloadManager/ProtocolTalkerと照合する",
-        "実機のイベントマニフェストで意味を確認する"
+        "Event ViewerでMicrosoft-Windows-WindowsUpdateClient/OperationalのEvent ID 31を開く",
+        "Level、Task、Opcode、Keywordsを確認し、ダウンロード失敗イベントかを確認する",
+        "EventDataのerrorCode、updateTitle、updateGuid、updateRevisionNumberを記録する",
+        "同時刻のWindowsUpdate.logでDownloadManager/ProtocolTalkerを確認する",
+        "errorCodeとWSUS/Windows Update/プロキシ/配信経路を照合して対処する"
       ],
-      "supportingSourceNote": "Microsoft Q&AのPowerShell抽出例ではOperationalログのIDと意味をこのように分類している。Microsoft公式のイベント仕様としては未確認。OSビルド別マニフェスト・実機イベントXMLで検証する。Event ID 34はダウンロード完了でありインストール成功を意味しない。",
+      "supportingSourceNote": "Microsoft Q&Aの実イベントXMLにはEvent ID 31、Level Error、Opcode Download、Keywords Download/Failure、errorCode等が掲載されている。Microsoft公式イベント仕様として確定していないためunverifiedを維持。",
       "updatedAt": "2026-12-19"
     },
     {
