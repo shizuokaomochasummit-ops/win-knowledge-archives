@@ -4113,8 +4113,8 @@
       "code": "Event ID 1202",
       "title": "DFSR - Event ID 1202 AD DSから構成情報を取得できず複製が停止",
       "description": "DFSRのEvent ID 1202は、サービスがドメインコントローラーへ接続して構成情報を取得できず、複製を停止したことを示す。次の構成ポーリング周期に再試行する。TCP/IP、ファイアウォール、Active Directory、DNSの問題が原因となり得る。",
-      "cause": "DC Locator/DNSの名前解決不良、ドメインコントローラー到達不能、RPCまたはファイアウォール遮断、AD DS障害、ドメイン参加・昇格直後の構成未確立など。新規ドメインの最初のDCでは一時的に発生するケースもある。",
-      "solution": "イベント本文のDC名とポーリング間隔を確認する。既存ドメインのDCで継続する場合はDNS、ネットワーク、RPC、AD DSレプリケーションを調査する。最初のDCの初期構築中に発生し、その後1206が記録される場合は時系列で正常化を判断する。",
+      "cause": "DC Locator/DNSの名前解決不良、ドメインコントローラー到達不能、RPCまたはファイアウォール遮断、AD DS障害、ドメイン参加・昇格直後の構成未確立など。Microsoftの旧Windows Server 2008 R2向け資料では、新規ドメインの最初のDCで初回起動時に一時発生し、ドメイン参加後の再起動で1206が続けば解消する例が示される。この例を現行OS全般の正常動作とはみなさない。",
+      "solution": "イベント本文のDC名とポーリング間隔を確認する。既存ドメインのDCで継続する場合はDNS、ネットワーク、RPC、AD DSレプリケーションを調査する。新規ドメインの最初のDCで発生した場合も、1206など後続イベントと実際の構成取得成功を確認してから一時的事象か判断する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4132,7 +4132,9 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/9194e8c6-1636-4f85-8116-7828f585bc84",
       "sourceTitle": "Microsoft Learn: DFS Replication event reference",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/9194e8c6-1636-4f85-8116-7828f585bc84"
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/9194e8c6-1636-4f85-8116-7828f585bc84",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -4162,9 +4164,9 @@
         "nslookupおよびnltest /dsgetdc:<domain>でDNSとDC Locatorを確認する。",
         "TCP/IP到達性、RPC Endpoint Mapper、動的RPCポート、ファイアウォールを確認する。",
         "repadmin /replsummaryとrepadmin /showreplでAD DSレプリケーションを確認する。",
-        "後続のDFSR 1206、SYSVOL 4612/4614/4604を確認し、複製再開を判断する。"
+        "後続のDFSR 1206で構成情報取得が成功したか確認し、SYSVOL用途では4612/4614/4604と共有状態も確認する。"
       ],
-      "supportingSourceNote": "Microsoft MS-DFSRH仕様では1202はDCへの接続失敗・構成情報取得不能を示し、TCP/IP、ファイアウォール、AD DS、DNSが原因候補。イベント本文にDC名とポーリング間隔が含まれる。Microsoft Learnの昇格後DCトラブルシューティングにも同イベント例がある。実機XML・OSビルド別確認は未実施。",
+      "supportingSourceNote": "Microsoft MS-DFSRH仕様では1202はDCへの接続失敗・構成情報取得不能を示し、TCP/IP、ファイアウォール、AD DS、DNSが原因候補。イベント本文にDC名とポーリング間隔が含まれる。Microsoft Learnの昇格後DCトラブルシューティングにも発生例がある。旧Windows Server 2008 R2の最初のDCで一時発生し1206で正常化する例は、OS世代・初期構築条件を限定して扱う。実機XML・OSビルド別確認は未実施。",
       "provider": [
         "DFSR"
       ],
