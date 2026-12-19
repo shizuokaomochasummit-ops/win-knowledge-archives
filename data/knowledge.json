@@ -3509,18 +3509,25 @@
       "type": "stopcode",
       "title": "CRITICAL_OBJECT_TERMINATION",
       "code": "0x000000F4",
-      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
-      "cause": "システム動作に不可欠なプロセスまたはスレッドが予期せず終了したことを示します。パラメーター1は対象がプロセスかスレッドかを示し、パラメーター3にはプロセスイメージ名が含まれます。",
-      "solution": "ダンプの !analyze -v で終了対象と説明文字列を確認します。ストレージI/O障害、システムファイル、関連サービス・ドライバーなどをイベントログと照合し、特定された要因を修復します。",
-      "steps": "パラメーター1～4を記録する\nパラメーター1でプロセス終了かスレッド終了かを確認する\nパラメーター3のプロセス名とパラメーター4の説明文字列を確認する\nSystemログで同時刻のストレージ・サービス・ドライバーエラーを確認する\nダンプがあればWinDbgの !analyze -v で終了対象を調査する",
+      "description": "CRITICAL_OBJECT_TERMINATION（0xF4）は、システム動作に不可欠なプロセスまたはスレッドが予期せず終了したことを示すBug Checkです。パラメーター1は終了対象の種類、2は終了対象、3はプロセスイメージ名、4は説明メッセージへのポインターです。",
+      "cause": "Windowsの動作に不可欠なプロセスまたはスレッドが何らかの理由で終了し、システムを継続できなくなった状態です。0xF4だけではストレージ故障や特定プロセスの原因とは断定できません。終了対象と説明メッセージ、同時刻のイベントログ、ダンプを組み合わせて調査します。",
+      "solution": "WinDbgで「!analyze -v」を実行し、終了対象と説明メッセージを確認します。パラメーター1が0x3ならプロセス、0x6ならスレッドです。パラメーター3のイメージ名とSystemログの同時刻のストレージ・ファイルシステム・サービス関連イベントを照合し、特定できた要因に対処します。",
+      "steps": [
+        "Bug Check 0xF4のパラメーター1～4を記録する。",
+        "パラメーター1が0x3（プロセス）か0x6（スレッド）かを確認する。",
+        "パラメーター2の終了対象、パラメーター3のプロセスイメージ名、パラメーター4の説明文字列を確認する。",
+        "WinDbgで「!analyze -v」を実行し、ダンプ内の追加情報を確認する。",
+        "発生時刻を基準にSystemログのDisk、Ntfs、StorPort、ストレージドライバー、サービス関連イベントを照合する。",
+        "ログやダンプで根拠が得られた場合に限り、該当ドライバー・ストレージ・サービスを個別に調査する。"
+      ],
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf4--critical-object-termination",
-      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "sourceTitle": "Microsoft Learn: Bug Check 0xF4 CRITICAL_OBJECT_TERMINATION",
+      "reliability": "official_individual_bugcheck",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Stop Code",
@@ -3528,7 +3535,12 @@
         "ブルースクリーン",
         "停止コード",
         "0x000000F4",
-        "CRITICAL_OBJECT_TERMINATION"
+        "CRITICAL_OBJECT_TERMINATION",
+        "WinDbg",
+        "!analyze -v",
+        "ダンプファイル",
+        "Microsoft Learn",
+        "プロセス終了"
       ],
       "occurrenceCodes": [],
       "eventIds": [],
@@ -3545,41 +3557,44 @@
         "0x000000F4",
         "CRITICAL_OBJECT_TERMINATION"
       ],
-      "updatedAt": "2026-12-16",
-      "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味・原因・パラメーター・調査手順を確認。実機ダンプでの原因特定は未実施。",
       "microsoftDetail": {
-        "cause": "システム動作に不可欠なプロセスまたはスレッドが予期せず終了した、または強制終了されたことを示します。",
-        "parameterDetails": [
-          "パラメーター1：終了したオブジェクトの種類です。0x3はプロセス、0x6はスレッドを示します。",
-          "パラメーター2：終了したオブジェクトです。",
-          "パラメーター3：プロセスイメージのファイル名です。",
-          "パラメーター4：説明メッセージを含むASCII文字列へのポインターです。",
-          "調査方法：WinDbgの !analyze でBug Check情報を確認し、終了対象のプロセス／スレッドと説明メッセージを調べます。"
-        ],
+        "cause": "Windowsの動作に不可欠なプロセスまたはスレッドが何らかの理由で終了し、システムを継続できなくなった状態です。0xF4だけではストレージ故障や特定プロセスの原因とは断定できません。終了対象と説明メッセージ、同時刻のイベントログ、ダンプを組み合わせて調査します。",
+        "parameterDetails": "パラメーター1=終了オブジェクト種別（0x3プロセス、0x6スレッド）。2=終了オブジェクト。3=プロセスイメージファイル名。4=説明メッセージを含むASCII文字列へのポインター。Microsoftは!analyzeで根本原因を調べるよう案内。",
         "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf4--critical-object-termination",
-        "parameterReviewStatus": "Microsoft Learn日本語版の個別Bug Check資料と照合済み。二次確認待ち",
+        "parameterReviewStatus": "Microsoft公式個別資料と照合済み。実機ダンプによる検証は未実施。",
         "reviewStatus": "未確認"
       },
       "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf4--critical-object-termination",
-      "parameterReviewStatus": "Microsoft Learn日本語版の個別Bug Check資料と照合済み。二次確認待ち"
+      "parameterReviewStatus": "Microsoft Learn日本語版の個別Bug Check資料と照合済み。二次確認待ち",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf4--critical-object-termination"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-000000F7",
       "type": "stopcode",
       "title": "DRIVER_OVERRAN_STACK_BUFFER",
       "code": "0x000000F7",
-      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
-      "cause": "ドライバーがスタック上のバッファーまたはローカル変数の領域を超えて書き込み、スタックのセキュリティCookieを破損したことを示します。Windowsは戻りアドレスなどが不正に上書きされる危険を防ぐため停止します。",
-      "solution": "ダンプのスタックバックトレースを確認し、バッファーを上書きしたドライバーを特定します。パラメーター1は実際のCookie、2は期待値、3は期待値のビット反転、4は0です。一般利用者は該当ドライバーや関連ソフトの更新・削除を検討し、ドライバー開発者は書き込み範囲とバッファー長の検証を行います。",
-      "steps": "4つのパラメーターを記録し、1～3のCookie値を保持する\nWinDbgで !analyze -v と kb によりスタックバックトレースを確認する\nバッファー上書き直前のドライバー関数を特定する\n該当ドライバーや関連ソフトを更新・切り戻しする\n複数回発生する場合はダンプを保存してドライバー提供元へ提示する",
+      "description": "DRIVER_OVERRAN_STACK_BUFFER（0xF7）は、ドライバーがスタック上のバッファーまたはローカル変数の領域を超えて書き込み、セキュリティCookieを破損したことを示すBug Checkです。Microsoftはスタックバックトレースを取得し、上書きを行ったルーチンを特定するよう案内しています。",
+      "cause": "ドライバーがスタックベースのバッファーまたはローカル変数を上書きし、関数の戻りアドレスなどを破損する可能性が生じた状態です。セキュリティCookieの不一致を検出してシステムが停止します。コードだけで悪意ある攻撃や特定ドライバーを断定することはできません。",
+      "solution": "WinDbgで「kb」によりスタックバックトレースを取得します。Microsoft資料では、バッファーオーバーラン処理とBug Check呼び出しの直前にあるルーチンが、ローカル変数を上書きした候補とされています。パラメーター1～3のCookie値も記録し、該当ドライバーを特定して更新・ロールバックまたは提供元への調査依頼を行います。",
+      "steps": [
+        "Bug Check 0xF7のパラメーター1～4を記録する。",
+        "パラメーター1=実際のCookie、2=期待値、3=期待値のビット反転、4=0であることを確認する。",
+        "WinDbgで「kb」を実行し、スタックバックトレースを取得する。",
+        "バッファーオーバーラン処理とBug Check呼び出しの直前にあるルーチンを調査対象として確認する。",
+        "該当ドライバーや関連ソフトの更新・ロールバックを検討し、ダンプを保存して提供元へ提示する。"
+      ],
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xf7--driver-overran-stack-buffer",
-      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf7--driver-overran-stack-buffer",
+      "sourceTitle": "Microsoft Learn: Bug Check 0xF7 DRIVER_OVERRAN_STACK_BUFFER",
+      "reliability": "official_individual_bugcheck",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Stop Code",
@@ -3587,7 +3602,12 @@
         "ブルースクリーン",
         "停止コード",
         "0x000000F7",
-        "DRIVER_OVERRAN_STACK_BUFFER"
+        "DRIVER_OVERRAN_STACK_BUFFER",
+        "WinDbg",
+        "!analyze -v",
+        "ダンプファイル",
+        "Microsoft Learn",
+        "スタックバッファーオーバーラン"
       ],
       "occurrenceCodes": [],
       "eventIds": [],
@@ -3604,23 +3624,20 @@
         "0x000000F7",
         "DRIVER_OVERRAN_STACK_BUFFER"
       ],
-      "updatedAt": "2026-12-16",
-      "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味・原因・パラメーター・調査手順を確認。実機ダンプでの原因特定は未実施。",
       "microsoftDetail": {
-        "cause": "ドライバーがスタックベースのバッファーまたはローカル変数を上書きし、関数の戻りアドレスなどを破損させたことを示します。セキュリティチェックによりシステムが停止しています。",
-        "parameterDetails": [
-          "パラメーター1：スタック上に存在した実際のセキュリティチェックCookieです。",
-          "パラメーター2：期待されるセキュリティチェックCookieです。",
-          "パラメーター3：期待されるセキュリティチェックCookieのビット反転値です。",
-          "パラメーター4：0です。",
-          "調査方法：WinDbgの kb（Display Stack Backtrace）コマンドでスタックトレースを取得します。バッファーオーバーラン処理とBug Check呼び出しの直前にあるルーチンが、ローカル変数を上書きした候補です。"
-        ],
+        "cause": "ドライバーがスタックベースのバッファーまたはローカル変数を上書きし、関数の戻りアドレスなどを破損する可能性が生じた状態です。セキュリティCookieの不一致を検出してシステムが停止します。コードだけで悪意ある攻撃や特定ドライバーを断定することはできません。",
+        "parameterDetails": "パラメーター1=スタック上の実際のセキュリティCookie。2=期待されるCookie。3=期待値のビット反転。4=0。Microsoftはkbでスタックトレースを取得し、オーバーランハンドラーとBug Check呼び出し前の最後のルーチンを確認するよう案内。",
         "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf7--driver-overran-stack-buffer",
-        "parameterReviewStatus": "Microsoft Learn日本語版の個別Bug Check資料と照合済み。二次確認待ち",
+        "parameterReviewStatus": "Microsoft公式個別資料と照合済み。実機ダンプによる検証は未実施。",
         "reviewStatus": "未確認"
       },
       "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf7--driver-overran-stack-buffer",
-      "parameterReviewStatus": "Microsoft Learn日本語版の個別Bug Check資料と照合済み。二次確認待ち"
+      "parameterReviewStatus": "Microsoft Learn日本語版の個別Bug Check資料と照合済み。二次確認待ち",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf7--driver-overran-stack-buffer"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-00000101",
