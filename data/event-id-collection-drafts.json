@@ -16161,9 +16161,9 @@
       ],
       "code": "Event ID 6008",
       "title": "Windows終了 / Event ID 6008 直前のシャットダウンが予期しない終了",
-      "description": "EventLog ProviderのSystemログに記録され、直前のシャットダウンが予期しないものだったことを示す。",
-      "cause": "電源断、ハング、クラッシュ、Stop Errorなど正常なシャットダウン処理を経ない終了の後に記録される。6008だけでは原因を特定できない。",
-      "solution": "本文の前回終了時刻を基準にKernel-Power 41、WER-SystemErrorReporting 1001、User32 1074、直前のSystem/Applicationログを確認する。",
+      "description": "EventLog ProviderのSystemログに記録され、直前のシャットダウンが予期しないものだったことを示す。本文にはWindowsが記録した前回終了時刻が含まれる場合がある。",
+      "cause": "電源断、ハング、クラッシュ、Bug Checkなど、正常なシャットダウン処理を経ない終了の後に記録される。6008自体は異常終了を示すもので、電源ユニットや特定部品の故障を特定するものではない。",
+      "solution": "6008本文の前回終了時刻を基準に、Kernel-Power 41、WER-SystemErrorReporting 1001、User32 1074、WindowsUpdateClient 19、Service Control Manager 7045、Disk/Ntfs/Storportなどのストレージイベントを前後の時刻で照合する。ダンプがあればBugCheckコードと原因候補モジュールを調べる。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -16189,18 +16189,28 @@
       "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "Event ID",
-        "6008",
+        "Event ID 6008",
         "EventLog",
-        "Windows shutdown",
-        "イベントログ",
-        "トラブルシューティング"
+        "System",
+        "予期しないシャットダウン",
+        "Kernel-Power 41",
+        "BugCheck 1001",
+        "User32 1074",
+        "WindowsUpdateClient 19",
+        "Service Control Manager 7045",
+        "Disk",
+        "Ntfs",
+        "Storport",
+        "WHEA-Logger"
       ],
       "steps": [
-        "本文から前回終了時刻を記録する",
-        "Kernel-Power 41を確認する",
-        "WER-SystemErrorReporting 1001やBugCheck情報を確認する",
-        "終了直前のドライバー・更新・ハードウェア関連イベントを調べる"
+        "SystemログでProvider EventLog、Event ID 6008を確認し、本文に記録された前回終了時刻を控える",
+        "その時刻付近のKernel-Power 41でBugcheckCodeやPowerButtonTimestampなどの情報を確認する",
+        "WER-SystemErrorReporting 1001があればBugCheckコードとダンプ保存先を確認する",
+        "直前のUser32 1074、WindowsUpdateClient 19、Service Control Manager 7045を確認し、正常な再起動操作や更新・サービス変更の有無を調べる",
+        "Disk、Ntfs、Storportなどのストレージ関連イベントやWHEA-Loggerのハードウェアエラーを同じ時間帯で確認する",
+        "ダンプがあればWinDbgで !analyze -v を実行し、イベント時刻と障害内容を照合する",
+        "6008単独では原因を断定せず、電源断・ハング・OSクラッシュ・ストレージ障害を区別する"
       ],
       "supportingSourceNote": "Microsoft Learnに記載されたイベントのProvider・ID・ログ名と説明に基づく。環境固有の原因はイベント本文・XML・同時刻の関連ログで確認する。",
       "updatedAt": "2026-12-19"
