@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19",
-  "count": 5,
+  "count": 6,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -461,6 +461,138 @@
         "TCP 53",
         "Active Directory",
         "DHCP Option 81"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-DNSSEC-006",
+      "type": "troubleshooting_reference",
+      "category": "DNSSEC・署名検証・KSK/ZSK・トラストアンカー",
+      "title": "Windows DNSSECの検証失敗・署名期限・鍵ロールオーバーの診断",
+      "summary": "DNSSEC関連の名前解決失敗は、権威ゾーンの署名状態、DNSKEY/RRSIG/DSレコード、KSK/ZSKロールオーバー、親ゾーンのDS、検証側DNSサーバーのトラストアンカーを分けて確認する。検証に失敗したDNSSEC応答はSERVFAILとなる場合がある。DNSSECを無効化したり、ゾーンを安易に署名解除したりせず、まず権威側と検証側の情報を比較する。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "失敗範囲とDNSSEC応答の確認",
+          "commands": [
+            "Resolve-DnsName <FQDN> -Server <検証DNSサーバー> -DnssecOk",
+            "Resolve-DnsName <FQDN> -Type DNSKEY -Server <権威DNSサーバー>",
+            "Resolve-DnsName <FQDN> -Type RRSIG -Server <権威DNSサーバー>",
+            "Resolve-DnsName <ゾーン名> -Type DS -Server <親ゾーンDNSサーバー>"
+          ],
+          "purpose": "通常の名前解決とDNSSECレコードを分けて照会する。SERVFAILが返る場合、検証側DNSのログと権威側のDNSKEY/RRSIG/DSの整合性を確認する。"
+        },
+        {
+          "step": 2,
+          "title": "権威ゾーンの署名状態",
+          "commands": [
+            "Get-DnsServerDnsSecZoneSetting -ZoneName <ゾーン名> -ComputerName <権威DNSサーバー>",
+            "Get-DnsServerDnsSecZoneSetting -ZoneName <ゾーン名> -SigningMetadata -ComputerName <権威DNSサーバー>",
+            "Get-DnsServerSigningKey -ZoneName <ゾーン名> -ComputerName <権威DNSサーバー>"
+          ],
+          "purpose": "ゾーンが署名済みか、NSEC/NSEC3方式、署名・ポーリング設定、KSK/ZSKの状態と次回ロールオーバー情報を確認する。"
+        },
+        {
+          "step": 3,
+          "title": "検証側のトラストアンカー確認",
+          "commands": [
+            "Get-DnsServerTrustAnchor -Name <ゾーン名> -ComputerName <検証DNSサーバー>",
+            "Get-DnsServerTrustPoint -ComputerName <検証DNSサーバー>"
+          ],
+          "purpose": "検証側DNSに正しいDNSKEY/DSトラストアンカーが存在し、状態がValid/Active相当か確認する。権威ゾーンの現在の鍵と比較し、古い鍵・欠落・不整合を特定する。"
+        },
+        {
+          "step": 4,
+          "title": "KSK/ZSKロールオーバーの確認",
+          "commands": [
+            "Get-DnsServerSigningKey -ZoneName <ゾーン名> -ComputerName <Key Master DNS> | Format-List *",
+            "Get-DnsServerDnsSecZoneSetting -ZoneName <ゾーン名> -SigningMetadata -IncludeKSKMetadata -ComputerName <Key Master DNS>"
+          ],
+          "purpose": "Key Master、鍵ID、ロールオーバー状態、次回鍵生成時刻、アクティブ/スタンバイ鍵を確認する。KSKとZSKではロールオーバー方式が異なるため、鍵種別を特定してから判断する。"
+        },
+        {
+          "step": 5,
+          "title": "親ゾーンのDSと委任チェーン確認",
+          "commands": [
+            "Resolve-DnsName <子ゾーン名> -Type DS -Server <親ゾーン権威DNS>",
+            "Resolve-DnsName <子ゾーン名> -Type DNSKEY -Server <子ゾーン権威DNS>",
+            "Resolve-DnsName <子ゾーン名> -Type NS -Server <親ゾーン権威DNS>"
+          ],
+          "purpose": "親ゾーンに公開されたDSが子ゾーンの現在のKSK/DNSKEYと一致するか、委任先NSが正しいかを確認する。KSK変更時に親ゾーンDSの更新が遅れていないか調べる。"
+        },
+        {
+          "step": 6,
+          "title": "署名・鍵・トラストアンカー関連イベントの確認",
+          "commands": [
+            "Get-WinEvent -LogName 'Microsoft-Windows-DNSServer/Audit' -MaxEvents 300",
+            "Get-WinEvent -ListLog '*DNS-Server*'"
+          ],
+          "purpose": "DNS Server Auditの署名/署名解除、再署名、KSKロールオーバー、鍵の追加/削除、トラストポイント操作に関するイベントを確認する。既存候補のEvent ID 525～535、544～547、558等はイベント本文と操作主体を確認し、単独で検証失敗の原因と決めない。"
+        },
+        {
+          "step": 7,
+          "title": "署名有効期間・時刻・キャッシュ確認",
+          "commands": [
+            "w32tm /query /status",
+            "Resolve-DnsName <FQDN> -Server <検証DNSサーバー> -DnssecOk",
+            "Clear-DnsServerCache -ComputerName <検証DNSサーバー> -Force"
+          ],
+          "purpose": "サーバー時刻のずれ、署名の有効期間、TTL、キャッシュされた古い鍵/署名を確認する。キャッシュ消去はDNSサーバー全体に影響するため、影響と承認を確認して保守時間帯に限定する。"
+        },
+        {
+          "step": 8,
+          "title": "検証後の是正と再確認",
+          "commands": [
+            "Resolve-DnsName <FQDN> -Server <検証DNSサーバー> -DnssecOk",
+            "Get-DnsServerTrustAnchor -Name <ゾーン名> -ComputerName <検証DNSサーバー>",
+            "Get-DnsServerDnsSecZoneSetting -ZoneName <ゾーン名> -ComputerName <権威DNSサーバー>"
+          ],
+          "purpose": "権威側の署名と親DS、検証側トラストアンカーの整合性を修正計画に沿って確認し、複数の検証DNSから再照会する。ゾーン署名解除や鍵の削除は影響が大きいため、公式手順・バックアップ・変更承認なしに実施しない。"
+        }
+      ],
+      "interpretation": [
+        "DNSSECはDNS応答の出所と完全性を検証する仕組みであり、DNSレコードの存在確認だけでは検証成功を意味しない。",
+        "検証側DNSが署名不整合を検出するとSERVFAILを返す場合がある。クライアントから見た名前解決失敗だけで、権威DNSが停止したとは限らない。",
+        "トラストアンカーが欠落している場合と、古い/誤ったトラストアンカーが残っている場合は挙動が異なる。検証側の状態と権威側DNSKEYを照合する。",
+        "ゾーンを手動で署名解除して再署名した場合、検証側へ配布済みのトラストアンカーを手動更新する必要が生じることがある。自動ロールオーバーと手動再署名を混同しない。",
+        "KSKの変更は親ゾーンのDS更新を伴う場合がある。子ゾーンのDNSKEYだけ更新して親DSが古いままだと、信頼チェーンが成立しない可能性がある。",
+        "Windows Server DNSの自動KSKロールオーバーはDouble Signature方式、ZSKロールオーバーはPrepublish方式をサポートする。設定・世代・伝播期間を確認してから評価する。",
+        "署名の有効期間、DNSKEY/DSのTTL、セキュア委任ポーリング期間、伝播時間を考慮し、変更直後に全リゾルバーへ反映済みと決めつけない。",
+        "Event ID 525～535等のDNSSEC監査イベントは操作・状態の追跡用であり、個々のイベントを一般的なDNSSEC検証失敗コードとして扱わない。",
+        "DNSSECの診断中に検証を無効化すると、障害を隠すだけでなくセキュリティ保護を弱める。例外的な切り分けでも、変更承認・期限・復旧手順を明確にする。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/networking/dns/dnssec-overview",
+        "https://learn.microsoft.com/ja-jp/windows-server/networking/dns/validate-dnssec-responses",
+        "https://learn.microsoft.com/ja-jp/windows-server/networking/dns/sign-dnssec-zone",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/dnssec-key-master",
+        "https://learn.microsoft.com/en-us/powershell/module/dnsserver/get-dnsservertrustanchor?view=windowsserver2025-ps",
+        "https://learn.microsoft.com/en-us/powershell/module/dnsserver/get-dnsservertrustpoint?view=windowsserver2025-ps",
+        "https://learn.microsoft.com/en-us/powershell/module/dnsserver/get-dnsserverdnsseczonesetting?view=windowsserver2025-ps",
+        "https://learn.microsoft.com/en-us/powershell/module/dnsserver/get-dnsserversigningkey?view=windowsserver2025-ps",
+        "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/hh831411%28v%3Dws.11%29"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式DNSSEC資料とDnsServer PowerShellリファレンスに基づく診断資料。DnsServerモジュールとDNS Server管理権限が必要。Get-DnsServerTrustAnchorはName必須。キャッシュ消去・署名変更・鍵ロールオーバー・トラストアンカー更新は広範囲へ影響するため、事前バックアップ、変更承認、保守時間帯、復旧計画を必須とする。Resolve-DnsName -DnssecOkはDNSSEC関連データの要求であり、それ単独で検証成功を証明するものではない。",
+      "matchedKeywords": [
+        "DNSSEC",
+        "SERVFAIL",
+        "DNSKEY",
+        "RRSIG",
+        "DS",
+        "KSK",
+        "ZSK",
+        "Key Master",
+        "Trust Anchor",
+        "Trust Point",
+        "Event ID 525",
+        "Event ID 533",
+        "Event ID 544",
+        "署名",
+        "鍵ロールオーバー"
       ]
     }
   ]
