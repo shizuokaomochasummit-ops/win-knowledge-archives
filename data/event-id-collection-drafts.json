@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 305,
+  "recordCount": 308,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -17596,6 +17596,198 @@
         "直後に切断する場合は11004・11006・8003の理由、ローミング、AP/コントローラー側ログ、ドライバーを照合する。"
       ],
       "supportingSourceNote": "Microsoft Q&AのWi-Fi Directイベント例では11010（Wireless security started）の後に11005（Wireless security succeeded）が記録され、20020などとともにHosted Networkの認証成功を示す。別の接続ログ例でも11005と8001が並ぶ。Microsoft LearnはWLAN Operationalログを接続・認証の調査に使用し、接続済みだが通信できない場合はIP/DHCP/DNS等を切り分けるよう案内。Event ID 11005の個別仕様ページは未確認のため、実例ベースの未確認候補とする。"
+    },
+    {
+      "id": "DRAFT-EVENT-WLAN-11006",
+      "type": "eventid",
+      "knowledgeLevel": "detailed",
+      "eventProviders": [
+        "Microsoft-Windows-WLAN-AutoConfig"
+      ],
+      "eventLog": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+      "eventProviderScope": "Microsoft-Windows-WLAN-AutoConfig / Operational / Event ID 11006。MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。",
+      "eventIds": [
+        "11006"
+      ],
+      "code": "Event ID 11006",
+      "title": "WLAN-AutoConfig - Event ID 11006 ワイヤレスセキュリティ認証失敗",
+      "description": "WLAN AutoConfigのOperationalログに記録される、ワイヤレスセキュリティ処理の失敗イベント。Microsoft公式Administrative Guideは802.1X/WLAN監査イベントとして11006を掲載。認証・暗号化・証明書・ユーザーアカウントなど、失敗理由はイベント詳細と関連イベントで確認する。",
+      "cause": "無線セキュリティ処理が失敗したことを示す。PSK不一致、802.1X/EAP認証失敗、証明書の期限・信頼・用途の問題、ユーザー資格情報、RADIUS/AP側ポリシー、暗号スイートの不一致などが候補だが、11006単独で原因を決めずReason/Reason Codeと認証方式を確認する。",
+      "solution": "11006の時刻、SSID、Adapter、Authentication/Encryption、Reason/Reason Codeを確認し、直前の11010（開始）・11004（状態イベント）と、8002（接続失敗）・12013（ユーザーアカウント起因）を時系列で照合する。802.1XならEAP方式、証明書チェーン・期限・EKU、ユーザー/コンピューター資格情報、RADIUSログを確認する。PSK方式なら入力値・AP側設定・暗号方式を確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 11006"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [],
+      "manufacturer": "",
+      "product": "WLAN AutoConfig / Wi-Fi",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://download.microsoft.com/download/c/8/3/c83090c7-d299-4d26-a1c3-fb2bf2d77a7b/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2822H2%29.pdf",
+      "sourceTitle": "Microsoft Windows Administrative Guide - WLAN audit events",
+      "sourceUrls": [
+        "https://download.microsoft.com/download/c/8/3/c83090c7-d299-4d26-a1c3-fb2bf2d77a7b/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2822H2%29.pdf",
+        "https://download.microsoft.com/download/9/1/7/9178ce6a-8117-42e7-be0d-186fc4a89ca6/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2821H2%20et%20al%29.pdf",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "WLAN-AutoConfig",
+        "Microsoft-Windows-WLAN-AutoConfig",
+        "Event ID 11006",
+        "Operational",
+        "Wi-Fi",
+        "無線LAN",
+        "SSID",
+        "Reason Code",
+        "802.1X",
+        "WPA",
+        "接続",
+        "切断"
+      ],
+      "steps": [
+        "WLAN-AutoConfig/OperationalでProviderとEvent ID 11006を確認し、SSID・Adapter・Authentication・Encryption・Reason/Reason Codeを記録する。",
+        "同じ接続試行の11010、11004、8002、12013を時系列で照合する。",
+        "802.1X/EAPの場合は証明書の有効期限・信頼チェーン・用途、ユーザー/コンピューター資格情報、RADIUS側拒否理由を確認する。",
+        "PSK方式の場合は端末とアクセスポイントのPSK・WPA方式・暗号スイートを確認する。",
+        "特定端末だけで発生するか、複数端末・複数SSIDで発生するかを比較し、端末ドライバーとAP側設定を切り分ける。"
+      ],
+      "supportingSourceNote": "MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。"
+    },
+    {
+      "id": "DRAFT-EVENT-WLAN-8002",
+      "type": "eventid",
+      "knowledgeLevel": "detailed",
+      "eventProviders": [
+        "Microsoft-Windows-WLAN-AutoConfig"
+      ],
+      "eventLog": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+      "eventProviderScope": "Microsoft-Windows-WLAN-AutoConfig / Operational / Event ID 8002。MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。",
+      "eventIds": [
+        "8002"
+      ],
+      "code": "Event ID 8002",
+      "title": "WLAN-AutoConfig - Event ID 8002 ワイヤレスネットワーク接続失敗",
+      "description": "WLAN AutoConfigのOperationalログに記録されるWi-Fi接続失敗イベント。Microsoft公式Administrative Guideは接続試行の失敗と理由を監査するイベントとして8002を掲載。失敗理由はイベント本文のReason/Reason Code、認証関連イベント、アクセスポイント側ログで調べる。",
+      "cause": "無線ネットワークへの接続試行が失敗したことを示す。電波状態、AP側拒否、認証・暗号化不一致、802.1X/RADIUS、DHCP以前の接続確立問題、ドライバーなど複数要因があり、8002だけでは原因を確定できない。",
+      "solution": "8002のReason/Reason Code、SSID、Adapter、接続方式、発生時刻を確認し、11006（セキュリティ失敗）、12013（ユーザーアカウント起因）、AP/RADIUSログと照合する。接続認証後のIP取得問題と混同せず、8002が示す無線接続確立段階を先に切り分ける。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 8002"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [],
+      "manufacturer": "",
+      "product": "WLAN AutoConfig / Wi-Fi",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://download.microsoft.com/download/c/8/3/c83090c7-d299-4d26-a1c3-fb2bf2d77a7b/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2822H2%29.pdf",
+      "sourceTitle": "Microsoft Windows Administrative Guide - WLAN audit events",
+      "sourceUrls": [
+        "https://download.microsoft.com/download/c/8/3/c83090c7-d299-4d26-a1c3-fb2bf2d77a7b/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2822H2%29.pdf",
+        "https://download.microsoft.com/download/9/1/7/9178ce6a-8117-42e7-be0d-186fc4a89ca6/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2821H2%20et%20al%29.pdf",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "WLAN-AutoConfig",
+        "Microsoft-Windows-WLAN-AutoConfig",
+        "Event ID 8002",
+        "Operational",
+        "Wi-Fi",
+        "無線LAN",
+        "SSID",
+        "Reason Code",
+        "802.1X",
+        "WPA",
+        "接続",
+        "切断"
+      ],
+      "steps": [
+        "WLAN-AutoConfig/OperationalでEvent ID 8002を確認し、Reason/Reason Code、SSID、Adapter、時刻を記録する。",
+        "同時刻の11006、12013、8001、8003などを照合し、失敗した接続試行を特定する。",
+        "802.1Xの場合はEAP・証明書・資格情報・RADIUSログを確認する。PSKの場合はPSKとWPA/暗号設定を確認する。",
+        "電波強度、AP接続台数・拒否ポリシー、無線LANドライバーとファームウェアを確認する。",
+        "認証・接続が成功した後の通信障害であれば、DHCP・IP・DNSを別工程として調べる。"
+      ],
+      "supportingSourceNote": "MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。"
+    },
+    {
+      "id": "DRAFT-EVENT-WLAN-8003",
+      "type": "eventid",
+      "knowledgeLevel": "detailed",
+      "eventProviders": [
+        "Microsoft-Windows-WLAN-AutoConfig"
+      ],
+      "eventLog": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+      "eventProviderScope": "Microsoft-Windows-WLAN-AutoConfig / Operational / Event ID 8003。MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。",
+      "eventIds": [
+        "8003"
+      ],
+      "code": "Event ID 8003",
+      "title": "WLAN-AutoConfig - Event ID 8003 ワイヤレスネットワーク切断",
+      "description": "WLAN AutoConfigのOperationalログに記録される、ワイヤレスネットワークからの切断イベント。Microsoft公式Administrative Guideは正常なWLAN切断イベントとして8003を掲載。意図した切断・ローミング・スリープ移行と、予期しない切断をReason/Reason Codeや直前のイベントで区別する。",
+      "cause": "ユーザー操作による切断、スリープ・シャットダウン、AP間ローミング、電波品質低下、AP側切断、認証期限・再認証失敗、ドライバーやアダプターのリセットなどが候補。8003は切断が発生した事実を示し、それ自体は異常・原因を意味しない。",
+      "solution": "8003のReason/Reason Code、SSID、Adapter、発生時刻を確認し、直前の8001（接続成功）と11006（セキュリティ失敗）、直後の再接続イベントを照合する。スリープ・ローミング・ユーザー操作に一致するなら正常動作の可能性がある。予期しない切断なら電波状態、AP側ログ、ドライバー、電源管理、802.1X再認証を調べる。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 8003"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [],
+      "manufacturer": "",
+      "product": "WLAN AutoConfig / Wi-Fi",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://download.microsoft.com/download/c/8/3/c83090c7-d299-4d26-a1c3-fb2bf2d77a7b/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2822H2%29.pdf",
+      "sourceTitle": "Microsoft Windows Administrative Guide - WLAN audit events",
+      "sourceUrls": [
+        "https://download.microsoft.com/download/c/8/3/c83090c7-d299-4d26-a1c3-fb2bf2d77a7b/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2822H2%29.pdf",
+        "https://download.microsoft.com/download/9/1/7/9178ce6a-8117-42e7-be0d-186fc4a89ca6/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2821H2%20et%20al%29.pdf",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "WLAN-AutoConfig",
+        "Microsoft-Windows-WLAN-AutoConfig",
+        "Event ID 8003",
+        "Operational",
+        "Wi-Fi",
+        "無線LAN",
+        "SSID",
+        "Reason Code",
+        "802.1X",
+        "WPA",
+        "接続",
+        "切断"
+      ],
+      "steps": [
+        "WLAN-AutoConfig/OperationalでEvent ID 8003を確認し、Reason/Reason Code、SSID、Adapter、時刻を記録する。",
+        "直前の8001、11005/11006、11004、直後の再接続イベントを時系列で照合する。",
+        "スリープ・シャットダウン・ユーザー切断・APローミングなど、予定された切断か確認する。",
+        "予期しない切断なら電波強度、AP/コントローラー側ログ、無線LANドライバー、アダプター電源管理を確認する。",
+        "802.1X環境では証明書・資格情報の再認証とRADIUS側ログを確認する。"
+      ],
+      "supportingSourceNote": "MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。"
     }
   ],
   "updatedAt": "2026-12-19"
