@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19",
-  "count": 7,
+  "count": 8,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -740,6 +740,171 @@
         "UDP 53",
         "TCP 53",
         "DNS forwarder"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-AD-DC-008",
+      "type": "troubleshooting_reference",
+      "category": "Active Directory・DC Locator・LDAP・Kerberos・DNS SRV",
+      "title": "Active DirectoryのDC探索・LDAP/Kerberos接続・DNS SRVレコード障害の診断",
+      "summary": "ドメイン参加、ログオン、グループポリシー、LDAP検索、Kerberos認証の失敗では、DNSのSRV/A/CNAME登録、クライアントのサイト情報、DC Locator、Netlogon、LDAP/Kerberosポート到達性、時刻同期、AD DS複製を段階的に切り分ける。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "端末のドメイン・DNS・サイト情報",
+          "commands": [
+            "ipconfig /all",
+            "systeminfo | findstr /B /C:\"Domain\"",
+            "nltest /dsgetsite",
+            "Get-DnsClientServerAddress",
+            "echo %LOGONSERVER%"
+          ],
+          "purpose": "DNSサーバー、接続固有サフィックス、ドメイン、サイト、ログオン先DCを記録。"
+        },
+        {
+          "step": 2,
+          "title": "DC Locatorで発見されるDC",
+          "commands": [
+            "nltest /dsgetdc:<DNSドメイン名> /force",
+            "nltest /dclist:<DNSドメイン名>",
+            "nltest /sc_query:<DNSドメイン名>"
+          ],
+          "purpose": "発見されたDC名・サイト・フラグとセキュアチャネル状態を確認。"
+        },
+        {
+          "step": 3,
+          "title": "LDAP/Kerberos/GCのSRVレコード",
+          "commands": [
+            "nslookup -type=SRV _ldap._tcp.dc._msdcs.<DNSドメイン名>",
+            "nslookup -type=SRV _kerberos._tcp.dc._msdcs.<DNSドメイン名>",
+            "nslookup -type=SRV _ldap._tcp.gc._msdcs.<DNSフォレスト名>",
+            "nslookup -type=SRV _ldap._tcp.<サイト名>._sites.dc._msdcs.<DNSドメイン名>"
+          ],
+          "purpose": "LDAP、Kerberos、GC、サイト固有SRVのターゲットとポートを確認し、ターゲット名のA/AAAAも検証。"
+        },
+        {
+          "step": 4,
+          "title": "DCのA/CNAME/GUIDレコード",
+          "commands": [
+            "nslookup <DCのFQDN> <DNSサーバーIP>",
+            "nslookup <DSA-GUID>._msdcs.<DNSドメイン名> <DNSサーバーIP>",
+            "dcdiag /test:dns /DnsRecordRegistration /v /s:<DC名>"
+          ],
+          "purpose": "DCのA/AAAA、GUIDベースCNAME、LDAP/GC/PDCのSRV登録を確認。IPv6構成も考慮。"
+        },
+        {
+          "step": 5,
+          "title": "Netlogon DNS登録",
+          "commands": [
+            "dcdiag /test:dns /DnsDynamicUpdate /v /s:<DC名>",
+            "dcdiag /test:dns /DnsBasic /v /s:<DC名>",
+            "type %SystemRoot%\\System32\\Config\\netlogon.dns",
+            "nltest /dsregdns"
+          ],
+          "purpose": "Netlogon SRV登録、ADゾーンの動的更新、netlogon.dnsと実レコードを比較。dsregdnsは変更管理の下で実行。"
+        },
+        {
+          "step": 6,
+          "title": "LDAP/Kerberos/GCのTCP到達性",
+          "commands": [
+            "Test-NetConnection <DC-FQDN> -Port 389",
+            "Test-NetConnection <DC-FQDN> -Port 636",
+            "Test-NetConnection <DC-FQDN> -Port 88",
+            "Test-NetConnection <GC-FQDN> -Port 3268",
+            "Test-NetConnection <GC-FQDN> -Port 3269",
+            "Test-NetConnection <DC-FQDN> -Port 445"
+          ],
+          "purpose": "LDAP/LDAPS/Kerberos/GC/SMBの必要ポートを確認。Test-NetConnectionはTCP確認のみでUDPや認証成功を保証しない。"
+        },
+        {
+          "step": 7,
+          "title": "LDAP bind・Kerberosチケット",
+          "commands": [
+            "klist",
+            "whoami /all",
+            "ldp.exe"
+          ],
+          "purpose": "チケット、SPN、期限、ユーザー/グループ情報、LDAP接続とBind結果を確認。klist purgeはチケットを消去するため影響確認後に実施。"
+        },
+        {
+          "step": 8,
+          "title": "時刻同期とAD複製",
+          "commands": [
+            "w32tm /query /status",
+            "w32tm /monitor",
+            "repadmin /replsummary",
+            "repadmin /showrepl <DC名>",
+            "dcdiag /test:replications /v"
+          ],
+          "purpose": "Kerberosに影響する時刻差、DC間複製、DNSパーティションの複製遅延を確認。"
+        },
+        {
+          "step": 9,
+          "title": "関連イベントとNetlogonデバッグ",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='NETLOGON'} -MaxEvents 100",
+            "Get-WinEvent -LogName 'Directory Service' -MaxEvents 100",
+            "Get-WinEvent -LogName 'DNS Server' -MaxEvents 100",
+            "nltest /dbflag:0x2000ffff",
+            "nltest /dbflag:0x0"
+          ],
+          "purpose": "NETLOGON/Directory Service/DNSログを時系列照合。必要時のみデバッグログを短時間有効化し、調査後に必ず無効化。"
+        },
+        {
+          "step": 10,
+          "title": "サイト・サブネット・DNS委任",
+          "commands": [
+            "nltest /dsgetsite",
+            "nltest /dsgetdc:<DNSドメイン名> /force",
+            "dcdiag /test:dns /DnsDelegation /v",
+            "dcdiag /test:dns /DnsForwarders /v"
+          ],
+          "purpose": "AD Sites and Servicesのサブネット、サイト固有SRV、DNS委任とフォワーダーを確認。"
+        }
+      ],
+      "interpretation": [
+        "DC LocatorはDNS SRVで候補DCを発見し、その後LDAP等で利用可能性を確認する。SRV応答だけでは接続成功を意味しない。",
+        "_ldap._tcpと_kerberos._tcpは用途が異なる。片方だけ欠落している場合はLDAPとKerberosの症状を分ける。",
+        "サイト固有SRVが欠落/誤設定の場合、別サイトのDCが選ばれることがある。サブネット定義とDCのサイト所属を確認。",
+        "NetlogonはDC Locator用SRV、DNS ClientはDCホストAレコード登録に関与する。登録責務を混同しない。",
+        "DNS SRVが正常でもLDAP Bindが失敗する場合、TCP/UDP、FW、TLS証明書、LDAP署名/チャネルバインディング、権限、DCサービスを確認。",
+        "Kerberos失敗では時刻差、SPN、KDC到達性、DNSで選択されたDC、チケットを確認し、パスワード問題だけに限定しない。",
+        "Netlogon DNS登録イベントは番号だけで原因を決めず、イベント本文のDNS名、更新対象、エラーコードを読む。",
+        "複数DCのDNS応答差はAD統合ゾーンの複製遅延、DNSアプリケーションパーティション、DC間接続を確認。",
+        "Netlogonデバッグログにはドメイン名・アカウント等が含まれ得る。調査後に無効化し、共有前に内容を確認。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-domain-controller-location-issues",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/dc-locator",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/troubleshoot/verify-dns-functionality-to-support-directory-replication",
+        "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/dcdiag",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/verify-srv-dns-records-have-been-created",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-dns-guidance",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/problems-with-dc-ad-integrated-dns-zones"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に基づく診断手順。DCDiag/Repadmin/Netlogonツールの権限と導入状態を確認。nltest /dsregdns、klist purge、デバッグログは影響を理解し承認の下で実行。Test-NetConnectionはTCP確認のみ。イベント番号と本文・エラーコードを実機確認。",
+      "matchedKeywords": [
+        "Active Directory",
+        "DC Locator",
+        "DNS SRV",
+        "LDAP",
+        "Kerberos",
+        "Global Catalog",
+        "Netlogon",
+        "Event ID 5774",
+        "Event ID 5781",
+        "dcdiag",
+        "nltest",
+        "repadmin",
+        "klist",
+        "Sites and Services",
+        "_ldap._tcp",
+        "_kerberos._tcp"
       ]
     }
   ]
