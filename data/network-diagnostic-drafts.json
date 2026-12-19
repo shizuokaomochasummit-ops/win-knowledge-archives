@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
-  "generatedAt": "2026-12-19T01:25:50.548Z",
-  "count": 12,
+  "generatedAt": "2026-12-19T01:30:37.272Z",
+  "count": 14,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -1532,6 +1532,255 @@
         "nltest",
         "repadmin",
         "VDI"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-LOGON-4625-013",
+      "type": "troubleshooting_reference",
+      "category": "Active Directory・Windowsログオン・認証エラー",
+      "title": "Windowsログオン失敗 Event ID 4625 のStatus/SubStatus診断",
+      "summary": "4625のStatus/SubStatus、LogonType、AuthenticationPackage、接続元、プロセスを読み解き、資格情報誤り、アカウント状態、ログオン権限、DC到達性、古い保存資格情報を切り分ける。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "4625の記録場所を特定",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625} -MaxEvents 100"
+          ],
+          "purpose": "4625はログオン試行が行われたコンピューターに記録される。端末、サーバー、DCのどこで発生したか確認。"
+        },
+        {
+          "step": 2,
+          "title": "StatusとSubStatusを確認",
+          "commands": [
+            "イベント詳細の Status / Sub Status を確認",
+            "イベントXMLの EventData/Data Name='Status' と 'SubStatus' を確認"
+          ],
+          "purpose": "Statusは大分類、SubStatusは追加理由。0xC000006Dだけでパスワード誤りと断定しない。"
+        },
+        {
+          "step": 3,
+          "title": "ログオン経路と接続元を特定",
+          "commands": [
+            "LogonType / LogonProcessName / AuthenticationPackageName",
+            "WorkstationName / IpAddress / IpPort / ProcessName / ProcessId"
+          ],
+          "purpose": "対話型、ネットワーク、サービス、バッチ、RDP等を識別。空欄項目だけで異常と判断しない。"
+        },
+        {
+          "step": 4,
+          "title": "アカウント状態と制限を確認",
+          "commands": [
+            "Get-ADUser <ユーザー名> -Properties Enabled,LockedOut,AccountExpirationDate,PasswordExpired,PasswordLastSet,LogonHours,LogonWorkstations",
+            "Search-ADAccount -LockedOut -UsersOnly"
+          ],
+          "purpose": "無効、ロック、期限切れ、ログオン時間/端末制限を確認。"
+        },
+        {
+          "step": 5,
+          "title": "DCと認証基盤を確認",
+          "commands": [
+            "nltest /dsgetdc:<DNSドメイン名> /force",
+            "w32tm /query /status",
+            "klist",
+            "Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='NETLOGON'} -MaxEvents 100"
+          ],
+          "purpose": "DC探索、時刻差、Kerberosチケット、Netlogonを確認。"
+        },
+        {
+          "step": 6,
+          "title": "保存資格情報・サービスを確認",
+          "commands": [
+            "cmdkey /list",
+            "Get-ScheduledTask",
+            "Get-CimInstance Win32_Service | Select-Object Name,StartName,State"
+          ],
+          "purpose": "古いパスワードを保持するサービス、タスク、共有接続、アプリケーションを調べる。"
+        }
+      ],
+      "statusSubstatus": [
+        {
+          "code": "0xC000005E",
+          "meaning": "ログオン要求を処理するログオンサーバーが利用できない",
+          "direction": "DNS、DC Locator、ネットワーク、DC可用性、Netlogonを確認。"
+        },
+        {
+          "code": "0xC0000064",
+          "meaning": "指定アカウントが存在しない",
+          "direction": "ユーザー名、ドメイン名、UPN、入力ミス、古い保存資格情報を確認。"
+        },
+        {
+          "code": "0xC000006A",
+          "meaning": "パスワードが正しくない",
+          "direction": "入力値、保存済み資格情報、サービス/タスクの古いパスワードを確認。"
+        },
+        {
+          "code": "0xC000006D",
+          "meaning": "汎用ログオン失敗",
+          "direction": "SubStatus、認証パッケージ、LogonTypeを確認。"
+        },
+        {
+          "code": "0xC000006F",
+          "meaning": "許可されたログオン時間外",
+          "direction": "ADアカウントのLogonHoursを確認。"
+        },
+        {
+          "code": "0xC0000070",
+          "meaning": "許可されていない端末からのログオン",
+          "direction": "LogonWorkstationsと実際の接続元を確認。"
+        },
+        {
+          "code": "0xC0000071",
+          "meaning": "パスワード期限切れ",
+          "direction": "パスワード有効期限と変更フローを確認。"
+        },
+        {
+          "code": "0xC0000072",
+          "meaning": "アカウントが無効化",
+          "direction": "アカウント状態と変更履歴を確認。"
+        },
+        {
+          "code": "0xC000015B",
+          "meaning": "要求されたログオン種類の権利がない",
+          "direction": "Allow/Deny log on locally、RDP、network、service、batch等のユーザー権利とGPOを確認。"
+        },
+        {
+          "code": "0xC0000192",
+          "meaning": "Netlogonサービスが開始されていない",
+          "direction": "NetlogonサービスとDC/ネットワーク状態を調べる。"
+        },
+        {
+          "code": "0xC0000193",
+          "meaning": "アカウント期限切れ",
+          "direction": "AccountExpirationDateを確認。"
+        },
+        {
+          "code": "0xC0000234",
+          "meaning": "アカウントがロックアウト",
+          "direction": "DC側の監査記録と発生元を相関し、誤った資格情報の発生源を特定。"
+        },
+        {
+          "code": "0xC0000413",
+          "meaning": "認証ファイアウォールにより認証が許可されない",
+          "direction": "Authentication Policy/Siloとアカウントの認証制限を確認。"
+        }
+      ],
+      "interpretation": [
+        "4625はログオン試行が行われたコンピューターに記録される。DCに必ず記録されるわけではない。",
+        "Status 0xC000006Dは汎用エラー。Status 0xC000006D / SubStatus 0xC000006Aならパスワード誤りの可能性が高い。両方の値を読む。",
+        "LogonType 2=対話型、3=ネットワーク、4=バッチ、5=サービス、7=ロック解除、8=NetworkCleartext、9=NewCredentials、10=RemoteInteractive、11=CachedInteractive。CachedInteractiveはDCに資格情報を問い合わせない。",
+        "AuthenticationPackageNameがKerberosかNTLMか、接続元IP、WorkstationName、ProcessNameを組み合わせる。",
+        "4625単独でロックアウト原因端末を断定しない。DC側4771/4776等と時刻・接続元を相関する。",
+        "誤ったパスワードの連続発生は攻撃の可能性もあるが、古いサービス資格情報やタスクの再試行でも起こる。",
+        "イベントにはユーザー名、端末名、IP、プロセスパス等が含まれる。外部共有前にマスキングする。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に基づく。OS/監査設定/認証方式により記録内容は異なる。StatusとSubStatusは実機XMLで確認。",
+      "matchedKeywords": [
+        "Event ID 4625",
+        "Status",
+        "SubStatus",
+        "LogonType",
+        "AuthenticationPackageName",
+        "0xC000006D",
+        "0xC000006A",
+        "0xC0000064",
+        "0xC0000234",
+        "ログオン失敗",
+        "アカウントロックアウト",
+        "Kerberos",
+        "NTLM"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-LOGON-CORRELATION-014",
+      "type": "troubleshooting_reference",
+      "category": "Windowsログオン・Kerberos・NTLM",
+      "title": "4625・4624・4771・4776を使ったWindowsログオン失敗の相関調査",
+      "summary": "4625を起点に成功4624、Kerberos事前認証失敗4771、NTLM資格情報検証4776を時系列と接続元で関連付け、認証方式と失敗地点を切り分ける。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "4625で失敗内容を特定",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625} -MaxEvents 100"
+          ],
+          "purpose": "対象アカウント、時刻、Status/SubStatus、LogonType、AuthenticationPackageName、WorkstationName、IpAddressを記録。"
+        },
+        {
+          "step": 2,
+          "title": "同じ時間帯の4624を確認",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624} -MaxEvents 200"
+          ],
+          "purpose": "成功ログオンの対象アカウント、LogonType、AuthenticationPackageName、接続元を比較。4624はセッションが作成されたコンピューターに記録される。"
+        },
+        {
+          "step": 3,
+          "title": "KerberosならDC側4771を確認",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4771} -MaxEvents 200"
+          ],
+          "purpose": "DC側のKerberos事前認証失敗を確認。Failure Code、アカウント、Client Address、時刻を4625と照合。"
+        },
+        {
+          "step": 4,
+          "title": "NTLMなら権威側4776を確認",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4776} -MaxEvents 200"
+          ],
+          "purpose": "NTLM資格情報検証イベント。ドメインアカウントはDC、ローカルアカウントはローカルコンピューター側を確認。Source WorkstationとError Codeを記録。"
+        },
+        {
+          "step": 5,
+          "title": "複合条件で相関",
+          "commands": [
+            "時刻、アカウント、接続元端末/IP、対象コンピューター、認証方式、LogonType、Status/FailureCodeを一覧化"
+          ],
+          "purpose": "イベントIDだけで結び付けず、同一アカウント・近接時刻・端末/IP・認証方式を組み合わせる。時刻ずれと複数DCも考慮。"
+        }
+      ],
+      "interpretation": [
+        "4625はログオン失敗、4624は成功したログオンセッションを示す。両者は同じ端末に記録されるとは限らない。",
+        "4771はKerberos事前認証失敗で、通常DC側のSecurityログで確認する。Failure CodeとClient Addressを読む。",
+        "4776はNTLM資格情報検証イベント。ドメインアカウントではDC、ローカルアカウントでは資格情報の権威側コンピューターに記録される。",
+        "4776はNTLM用でありKerberosの失敗を網羅しない。4776が見つからないことをログオン試行なしの根拠にしない。",
+        "4624がない場合でも、監査設定、別の接続先、ログ保持期間、認証失敗段階により記録されない可能性がある。",
+        "4624/4625のLogon IDは同一コンピューター上の相関に使い、異なるコンピューター間の共通IDとして扱わない。",
+        "Securityログにはユーザー名、端末名、IP等が含まれる。外部共有前にマスキングする。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4776"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式のイベント定義に基づく。監査ポリシー、OS、Kerberos/NTLM利用状況により記録されるイベントは異なる。実環境のログは未検証。",
+      "matchedKeywords": [
+        "Event ID 4624",
+        "Event ID 4625",
+        "Event ID 4771",
+        "Event ID 4776",
+        "Kerberos",
+        "NTLM",
+        "Status",
+        "SubStatus",
+        "Failure Code",
+        "ログオン失敗",
+        "資格情報検証"
       ]
     }
   ]
