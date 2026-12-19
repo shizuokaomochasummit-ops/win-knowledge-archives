@@ -19149,16 +19149,17 @@
         "アプリケーションログ"
       ],
       "steps": [
-        "イベント ビューアー → Windowsログ → ApplicationでProvider Application Error、Event ID 1000、Level Errorを確認する。",
-        "Faulting application name/pathとFaulting module name/pathを記録し、アプリ本体・DLL・プラグイン等のどのモジュールが表示されたかを区別する。",
-        "Exception code、Fault offset、Process ID、発生時刻を記録する。例外コードは別途NTSTATUS/Win32コードとして調べ、名前だけで原因を断定しない。",
-        "同時刻のWindows Error Reporting Event ID 1001があればReport IDや障害レポートを照合する。1001がない場合はWER無効化・設定・収集条件も考慮する。",
-        "同一アプリの再発頻度、直前の更新、プラグイン、ランタイム、セキュリティ製品、ユーザー操作を確認し、再現条件を記録する。",
-        "繰り返す場合はWER LocalDumpsまたはProcDumpで対象プロセスのダンプを収集する。ダンプには個人情報や機密データが含まれ得るため保存先と共有範囲を制限する。",
-        "WinDbgでダンプを開き !analyze -v、例外情報、スタックを確認し、アプリ提供元へFaulting module・Exception code・再現手順とともに提示する。"
+        "イベントビューアー→Windowsログ→ApplicationでProvider Application Error、Event ID 1000、Errorレベルを確認する。",
+        "Faulting application name/pathとFaulting module name/pathを記録し、アプリ本体・DLL・プラグインを区別する。",
+        "Exception code、Fault offset、Process ID、発生時刻を記録し、例外コードは別途NTSTATUS/Win32コードとして照合する。",
+        "同時刻のWindows Error Reporting Event ID 1001があればReport IDと障害レポートを照合する。1001が必ず記録されるとは限らない。",
+        "再発頻度、再現操作、直前のアプリ・OS・ドライバー更新、プラグインやセキュリティ製品との関連を調べる。",
+        "対象アプリと依存ランタイムをサポート対象バージョンへ更新し、問題が解消するか確認する。",
+        "繰り返す場合は対象プロセスに限定してWER LocalDumpsまたはProcDumpでダンプを収集し、機密情報の保護に注意する。",
+        "WinDbgでダンプを解析し、例外・スタック・障害モジュールを確認して、再現手順とともにアプリ提供元へ提示する。"
       ],
       "supportingSourceNote": "Microsoft LearnはApplicationログのEvent ID 1000、Source Application Error、Task Category Application Crashing Events、Errorレベルの実例を掲載し、Event ID 1000と1001の繰り返しをアプリケーションクラッシュの調査対象としている。1000のErrorレベルが実際のクラッシュイベントであること、障害アプリ・モジュール等のフィールドを確認する。1001はWER関連情報であり、Provider・ログ名が異なる別レコードとして管理する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SCM-7003",
@@ -19277,14 +19278,17 @@
         "ドライバー読み込み失敗"
       ],
       "steps": [
-        "イベント ビューアー → Windowsログ → SystemでProvider Service Control Manager、Event ID 7026を確認する",
-        "イベント本文に表示されたドライバー名をすべて記録する",
-        "デバイスマネージャーで対象デバイスの有無、状態、エラーコードを確認する",
-        "該当デバイスが未接続の場合、現在または将来利用する機器か確認する",
-        "ドライバーの提供元・更新履歴・サービス設定を確認し、変更はメーカー手順に従う",
-        "レジストリを変更する場合は事前にバックアップし、対象ドライバーを誤って無効化しない"
+        "SystemログでProvider Service Control Manager、Event ID 7026を確認する。",
+        "イベント本文に列挙されたドライバーサービス名と記録時刻をすべて保存する。",
+        "デバイスマネージャーで該当デバイスの有無、状態、エラーコードを確認する。",
+        "該当デバイスが未接続の場合、現在または将来利用する機器か確認し、未接続だけで故障と判断しない。",
+        "ドライバーの提供元、署名、バージョン、直前の更新・削除履歴を確認する。",
+        "同時刻のKernel-PnP、DriverFrameworks、Service Control Manager関連イベントを照合する。",
+        "Microsoft KB 933757の対象OS・既知事例と一致するか確認し、他のWindowsバージョンへ原因をそのまま一般化しない。",
+        "ドライバー更新・再インストール・無効化は対象デバイスの必要性を確認し、メーカー手順と復元手段を確保してから実施する。"
       ],
-      "supportingSourceNote": "Microsoft Learn KB 933757はWindows 7 SP1およびWindows Server 2012 R2の事例として、SystemログにEvent ID 7000または7026が記録され、デバイスが未接続なのにドライバーサービスが有効な場合があると説明する。対象OSを限定した既知事例として扱い、他のOSで同じ原因と断定しない。"
+      "supportingSourceNote": "Microsoft Learn KB 933757はWindows 7 SP1およびWindows Server 2012 R2の事例として、SystemログにEvent ID 7000または7026が記録され、デバイスが未接続なのにドライバーサービスが有効な場合があると説明する。対象OSを限定した既知事例として扱い、他のOSで同じ原因と断定しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-USERPROFILE-1530",
@@ -19343,13 +19347,17 @@
         "プロファイルアンロード"
       ],
       "steps": [
-        "イベントビューアー→Windowsログ→ApplicationでProvider Microsoft-Windows-User Profiles Service、Event ID 1530を確認する。",
-        "イベント本文からProcess ID、実行ファイル名、開いたレジストリキー、発生時刻を記録する。",
-        "ログオフやプロファイル読み込みに実害がなく、1530単独であれば通常は対応不要。",
-        "実害がある場合はApplicationログの他の警告・エラーと、Applications and Services Logs→Microsoft→Windows→User Profile Service→Operationalを時刻で照合する。",
-        "特定のアプリやサービスが繰り返し記録される場合は、そのアプリ・サービスの更新やベンダー調査を行う。"
+        "ApplicationログでProvider Microsoft-Windows-User Profiles Service、Event ID 1530、Warningを確認する。",
+        "イベント本文からProcess ID、実行ファイル名、開いたレジストリキー、記録時刻を保存する。",
+        "ログオフやプロファイル読み込みに実害がなく1530単独であれば、Microsoftの説明どおり通常は対応不要として扱う。",
+        "実害がある場合は同時刻のApplicationログのエラーとUser Profile Service/Operationalログを照合する。",
+        "Process IDと実行ファイル名から、ハンドルを保持しているアプリケーションまたはサービスを特定する。",
+        "特定アプリで繰り返す場合はアプリ・サービスの更新履歴、既知問題、ベンダー修正情報を確認する。",
+        "一時プロファイル、ログオン失敗、ログオフ遅延など別の症状がある場合は関連するUser Profile Serviceイベントも調査する。",
+        "原因アプリの修正後にログオフ・ログオンを再試行し、1530の再発とプロファイル動作を確認する。"
       ],
-      "supportingSourceNote": "Microsoft Learnは、Windowsがプロファイルを閉じる際に残存レジストリハンドルを自動的に閉じる動作を説明し、Event ID 1530は仕様上の動作であり通常は無視可能と記載。詳細に列挙されたアプリケーションはハンドルを開いたままにしているため、実害がある場合は調査対象となる。"
+      "supportingSourceNote": "Microsoft Learnは、Windowsがプロファイルを閉じる際に残存レジストリハンドルを自動的に閉じる動作を説明し、Event ID 1530は仕様上の動作であり通常は無視可能と記載。詳細に列挙されたアプリケーションはハンドルを開いたままにしているため、実害がある場合は調査対象となる。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOM-10016",
@@ -19407,14 +19415,17 @@
         "権限警告"
       ],
       "steps": [
-        "イベントビューアー→Windowsログ→SystemでProvider Microsoft-Windows-DistributedCOM、Event ID 10016を確認する。",
-        "イベントの詳細/XMLからCLSID、APPID、ユーザーSID、Local Activationの記述を確認する。",
+        "SystemログでProvider Microsoft-Windows-DistributedCOM、Event ID 10016を確認する。",
+        "イベント詳細/XMLからCLSID、APPID、ユーザーSID、Local Activation権限の内容を記録する。",
         "Microsoft KB 4022522に列挙されたCLSID・APPID・SIDの組み合わせと一致するか照合する。",
         "既知の対象パターンで機能上の問題がなければ、Microsoftの説明どおり通常は無視してよい。",
-        "表示を整理したい場合は、KB 4022522に記載されたXMLフィルター例を参考に、対象パターンだけをイベントビューアーで抑制する。",
-        "DCOMアクセス許可を変更する方法は意図しない副作用がありMicrosoft非推奨。対象外イベントや実際のアプリ障害がある場合はCLSID/APPIDを特定して個別調査する。"
+        "対象パターン以外の場合はCLSID/APPIDから対象COMサーバーと関連アプリケーションを特定する。",
+        "同時刻のApplicationログやサービス起動イベントを確認し、実際の機能障害が伴うか調べる。",
+        "表示を整理する場合はMicrosoft KBのXMLフィルター例を参考に、対象イベントだけを表示抑制する。",
+        "DCOMアクセス許可やレジストリを安易に変更しない。変更が必要な場合は対象コンポーネント固有の根拠と復元手段を確認する。"
       ],
-      "supportingSourceNote": "Microsoft Learn（KB 4022522）は、文書内に列挙した特定のDistributedCOM Event ID 10016について、Microsoftコンポーネントの再試行実装に伴う仕様上の動作であり、機能に悪影響がないため安全に無視できると明記。DCOM権限変更は副作用の可能性があるため推奨していない。適用範囲は記事に示された既知パターンであり、Event ID 10016全般への包括的な免除ではない。"
+      "supportingSourceNote": "Microsoft Learn（KB 4022522）は、文書内に列挙した特定のDistributedCOM Event ID 10016について、Microsoftコンポーネントの再試行実装に伴う仕様上の動作であり、機能に悪影響がないため安全に無視できると明記。DCOM権限変更は副作用の可能性があるため推奨していない。適用範囲は記事に示された既知パターンであり、Event ID 10016全般への包括的な免除ではない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOM-10010",
@@ -19476,14 +19487,17 @@
         "再起動"
       ],
       "steps": [
-        "イベントビューアー→Windowsログ→SystemでProvider Microsoft-Windows-DistributedCOM、Event ID 10010を確認する。",
-        "イベントの詳細/XMLでparam1のCLSID、発生時刻、イベント本文を記録する。必要に応じてCLSIDからAPPIDや対象COMサーバーを特定する。",
+        "SystemログでProvider Microsoft-Windows-DistributedCOM、Event ID 10010を確認する。",
+        "イベント詳細/XMLからparam1のCLSID、発生時刻、イベント本文を記録する。",
+        "必要に応じてCLSIDからAPPIDと対象COMサーバーを特定する。",
         "同時刻のService Control Manager、Applicationログ、ドライバー導入・更新履歴、OS起動・終了イベントを照合する。",
-        "OS起動・シャットダウン時やドライバー導入直後の単発イベントで、対象機能に問題がなければ、直ちにDCOM権限を変更せず経過観察する。",
-        "同じCLSIDで繰り返す、または対象アプリ・サービスの起動失敗を伴う場合は、関連サービスの状態、実行ファイル、依存関係、直前の変更を調査する。",
-        "DCOMアクセス許可やレジストリを変更する場合は、対象コンポーネントと適用条件を確認し、復元手段を確保してから個別に実施する。"
+        "起動・シャットダウン時やドライバー導入直後の単発イベントで機能に問題がなければ、直ちに権限を変更せず再発を観察する。",
+        "同じCLSIDで繰り返す場合は関連サービスの状態、依存関係、実行ファイル、起動遅延を調べる。",
+        "対象アプリケーションの起動失敗や機能停止を伴う場合は、アプリのログと直前の変更を確認し、提供元の既知問題を調査する。",
+        "DCOMアクセス許可やレジストリ変更は一律に行わず、対象コンポーネント固有の手順と復元方法を確認してから実施する。"
       ],
-      "supportingSourceNote": "NEC公式Windows Server 2019 Installation GuideはSystemログのMicrosoft-Windows-DistributedCOM / Event ID 10010を掲載し、OS稼働中に記録されてもシステム動作に影響しないケースを説明。Microsoft Q&Aは同Provider・System・Event ID 10010のXML例を掲載。Microsoft KB 2989735のアーカイブ情報は、Windows 8.1/Server 2012 R2でデバイスドライバー導入後の再起動時に発生する特定ケースを説明する。これらは条件別の例であり、全ての10010を無視できる根拠ではない。"
+      "supportingSourceNote": "NEC公式Windows Server 2019 Installation GuideはSystemログのMicrosoft-Windows-DistributedCOM / Event ID 10010を掲載し、OS稼働中に記録されてもシステム動作に影響しないケースを説明。Microsoft Q&Aは同Provider・System・Event ID 10010のXML例を掲載。Microsoft KB 2989735のアーカイブ情報は、Windows 8.1/Server 2012 R2でデバイスドライバー導入後の再起動時に発生する特定ケースを説明する。これらは条件別の例であり、全ての10010を無視できる根拠ではない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOM-10005",
@@ -19550,15 +19564,17 @@
         "タイムアウト"
       ],
       "steps": [
-        "イベントビューアー→Windowsログ→SystemでProvider Microsoft-Windows-DistributedCOM、Event ID 10005を確認する。",
-        "イベントの詳細/XMLでparam1（エラーコード）、param2（サービス名）、param4（CLSID）を記録する。",
-        "同時刻のService Control Manager 7000、7001、7009、7023などを確認し、サービス起動失敗の直接原因と依存関係を調べる。",
-        "services.mscで対象サービスの状態・スタートアップ設定・依存関係を確認する。ただし、サービスの役割を確認せず無効/自動を変更しない。",
-        "セーフモードやOSセットアップ中の記録なら、通常起動後に同じイベントが再発するか、対象機能に実害があるかを確認する。",
-        "対象アプリやWindows機能が実際に動作しない場合は、サービス名・CLSID・エラーコードをもとにアプリケーションまたはメーカーのサポート情報を調査する。",
-        "DCOMアクセス許可やレジストリの一括変更を避け、変更が必要な場合は対象コンポーネント固有の根拠と復元手段を確認する。"
+        "SystemログでProvider Microsoft-Windows-DistributedCOM、Event ID 10005を確認する。",
+        "イベント詳細/XMLからparam1のエラーコード、param2のサービス名、param4のCLSIDを記録する。",
+        "同時刻のService Control Manager 7000、7001、7009、7023などを確認する。",
+        "services.mscで対象サービスの状態、スタートアップ設定、依存関係を確認する。",
+        "エラーコードとサービス名をMicrosoftまたは対象製品の公式資料で照合し、1084・1053など個別条件を区別する。",
+        "セーフモードやOSセットアップ中の記録なら、通常起動後の再発と対象機能への影響を確認する。",
+        "対象機能に実害がある場合は関連アプリケーション、サービスアカウント、実行ファイル、依存先を調査する。",
+        "サービス設定・DCOM権限・レジストリを一律に変更せず、必要性と復元手段を確認して個別に修正する。"
       ],
-      "supportingSourceNote": "Microsoft Q&AのXML例では、Provider Microsoft-Windows-DistributedCOM、Channel System、Event ID 10005と、エラーコード・対象サービス・CLSIDの記録構造を確認できる。別のQ&A例ではWSearch/1084およびWSearch/1053、upnphost/1084の個別事例がある。Hitachi公式のWindows環境資料はOSセットアップ中にDistributedCOM 10005が記録されてもシステム動作に影響しないケースを掲載する。コミュニティ実例と特定環境のメーカー資料に基づくため、イベント全般の仕様・無視可能性は未確定。"
+      "supportingSourceNote": "Microsoft Q&AのXML例では、Provider Microsoft-Windows-DistributedCOM、Channel System、Event ID 10005と、エラーコード・対象サービス・CLSIDの記録構造を確認できる。別のQ&A例ではWSearch/1084およびWSearch/1053、upnphost/1084の個別事例がある。Hitachi公式のWindows環境資料はOSセットアップ中にDistributedCOM 10005が記録されてもシステム動作に影響しないケースを掲載する。コミュニティ実例と特定環境のメーカー資料に基づくため、イベント全般の仕様・無視可能性は未確定。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-VPN-10002",
