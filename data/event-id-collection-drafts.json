@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 308,
+  "recordCount": 310,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -17990,6 +17990,81 @@
         "イベントIDだけでアプリやWindowsの破損と断定せず、再現条件・ハング種別・ダンプのスタックを合わせて判断する。"
       ],
       "supportingSourceNote": "Microsoft Q&Aの実イベント例でLog Name=Application、Source=Application Hang、Event ID=1002、Task Category=101、Level=ErrorおよびApplication Path、Process ID、Report ID、Hang typeを確認。コミュニティ投稿の例であるため未確認として保持し、実機XMLで再検証する。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-WHEA-20",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-WHEA-Logger"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Provider=Microsoft-Windows-WHEA-Logger、Log=System。WHEAのイベント詳細とerror recordを確認する。Event IDだけで部品・原因を一意に特定しない。",
+      "eventIds": [
+        "20"
+      ],
+      "code": "Event ID 20",
+      "title": "ハードウェア・CPU・システムバス - Event ID 20 WHEA致命的ハードウェアエラーの実例",
+      "description": "Microsoft Q&Aに掲載された実イベントXML例では、WHEA-Logger / SystemのEvent ID 20が「A fatal hardware error has occurred」として記録され、AMD Northbridge、Machine Check Exception、Error Type 11、Processor APIC ID 0が示されている。これは特定環境の実例であり、全Event ID 20の共通仕様や原因を確定するものではない。",
+      "cause": "Machine Check Exceptionの実例ではNorthbridge等のプラットフォーム経路が報告元となる場合がある。CPU、キャッシュ、メモリコントローラー、システムバス、電源供給、マザーボード、冷却、BIOS/UEFIなど複数候補があり、ErrorSource・ErrorType・WHEA error recordの解析が必要。AMD Northbridgeの例を他機種に一般化しない。",
+      "solution": "イベントXMLのErrorSource、ApicId、MCABank、MciStat、MciAddr、MciMisc、ErrorType、RawDataを保存し、WHEA error recordをWinDbgで解析する。!errrecで記録内容を確認し、同時刻のBugCheck 1001・Kernel-Power 41等と照合する。メーカー診断とプラットフォーム固有のBIOS/UEFI情報で切り分ける。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 20"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Hardware Error Architecture",
+      "sourceType": "web_unclassified",
+      "sourceLabel": "Microsoft Q&A（実イベントXML例・未検証）",
+      "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/2595548/event-id-20-whea-logger-amd-northbridge?page=23",
+      "sourceTitle": "Event ID 20 - WHEA-Logger - AMD Northbridge",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/error-records",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debuggercmds/-whea",
+        "https://learn.microsoft.com/en-us/answers/questions/2595548/event-id-20-whea-logger-amd-northbridge?page=23"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID 20",
+        "WHEA-Logger",
+        "Machine Check Exception",
+        "AMD Northbridge",
+        "ErrorSource",
+        "ErrorType",
+        "ApicId",
+        "MCABank",
+        "MciStat",
+        "MciAddr",
+        "MciMisc",
+        "RawData",
+        "WHEA error record",
+        "!errrec",
+        "致命的ハードウェアエラー"
+      ],
+      "steps": [
+        "イベントビューアー→Windowsログ→SystemでProvider Microsoft-Windows-WHEA-Logger、Event ID 20を開き、全般と詳細XMLを保存する。",
+        "ErrorSource、ApicId、MCABank、MciStat、MciAddr、MciMisc、ErrorType、Length、RawDataなど、実際に存在するEventDataを記録する。",
+        "同時刻のKernel-Power 41、BugCheck/WER 1001、EventLog 6008、実際のフリーズ・再起動症状を照合する。",
+        "ダンプまたは取得可能なWHEA error recordを保全し、WinDbgの!errrecで解析する。必要に応じて!wheaでシステムのWHEA情報を確認する。",
+        "Machine Check Exceptionの場合はErrorType・MCABank・MciStat・APIC IDを基に、CPUコア・キャッシュ・メモリコントローラー・システムバス等の候補を絞る。単一フィールドだけで部品を断定しない。",
+        "BIOS/UEFI、CPUマイクロコード、チップセット、メモリ構成、電源供給、冷却状態の変更履歴を記録し、メーカー診断を実施する。",
+        "オーバークロックやメモリプロファイルを利用している場合は設定を記録し、メーカー推奨の標準設定で再現性を比較する。",
+        "Event ID 20の特定実例にあるAMD Northbridge / Error Type 11を、異なるCPU・マザーボードへそのまま当てはめない。"
+      ],
+      "supportingSourceNote": "Microsoft LearnはWHEAイベントがSystemログに記録され、各イベントにerror recordが含まれること、error recordの構造と!errrec等の解析方法を説明。Event ID 20の具体的なAMD Northbridge/Machine Check Exception/Error Type 11はMicrosoft Q&A掲載の実イベントXML例に基づく。ID固有の公式定義は未確認のためunverifiedを維持。",
       "updatedAt": "2026-12-19"
     }
   ],
