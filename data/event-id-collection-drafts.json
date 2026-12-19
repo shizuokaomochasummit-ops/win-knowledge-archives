@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 275,
+  "recordCount": 276,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -15037,7 +15037,8 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/backup-fails-vss-writer",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/backup-fails-vss-writer"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/backup-fails-vss-writer",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-vss-writer"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -15060,7 +15061,7 @@
         "Event ID 521では同時刻のVSS Writerイベントを確認する。SQL環境ではSQLWRITER 24583、SQLVDI 1、SQL ServerのNative Errorと対象インスタンス名を照合する。",
         "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。"
       ],
-      "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。",
+      "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。 Microsoft Learnの事例では0x800423F4によるVSS処理失敗時、最初に記録されたSQLVDIエラーから問題のSQL Serverインスタンスを特定し、SQLWRITER Event ID 24583等と時系列で調査する。521はバックアップ全体の失敗を示す結果イベントであり、根本原因はWriter側のイベントを確認する。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -15541,6 +15542,65 @@
         "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
       ],
       "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-VSS-11",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "VSS"
+      ],
+      "eventLog": "Application",
+      "eventProviderScope": "Microsoft LearnのWindows Serverバックアップ障害事例に記載された実イベント例。Provider VSS、Applicationログ。Event ID 11は他Providerの同一IDと混同しない。",
+      "eventIds": [
+        "11"
+      ],
+      "code": "Event ID 11",
+      "title": "VSS - Event ID 11 SW_PROV COM Server起動失敗",
+      "description": "VSSのSoftware Shadow Copy Provider（SW_PROV）COM Serverを起動できない状態。MicrosoftのWindows Serverバックアップ障害事例ではEvent ID 12292およびService Control Manager 7023と同時に記録され、バックアップ先ストレージ上のシャドウコピー作成が失敗する。",
+      "cause": "Microsoftの事例ではswprvサービスのServiceDllレジストリ値が欠落または誤設定。イベント本文に0x80080005が記録される場合がある。CPU負荷等の説明だけで原因を決めつけず、同時発生イベントを確認する。",
+      "solution": "VSS Event ID 11/12292とSystemログのService Control Manager 7023を時系列で確認する。swprvサービスの状態とServiceDll値を確認し、対象OSのMicrosoft手順に沿って修正する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 11"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server 2008/2008 R2の事例（他の対応OSではイベント本文を確認）"
+      ],
+      "manufacturer": "",
+      "product": "Microsoft Software Shadow Copy Provider",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11",
+      "sourceTitle": "Backup fails with VSS event ID 12292 and 11 on Windows Server",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "VSS",
+        "SW_PROV",
+        "swprv",
+        "Shadow Copy Provider",
+        "COM Server",
+        "Windows Server Backup",
+        "0x80080005",
+        "0x8004230F"
+      ],
+      "steps": [
+        "ApplicationログでProvider VSS、Event ID 11のイベントXMLを保存し、CLSID、Provider ID、HRESULT、Operationを確認する。",
+        "同時刻のVSS Event ID 12292とSystemログのService Control Manager Event ID 7023を確認し、swprvサービス終了との関連を調べる。",
+        "services.mscまたはGet-Service swprvでMicrosoft Software Shadow Copy Providerサービスの状態を確認する。",
+        "Microsoft資料の対象OSに該当する場合、HKLM\\SYSTEM\\CurrentControlSet\\services\\swprv\\ParametersのServiceDllが%Systemroot%\\System32\\swprv.dllを指すか確認する。レジストリ変更前にバックアップし、OSバージョンに合った手順を使用する。",
+        "修正後にVSS ProviderとWriterの状態を確認し、バックアップ先ボリュームへのシャドウコピー作成を再テストする。"
+      ],
+      "supportingSourceNote": "Microsoft LearnはEvent ID 11（VSS/SW_PROV）、12292（VSS）、7023（Service Control Manager）を同一障害事例で掲載。ServiceDll不備はWindows Server 2008/2008 R2向けの記載であり、現行OSへ機械的に適用しない。",
       "updatedAt": "2026-12-19"
     }
   ]
