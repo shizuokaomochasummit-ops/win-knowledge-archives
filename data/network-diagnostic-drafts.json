@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
-  "generatedAt": "2026-12-19T01:30:37.272Z",
+  "generatedAt": "2026-12-19T01:46:00.000Z",
   "count": 19,
   "records": [
     {
@@ -2450,6 +2450,34 @@
             "必要なら保存した元設定へ復元"
           ],
           "purpose": "netsh winhttp reset proxyで一律に直接接続へ戻す、PAC/WPADを無条件に無効化する、認証を迂回する等の一括変更を避ける。影響範囲と変更承認を確認する。"
+        },
+        {
+          "step": 11,
+          "title": "WinHTTPエラーコードを確認",
+          "commands": [
+            "12002: ERROR_WINHTTP_TIMEOUT（要求タイムアウト）",
+            "12007: ERROR_WINHTTP_NAME_NOT_RESOLVED（サーバー名を解決できない）",
+            "12037: ERROR_WINHTTP_SECURE_CERT_DATE_INVALID（証明書の有効期間・システム時刻）",
+            "12038: ERROR_WINHTTP_SECURE_CERT_CN_INVALID（証明書名と接続先名の不一致）",
+            "12045: ERROR_WINHTTP_SECURE_INVALID_CA（信頼されないルート証明書）",
+            "12166: ERROR_WINHTTP_BAD_AUTO_PROXY_SCRIPT（PACスクリプト実行エラー）",
+            "12167: ERROR_WINHTTP_UNABLE_TO_DOWNLOAD_SCRIPT（PACファイル取得失敗）",
+            "12175: ERROR_WINHTTP_SECURE_FAILURE（SSL/TLS証明書関連の失敗）",
+            "12180: ERROR_WINHTTP_AUTODETECTION_FAILED（PAC URLの自動検出失敗）"
+          ],
+          "purpose": "アプリが返したWinHTTPエラー番号を公式定義と照合し、タイムアウト、名前解決、PAC/WPAD、証明書/TLSの段階を切り分ける。12007はサーバー名解決失敗であり、TCP接続拒否と同義ではない。"
+        },
+        {
+          "step": 12,
+          "title": "必要時にWinHTTP/InternetClientトレースを短時間取得",
+          "commands": [
+            "netsh trace show scenarios",
+            "netsh trace show scenario InternetClient",
+            "netsh trace start scenario=InternetClient capture=yes report=yes tracefile=C:\\\\Temp\\\\proxy-network.etl",
+            "rem 問題を再現",
+            "netsh trace stop"
+          ],
+          "purpose": "管理者権限でInternetClientシナリオを確認し、WinHTTP関数とネットワーク通信を短時間収集する。利用可能なシナリオ・OSに従い、再現後すぐ停止する。ETLにはURL、ホスト名、IPアドレス等が含まれる場合があるため共有前に確認する。"
         }
       ],
       "interpretation": [
@@ -2462,7 +2490,8 @@
         "サービスやSYSTEMは対話ユーザーと異なる資格情報・プロファイル・プロキシ設定で動作する場合がある。ユーザーのブラウザーが成功することは、サービス側の認証成功を保証しない。",
         "Test-NetConnectionはTCP到達性を確認するもので、PAC評価、HTTP認証、CONNECT許可、TLS検査、Webアクセス許可までは検証しない。",
         "プロキシを経由したTLS検査では、組織のルート証明書、証明書チェーン、期限、失効確認、対象アプリの証明書ストア/ピンニング等が影響する場合がある。証明書検証を無効化して回避しない。",
-        "プロキシ設定変更、直接接続への切替、PAC/WPAD無効化はセキュリティ境界や監査に影響する。原因と変更範囲を確認し、組織の承認された設定を維持する。"
+        "プロキシ設定変更、直接接続への切替、PAC/WPAD無効化はセキュリティ境界や監査に影響する。原因と変更範囲を確認し、組織の承認された設定を維持する。",
+        "Microsoft公式WinHTTPエラー一覧では、12002はタイムアウト、12007はサーバー名解決失敗、12037は証明書有効期間、12038は証明書名不一致、12045は信頼されないCA、12166はPACスクリプト実行エラー、12167はPAC取得失敗、12175はSSL証明書関連の失敗、12180はPAC URL自動検出失敗。WinHTTPとWinINetでは同じ数値でもエラー名・意味の確認が必要なため、呼び出し元APIを特定する。"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
@@ -2471,12 +2500,15 @@
         "https://learn.microsoft.com/en-us/windows/win32/winhttp/option-flags",
         "https://learn.microsoft.com/en-us/windows/win32/winhttp/winhttp-proxy-configuration",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/invoke-webrequest",
-        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-winhttp"
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-winhttp",
+        "https://learn.microsoft.com/ja-jp/windows/win32/winhttp/error-messages",
+        "https://learn.microsoft.com/ja-jp/windows/win32/winhttp/collect-traces",
+        "https://learn.microsoft.com/ja-jp/windows/server/administration/windows-commands/netsh-trace"
       ],
       "reliability": "official_documentation",
       "verificationStatus": "documented",
       "reviewStatus": "未確認",
-      "note": "WinHTTP/PACの仕組みとWindowsコマンドの用途を中心にした診断資料。対象アプリが実際に利用するAPI/設定、PAC評価、認証方式、TLS検査は環境依存。実機・プロキシ製品ログによる検証は未実施。",
+      "note": "WinHTTP/PACの仕組みとWindowsコマンドの用途を中心にした診断資料。WinHTTPエラーコードはMicrosoft公式一覧に基づく代表例。netsh traceによるWinHTTPトレースはInternetClientシナリオを使用。対象アプリが実際に利用するAPI/設定、PAC評価、認証方式、TLS検査は環境依存。実機・プロキシ製品ログによる検証は未実施。",
       "matchedKeywords": [
         "Windows Proxy",
         "WinHTTP",
