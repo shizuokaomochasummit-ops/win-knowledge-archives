@@ -14357,9 +14357,9 @@
       ],
       "code": "Event ID 12289",
       "title": "VSS - Event ID 12289 バックアップ・シャドウコピー作成/削除失敗",
-      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗し、VSSライターがエラーを出す状況で確認対象となるイベント。孤立・破損したVSSスナップショット、ReFSスナップショット非対応、システムリソース不足、バックアップツール互換性などが候補。",
-      "cause": "VSSスナップショットの孤立・破損、ReFSスナップショット非対応、システムリソース不足、バックアップエージェントの互換性・競合など。",
-      "solution": "イベント本文のHRESULT、Writer名/Writer ID、対象ボリューム、Requester/Backup製品、発生時刻を記録し、vssadmin list writers・vssadmin list shadowsで状態を確認する。原因を特定せずにシャドウコピーや保存領域を削除しない。",
+      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗し、VSSライターがエラーを出す状況で確認対象となるイベント。孤立・破損したVSSスナップショット、ReFSスナップショット非対応、システムリソース不足、バックアップツール互換性などが候補。 Microsoftの別事例ではHRESULT 0x80042409が、Hyper-V VSS Writerを含む古いバックアップ/復元セッション状態の後始末時に記録される。単発の発生は現在実行中のバックアップ失敗を示すとは限らず、イベントだけで障害と断定しない。",
+      "cause": "VSSスナップショットの孤立・破損、ReFSスナップショット非対応、システムリソース不足、バックアップエージェントの互換性・競合など。 HRESULT 0x80042409の場合、古いWriterセッション状態が残り、VSSが後続のバックアップ/復元処理で回収・整理している可能性がある。",
+      "solution": "イベント本文のHRESULT、Writer名/Writer ID、対象ボリューム、Requester/Backup製品、発生時刻を記録し、vssadmin list writers・vssadmin list shadowsで状態を確認する。原因を特定せずにシャドウコピーや保存領域を削除しない。 HRESULT 0x80042409では、同時刻のバックアップ/復元ジョブが実際に失敗したか、Writer状態とバックアップ製品ログに異常が継続しているかを確認する。単発でジョブ成功・Writer正常なら、イベント単独を理由にスナップショット削除やサービス再起動を行わない。再現が続く場合はバックアップ製品がVSSセッション終了処理を適切に行っているかベンダーに確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -14378,7 +14378,8 @@
       "sourceTitle": "ReFS ボリュームのトラブルシューティング ガイダンス",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-refs-volumes",
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/hyper-v-virtual-machine-backup-checkpoint-storage"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/hyper-v-virtual-machine-backup-checkpoint-storage",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-12289-vss-backup-restore"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -14394,13 +14395,13 @@
         "checkpoint"
       ],
       "steps": [
-        "Applicationログで該当IDを開き、Provider、イベント本文、HRESULT、Writer名/ID、対象ボリューム、発生時刻を記録する。",
-        "管理者コマンドで vssadmin list writers と vssadmin list shadows を実行し、Failed/Retryable error状態のWriterと孤立・異常なShadow Copyを確認する。",
-        "Hyper-Vホスト側イベントならVMMS/Adminログとバックアップ製品ログを、ゲスト側イベントならゲストOSのApplicationログとアプリケーション固有Writerを確認する。",
-        "バックアップジョブの重複、VSS処理の競合、ReFSのサポート状況、OS・バックアップエージェントの互換性、ストレージ空き容量を確認する。",
-        "バックアップを確保し、対象Writerやエージェントの製品手順に沿って復旧する。シャドウコピー削除・VSSサービス再起動・ホスト再起動は影響範囲を確認してから実施し、バックアップを再テストする。"
+        "ApplicationログのイベントXMLからHRESULT、Operation（PreRestore等）、Writer Name/ID、Old snapshot set、Old state/Old failureを記録する。",
+        "バックアップ製品またはHyper-Vのバックアップ/復元ジョブ履歴を同時刻で照合し、実際のジョブが成功したか失敗したかを確認する。",
+        "vssadmin list writersでWriterの状態を確認し、Failed/Retryable errorが継続していないか調べる。",
+        "0x80042409が単発で、ジョブ成功かつWriterがStableなら、古いセッション状態の回収ログの可能性を考慮し、イベント単独で障害扱いしない。",
+        "同じエラーが継続しバックアップ/復元も失敗する場合は、バックアップ製品のログとVSSセッション終了処理を確認し、製品ベンダーの手順に従って対処する。シャドウコピー削除やVSS再起動は原因確認後に行う。"
       ],
-      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。",
+      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft Learn KB 978773はHRESULT 0x80042409について、古いVSS Writerセッション状態のガベージコレクション時に記録されることがあり、単発なら現在のバックアップ/復元処理とは無関係な場合があると説明。再現時はバックアップアプリケーションのVSSセッション後始末を確認する。",
       "updatedAt": "2026-12-19"
     },
     {
