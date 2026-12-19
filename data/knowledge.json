@@ -35944,9 +35944,9 @@
         "KB5132057",
         "KB5135566"
       ],
-      "description": "2026年11月のWindows 11セキュリティ更新KB5132061以降を適用した一部デバイスで、CPU使用率の上昇、起動・サインインの遅延、アプリケーションや入力操作の応答停止が発生する場合があります。特にVDI環境で報告されています。影響デバイスではTask Managerにsvchost.exeの高いCPU使用率が表示され、イベントビューアーにエラーコード0x80090010または0x80090030を伴うKeyPreGenTaskの繰り返し失敗が記録される場合があります。TPMがないデバイス、または一部のサードパーティ製仮想TPM（vTPM）構成で報告されています。",
-      "cause": "Microsoftは、TPM 2.0が存在しないデバイスや一部のサードパーティ製vTPM構成に関連した既知事象として報告しています。Windows 11ではTPM 2.0が要件です。svchost.exeのCPU使用率だけでは個別の原因を確定できず、KeyPreGenTaskイベントのエラーコードとTPM状態を照合する必要があります。",
-      "solution": "管理者権限のPowerShellでGet-Tpmを実行し、TpmPresentとTPM 2.0の利用可否を確認します。TPMが存在しない場合は、機器のUEFI/BIOS設定でTPM 2.0（Intel PTT、AMD fTPM等）が利用可能か確認し、有効化手順はメーカーの公式資料に従います。すぐにTPM 2.0を有効化できない場合、IT管理者はMicrosoft Support for businessに一時的な緩和策を相談します。",
+      "description": "2026年11月のWindows 11セキュリティ更新KB5132061以降を適用した一部デバイスで、CPU使用率の上昇、起動・サインインの遅延、アプリケーションや入力操作の応答停止が発生する場合があります。VDI環境でも報告されています。Task Managerにsvchost.exeの高いCPU使用率が表示され、イベントビューアーにKeyPreGenTaskの繰り返し失敗（0x80090010または0x80090030）が記録される場合があります。TPMがないデバイス、または一部のサードパーティ製vTPM構成で報告されています。",
+      "cause": "Microsoftが調査中の既知事象です。TPM 2.0が存在しないデバイスや一部のサードパーティ製vTPM構成に関連して報告されています。svchost.exeのCPU使用率だけでは原因を確定できず、KeyPreGenTaskのエラーコードとTPM状態を照合します。",
+      "solution": "管理者権限のPowerShellでGet-Tpmを実行し、TPM 2.0が利用可能か確認します。TpmPresentがFalseの場合はメーカーの公式手順でUEFI/BIOSのTPM 2.0（Intel PTT、AMD fTPM等）を有効化します。設定変更前にBitLocker回復キーを確保し、組織管理端末では管理者承認を得ます。直ちに有効化できない場合、IT管理者はMicrosoft Support for businessに一時的な緩和策を相談します。",
       "steps": [
         "Windows 11のバージョン、ビルド、KB5132061以降の更新適用状況を確認する。",
         "Task Managerでsvchost.exeのCPU使用率が継続的に高いか、起動・サインイン遅延や入力応答停止があるか確認する。",
@@ -35956,8 +35956,8 @@
         "サードパーティ製vTPMを利用するVDIでは、ハイパーバイザー・仮想TPM構成とベンダーの既知問題を確認する。",
         "TPM 2.0を直ちに有効化できない企業環境では、Microsoft Support for businessに一時的な緩和策を相談する。"
       ],
-      "status": "未解決",
-      "resolution": "Microsoftは調査中としています。TPM 2.0の状態確認と有効化が案内されており、直ちに有効化できない場合はMicrosoft Support for businessに一時的な緩和策を相談します。",
+      "status": "未解決（Microsoft調査中）",
+      "resolution": "TPM 2.0の状態確認・有効化が案内されています。TPM 2.0をすぐに有効化できない場合はMicrosoft Support for businessに一時的な緩和策を相談します。",
       "resolutionCodes": [],
       "windows": [
         "Windows 11, version 26H2",
@@ -35979,18 +35979,71 @@
         "KB5132061",
         "KB5132057",
         "KB5135566",
-        "Get-Tpm"
+        "Get-Tpm",
+        "KB5132061以降",
+        "TPMなし",
+        "Microsoft調査中"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows/release-health/status-windows-11-24h2",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows/release-health/status-windows-11-26h2",
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/windows/release-health/status-windows-11-24h2",
         "https://learn.microsoft.com/ja-jp/windows/release-health/status-windows-11-26h2",
-        "https://support.microsoft.com/en-us/servicing/os/windows-11/2026/12/kb5135566-windows-11-24h2-25h2-26h2-security-update"
+        "https://learn.microsoft.com/ja-jp/windows/release-health/status-windows-11-24h2",
+        "https://support.microsoft.com/ja-jp/servicing/os/windows-11/2026/12/kb5135566-windows-11-24h2-25h2-26h2-security-update"
+      ]
+    },
+    {
+      "id": "WI-0009",
+      "type": "windows_issue",
+      "updatedAt": "2026-12-19",
+      "title": "Printing might fail for documents containing zero-dimension images",
+      "code": "KB5135566",
+      "description": "一部のWindows 11環境で、幅または高さが0の画像を含む文書の印刷が失敗する問題がありました。Microsoftは、Windows Graphics Device Interface（GDI）を使用してMicrosoft Word文書を印刷する際に確認され、他のアプリケーションにも影響する可能性があると説明しています。この問題は2026年12月8日公開の更新KB5135566で修正されています。",
+      "cause": "Windowsの印刷処理で、幅または高さが0の画像を含む文書を処理する際に発生する既知の互換性問題です。MicrosoftはGDIを使用するWord文書で確認したと説明しています。プリンター本体やドライバーの故障と即断しないでください。",
+      "solution": "Windows 11にKB5135566またはそれ以降の累積更新プログラムを適用します。更新後、問題が発生していた同じ文書・アプリケーションで印刷を再確認します。更新済みでも特定のプリンターだけで失敗する場合は、印刷キュー、ドライバー、アプリケーション側を別途切り分けます。",
+      "steps": [
+        "WindowsのバージョンとOSビルド、KB5135566の適用状況を確認する。",
+        "幅または高さが0の画像を含む文書で印刷が失敗するか、Word以外のアプリでも再現するか確認する。",
+        "Windows 11にKB5135566またはそれ以降の累積更新を適用する。",
+        "再起動後、同じ文書・同じプリンターで印刷を再試行する。",
+        "修正後も失敗する場合は、印刷キュー、プリンタードライバー、GDIを使用するアプリケーション、プリンター側ログを切り分ける。"
+      ],
+      "status": "解決済み",
+      "resolution": "2026年12月8日公開のWindows 11更新KB5135566で修正済み。KB5135566以降の累積更新を適用します。",
+      "resolutionCodes": [
+        "KB5135566"
+      ],
+      "windows": [
+        "Windows 11, version 26H2",
+        "Windows 11, version 25H2",
+        "Windows 11, version 24H2"
+      ],
+      "server": [],
+      "manufacturer": "Microsoft",
+      "keywords": [
+        "印刷できない",
+        "印刷エラー",
+        "幅0の画像",
+        "高さ0の画像",
+        "GDI",
+        "Microsoft Word",
+        "プリンター",
+        "KB5135566",
+        "印刷キュー"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://support.microsoft.com/ja-jp/servicing/os/windows-11/2026/12/kb5135566-windows-11-24h2-25h2-26h2-security-update",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "sourceUrls": [
+        "https://support.microsoft.com/ja-jp/servicing/os/windows-11/2026/12/kb5135566-windows-11-24h2-25h2-26h2-security-update",
+        "https://learn.microsoft.com/ja-jp/windows/release-health/status-windows-11-26h2"
       ]
     }
   ]
