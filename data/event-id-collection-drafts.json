@@ -487,10 +487,10 @@
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/error-records",
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debuggercmds/-whea",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-errrec",
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
         "https://learn.microsoft.com/en-us/answers/questions/3276313/whea-logger-event-17",
-        "https://learn.microsoft.com/en-gb/answers/questions/5783341/how-to-fix-whea-logger-event-17"
+        "https://learn.microsoft.com/en-gb/answers/questions/5783341/how-to-fix-whea-logger-event-17",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -525,9 +525,11 @@
         "イベント本文のReported by component、Error Source、Error Type、Processor APIC ID、Bus/Device/Function、Vendor ID/Device IDなど、実際に含まれる項目を記録する。存在しない項目を推測で補わない。",
         "PCIe関連の場合はPrimary/Secondary Bus:Device:Function、Vendor ID/Device ID、Device Name等を使い、報告元Root Portと接続Endpointを照合する。",
         "同一デバイス・同一エラーの反復頻度を確認し、スリープ復帰、高負荷、デバイス着脱との相関を記録する。",
-        "同じProvider・Event IDでもVersionやEventDataの構造が異なる場合があるため、実機XMLとOSビルドを記録して比較する。"
+        "同じProvider・Event IDでもVersionやEventDataの構造が異なる場合があるため、実機XMLとOSビルドを記録して比較する。",
+        "Windows ServerでもSystemログを対象に、Microsoft-Windows-WHEA-LoggerのProviderとEvent ID 17を指定して確認する。サーバーではBMC/iDRAC/iLO/IMM等のハードウェア管理ログ、PCIeスロット情報、保守履歴も同時刻で照合する。",
+        "PowerShell例：Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WHEA-Logger'; Id=17} -MaxEvents 100 | Select-Object TimeCreated,Id,LevelDisplayName,Message を実行し、必要なイベントを.evtxまたはXMLで保全する。"
       ],
-      "supportingSourceNote": "Microsoft Learn公式資料をWHEAのエラー分類・Systemログ・CPER error record・WinDbg解析の根拠として追加。個々のEvent IDで報告されるComponent/Error Typeは実機XMLに依存する。Microsoft Q&Aの実例は補助資料として扱い、全機種共通のID定義とはみなさない。",
+      "supportingSourceNote": "Microsoft Learn公式資料をWHEAのエラー分類・Systemログ・CPER error record・WinDbg解析の根拠として追加。個々のEvent IDで報告されるComponent/Error Typeは実機XMLに依存する。Microsoft Q&Aの実例は補助資料として扱い、全機種共通のID定義とはみなさない。 Microsoft Learn公式のWHEA hardware error events、System event log query、CPER error records、Bug Check 0x124資料を追加根拠とした。Windows ServerではゲストOSと物理ホストのログを分離し、BMC/RASログと照合する。PowerShell例は対象Provider・Systemログ・IDで抽出するための補助であり、EventDataの項目はイベントVersion・機種依存。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -572,11 +574,11 @@
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/error-records",
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debuggercmds/-whea",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-errrec",
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
         "https://learn.microsoft.com/en-us/answers/questions/987552/whea-logger-event-18",
         "https://learn.microsoft.com/en-us/answers/questions/4189548/whea-logger-event-id-18",
-        "https://learn.microsoft.com/en-us/answers/questions/1329135/confirming-that-this-event-18-fatal-hardware-error-i-keep-on-getting"
+        "https://learn.microsoft.com/en-us/answers/questions/1329135/confirming-that-this-event-18-fatal-hardware-error-i-keep-on-getting",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -611,9 +613,11 @@
         "Reported by component、Error Source、Error Type、Processor APIC ID、Bank/Status等、実際に含まれる項目を記録する。",
         "Machine Check Exceptionの場合はError Type（例：Cache Hierarchy Error、Bus/Interconnect Error等）とAPIC IDを記録し、同一内容の反復性を調べる。",
         "CPUだけでなく、メモリ構成、電源供給、冷却、マザーボード、BIOS/UEFI、オーバークロック設定を含めて切り分ける。",
-        "PCIeやメモリがReported by componentの場合は、そのコンポーネントに対応するデバイス・スロット・DIMM・ファームウェア情報を確認する。"
+        "PCIeやメモリがReported by componentの場合は、そのコンポーネントに対応するデバイス・スロット・DIMM・ファームウェア情報を確認する。",
+        "Windows Serverでは仮想マシン内のゲストOSログと、物理ホスト側のWHEA/BMCログを分けて確認する。仮想マシンのゲストログだけで物理CPU・メモリ故障と断定しない。",
+        "PowerShell例：Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WHEA-Logger'; Id=18} -MaxEvents 100 | Select-Object TimeCreated,Id,LevelDisplayName,Message で対象期間を抽出し、イベントXMLとダンプを保全する。"
       ],
-      "supportingSourceNote": "Microsoft Learn公式資料をWHEAのエラー分類・Systemログ・CPER error record・WinDbg解析の根拠として追加。個々のEvent IDで報告されるComponent/Error Typeは実機XMLに依存する。Microsoft Q&Aの実例は補助資料として扱い、全機種共通のID定義とはみなさない。",
+      "supportingSourceNote": "Microsoft Learn公式資料をWHEAのエラー分類・Systemログ・CPER error record・WinDbg解析の根拠として追加。個々のEvent IDで報告されるComponent/Error Typeは実機XMLに依存する。Microsoft Q&Aの実例は補助資料として扱い、全機種共通のID定義とはみなさない。 Microsoft Learn公式のWHEA hardware error events、System event log query、CPER error records、Bug Check 0x124資料を追加根拠とした。Windows ServerではゲストOSと物理ホストのログを分離し、BMC/RASログと照合する。PowerShell例は対象Provider・Systemログ・IDで抽出するための補助であり、EventDataの項目はイベントVersion・機種依存。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -658,10 +662,10 @@
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/error-records",
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debuggercmds/-whea",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-errrec",
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
         "https://learn.microsoft.com/en-us/answers/questions/2660096/event-19-whea-logger-a-connected-hardware-error-ha",
-        "https://learn.microsoft.com/en-in/answers/questions/3916853/warning-in-event-viewer-event-19-whea-logger"
+        "https://learn.microsoft.com/en-in/answers/questions/3916853/warning-in-event-viewer-event-19-whea-logger",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -696,9 +700,11 @@
         "Reported by component、Error Source、Error Type、Processor APIC ID、Bank/Status等、XMLに実在する項目を記録する。",
         "Corrected Machine Checkの場合はエラー種別・APIC ID・発生頻度を比較し、同一内容が繰り返されるか確認する。",
         "Processor CoreならCPU・メモリ・電源・冷却・BIOS/UEFI設定を、PCIeなら対象デバイスとリンク経路を調べる。",
-        "Event ID 18、Kernel-Power 41、BugCheck/WER 1001、実際の性能低下・フリーズとの時系列を照合する。"
+        "Event ID 18、Kernel-Power 41、BugCheck/WER 1001、実際の性能低下・フリーズとの時系列を照合する。",
+        "Windows Serverでは訂正可能エラーの発生頻度・同一DIMM/CPU/PCIe経路への集中を監視し、ベンダーのRAS・メモリ訂正エラー閾値や予兆通知と照合する。",
+        "PowerShell例：Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WHEA-Logger'; Id=19} -MaxEvents 200 | Select-Object TimeCreated,Id,LevelDisplayName,Message で頻度と時間帯を整理する。"
       ],
-      "supportingSourceNote": "Microsoft Learn公式資料をWHEAのエラー分類・Systemログ・CPER error record・WinDbg解析の根拠として追加。個々のEvent IDで報告されるComponent/Error Typeは実機XMLに依存する。Microsoft Q&Aの実例は補助資料として扱い、全機種共通のID定義とはみなさない。",
+      "supportingSourceNote": "Microsoft Learn公式資料をWHEAのエラー分類・Systemログ・CPER error record・WinDbg解析の根拠として追加。個々のEvent IDで報告されるComponent/Error Typeは実機XMLに依存する。Microsoft Q&Aの実例は補助資料として扱い、全機種共通のID定義とはみなさない。 Microsoft Learn公式のWHEA hardware error events、System event log query、CPER error records、Bug Check 0x124資料を追加根拠とした。Windows ServerではゲストOSと物理ホストのログを分離し、BMC/RASログと照合する。PowerShell例は対象Provider・Systemログ・IDで抽出するための補助であり、EventDataの項目はイベントVersion・機種依存。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -18082,11 +18088,9 @@
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/error-records",
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debuggercmds/-whea",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-errrec",
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/error-records",
-        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debuggercmds/-whea",
-        "https://learn.microsoft.com/en-us/answers/questions/2595548/event-id-20-whea-logger-amd-northbridge?page=23"
+        "https://learn.microsoft.com/en-us/answers/questions/2595548/event-id-20-whea-logger-amd-northbridge?page=23",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -18118,9 +18122,11 @@
         "ErrorSource、ApicId、MCABank、MciStat、MciAddr、MciMisc、ErrorType、Length、RawDataなど、実際に存在するEventDataを記録する。",
         "同時刻のKernel-Power 41、BugCheck/WER 1001、EventLog 6008、実際のフリーズ・再起動症状を照合する。",
         "ダンプまたは取得可能なWHEA error recordを保全し、WinDbgの!errrecで解析する。必要に応じて!wheaでシステムのWHEA情報を確認する。",
-        "Machine Check Exceptionの場合はErrorType・MCABank・MciStat・APIC IDを基に、CPUコア・キャッシュ・メモリコントローラー・システムバス等の候補を絞る。単一フィールドだけで部品を断定しない。"
+        "Machine Check Exceptionの場合はErrorType・MCABank・MciStat・APIC IDを基に、CPUコア・キャッシュ・メモリコントローラー・システムバス等の候補を絞る。単一フィールドだけで部品を断定しない。",
+        "Windows Serverでは物理ホストのBMC（iDRAC/iLO等）、SEL、RASログ、CPU・メモリ・マザーボードの診断結果を保全し、仮想化環境ではホストとゲストの発生時刻を突き合わせる。",
+        "PowerShell例：Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WHEA-Logger'; Id=20} -MaxEvents 100 | Select-Object TimeCreated,Id,LevelDisplayName,Message で抽出する。EventDataの項目名や構造はEvent Versionとプラットフォームに依存するため固定スキーマとして扱わない。"
       ],
-      "supportingSourceNote": "Microsoft Learn公式資料をWHEAのエラー分類・Systemログ・CPER error record・WinDbg解析の根拠として追加。個々のEvent IDで報告されるComponent/Error Typeは実機XMLに依存する。Microsoft Q&Aの実例は補助資料として扱い、全機種共通のID定義とはみなさない。",
+      "supportingSourceNote": "Microsoft Learn公式資料をWHEAのエラー分類・Systemログ・CPER error record・WinDbg解析の根拠として追加。個々のEvent IDで報告されるComponent/Error Typeは実機XMLに依存する。Microsoft Q&Aの実例は補助資料として扱い、全機種共通のID定義とはみなさない。 Microsoft Learn公式のWHEA hardware error events、System event log query、CPER error records、Bug Check 0x124資料を追加根拠とした。Windows ServerではゲストOSと物理ホストのログを分離し、BMC/RASログと照合する。PowerShell例は対象Provider・Systemログ・IDで抽出するための補助であり、EventDataの項目はイベントVersion・機種依存。",
       "updatedAt": "2026-12-19"
     },
     {
