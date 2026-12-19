@@ -18362,16 +18362,17 @@
         "WHEA-Logger"
       ],
       "steps": [
-        "SystemログでProvider EventLog、Event ID 6008を確認し、本文に記録された前回終了時刻を控える",
-        "その時刻付近のKernel-Power 41でBugcheckCodeやPowerButtonTimestampなどの情報を確認する",
-        "WER-SystemErrorReporting 1001があればBugCheckコードとダンプ保存先を確認する",
-        "直前のUser32 1074、WindowsUpdateClient 19、Service Control Manager 7045を確認し、正常な再起動操作や更新・サービス変更の有無を調べる",
-        "Disk、Ntfs、Storportなどのストレージ関連イベントやWHEA-Loggerのハードウェアエラーを同じ時間帯で確認する",
-        "ダンプがあればWinDbgで !analyze -v を実行し、イベント時刻と障害内容を照合する",
-        "6008単独では原因を断定せず、電源断・ハング・OSクラッシュ・ストレージ障害を区別する"
+        "SystemログでProvider EventLog、Event ID 6008の記録時刻を確認する",
+        "イベント本文に記載された前回の予期しないシャットダウン時刻を記録する",
+        "詳細XMLとイベント表示の時刻・タイムゾーンを照合する",
+        "同時刻または次回起動時のKernel-Power Event ID 41を確認する",
+        "BugCheck Event ID 1001やWER-SystemErrorReportingのダンプ記録を確認する",
+        "直前のDisk・storport・WHEA-Logger・ドライバー関連エラーを調べる",
+        "電源断、強制リセット、ハングアップ、ブルースクリーンの可能性を区別する",
+        "6008単独では原因を特定できないため、ダンプ・ハードウェアログ・前後のイベントを組み合わせて判断する"
       ],
       "supportingSourceNote": "Microsoft Learnに記載されたイベントのProvider・ID・ログ名と説明に基づく。環境固有の原因はイベント本文・XML・同時刻の関連ログで確認する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-USER32-1074",
@@ -18425,16 +18426,17 @@
         "トラブルシューティング"
       ],
       "steps": [
-        "イベントビューアーのWindowsログ > システムでProvider User32、Event ID 1074を確認する",
-        "本文からProcess Name、ユーザー、Reason Code、Shutdown Type、Commentを記録する",
-        "shutdown.exeやwmiprvse.exeなどのプロセスが記録されている場合、該当プロセスを起動したタスク・管理製品・スクリプトを調べる",
-        "Windows Updateやソフトウェア導入が関係する場合、WindowsUpdateClient 19やService Control Manager 7045を直前の時刻で確認する",
-        "正常終了の確認ではKernel-General 13、EventLog 6006・6009を確認する",
-        "予期しない再起動との関連確認ではKernel-Power 41、EventLog 6008、WER-SystemErrorReporting 1001を照合する",
-        "Event ID 1074単独でクラッシュや電源障害と判断しない。イベント本文と前後のログで判断する"
+        "SystemログでProvider User32、Event ID 1074の記録時刻を確認する",
+        "イベント本文からシャットダウン・再起動を開始したプロセス名と実行ユーザーを記録する",
+        "理由コード、コメント、計画された操作かどうかを確認する",
+        "同時刻のWindows Update・サービス管理・タスクスケジューラ関連イベントを確認する",
+        "複数回発生する場合はイベント時刻とプロセス名から実行元のタスクや管理製品を調べる",
+        "予期しない終了との区別にはEventLog 6008、Kernel-Power 41、BugCheck 1001を照合する",
+        "組織管理端末ではグループポリシー・更新管理・再起動制御ポリシーを確認する",
+        "1074は再起動・シャットダウン要求元を示す手掛かりとして扱い、実際の終了完了は後続イベントで確認する"
       ],
       "supportingSourceNote": "Microsoft Learnは1074を終了・再起動を開始したプロセスの記録として説明し、13・41・6008・6009・1001・19・7045などと時系列で照合する方法を示す。Provider・Systemログの識別を維持する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SCM-7000",
@@ -18739,13 +18741,17 @@
         "CBS.log"
       ],
       "steps": [
-        "Microsoft-Windows-WindowsUpdateClient/OperationalでEvent ID 19を抽出する",
-        "更新タイトル・KB番号・時刻・EventDataを記録する",
-        "同ProviderのSystemログEvent ID 19とチャネルを区別する",
-        "WindowsUpdate.logとCBS.logで更新処理を照合する"
+        "Applications and Services Logs > Microsoft > Windows > WindowsUpdateClient > Operationalを開く",
+        "Provider Microsoft-Windows-WindowsUpdateClient、Event ID 19、記録時刻を確認する",
+        "イベント本文と詳細XMLから更新プログラムのKB番号・タイトルを記録する",
+        "同じKB番号についてダウンロード・インストール・再起動関連イベントを時系列で確認する",
+        "設定画面の更新履歴とイベント記録のKB番号・日時を照合する",
+        "複数端末で発生している場合はOSビルド・更新リング・配信元の違いを比較する",
+        "インストール成功後も問題が残る場合は対象アプリ・ドライバー・再起動状態を別途調査する",
+        "Event ID 19は成功記録として扱い、障害原因と判断せず前後の失敗イベントと併せて利用する"
       ],
       "supportingSourceNote": "Microsoft Q&AのPowerShell抽出例ではOperationalログのIDと意味をこのように分類している。Microsoft公式のイベント仕様としては未確認。OSビルド別マニフェスト・実機イベントXMLで検証する。Event ID 34はダウンロード完了でありインストール成功を意味しない。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WUOP-20",
@@ -18801,13 +18807,17 @@
         "CBS.log"
       ],
       "steps": [
-        "OperationalログのEvent ID 20を抽出する",
-        "HRESULT・KB番号・更新タイトル・時刻を記録する",
-        "CBS.logで失敗したパッケージと処理段階を確認する",
-        "WindowsUpdate.logとUpdateSessionOrchestration ETLを時刻で照合する"
+        "WindowsUpdateClient/OperationalログでProviderとEvent ID 20を確認する",
+        "イベント本文・XMLからKB番号、HRESULT、エラー文字列、発生時刻を記録する",
+        "同じKB番号のEvent ID 19・21など前後のイベントを確認する",
+        "Windows Updateの設定画面で更新履歴と失敗対象を照合する",
+        "空き容量、保留中の再起動、日時設定、ネットワーク接続を確認する",
+        "Windows Updateコンポーネントや関連サービスの状態を確認する",
+        "エラーコードをMicrosoft公式の更新エラー資料で照合し、該当する修復手順を選ぶ",
+        "修復後に再試行し、同じKB番号のイベントと更新履歴で結果を確認する"
       ],
       "supportingSourceNote": "Microsoft Q&AのPowerShell抽出例ではOperationalログのIDと意味をこのように分類している。Microsoft公式のイベント仕様としては未確認。OSビルド別マニフェスト・実機イベントXMLで検証する。Event ID 34はダウンロード完了でありインストール成功を意味しない。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WUOP-21",
@@ -18863,13 +18873,17 @@
         "CBS.log"
       ],
       "steps": [
-        "OperationalログのEvent ID 21を抽出する",
-        "更新タイトル・再起動要求に関するEventDataを記録する",
-        "User32 1074、Kernel-General 13、EventLog 6005/6008と照合する",
-        "対象OSビルドのイベントマニフェストと実機XMLで確認する"
+        "WindowsUpdateClient/OperationalログでEvent ID 21と記録時刻を確認する",
+        "イベント本文・XMLから対象KB番号と再起動要求の内容を記録する",
+        "同じ更新のEvent ID 19・20などインストール結果を確認する",
+        "Windows Updateの更新履歴で再起動待ち・インストール保留の状態を確認する",
+        "ユーザー作業やサーバー業務への影響を確認して再起動可能な時間帯を調整する",
+        "再起動前に作業内容を保存し、必要に応じてサーバーの冗長性・保守手順を確認する",
+        "再起動後にOSビルド、更新履歴、保留中の再起動状態を確認する",
+        "再起動要求イベント単独を失敗と判断せず、対象KBの適用結果と組み合わせて判定する"
       ],
       "supportingSourceNote": "Microsoft Q&AのPowerShell抽出例ではOperationalログのIDと意味をこのように分類している。Microsoft公式のイベント仕様としては未確認。OSビルド別マニフェスト・実機イベントXMLで検証する。Event ID 34はダウンロード完了でありインストール成功を意味しない。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WUOP-31",
@@ -18926,14 +18940,17 @@
         "CBS.log"
       ],
       "steps": [
-        "Event ViewerでMicrosoft-Windows-WindowsUpdateClient/OperationalのEvent ID 31を開く",
-        "Level、Task、Opcode、Keywordsを確認し、ダウンロード失敗イベントかを確認する",
-        "EventDataのerrorCode、updateTitle、updateGuid、updateRevisionNumberを記録する",
-        "同時刻のWindowsUpdate.logでDownloadManager/ProtocolTalkerを確認する",
-        "errorCodeとWSUS/Windows Update/プロキシ/配信経路を照合して対処する"
+        "WindowsUpdateClient/OperationalログでEvent ID 31と時刻を確認する",
+        "イベント本文・XMLから対象更新、ダウンロードURLやエラーコードが記録されていれば保存する",
+        "同じKB番号に関するEvent ID 20など後続のインストール失敗を確認する",
+        "端末のネットワーク、プロキシ、VPN、DNS、TLS検査の影響を確認する",
+        "配信元がWSUS・Configuration Manager・Windows Updateのどれかを確認する",
+        "配信元サーバー側の同期・承認・コンテンツ配置状態を確認する",
+        "空き容量とBITS・Windows Update関連サービスの状態を確認する",
+        "エラーコードと管理方式に対応するMicrosoft公式手順で対処し、再ダウンロード結果を確認する"
       ],
       "supportingSourceNote": "Microsoft Q&Aの実イベントXMLにはEvent ID 31、Level Error、Opcode Download、Keywords Download/Failure、errorCode等が掲載されている。Microsoft公式イベント仕様として確定していないためunverifiedを維持。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WUOP-34",
@@ -18989,13 +19006,17 @@
         "CBS.log"
       ],
       "steps": [
-        "OperationalログのEvent ID 34を抽出する",
-        "更新ID・リビジョン・時刻・EventDataを記録する",
-        "WindowsUpdate.logとUpdateSessionOrchestration ETLでダウンロード処理を照合する",
-        "ダウンロード完了とインストール成功を区別する"
+        "WindowsUpdateClient/OperationalログでEvent ID 34と記録時刻を確認する",
+        "イベント本文・XMLから対象KB番号とダウンロード対象を記録する",
+        "同じKB番号のEvent ID 31などダウンロード失敗イベントがないか確認する",
+        "続くインストールイベントの有無と結果を時系列で確認する",
+        "更新履歴とダウンロード済み更新の状態を照合する",
+        "ダウンロード完了後にインストールが進まない場合は空き容量と再起動待ちを確認する",
+        "WSUS等の管理環境では配信元の承認・適用対象グループを確認する",
+        "Event ID 34はダウンロード完了の記録として扱い、インストール成功とは区別する"
       ],
       "supportingSourceNote": "Microsoft Q&AのPowerShell抽出例ではOperationalログのIDと意味をこのように分類している。Microsoft公式のイベント仕様としては未確認。OSビルド別マニフェスト・実機イベントXMLで検証する。Event ID 34はダウンロード完了でありインストール成功を意味しない。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-EVENTLOG-6006",
