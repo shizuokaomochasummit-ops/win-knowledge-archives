@@ -1467,9 +1467,9 @@
       ],
       "code": "Event ID 4770",
       "title": "Kerberos - Event ID 4770 Kerberosサービスチケットが更新された",
-      "description": "Kerberosサービスチケットの更新を示す監査イベント。",
-      "cause": "監査イベントのため、記録されたこと自体が障害を意味するとは限らない。監査ポリシー、対象サーバー、操作内容により発生条件が異なる。",
-      "solution": "イベント詳細/XMLでアカウント・対象オブジェクト・要求内容・結果を確認し、同時刻の関連ログおよび変更作業記録と照合する。必要なイベントが記録されない場合は該当する高度な監査ポリシーと監査対象のSACLを確認する。",
+      "description": "Kerberosサービスチケット（TGS）が更新されたときにドメインコントローラーで生成される成功監査イベント。新規サービスチケット要求を示す4769とは異なる更新操作を記録する。",
+      "cause": "サービスチケットが更新されたことを示す正常な監査イベント。記録されたこと自体は障害を意味しない。",
+      "solution": "SecurityログのイベントXMLでTargetUserName、ServiceName、Client Address、Ticket Options、Ticket Encryption Typeなど、実際に存在するフィールドと発生時刻を確認する。4769の新規要求やサービス利用状況と照合し、監査量の分析ではアカウント・サービス・時間帯で絞り込む。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -1487,6 +1487,7 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn - Advanced Audit Policy Configuration",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-service-ticket-operations",
         "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
       ],
       "reliability": "unassessed",
@@ -8682,17 +8683,17 @@
       "eventLog": "System",
       "eventProviderScope": "Microsoft Learn公式資料にNETLOGON Source / Systemログの例あり。実機XML未採取。",
       "eventIds": [
-        "5722"
+        "5721"
       ],
       "code": "Event ID 5721",
       "title": "Netlogon - Event ID 5721 ドメインコントローラー側にコンピューターアカウントがなくセッション設定に失敗",
-      "description": "ドメインコントローラーが、セッション設定に必要なメンバーコンピューターのアカウントをドメイン内で確認できず、Netlogonセッションの設定に失敗したことを示す。",
-      "cause": "コンピューターアカウントの欠落・不整合、ドメイン参加状態、信頼関係、複製遅延などが関係する可能性がある。",
-      "solution": "対象コンピューター名とアカウントの存在、ドメイン参加状態、DC間のAD複製、同時刻の5722・5723を確認する。アカウント再作成や再参加は影響範囲を確認してから実施する。",
+      "description": "Netlogonがドメインコントローラーとのセッションを設定しようとした際、DC側に対象コンピューターまたは信頼アカウントが存在せず、セッション設定に失敗したことを示す。Microsoftの事例では、DC自身のドメインコンピューターアカウントが見つからず、DCへのログオンが拒否されるケースもある。",
+      "cause": "対象ドメインのコンピューターアカウントまたはドメイン間信頼アカウントの欠落・削除・不整合、ドメイン参加や信頼関係の問題、DC間複製不整合など。",
+      "solution": "イベント本文の対象コンピューター名、接続先DC、ドメイン名を確認し、該当するコンピューターアカウントまたは信頼アカウントの存在・有効状態を確認する。DC自身で発生した場合はDSRMでの起動可否とDCコンピューターアカウントを調査する。5722・5723・5719やDirectory Serviceログ、AD複製状態も照合し、アカウント再作成や再参加は影響範囲を確認してから実施する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
-        "Event ID 5722"
+        "Event ID 5721"
       ],
       "resolutionCodes": [],
       "windows": [],
@@ -8733,17 +8734,17 @@
       "eventLog": "System",
       "eventProviderScope": "Microsoft Learn公式資料にNETLOGON Source / Systemログの例あり。実機XML未採取。",
       "eventIds": [
-        "5722"
+        "5823"
       ],
       "code": "Event ID 5823",
       "title": "Netlogon - Event ID 5823 コンピューターアカウントのパスワード変更成功",
-      "description": "コンピューターがドメインコントローラー上でコンピューターアカウントのパスワードを正常に変更したことを示す。セキュアチャネル障害の調査で、最後に成功したパスワード変更時点を把握する手掛かりになる。",
-      "cause": "通常は成功を示す情報イベント。",
-      "solution": "イベント時刻と接続先DCを確認し、障害発生時刻やpwdLastSet、Netlogon関連イベントと照合する。単独では現在のセキュアチャネル正常性を保証しない。",
+      "description": "コンピューターがドメインコントローラー上のコンピューターアカウントパスワードを正常に変更したことを示す情報イベント。Microsoft資料によると、このイベントはパスワードを変更したクライアント側のSystemログに記録される。",
+      "cause": "通常はドメイン参加コンピューターが機械アカウントパスワードを正常にローテーションしたことを示す。既定のパスワード変更間隔に従った通常動作である場合がある。",
+      "solution": "クライアント側Systemログの発生時刻と接続先DC名を記録する。AD側コンピューターオブジェクトのpwdLastSetと、端末側LSA secretのcupdtimeをMicrosoft手順に沿って比較し、セキュアチャネル障害発生時のパスワード不一致調査に利用する。イベントがないことだけで変更失敗と断定しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
-        "Event ID 5722"
+        "Event ID 5823"
       ],
       "resolutionCodes": [],
       "windows": [],
