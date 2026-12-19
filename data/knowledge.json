@@ -1030,10 +1030,10 @@
       "type": "eventid",
       "title": "Disk - Event ID 153 ストレージI/O操作の再試行",
       "code": "Event ID 153",
-      "description": "ディスクへのI/O操作が再試行されたことを示します。Microsoftによると、Storportミニポート（アダプター/HBA）ドライバーが要求をタイムアウトした場合に記録されます。Event ID 129とはタイムアウトを記録するドライバー層が異なります。",
-      "cause": "ストレージサブシステムの過負荷、コントローラー容量不足、コントローラーのスロットリング設定、iSCSIネットワークやMPIO構成の問題などが考えられます。Event ID 153だけで物理ディスク故障とは断定できません。",
-      "solution": "パフォーマンス統計でI/Oトラフィックの分散を確認し、コントローラー容量・設定、iSCSI経路、MPIO構成を調査します。改善しない場合はハードウェアベンダーにドライバー固有のタイムアウトを確認します。",
-      "steps": "1. イベント本文のディスク番号と論理ブロックアドレスを記録\n2. パフォーマンスモニターでI/O負荷とトラフィックの分散を確認\n3. コントローラー数・容量・スロットリング設定を確認\n4. iSCSIのケーブルやネットワークアダプター、MPIOのパス構成を確認\n5. 改善しない場合はハードウェアベンダーにドライバーのタイムアウト情報を確認",
+      "description": "Disk / System のイベント。ディスクへのI/O要求が再試行されたことを示す。Microsoftの説明では、Storportミニポート（アダプター/HBA）ドライバー側で要求がタイムアウトした場合に記録される。Event ID 129はStorport.sys側でディスク要求がタイムアウトした場合に記録され、両者はタイムアウトを検出する層が異なる。",
+      "cause": "ストレージサブシステムの過負荷やI/O遅延により要求がタイムアウトする場合がある。HBA/ミニポートドライバー、RAID/SAN/iSCSI、MPIOパス、ネットワーク、ファームウェア等も調査対象。Event ID 153だけで物理ディスク故障とは断定できず、同時刻の他イベントや性能情報との照合が必要。",
+      "solution": "ディスク番号・論理ブロックアドレス・時刻を記録し、PerfMon等でI/O負荷、キュー、遅延、トラフィック分散を確認する。Event ID 129・11・51・55・157等と照合し、HBA/ミニポート、RAID/SAN/iSCSI、MPIO、ドライバー・ファームウェアを調査する。",
+      "steps": "1. SystemログでProvider=Disk、Event ID 153を確認し、イベント本文のDisk番号、論理ブロックアドレス、時刻、詳細XMLを保存する。\n2. 同時刻のStorport 129、Disk 7/11/51/157、Ntfs 55/98、MPIO・iSCSI関連イベントを照合する。\n3. Microsoftの区別に従い、153はStorportミニポート（アダプター/HBA）側、129はStorport.sys側のタイムアウトとして切り分ける。イベント番号だけで原因部品を断定しない。\n4. PerfMonでPhysical DiskのAvg. Disk sec/Read・Write、Current Disk Queue Length、IO量やコントローラーの負荷を確認し、時間帯・対象ディスク・ワークロードとの相関を調べる。\n5. HBA/RAIDコントローラーの容量・負荷・スロットリング設定、ミニポートドライバー、ファームウェアの対応状況をメーカー資料で確認する。\n6. iSCSI/SAN/FC環境ではネットワーク遅延・パケット損失・ケーブル・スイッチ・LUN応答、MPIOのパス状態と冗長性を確認する。\n7. 重要データのバックアップを確保し、再発頻度とアプリケーション影響を記録する。タイムアウト値やレジストリを根拠なく変更せず、必要な変更はベンダー指示と保守計画に従う。",
       "windows": "",
       "manufacturer": "",
       "keywords": [
@@ -1048,7 +1048,7 @@
         "Storport"
       ],
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
-      "updatedAt": "2026-12-18",
+      "updatedAt": "2026-12-19",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "reviewStatus": "未確認",
@@ -1065,7 +1065,9 @@
       "sourceTitle": "Guidance for Troubleshooting Data Corruption and Disk Errors",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/iscsi-storage-connectivity-troubleshooting"
       ]
     },
     {
