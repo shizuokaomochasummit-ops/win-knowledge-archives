@@ -19635,7 +19635,8 @@
       "sourceTitle": "Microsoft Windows 10 1909 GP OS Administrative Guidance",
       "sourceUrls": [
         "https://download.microsoft.com/download/7/7/3/77303254-05fb-4009-8a39-bf5fe7484a41/Windows%2010%201909%20GP%20OS%20Administrative%20Guide.pdf",
-        "https://download.microsoft.com/download/9/1/7/9178ce6a-8117-42e7-be0d-186fc4a89ca6/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2821H2%20et%20al%29.pdf"
+        "https://download.microsoft.com/download/9/1/7/9178ce6a-8117-42e7-be0d-186fc4a89ca6/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2821H2%20et%20al%29.pdf",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-always-on-vpn"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -19652,13 +19653,17 @@
         "VPN接続"
       ],
       "steps": [
-        "イベントビューアー→アプリケーションとサービスログ→Microsoft→Windows→VPN-Client→Operationalを開く。",
-        "Provider Microsoft-Windows-VPN-Client、Event ID 10002を確認し、プロファイル名・Error ID・Connection Propertiesを記録する。",
-        "プロファイル作成を実行した時刻と、MDM/グループポリシー/PowerShell/手動設定の変更履歴を照合する。",
-        "Error IDとVPN方式、サーバー設定、証明書・認証・接続プロパティを個別に調べる。",
-        "修正したプロファイル定義で再作成し、Operationalログに成功イベントが記録されるか確認する。"
+        "VPN-Client/OperationalログでProvider Microsoft-Windows-VPN-Client、Event ID 10002を確認し、イベント全文/XMLを保存する。",
+        "プロファイル名、Error ID、Connection Properties、VPN方式、発生時刻を記録する。",
+        "プロファイル作成元が手動、PowerShell、MDM、グループポリシー、Always On VPN配布のどれか確認する。",
+        "直前のプロファイル配布・スクリプト実行・VPNクライアントやWindows更新履歴を照合する。",
+        "Error IDとイベント本文を確認し、VPN方式・サーバー名・トンネル設定・認証プロパティのどの設定項目で失敗したか切り分ける。",
+        "Always On VPNではApplicationログのRasClient、NPSログ、RRAS側ログも確認し、プロファイル作成失敗と接続/認証失敗を分けて調査する。",
+        "プロファイル定義を修正する場合は既存設定を保存し、影響端末を限定して再配布・再作成する。",
+        "VPN-Client/Operationalで再作成結果を確認し、接続段階の障害が残る場合はRasClientエラーコードとNPS Reason Codeを追跡する。"
       ],
-      "supportingSourceNote": "Microsoft公式Administrative Guidanceのイベント一覧に、Event ID 10002 / Microsoft-Windows-VPN-Client/Operational / VPN Profile could not be createdと記載。イベントの存在・Provider・ログ・メッセージは公式資料で確認済み。具体的な原因と解決方法は個別のError IDに依存するため、一般化せず調査手順として記載。"
+      "supportingSourceNote": "Microsoft公式Administrative Guidanceのイベント一覧に、Event ID 10002 / Microsoft-Windows-VPN-Client/Operational / VPN Profile could not be createdと記載。イベントの存在・Provider・ログ・メッセージは公式資料で確認済み。具体的な原因と解決方法は個別のError IDに依存するため、一般化せず調査手順として記載。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WLAN-10002",
@@ -19718,14 +19723,17 @@
         "再接続"
       ],
       "steps": [
-        "イベントビューアー→Windowsログ→SystemでProvider Microsoft-Windows-WLAN-AutoConfig、Event ID 10002を確認する。",
-        "イベント本文/XMLからExtensibleModulePathと発生時刻を記録し、DLLがどの無線LANベンダー・ドライバーに属するか確認する。",
-        "同時刻のWLAN-AutoConfig/Operationalログで接続開始・失敗・切断・再接続イベントを確認する。",
-        "デバイスマネージャーで無線LANアダプター名とドライバーバージョンを確認し、PC/無線LANメーカー公式ドライバーと照合する。",
-        "単発でWi-Fi機能に問題がない場合は、イベントだけを理由にドライバー削除や設定変更を行わない。",
-        "切断やスリープ復帰後の問題を伴う場合は、ドライバー更新・ロールバック、電源管理設定、メーカー製無線ユーティリティとの競合を切り分ける。"
+        "SystemログでProvider Microsoft-Windows-WLAN-AutoConfig、Event ID 10002を確認し、イベント全文/XMLを保存する。",
+        "イベント本文のExtensibleModulePath、発生時刻、無線LANアダプター名を記録する。",
+        "DLLパスからメーカー製拡張モジュールを特定し、アダプターのドライバー版・日付・署名を確認する。",
+        "同時刻のWLAN-AutoConfig/Operationalログで接続失敗・切断・再接続・認証イベントを時系列で照合する。",
+        "Device Manager、Kernel-PnP、NDISなどのSystemイベントとスリープ/復帰、ドライバー更新履歴を確認する。",
+        "Wi-Fiに実害がない単発イベントなら、イベントだけを理由にドライバーを削除・再インストールしない。",
+        "切断や再接続不良を伴う場合はPC/無線LANメーカー公式ドライバー・ファームウェアを確認し、直前更新後ならサポート対象のロールバックも検討する。",
+        "修正後に接続・ローミング・スリープ復帰を再現確認し、Operationalログとイベント再発の有無を記録する。"
       ],
-      "supportingSourceNote": "Microsoft Q&AのイベントXML例はProvider Microsoft-Windows-WLAN-AutoConfig、System、Event ID 10002、EventData.ExtensibleModulePathを掲載。Microsoft LearnのWireless network connectivity troubleshootingは、無線アダプター、WLAN AutoConfigサービス、Operationalログ、ドライバー・ファームウェア・BIOS変更の確認を案内する。イベントID 10002自体の詳細仕様はQ&A例に基づくため未確認扱い。"
+      "supportingSourceNote": "Microsoft Q&AのイベントXML例はProvider Microsoft-Windows-WLAN-AutoConfig、System、Event ID 10002、EventData.ExtensibleModulePathを掲載。Microsoft LearnのWireless network connectivity troubleshootingは、無線アダプター、WLAN AutoConfigサービス、Operationalログ、ドライバー・ファームウェア・BIOS変更の確認を案内する。イベントID 10002自体の詳細仕様はQ&A例に基づくため未確認扱い。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WLAN-11004",
@@ -19783,14 +19791,17 @@
         "切断"
       ],
       "steps": [
-        "イベントビューアー→アプリケーションとサービスログ→Microsoft→Windows→WLAN-AutoConfig→OperationalでEvent ID 11004を確認する。",
-        "Adapter、SSID、Security Hint、Interface GUID、発生時刻を記録する。MACアドレスやSSIDなどの識別情報を共有する場合は必要に応じてマスキングする。",
-        "同じ接続試行の11010（開始）、11005（成功）、11006（失敗）、8001（接続成功）、8003（切断）を時系列で並べる。",
-        "11005と8001が続き接続が維持されている場合は、11004単独を障害と判断しない。",
-        "11006や8003が続く場合はReason/Reason Code、Security Hint、証明書・PSK・802.1X設定、AP側ログを確認する。",
-        "問題が継続する場合は無線LANアダプターのドライバー、ファームウェア、Windows更新履歴をメーカー公式情報と照合する。"
+        "WLAN-AutoConfig/OperationalでEvent ID 11004を確認し、イベント全文/XML、Adapter、SSID、Security Hint、時刻を保存する。",
+        "同じ接続試行の11010（セキュリティ処理開始）、11005（成功）、11006（失敗）、8001（接続成功）、8003（切断）を時系列で並べる。",
+        "11004単独では認証失敗と判断せず、後続の11005/8001で接続が成立したか確認する。",
+        "11006や8003が続く場合はReason/Reason Code、Security Hint、認証方式、接続プロファイルを確認する。",
+        "802.1X/EAPではクライアント証明書の期限・信頼チェーン・用途、ユーザー/コンピューター資格情報、RADIUSログを確認する。",
+        "PSK方式では端末とアクセスポイントのPSK、WPA方式、暗号設定を照合する。",
+        "切断が続く場合はAP/コントローラー側ログ、電波品質、ローミング、無線LANドライバー・ファームウェアを確認する。",
+        "修正後に再接続を試し、11004の後に認証成功・接続成功イベントが続くか確認する。"
       ],
-      "supportingSourceNote": "Microsoft Q&Aの実例ではOperationalログ、Task MsmSecurity、Event ID 11004、Wireless security stoppedおよびSecurity Hintが示される。別のQ&A例では11004の後に11010・11005が記録され、Wi-Fiが切断されない場合も報告されている。Microsoft LearnはWLAN-AutoConfig/Operationalログを接続・認証問題の調査に使うよう案内。したがって11004単独で障害確定しない。"
+      "supportingSourceNote": "Microsoft Q&Aの実例ではOperationalログ、Task MsmSecurity、Event ID 11004、Wireless security stoppedおよびSecurity Hintが示される。別のQ&A例では11004の後に11010・11005が記録され、Wi-Fiが切断されない場合も報告されている。Microsoft LearnはWLAN-AutoConfig/Operationalログを接続・認証問題の調査に使うよう案内。したがって11004単独で障害確定しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WLAN-11005",
@@ -19892,7 +19903,9 @@
       "sourceUrls": [
         "https://download.microsoft.com/download/c/8/3/c83090c7-d299-4d26-a1c3-fb2bf2d77a7b/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2822H2%29.pdf",
         "https://download.microsoft.com/download/9/1/7/9178ce6a-8117-42e7-be0d-186fc4a89ca6/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2821H2%20et%20al%29.pdf",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -19912,13 +19925,17 @@
         "切断"
       ],
       "steps": [
-        "WLAN-AutoConfig/OperationalでProviderとEvent ID 11006を確認し、SSID・Adapter・Authentication・Encryption・Reason/Reason Codeを記録する。",
-        "同じ接続試行の11010、11004、8002、12013を時系列で照合する。",
-        "802.1X/EAPの場合は証明書の有効期限・信頼チェーン・用途、ユーザー/コンピューター資格情報、RADIUS側拒否理由を確認する。",
-        "PSK方式の場合は端末とアクセスポイントのPSK・WPA方式・暗号スイートを確認する。",
-        "特定端末だけで発生するか、複数端末・複数SSIDで発生するかを比較し、端末ドライバーとAP側設定を切り分ける。"
+        "WLAN-AutoConfig/OperationalでEvent ID 11006を確認し、イベントXML、SSID、Adapter、Authentication、Encryption、Reason/Reason Code、時刻を保存する。",
+        "同じ接続試行の11010、11004、8002、12013を時系列で照合し、失敗段階を特定する。",
+        "802.1X/EAPの場合はEAP方式、クライアント/サーバー証明書の期限・信頼チェーン・EKU、ユーザー/コンピューター資格情報を確認する。",
+        "NPS/RADIUS環境ではサーバー側のSecurityログ・NPSログから拒否理由、ポリシー名、EAP方式を照合する。",
+        "PSK方式の場合は端末とAPのPSK、WPA2/WPA3方式、暗号スイートの不一致を確認する。",
+        "影響が特定端末か複数端末かを比較し、端末ドライバー・GPO/MDMプロファイルとAP側ポリシーを切り分ける。",
+        "Microsoftの802.1Xトラブルシューティングに従い、必要ならクライアントとNPS双方のトレースを採取する。",
+        "修正後に再認証し、11005/8001など成功イベントとNPS側の認証結果を確認する。"
       ],
-      "supportingSourceNote": "MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。"
+      "supportingSourceNote": "MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WLAN-8002",
@@ -19956,7 +19973,9 @@
       "sourceUrls": [
         "https://download.microsoft.com/download/c/8/3/c83090c7-d299-4d26-a1c3-fb2bf2d77a7b/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2822H2%29.pdf",
         "https://download.microsoft.com/download/9/1/7/9178ce6a-8117-42e7-be0d-186fc4a89ca6/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2821H2%20et%20al%29.pdf",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -19976,13 +19995,17 @@
         "切断"
       ],
       "steps": [
-        "WLAN-AutoConfig/OperationalでEvent ID 8002を確認し、Reason/Reason Code、SSID、Adapter、時刻を記録する。",
-        "同時刻の11006、12013、8001、8003などを照合し、失敗した接続試行を特定する。",
-        "802.1Xの場合はEAP・証明書・資格情報・RADIUSログを確認する。PSKの場合はPSKとWPA/暗号設定を確認する。",
-        "電波強度、AP接続台数・拒否ポリシー、無線LANドライバーとファームウェアを確認する。",
-        "認証・接続が成功した後の通信障害であれば、DHCP・IP・DNSを別工程として調べる。"
+        "WLAN-AutoConfig/OperationalでEvent ID 8002を確認し、イベントXML、SSID、Adapter、Reason/Reason Code、接続時刻を保存する。",
+        "同一試行の11006（セキュリティ失敗）、12013（ユーザーアカウント起因）、11010/11005と照合する。",
+        "接続失敗が無線関連付け、認証、セキュリティ確立のどの段階か、直前・直後のイベントで特定する。",
+        "802.1X/EAPなら証明書、資格情報、EAP方式、NPS/RADIUS拒否ログを確認する。PSKならPSKとAPのWPA/暗号設定を照合する。",
+        "電波強度、チャネル、AP側拒否・接続上限、ローミング、無線LANアダプターのドライバーを確認する。",
+        "接続確立後にIPを取得できない症状は別工程として、DHCP・IP構成・DNS・ルーティングを調査する。",
+        "ネットワークスタックのリセットやプロファイル削除前に、netsh wlan show drivers/interfaces/profilesとnetsh wlan show wlanreportで証拠を採取する。",
+        "修正後に同じSSIDへ接続し、8001等の成功イベント、IP取得、DNS名前解決、実通信を段階別に確認する。"
       ],
-      "supportingSourceNote": "MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。"
+      "supportingSourceNote": "MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WLAN-8003",
@@ -20020,7 +20043,9 @@
       "sourceUrls": [
         "https://download.microsoft.com/download/c/8/3/c83090c7-d299-4d26-a1c3-fb2bf2d77a7b/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2822H2%29.pdf",
         "https://download.microsoft.com/download/9/1/7/9178ce6a-8117-42e7-be0d-186fc4a89ca6/Microsoft%20Windows%2C%20Windows%20Server%2C%20Azure%20Stack%20Administrative%20Guide%20%2821H2%20et%20al%29.pdf",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -20040,13 +20065,17 @@
         "切断"
       ],
       "steps": [
-        "WLAN-AutoConfig/OperationalでEvent ID 8003を確認し、Reason/Reason Code、SSID、Adapter、時刻を記録する。",
-        "直前の8001、11005/11006、11004、直後の再接続イベントを時系列で照合する。",
-        "スリープ・シャットダウン・ユーザー切断・APローミングなど、予定された切断か確認する。",
-        "予期しない切断なら電波強度、AP/コントローラー側ログ、無線LANドライバー、アダプター電源管理を確認する。",
-        "802.1X環境では証明書・資格情報の再認証とRADIUS側ログを確認する。"
+        "WLAN-AutoConfig/OperationalでEvent ID 8003を確認し、イベントXML、Reason/Reason Code、SSID、Adapter、時刻を保存する。",
+        "直前の8001（接続成功）、11005/11006（セキュリティ処理）、直後の再接続イベントを時系列で照合する。",
+        "ユーザー切断、スリープ/シャットダウン、AP間ローミング、電波圏外など予定された切断か確認する。",
+        "予期しない切断ならReason/Reason Code、信号強度、BSSID、チャネル、切断直前の状態遷移を確認する。",
+        "AP/無線LANコントローラー側ログとクライアント側ログを同じ時刻で照合し、AP側切断か端末側切断か切り分ける。",
+        "802.1X環境では再認証、証明書、資格情報、NPS/RADIUSログを確認する。",
+        "Windows更新、無線LANドライバー/ファームウェア、電源管理、スリープ復帰、VPN/セキュリティソフトの変更履歴を確認する。",
+        "修正前にnetsh wlan show wlanreportと必要なETWトレースを採取し、修正後の接続維持・ローミングを検証する。"
       ],
-      "supportingSourceNote": "MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。"
+      "supportingSourceNote": "MicrosoftのWindows Administrative Guide（22H2/21H2）に、Microsoft-Windows-WLAN-AutoConfig/Operationalの監査イベントとして明記。8002=接続失敗、8003=切断成功、11006=ワイヤレスセキュリティ失敗。イベント本文のReason/Reason Code等で個別の失敗理由を確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-APPHANG-1002",
@@ -22516,15 +22545,17 @@
         "Windows Server"
       ],
       "steps": [
-        "DNS Serverログのイベント全文とXMLを保存し、対象ゾーン名・拡張エラー・EventDataを確認する。",
-        "Event ID 4016が同時刻に発生しているか、DNS更新が停止しているかを調べる。",
-        "DNSサービス起動時のAD DS初期化待ちによる4004か、LDAP/AD更新タイムアウトに伴う4004かをイベント本文と発生タイミングで区別する。",
-        "dcdiag /test:dns、repadmin /replsummary、repadmin /showreplでAD DS・DNS・複製の健全性を確認する。",
-        "対象ゾーンのレプリケーションスコープと格納先Naming Contextを確認し、他のDCで同じレコードが見えるか比較する。",
-        "Windows Serverのビルドと累積更新を記録し、Microsoftが案内する既知問題・修正対象に該当するか確認する。",
-        "DNS監査ログ、Directory Serviceログ、必要に応じてネットワークトレースを採取し、LDAP操作がどこで停止するか調べる。"
+        "DNS ServerログでEvent ID 4004を開き、Provider、対象ゾーン、EventData、拡張エラー、発生時刻を保存する。",
+        "イベント本文を確認し、DNSサービス起動時にAD DSの準備が整っていない状態か、稼働中のLDAP/AD操作タイムアウトか区別する。",
+        "同時刻のDNS Server 4016/4013/4015、Directory Service、Systemログを照合し、DNS更新やゾーン読み込みが停止しているか確認する。",
+        "dcdiag /test:dns、repadmin /replsummary、repadmin /showreplでDC・DNS・AD複製の健全性を確認する。",
+        "対象ゾーンのAD統合設定とレプリケーションスコープ、格納先Naming Contextを確認し、他のDCでゾーン・レコードが参照できるか比較する。",
+        "DNSサービスアカウント/コンピューターアカウントの権限、LDAP到達性、DC間ネットワーク、時刻同期を確認する。",
+        "Windows Serverのバージョン・ビルド・更新プログラムを記録し、Microsoftの該当事例や既知問題に一致するか確認する。",
+        "必要に応じてDNS監査ログ・Directory Serviceログ・ネットワークトレースを採取し、修正後にゾーンロード・動的更新・名前解決を検証する。"
       ],
-      "supportingSourceNote": "Microsoft Learnの公式資料に基づく要約。Provider・Channel・EventDataのOS世代差異は実機XMLで未検証。Event IDだけで原因を断定せず、本文・Status/Error code・Activity ID・関連イベントを照合する。"
+      "supportingSourceNote": "Microsoft Learnの公式資料に基づく要約。Provider・Channel・EventDataのOS世代差異は実機XMLで未検証。Event IDだけで原因を断定せず、本文・Status/Error code・Activity ID・関連イベントを照合する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-GPO-1110",
