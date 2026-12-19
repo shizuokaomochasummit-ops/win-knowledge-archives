@@ -17865,14 +17865,17 @@
         "0x8004230F"
       ],
       "steps": [
-        "ApplicationログでProvider VSS、Event ID 11のイベントXMLを保存し、CLSID、Provider ID、HRESULT、Operationを確認する。",
-        "同時刻のVSS Event ID 12292とSystemログのService Control Manager Event ID 7023を確認し、swprvサービス終了との関連を調べる。",
-        "services.mscまたはGet-Service swprvでMicrosoft Software Shadow Copy Providerサービスの状態を確認する。",
-        "Microsoft資料の対象OSに該当する場合、HKLM\\SYSTEM\\CurrentControlSet\\services\\swprv\\ParametersのServiceDllが%Systemroot%\\System32\\swprv.dllを指すか確認する。レジストリ変更前にバックアップし、OSバージョンに合った手順を使用する。",
-        "修正後にVSS ProviderとWriterの状態を確認し、バックアップ先ボリュームへのシャドウコピー作成を再テストする。"
+        "ApplicationログでProvider=VSS、Event ID 11のイベントXMLを保存し、CLSID、Provider ID、HRESULT、Operationを確認する。",
+        "同時刻のVSS Event ID 12292とSystemログのService Control Manager 7023を確認し、swprvサービス終了との関連を調べる。",
+        "Get-Service swprvでMicrosoft Software Shadow Copy Providerサービスの状態と起動種別を確認する。",
+        "Microsoft資料の対象OSに該当する場合、HKLM\\SYSTEM\\CurrentControlSet\\services\\swprv\\ParametersのServiceDllが%Systemroot%\\System32\\swprv.dllを指すか確認する。",
+        "レジストリ変更前にキーをエクスポートし、OSバージョンに合ったMicrosoft手順を適用する。根拠なくDLLやサービス登録を変更しない。",
+        "vssadmin list providers、vssadmin list writersでProvider登録とWriter状態を確認する。",
+        "修正後にVSS Provider/Writer状態を再確認し、バックアップ先ボリュームでシャドウコピー作成をテストする。",
+        "再発時はVSS 11/12292、SCM 7023のXML、OSビルド、swprv設定を保存してMicrosoftサポートへ提示する。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 11（VSS/SW_PROV）、12292（VSS）、7023（Service Control Manager）を同一障害事例で掲載。ServiceDll不備はWindows Server 2008/2008 R2向けの記載であり、現行OSへ機械的に適用しない。 Microsoft KB 968776のWindows Server 2008/R2事例ではVSS Event ID 12292と11、swprv ProviderのServiceDll異常が関連する。旧OS固有の関連情報として扱う。",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-20",
       "relatedEventIds": [
         "Event ID 12292"
       ]
@@ -17899,7 +17902,7 @@
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-20",
       "id": "DRAFT-EVENT-VOLSNAP-67",
       "eventProviders": [
         "Volsnap"
@@ -17931,12 +17934,14 @@
         "c00000b5"
       ],
       "steps": [
-        "イベントビューアーのWindowsログ > システムでProvider Volsnap / Event ID 67を開き、イベントXMLのVolumeName、DeviceName、NTSTATUS、時刻を保存する。",
-        "同時刻のApplicationログでVSS Event ID 12289を確認し、HRESULT、Operation（例：EndPrepareSnapshots）、Context（例：System Provider）を照合する。",
-        "SystemログのVolsnap 30、Disk、StorPort、NtfsなどのI/O関連イベントを前後数分で確認し、同じボリューム・デバイスに集中しているか調べる。",
-        "vssadmin list writers、vssadmin list providers、vssadmin list shadows、vssadmin list shadowstorageでWriter/Provider/既存スナップショット/保存領域を確認する。WriterがStableでもSystem Provider側の問題を除外しない。",
-        "ディスクの状態・ファームウェア・ストレージドライバー・フィルタードライバー・負荷を確認し、重要データを先にバックアップする。イベント単独でVSS領域を全削除したり、サービスを強制終了しない。",
-        "同条件で再現する場合はイベントXML、VSSトレース、ストレージ診断情報を取得してMicrosoftまたはストレージ製品ベンダーへ調査依頼する。"
+        "SystemログでProvider=Volsnap、Event ID 67を開き、イベントXMLのVolumeName、DeviceName、NTSTATUS、時刻を保存する。",
+        "同時刻のApplicationログでVSS Event ID 12289を確認し、HRESULT、Operation、Contextを照合する。",
+        "SystemログのVolsnap 30、Disk、Storport、NtfsなどのI/O関連イベントを前後数分で確認する。",
+        "vssadmin list writers、list providers、list shadows、list shadowstorageでWriter/Provider/既存スナップショット/保存領域を確認する。",
+        "対象ボリュームのディスク状態、ファームウェア、ストレージドライバー、フィルタードライバー、I/O負荷を確認する。",
+        "バックアップを確保し、イベント単独でVSS領域全削除やサービス強制終了を行わない。",
+        "再現する場合はイベントXML、VSSトレース、ストレージ診断情報を採取してMicrosoftまたはストレージベンダーへ調査依頼する。",
+        "修正後にVSSスナップショット作成とバックアップを再実行し、同じNTSTATUSや関連イベントが再発しないか確認する。"
       ],
       "supportingSourceNote": "Microsoft Q&AのWindows 11事例に基づく未検証候補。VSS 12289 / 0x80070079 / EndPrepareSnapshots / System ProviderとVolsnap 67 / NTSTATUS c00000b5の同時発生が報告されている。公式仕様として一般化せず、実機イベントXMLで確認する。"
     },
@@ -17962,7 +17967,7 @@
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-20",
       "id": "DRAFT-EVENT-VOLSNAP-25",
       "eventProviders": [
         "Volsnap"
@@ -17995,11 +18000,14 @@
         "I/O load"
       ],
       "steps": [
-        "SystemログでProvider Volsnap、Event ID 25の全文と対象ボリュームを確認する。旧KBの例では「diff area file could not grow in time」と記録される。",
-        "vssadmin list shadowstorageでFor volume、保存先、Used/Allocated/Maximumを記録する。",
-        "保護対象と保存先の空き容量、保存領域の上限、I/O負荷・遅延を確認する。",
-        "同時刻のDisk 7/51/153、Storport 129、Ntfs 55とバックアップ製品ログを照合する。",
-        "保存領域の変更は既存復元ポイントへの影響を評価し、承認後に行う。現行OSでイベント本文が異なる場合はこの候補をそのまま適用しない。"
+        "SystemログでProvider=Volsnap、Event ID 25の全文と対象ボリュームを確認し、イベントXMLを保存する。",
+        "イベント本文がdiff area file could not grow in time等の内容か確認し、OSバージョン・ビルドも記録する。",
+        "vssadmin list shadowstorageで対象ボリューム、保存先、Used/Allocated/Maximumを記録する。",
+        "保護対象と保存先の空き容量、保存領域上限、ストレージI/O負荷・遅延を確認する。",
+        "同時刻のDisk 7/51/153、Storport 129、Ntfs 55、VSSイベントとバックアップ製品ログを照合する。",
+        "保存領域の変更は既存復元ポイント・バックアップ保持への影響を評価し、変更前に必要なバックアップを確保する。",
+        "現行OSでイベント本文や仕様が一致することを確認してから、Microsoftのvssadmin resize shadowstorage手順を適用する。",
+        "変更後にvssadmin list shadowstorageで値を再確認し、シャドウコピー作成・バックアップが完了するか検証する。"
       ],
       "supportingSourceNote": "Microsoft KB 925799の旧Windows Server 2003資料では、VolSnap Event ID 25をdiff area fileが時間内に拡張できずshadow copyが中止される事象として説明。過剰なI/Oまたはshadow copy storage不足が原因候補。旧OS資料のため現行Windows 10/11/Serverへの一般化はせず、イベント本文で判定する。"
     },
@@ -18059,14 +18067,17 @@
         "VSS"
       ],
       "steps": [
-        "SystemログのProvider Volsnap、Event ID 36のGeneral全文とDetails XMLを保存し、user imposed limitの文言を確認する。",
-        "vssadmin list shadowstorageで対象・保存先・Used/Allocated/Maximumを記録する。",
-        "保存領域のMaximumと保存先ボリュームの空き容量を確認する。",
-        "Disk、Ntfs、VSS、System Restoreの同時刻イベントを照合する。",
-        "サイズ変更は復元ポイント保持への影響を評価し、承認後にvssadmin resize shadowstorageを実行する。vssadmin delete shadows /allは復元ポイントを失うため安易に実行しない。"
+        "SystemログのProvider=Volsnap、Event ID 36のGeneral全文とDetails XMLを保存し、user imposed limit等の文言を確認する。",
+        "vssadmin list shadowstorageで対象ボリューム、保存先、Used/Allocated/Maximumを記録する。",
+        "保存領域のMaximumと保存先ボリュームの空き容量を確認し、上限到達か物理容量不足かを区別する。",
+        "Disk、Ntfs、VSS、System Restore、バックアップ製品の同時刻イベントを照合する。",
+        "復元ポイントやバックアップ保持要件を確認し、サイズ変更による既存スナップショットへの影響を評価する。",
+        "必要なバックアップを確保し、承認後に対象ボリュームを指定してvssadmin resize shadowstorageを実行する。",
+        "vssadmin delete shadows /allは復元ポイントを失うため安易に実行せず、削除が必要な場合は対象と影響を確認する。",
+        "変更後にUsed/Allocated/Maximumを再確認し、復元ポイント作成・バックアップ・イベント再発の有無を検証する。"
       ],
       "supportingSourceNote": "Microsoft KB 2528327はWindows 7 SP1のVolSnap Event ID 36で、user-imposed limitによりshadow copy storageを拡張できず、Diff Area不足となった例を説明。現行Windowsへの適用はイベント本文とOSビルドで確認するためunverifiedを維持する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SYSTEMRESTORE-8194",
@@ -18699,14 +18710,17 @@
         "トラブルシューティング"
       ],
       "steps": [
-        "Provider WER-SystemErrorReporting、Event ID 1001を確認する",
-        "BugCheckコード・4つのパラメーター・ダンプ保存先・Report IDを記録する",
-        "MEMORY.DMPまたはMinidumpを保全する",
-        "Kernel-Power 41とEventLog 6008の時刻を照合する",
-        "ダンプ解析で障害モジュール・ドライバーを確認する"
+        "SystemログでProvider=WER-SystemErrorReporting、Event ID 1001を確認し、イベントXMLとReport IDを保存する。",
+        "BugCheckコード、4つのパラメーター、ダンプ保存先、発生時刻を記録する。",
+        "ApplicationログのWindows Error Reporting 1001とは別レコードとして扱い、ProviderとChannelを必ず照合する。",
+        "MEMORY.DMPまたはMinidumpの存在、更新時刻、サイズを確認し、解析前に原本を保全する。",
+        "同時刻のKernel-Power 41、EventLog 6008、volmgrイベント、直前のドライバー・更新履歴を照合する。",
+        "WinDbgで!analyze -v、.bugcheck、lm t n等を実行し、BugCheckパラメーターと障害モジュールを確認する。",
+        "単一のスタックフレームや疑わしいドライバー名だけで原因を断定せず、複数ダンプ・再現条件・更新履歴と照合する。",
+        "解析結果、ダンプ、OSビルド、ドライバー一覧を保存し、修正後に再発有無を監視する。"
       ],
       "supportingSourceNote": "Microsoft Learnに記載されたイベントのProvider・ID・ログ名と説明に基づく。環境固有の原因はイベント本文・XML・同時刻の関連ログで確認する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WUOP-19",
@@ -19858,14 +19872,17 @@
         "無線LAN認証"
       ],
       "steps": [
-        "イベントビューアー→アプリケーションとサービスログ→Microsoft→Windows→WLAN-AutoConfig→OperationalでEvent ID 11005を確認する。",
+        "WLAN-AutoConfig/OperationalでProvider=Microsoft-Windows-WLAN-AutoConfig、Event ID 11005を確認し、イベントXMLを保存する。",
         "Adapter、SSID、Authentication、Encryption、Interface GUID、時刻を記録する。",
-        "同じ接続試行の11010（セキュリティ開始）、8001（WLAN接続成功）、20020（Hosted Networkクライアント認証成功）を確認する。",
-        "11005と8001が記録されていれば無線認証・接続処理は成功した可能性が高いが、インターネット疎通は別途確認する。",
-        "Wi-Fi接続済みなのに通信できない場合はipconfig /all、DHCP、デフォルトゲートウェイ、DNS、プロキシ、ファイアウォールを調べる。",
-        "直後に切断する場合は11004・11006・8003の理由、ローミング、AP/コントローラー側ログ、ドライバーを照合する。"
+        "同じ接続試行の11010（セキュリティ開始）、8001（WLAN接続成功）、20020（Hosted Network認証成功）を確認する。",
+        "11005と8001が記録されていれば無線認証・接続処理は成功した可能性が高いが、インターネット疎通までは保証しない。",
+        "Wi-Fi接続済みでも通信できない場合はipconfig /all、DHCP、デフォルトゲートウェイ、DNS、プロキシ、ファイアウォールを調べる。",
+        "直後に切断する場合は11004・11006・8003の理由、ローミング、AP/コントローラー側ログ、ドライバーを照合する。",
+        "接続失敗が再現する場合はnetsh wlan show wlanreportとWLAN-AutoConfig/Operationalログを採取する。",
+        "修正後に認証成功、8001、IP取得、DNS名前解決、実通信を段階別に確認する。"
       ],
-      "supportingSourceNote": "Microsoft Q&AのWi-Fi Directイベント例では11010（Wireless security started）の後に11005（Wireless security succeeded）が記録され、20020などとともにHosted Networkの認証成功を示す。別の接続ログ例でも11005と8001が並ぶ。Microsoft LearnはWLAN Operationalログを接続・認証の調査に使用し、接続済みだが通信できない場合はIP/DHCP/DNS等を切り分けるよう案内。Event ID 11005の個別仕様ページは未確認のため、実例ベースの未確認候補とする。"
+      "supportingSourceNote": "Microsoft Q&AのWi-Fi Directイベント例では11010（Wireless security started）の後に11005（Wireless security succeeded）が記録され、20020などとともにHosted Networkの認証成功を示す。別の接続ログ例でも11005と8001が並ぶ。Microsoft LearnはWLAN Operationalログを接続・認証の調査に使用し、接続済みだが通信できない場合はIP/DHCP/DNS等を切り分けるよう案内。Event ID 11005の個別仕様ページは未確認のため、実例ベースの未確認候補とする。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WLAN-11006",
@@ -20135,16 +20152,17 @@
         "ハングダンプ"
       ],
       "steps": [
-        "イベントビューアー → Windowsログ → ApplicationでProvider Application Hang、Event ID 1002、Level Errorを確認する。",
-        "イベント本文からアプリケーション名・バージョン、Process ID、Start Time、Application Path、Report ID、Hang typeを記録する。",
-        "同時刻のWindows Error Reporting Event ID 1001があればEvent Name（AppHangB1等）、Problem Signature、添付ダンプの有無を照合する。",
-        "Reliability Monitor（信頼性モニター）の問題履歴と、同時刻のApplication Error 1000、アプリ独自ログを確認する。",
-        "同じアプリで再発する場合は、プラグイン、シェル拡張、COM連携、ネットワーク・ファイルI/O、直前の更新を切り分ける。",
-        "必要に応じてProcDump等でハング時のプロセスダンプを収集する。ダンプには機密情報が含まれる可能性があるため保存・共有を制限する。",
-        "イベントIDだけでアプリやWindowsの破損と断定せず、再現条件・ハング種別・ダンプのスタックを合わせて判断する。"
+        "ApplicationログでProvider=Application Hang、Event ID 1002、Level Errorを確認し、イベントXMLを保存する。",
+        "アプリ名・バージョン、Process ID、Start Time、Application Path、Report ID、Hang typeを記録する。",
+        "同時刻のWindows Error Reporting 1001があればEvent Name、Problem Signature、添付ダンプの有無を照合する。",
+        "Reliability Monitorの問題履歴、Application Error 1000、アプリ独自ログを確認する。",
+        "同じアプリで再発する場合はプラグイン、シェル拡張、COM連携、ネットワーク・ファイルI/O、直前の更新を切り分ける。",
+        "必要に応じてProcDump等でハング時のプロセスダンプを収集する。ダンプに機密情報が含まれる可能性があるため保存・共有を制限する。",
+        "クリーンブートやアプリ修復・更新は再現条件とベンダー手順を確認して実施し、イベントIDだけでOS破損と断定しない。",
+        "修正後に同じ操作を再現し、ハング再発、WER記録、アプリログ、処理完了を確認する。"
       ],
       "supportingSourceNote": "Microsoft Q&Aの実イベント例でLog Name=Application、Source=Application Hang、Event ID=1002、Task Category=101、Level=ErrorおよびApplication Path、Process ID、Report ID、Hang typeを確認。コミュニティ投稿の例であるため未確認として保持し、実機XMLで再検証する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WHEA-20",
@@ -22412,11 +22430,14 @@
       "cause": "HBA/RAID/SATA/NVMeコントローラー、ドライバー、ファームウェア、ケーブル・バックプレーン、ストレージ装置、SAN/iSCSI経路などが候補。イベントだけで故障部品を断定しない。",
       "solution": "イベント内のデバイス名と時刻を起点に、同時刻のDisk/Storport/MPIO/RAIDイベント、コントローラー状態、ドライバー・ファームウェアを確認する。",
       "steps": [
-        "イベントXMLでProvider=Disk、Event ID 11、メッセージ中の\\\\Device\\\\Harddisk等、時刻を記録する。",
+        "SystemログでProvider=Disk、Event ID 11を開き、イベントXML、\\\\Device\\\\Harddisk等のデバイス名、時刻を記録する。",
         "デバイス名をディスク番号・モデル・シリアル番号・接続コントローラーに対応付ける。",
-        "Event ID 7/9/51/129/153/157/158、Ntfs 55/98、MPIO 140、RAIDベンダーイベントを同時刻で照合する。",
-        "RAID/HBA/SATA/NVMeドライバー、ファームウェア、ケーブル・バックプレーン、SAN/iSCSI/MPIOパスをベンダー手順で確認する。",
-        "重要データのバックアップと復元可能性を確認し、繰り返す場合はハードウェアベンダーへイベントXMLと診断ログを提示する。"
+        "同時刻のDisk 7/9/51/129/153/157/158、Ntfs 55/98、Storport、MPIO、RAIDベンダーイベントを照合する。",
+        "RAID/HBA/SATA/NVMeドライバー、ファームウェア、ケーブル・バックプレーン、SAN/iSCSI/MPIOパスを確認する。",
+        "Get-Disk、Get-PhysicalDisk等で対象ディスクの状態を取得し、ストレージ管理ツールの診断結果と比較する。",
+        "重要データのバックアップと復元可能性を確認し、I/Oエラーが続く場合は負荷の高い修復操作を避ける。",
+        "ベンダー指定の診断ログを採取し、コントローラー・ディスク・接続経路のどこでエラーが発生したか切り分ける。",
+        "修正後にディスク健全性、I/O、ファイルシステム、VM/アプリケーション動作、イベント再発の有無を確認する。"
       ],
       "status": "要確認",
       "resolution": "",
@@ -22458,7 +22479,8 @@
         "iSCSI",
         "Event ID 11"
       ],
-      "supportingSourceNote": "MicrosoftのMPIOトラブルシューティング資料はEvent ID 11を繰り返すストレージ障害イベント例として記載。個別のイベントメッセージは実機XMLで確認する。"
+      "supportingSourceNote": "MicrosoftのMPIOトラブルシューティング資料はEvent ID 11を繰り返すストレージ障害イベント例として記載。個別のイベントメッセージは実機XMLで確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DNS-4016",
