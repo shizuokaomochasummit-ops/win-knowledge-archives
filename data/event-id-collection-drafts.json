@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 348,
+  "recordCount": 349,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -5645,9 +5645,9 @@
       ],
       "code": "Event ID 4624",
       "title": "Security - Event ID 4624 ログオン成功",
-      "description": "アカウントのログオンセッションが作成されたことを示す。イベントはアクセスされたコンピューター側に記録される。",
-      "cause": "ログオン種別、送信元、認証パッケージ、アカウント種別などにより意味が異なる。成功イベントであり、単独では異常を意味しない。",
-      "solution": "Logon Type、TargetUserName、IpAddress、WorkstationName、AuthenticationPackageNameを確認し、必要に応じて4625・4648・4768・4769と相関する。",
+      "description": "Microsoft-Windows-Security-Auditing / Security のログオン成功イベント。ログオンセッションが作成されたアクセス先コンピューター（端末、メンバーサーバー、DC等）に記録される。Logon Type、New Logon、Authentication Package、Workstation Name、Source Network Address等から対話・ネットワーク・サービス・RDP等の接続を分析する。単独では不正アクセスを意味しない。",
+      "cause": "正常なログオンでも発生する監査イベント。想定外のアカウント、時刻、Logon Type、送信元、認証パッケージ、特権状態などが通常と異なる場合に調査対象となる。",
+      "solution": "成功イベントをアカウント・送信元・Logon Type・時刻で集計し、許可された利用パターンと比較する。異常が疑われる場合は同一Logon IDの4672、4648、4688やDC側の4768/4769と照合する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -5667,7 +5667,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -5681,8 +5682,16 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4624を抽出し、対象端末・時刻・イベントXMLを保存する。",
+        "Target/New Logonのアカウント名・ドメイン・SIDを確認し、Subject欄の実行主体と混同しない。",
+        "Logon Typeを確認する。2=対話、3=ネットワーク、4=バッチ、5=サービス、7=ロック解除、10=リモート対話など。",
+        "Workstation Name、Source Network Address、Source Port、Authentication Package、Process Nameを確認し、接続元と認証方式を特定する。",
+        "Logon IDで同一端末の4672・4648等と相関し、Logon GUIDが存在すればDC側4769とも照合する。",
+        "通常の時間帯・端末・アカウント・接続元の基準と比較し、SYSTEMやサービスアカウントの通常動作を誤検知しない。",
+        "Audit Logonの成功監査設定、Securityログの保存期間・転送状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnのイベント定義・監査ガイダンスに基づく下書き。実機のOSビルド別イベントXML・組織の監査設定で最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4625",
@@ -5698,9 +5707,9 @@
       ],
       "code": "Event ID 4625",
       "title": "Security - Event ID 4625 ログオン失敗",
-      "description": "アカウントのログオン試行が失敗したとき、ログオンを試みた対象コンピューター側のSecurityログに記録される。DC・メンバーサーバー・クライアントのいずれにも発生し得る。",
-      "cause": "ユーザー名不明、パスワード誤り、アカウントロック・無効化・期限切れ、ログオン種類や権限の制限、認証プロトコル・ネットワーク問題など。StatusとSubStatusで理由を絞り込む。",
-      "solution": "TargetUserName、TargetDomainName、LogonType、Status、SubStatus、WorkstationName、IpAddress、AuthenticationPackageName、ProcessNameを確認する。Statusだけで断定せずSubStatusと照合し、DC側の4771・4776・4740、対象サーバー側の4624、端末側の資格情報保存先を時刻・アカウント・接続元で突き合わせる。",
+      "description": "Microsoft-Windows-Security-Auditing / Security のログオン失敗イベント。ログオン試行が行われたコンピューター（ワークステーション、メンバーサーバー、DC等）に記録される。アカウント、Logon Type、Status/SubStatus、送信元IP、認証パッケージ等を使って失敗理由を切り分ける。",
+      "cause": "ユーザー名誤り、パスワード誤り、アカウントロック・無効化・期限切れ、ログオン権限不足、ネットワークや認証方式の問題、古い資格情報を保持したサービス・タスク等が候補。Status/SubStatusを確認せず原因を断定しない。",
+      "solution": "StatusとSubStatusをNTSTATUS値の資料で照合し、アカウント状態・Logon Type・送信元・プロセス・認証パッケージを組み合わせて原因を特定する。大量発生時はアカウント単位と送信元単位の両方で集計する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -5721,7 +5730,7 @@
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
-        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/basic-audit-logon-events"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-logon"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -5735,8 +5744,17 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "発生した端末またはサーバーのSecurityログから4625を抽出し、時刻・イベントXMLを保存する。",
+        "Target AccountとSubject Accountを区別し、対象アカウント名・ドメイン・SIDを確認する。",
+        "Logon Type、Workstation Name、Source Network Address、Source Portを確認し、対話・ネットワーク・サービス・RDP等の経路を特定する。",
+        "Status、SubStatus、Failure Reasonを記録し、NTSTATUS値の公式資料と照合する。0xC0000234等のロックアウト関連値も文脈を含めて確認する。",
+        "Authentication Package、Logon Process、Caller Process Name/PIDを確認し、古い資格情報を使うサービス・タスク・アプリを調べる。",
+        "同一アカウントへの多数送信元、同一送信元から多数アカウント、短時間の連続失敗を分けて集計する。",
+        "4740（アカウントロックアウト）、DC側4768/4771/4776等と時刻・アカウントを照合する。",
+        "Audit Logonの失敗監査設定とログ保持・転送状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnのイベント定義・監査ガイダンスに基づく下書き。実機のOSビルド別イベントXML・組織の監査設定で最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4634",
@@ -5858,9 +5876,9 @@
       ],
       "code": "Event ID 4648",
       "title": "Security - Event ID 4648 明示的な資格情報を使用したログオン試行",
-      "description": "プロセスが現在のログオン資格情報とは別のアカウント資格情報を明示してログオンを試みたときに生成される。runasやスケジュールされたタスク等で発生するほか、通常のOS動作でも定期的に記録される。",
-      "cause": "明示的資格情報を利用した操作を示す監査イベントであり、単独では不正利用や障害を意味しない。予期しないアカウント・プロセス・宛先が組み合わさる場合は調査対象となる。",
-      "solution": "Subject（実行主体）、使用されたアカウント、Target Server Name、Process Name/ID、Network Address、Logon GUIDを確認する。4688のプロセス作成、4624のログオン、4769のKerberosサービスチケットとLogon GUID・時刻・端末で相関する。スケジュールタスクやサービスの構成変更も確認する。",
+      "description": "Microsoft-Windows-Security-Auditing / Security の明示的な資格情報を指定したログオン試行イベント。プロセスが現在のログオンとは別のアカウント資格情報を明示してログオンを試みた場合に記録され、runasやスケジュールされたタスク等で発生する。通常のOS動作でも定期的に発生し得るため、単独で不正と判断しない。",
+      "cause": "runas、タスクスケジューラ、サービス・管理ツール、アプリケーションが別資格情報を使用した場合など。予期しない実行プロセス・アカウント・接続先・送信元の場合は調査する。",
+      "solution": "Subject（要求元）とAccount Whose Credentials Were Used（使用された資格情報）を区別し、Process Name、Target Server、Network Address、Logon ID/GUIDを確認する。関連する4624や4688と相関する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -5895,8 +5913,16 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "SecurityログのProvider Microsoft-Windows-Security-Auditing、Event ID 4648を抽出する。",
+        "Subject欄の要求元アカウントと、Account Whose Credentials Were Used欄の使用資格情報を分けて記録する。",
+        "Process NameとProcess IDを確認し、runas、タスクスケジューラ、管理ツール、アプリケーション等の実行元を特定する。",
+        "Target Server Name、Network Address、Portを確認し、資格情報が使用された接続先を調べる。",
+        "Subject Logon IDを4624等と照合し、Logon GUIDが存在する場合は4624・4964・DC側4769と相関する。",
+        "定期タスクやOS標準処理による正常発生を除外し、未知のプロセス・想定外のアカウント・接続先を優先調査する。",
+        "Audit Logonの成功監査設定とSecurityログの保持・転送状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnのイベント定義・監査ガイダンスに基づく下書き。実機のOSビルド別イベントXML・組織の監査設定で最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4720",
@@ -20654,7 +20680,71 @@
         "警告だけで認証失敗と断定せず、後続のTGT発行結果とイベント本文を確認する。"
       ],
       "supportingSourceNote": "KdcExtraLogLevelのPKINITエラー記録に関するMicrosoft公式資料を根拠にした候補。実際のEvent ID 21の発生条件と本文は対象環境で未確認。"
+    },
+    {
+      "id": "DRAFT-EVENT-LOGON-4672",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Microsoft公式Event XMLまたは監査ポリシー資料に基づく。実機OSビルド別の監査設定・イベントXML確認は未実施。",
+      "eventIds": [
+        "4672"
+      ],
+      "code": "Event ID 4672",
+      "title": "Security - Event ID 4672 特別な特権が新しいログオンに割り当て",
+      "description": "Microsoft-Windows-Security-Auditing / Security の特権ログオン監査イベント。新しいログオンセッションにSeDebugPrivilege、SeBackupPrivilege、SeImpersonatePrivilege等の機密性の高い特権が割り当てられた場合に生成される。SYSTEMのログオンでも通常多数発生する。",
+      "cause": "管理者・サービス・SYSTEM等のログオンセッションに機密特権が付与された状態。イベント単独では侵害を示さず、アカウント・PrivilegeList・Logon IDの文脈が必要。",
+      "solution": "SubjectアカウントとPrivilegeListを確認し、既知のサービスアカウントやSYSTEMの通常動作と比較する。想定外のユーザーへのSeDebugPrivilege、SeBackupPrivilege等の付与は4624・4688・ユーザー権利割り当て変更イベントと相関して調査する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4624"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4672",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4672",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID 4672",
+        "特権ログオン",
+        "SeDebugPrivilege",
+        "SeBackupPrivilege",
+        "SeImpersonatePrivilege",
+        "Securityログ",
+        "監査",
+        "管理者権限"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4672を抽出する。",
+        "SubjectUserName、SubjectDomainName、SubjectUserSidを確認し、特権が割り当てられた主体を特定する。",
+        "PrivilegeListを保存し、SeDebugPrivilege、SeBackupPrivilege、SeRestorePrivilege、SeImpersonatePrivilege、SeSecurityPrivilege等の有無を確認する。",
+        "SubjectLogonIdで同一端末の4624を検索し、Logon Type・送信元・ログオン時刻を照合する。",
+        "SYSTEM、LOCAL SERVICE、NETWORK SERVICE等の既知主体による通常発生を識別し、単純な件数だけで異常判定しない。",
+        "組織の管理者・サービスアカウント一覧と比較し、想定外のユーザーや通常不要な特権が含まれる場合はアカウント・グループ・ユーザー権利割り当ての変更履歴を調査する。",
+        "同時刻の4688、4728/4732等のグループ変更イベントや4624と相関し、実行プロセス・権限変更の経緯を確認する。",
+        "Audit Special Logonの監査設定とSecurityログ保持・転送状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの4672イベント定義に基づく下書き。SYSTEM等でも通常発生するため、主体とPrivilegeListの文脈を必ず確認する。"
     }
   ],
-  "updatedAt": "2026-12-19"
+  "updatedAt": "2026-12-20"
 }
