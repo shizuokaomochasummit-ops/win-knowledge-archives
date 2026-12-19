@@ -14482,8 +14482,8 @@
       ],
       "code": "Event ID 8229",
       "title": "VSS - Event ID 8229 Hyper-Vホスト側VSSライターエラー",
-      "description": "Hyper-Vバックアップ時にホスト側でVSS writer errorを示すイベントとしてMicrosoft資料に例示されている。バックアップ失敗、VSS writerの失敗・タイムアウト、重複したバックアップ処理などを調査する。",
-      "cause": "VSS writerの失敗・タイムアウト、バックアップジョブの競合、ゲストアプリケーションのVSS処理、バックアップ製品との連携不整合など。",
+      "description": "Hyper-Vバックアップ時にホスト側でVSS writer errorを示すイベントとしてMicrosoft資料に例示されている。バックアップ失敗、VSS writerの失敗・タイムアウト、重複したバックアップ処理などを調査する。 Microsoft Q&AのHyper-Vバックアップ事例では、VSS Event ID 8229に0x800423F3（VSS_E_WRITERERROR_RETRYABLE）が記録され、Microsoft Hyper-V VSS WriterがPrepareForBackupで一時的エラーを返した例がある。別のMicrosoft Q&A事例では0x800423F2（VSS_E_WRITERERROR_TIMEOUT）も8229で報告されている。これらは実例であり、8229の全発生がこのHRESULTに限られるわけではない。",
+      "cause": "VSS writerの失敗・タイムアウト、バックアップジョブの競合、ゲストアプリケーションのVSS処理、バックアップ製品との連携不整合など。 0x800423F2はFreezeからThawまでのタイムアウト、0x800423F3は再試行可能な一時的Writerエラーを示す。Hyper-V VSS Writer、Cluster Database Writer、CSV Writerなど、イベント本文のWriter名で対象を特定する。",
       "solution": "イベント本文のHRESULT、Writer名/Writer ID、対象ボリューム、Requester/Backup製品、発生時刻を記録し、vssadmin list writers・vssadmin list shadowsで状態を確認する。原因を特定せずにシャドウコピーや保存領域を削除しない。",
       "status": "要確認",
       "resolution": "",
@@ -14503,7 +14503,11 @@
       "sourceTitle": "Hyper-V 仮想マシンのバックアップ、チェックポイント、ストレージの障害のトラブルシューティング",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-refs-volumes",
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/hyper-v-virtual-machine-backup-checkpoint-storage"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/hyper-v-virtual-machine-backup-checkpoint-storage",
+        "https://learn.microsoft.com/ja-jp/windows/win32/vss/writer-errors-and-vetoes",
+        "https://learn.microsoft.com/ja-jp/windows/win32/api/vswriter/nf-vswriter-cvsswriterex2-setwriterfailureex",
+        "https://learn.microsoft.com/en-us/answers/questions/3284878/vm-backup",
+        "https://learn.microsoft.com/en-us/answers/questions/377772/hyper-v-vss-vmms-backup-errors"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -14519,14 +14523,35 @@
         "checkpoint"
       ],
       "steps": [
-        "Applicationログで該当IDを開き、Provider、イベント本文、HRESULT、Writer名/ID、対象ボリューム、発生時刻を記録する。",
-        "管理者コマンドで vssadmin list writers と vssadmin list shadows を実行し、Failed/Retryable error状態のWriterと孤立・異常なShadow Copyを確認する。",
-        "Hyper-Vホスト側イベントならVMMS/Adminログとバックアップ製品ログを、ゲスト側イベントならゲストOSのApplicationログとアプリケーション固有Writerを確認する。",
-        "バックアップジョブの重複、VSS処理の競合、ReFSのサポート状況、OS・バックアップエージェントの互換性、ストレージ空き容量を確認する。",
-        "バックアップを確保し、対象Writerやエージェントの製品手順に沿って復旧する。シャドウコピー削除・VSSサービス再起動・ホスト再起動は影響範囲を確認してから実施し、バックアップを再テストする。"
+        "ApplicationログのVSS Event ID 8229を開き、HRESULT、Operation（PrepareForBackup等）、Writer Name、Writer Class ID、Instance ID、実行コンテキストを保存する。",
+        "0x800423F2の場合はFreeze/Thaw間のタイムアウトとして扱い、該当Writerとホスト/ゲストの負荷、ストレージ遅延、バックアップ処理時間を同時刻で調べる。",
+        "0x800423F3の場合は一時的なWriterエラーとして扱い、Writerをホストするアプリケーションのログと関連サービス、バックアップジョブの競合・構成変更を調べる。",
+        "Hyper-V環境ではMicrosoft Hyper-V VSS Writer名とVMMS/Adminログ、該当VMの構成変更、ホスト側ストレージを確認する。Cluster Database/CSV WriterならFailover ClusteringログとCSV状態を照合する。",
+        "vssadmin list writersでWriterの状態とLast errorを確認する。MicrosoftのWriter Errors and Vetoesガイダンスに従い、タイムアウト/リソース不足では負荷を下げてから再試行する。Microsoftは10分待って最大3回の再試行を推奨している。",
+        "再試行しても失敗する場合はWriterをホストするアプリケーション/サービスのログと製品固有の復旧手順を調べる。サービス再起動は対象Writerと依存関係を確認し、保守時間内で行う。"
       ],
-      "supportingSourceNote": "Microsoft LearnはEvent ID 8229をホスト側、12293をゲスト側のVSS writer error例として記載。",
-      "updatedAt": "2026-12-19"
+      "supportingSourceNote": "Microsoft LearnはEvent ID 8229をホスト側、12293をゲスト側のVSS writer error例として記載。 Microsoft LearnのWriter Errors and Vetoesは、VSS_E_WRITERERROR_TIMEOUT/OUTOFRESOURCESでは負荷低減、RETRYABLEでは再試行、必要時にWriterホストサービスの再起動を検討するよう説明し、SetWriterFailureEx資料はTimeoutがFreeze/Thaw間のタイムアウト、OutOfResourcesがメモリ/システムリソース枯渇であると定義する。Event ID 8229と0x800423F2/F3の組み合わせはMicrosoft Q&Aコミュニティの事例に基づくため、個別環境のログ照合が必要であり、verificationStatusはunverifiedとする。",
+      "updatedAt": "2026-12-19",
+      "relatedErrorCodes": [
+        {
+          "code": "0x800423F2",
+          "name": "VSS_E_WRITERERROR_TIMEOUT",
+          "meaning": "FreezeとThawの間でWriter処理がタイムアウト",
+          "relationship": "Event ID 8229のHyper-V/CSV Writerで報告された例あり",
+          "verificationStatus": "unverified",
+          "sourceType": "microsoft_qa_community",
+          "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/3284878/vm-backup"
+        },
+        {
+          "code": "0x800423F3",
+          "name": "VSS_E_WRITERERROR_RETRYABLE",
+          "meaning": "バックアップ処理全体を再起動すると解消する可能性がある一時的Writerエラー",
+          "relationship": "Event ID 8229のHyper-V VSS Writerで報告された例あり",
+          "verificationStatus": "unverified",
+          "sourceType": "microsoft_qa_community",
+          "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/377772/hyper-v-vss-vmms-backup-errors"
+        }
+      ]
     },
     {
       "id": "DRAFT-EVENT-VSS-12293",
