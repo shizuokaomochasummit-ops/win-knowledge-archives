@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
-  "generatedAt": "2026-12-19",
-  "count": 10,
+  "generatedAt": "2026-12-19T01:24:40.539Z",
+  "count": 11,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -1234,6 +1234,174 @@
         "channel binding",
         "Event ID 4",
         "SPN"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-DOMAIN-JOIN-011",
+      "type": "troubleshooting_reference",
+      "category": "Active Directory・ドメイン参加・NetSetup・認証・ネットワーク",
+      "title": "Windowsドメイン参加失敗・NetSetup.log・認証/通信エラーコードの診断",
+      "summary": "WindowsクライアントのActive Directoryドメイン参加失敗を、DNS/DC探索、既存コンピューターアカウント、権限、LDAP/Kerberos/SMB/RPC通信、認証に分けて診断する。Event IDだけでなくNetSetup.logの処理段階とエラーコードを中心に調査する。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "失敗条件と実行権限の記録",
+          "commands": [
+            "ドメイン名（DNS名とNetBIOS名）",
+            "端末名・OSビルド・接続ネットワーク/VPN",
+            "参加操作の時刻・入力したエラーコード",
+            "参加ユーザーの権限と対象OU"
+          ],
+          "purpose": "再現条件を記録し、DNSドメイン名とNetBIOS名の取り違え、権限不足を先に除外する。"
+        },
+        {
+          "step": 2,
+          "title": "NetSetup.logを確認",
+          "commands": [
+            "Get-Content \"$env:windir\\debug\\NetSetup.log\" -Tail 300",
+            "Select-String -Path \"$env:windir\\debug\\NetSetup.log\" -Pattern 'NetpDsGetDcName|NetpJoinDomain|NetpLdapBind|error|failed|status'"
+          ],
+          "purpose": "NetSetup.logは既定で有効。失敗時刻の前後でDC探索、LDAP Bind、コンピューターアカウント処理、最終ステータスを追い、単独の途中エラーだけで結論を出さない。"
+        },
+        {
+          "step": 3,
+          "title": "DNSとDC Locator",
+          "commands": [
+            "ipconfig /all",
+            "nltest /dsgetdc:<DNSドメイン名> /force",
+            "nslookup -type=SRV _ldap._tcp.dc._msdcs.<DNSドメイン名>",
+            "nslookup -type=SRV _kerberos._tcp.dc._msdcs.<DNSドメイン名>",
+            "Resolve-DnsName <DC-FQDN>"
+          ],
+          "purpose": "クライアントのDNSサーバー、DNSサフィックス、SRV応答、DC名のA/AAAA解決を確認。外部DNSだけを参照していないかも確認する。"
+        },
+        {
+          "step": 4,
+          "title": "DCへの必要通信",
+          "commands": [
+            "Test-NetConnection <DC-FQDN> -Port 53",
+            "Test-NetConnection <DC-FQDN> -Port 88",
+            "Test-NetConnection <DC-FQDN> -Port 135",
+            "Test-NetConnection <DC-FQDN> -Port 389",
+            "Test-NetConnection <DC-FQDN> -Port 445",
+            "Test-NetConnection <DC-FQDN> -Port 636"
+          ],
+          "purpose": "DNS、Kerberos、RPC Endpoint Mapper、LDAP、SMB、LDAPSのTCP疎通を確認。RPC動的ポートやUDP通信も別途考慮し、TCPテスト成功だけでドメイン参加可能と断定しない。"
+        },
+        {
+          "step": 5,
+          "title": "コンピューターアカウントと再利用制限",
+          "commands": [
+            "Get-ADComputer <コンピューター名> -Properties DistinguishedName,Enabled,whenChanged",
+            "Get-ADDomain | Select-Object DNSRoot,NetBIOSName"
+          ],
+          "purpose": "既存コンピューターアカウント、所有者、OU、アクセス権、アカウント再利用のハードニング条件を確認。既存オブジェクトを安易に削除・リセットしない。"
+        },
+        {
+          "step": 6,
+          "title": "参加ユーザー・委任・ポリシー",
+          "commands": [
+            "whoami /all",
+            "gpresult /h \"$env:TEMP\\gpresult.html\"",
+            "Get-ADDomain"
+          ],
+          "purpose": "Create computer object権限、対象OUへの委任、Access this computer from the network、Allow log on locally等のユーザー権利とGPOを確認。"
+        },
+        {
+          "step": 7,
+          "title": "認証・時刻・SPN",
+          "commands": [
+            "w32tm /query /status",
+            "w32tm /monitor",
+            "setspn -Q HOST/<コンピューター名>",
+            "setspn -Q HOST/<コンピューター名>.<DNSドメイン名>",
+            "klist"
+          ],
+          "purpose": "時刻差、DCのDNS登録、SPN重複、Kerberosチケットを確認。SPN修正は重複と所有者を確認してから実施。"
+        },
+        {
+          "step": 8,
+          "title": "エラーコードを分類",
+          "commands": [
+            "0x54b / 0xa8b / 0x0000232A：DNS/DC探索",
+            "0x6d9 / 0x6bf / 0x3a：RPC/LDAP等の通信",
+            "0x216d / 0x569：参加権限・ユーザー権利",
+            "0xaac / 0x8b0：既存コンピューターアカウント再利用",
+            "0x40：SMBセッション/Kerberos関連"
+          ],
+          "purpose": "Microsoftのドメイン参加トラブルシューティング表と照合。コードはログ文脈・OS・更新状態と合わせて解釈し、番号だけで原因を固定しない。"
+        },
+        {
+          "step": 9,
+          "title": "ネットワークトレースと追加ログ",
+          "commands": [
+            "netsh trace start capture=yes scenario=NetConnection tracefile=%TEMP%\\domainjoin.etl",
+            "（ドメイン参加を再現）",
+            "netsh trace stop",
+            "TSS.ps1 -scenario ADS_AUTH -noSDP -norecording -noxray -noupdate -accepteula -startnowait"
+          ],
+          "purpose": "DNS、LDAP、Kerberos、SMB、RPCのどの段階で通信が止まるかを確認。TSSはMicrosoft公式手順に従い、採取前後の影響と保存先を確認する。"
+        },
+        {
+          "step": 10,
+          "title": "成功例との比較と是正後確認",
+          "commands": [
+            "Get-Content \"$env:windir\\debug\\NetSetup.log\"",
+            "nltest /dsgetdc:<DNSドメイン名> /force",
+            "Test-ComputerSecureChannel -Verbose"
+          ],
+          "purpose": "成功したNetSetup.logの流れと比較し、是正後はDC探索、ドメイン参加、再起動後のセキュアチャネルを確認。Test-ComputerSecureChannelは参加後の端末で使用する。"
+        }
+      ],
+      "interpretation": [
+        "NetSetup.logは通常 %windir%\\debug\\NetSetup.log にあり、既定で有効。まず失敗した処理段階を特定し、エラーコードを単独で読まない。",
+        "Microsoftの成功例にも、DC探索中にコンピューターアカウントが見つからない状態コードが一時的に出る場合がある。ログ全体と最終結果を見ずに途中の0x525等を障害と判定しない。",
+        "0x54bはドメインに接続できずDCを見つけられない状況、0xa8b/0x0000232AはDNS名解決を優先調査する。DNS名とNetBIOS名を混同しない。",
+        "0x6d9/0x6bfはRPCやネットワーク機器による通信遮断、0x3aはLDAP/TCP 389の到達性を含めて調査する。ファイアウォール・VPN・ルーター・動的RPCポートも確認。",
+        "0x216dは既定の非管理者コンピューター参加クォータ超過、またはGPO制限の可能性。環境のクォータと委任権限を確認する。",
+        "0x569はDC側で要求されたログオン種類/ネットワークログオン権利が付与されていない状況を確認する。",
+        "0xaac/0x8b0は既存コンピューターアカウントの再利用とハードニング条件を確認する。既存アカウントの所有者・作成者・OU権限を確認し、安易な削除で回避しない。",
+        "0x40はSMBセッションでKerberosチケットを取得する段階に関係する場合がある。SMB署名設定、DC到達性、Kerberos/SPNを確認する。",
+        "ドメイン参加はDNS、DC Locator、Kerberos、LDAP、SMB、RPCなど複数の通信を使う。Test-NetConnectionはTCPのみでUDPや認証成立を証明しない。",
+        "ドメイン参加ハードニング（2022年10月以降の更新を含む）により既存コンピューターアカウントの再利用条件が変わる。更新履歴とKB5020276の適用条件を確認する。",
+        "認証関連のEvent IDだけでなく、NetSetup.log、Securityログ、Directory Serviceログ、ネットワークトレースを時刻で突き合わせる。",
+        "NetSetup.logやTSS採取物にはユーザー名、ドメイン名、端末名、IPアドレス等が含まれる可能性がある。外部共有前に機密情報を確認・マスキングする。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-domain-join-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/domain-join-log-analysis",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/domain-join-authentication-errors",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/domain-join-networking-errors"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式ドメイン参加トラブルシューティング資料に基づく。コマンドの実行権限・環境依存性を確認。AD PowerShellモジュールがない端末ではGet-ADComputer等は使用不可。既存コンピューターアカウント削除・リセットやGPO/LDAPセキュリティ要件の緩和は、影響評価と承認なしに実施しない。実機のNetSetup.logとイベントXMLは未検証。",
+      "matchedKeywords": [
+        "Active Directory",
+        "domain join",
+        "ドメイン参加",
+        "NetSetup.log",
+        "NetSetup",
+        "0x54b",
+        "0xa8b",
+        "0x0000232A",
+        "0x6d9",
+        "0x6bf",
+        "0x3a",
+        "0x216d",
+        "0x569",
+        "0xaac",
+        "0x8b0",
+        "0x40",
+        "DC Locator",
+        "LDAP",
+        "Kerberos",
+        "SMB",
+        "RPC",
+        "KB5020276"
       ]
     }
   ]
