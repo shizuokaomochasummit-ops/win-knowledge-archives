@@ -16219,9 +16219,9 @@
       ],
       "code": "Event ID 1074",
       "title": "Windows終了 / Event ID 1074 アプリケーションまたはユーザーが再起動・シャットダウンを開始",
-      "description": "User32 ProviderのSystemログに記録され、プロセスが再起動またはシャットダウンを開始したことを示す。",
-      "cause": "ユーザー操作、Windows Update、管理ツール、アプリケーションやサービスなどが終了処理を開始した可能性がある。",
-      "solution": "本文のプロセス名・ユーザー・理由コードを記録し、実行元プロセスと同時刻の更新・管理ログを照合する。",
+      "description": "User32 ProviderのSystemログに記録され、プロセスがユーザーに代わって再起動またはシャットダウンを開始したことを示す。プロセス名、ユーザー、理由コード、終了種別、コメントが原因調査の手掛かりになる。",
+      "cause": "ユーザー操作、shutdown.exe、Windows Update、WMI、管理エージェント、アプリケーションやサービスなどが終了処理を開始した可能性がある。1074は開始主体を示す記録であり、予期しない電源断やクラッシュを直接意味しない。",
+      "solution": "イベント本文のプロセス実行ファイル、ユーザー、Reason Code、Shutdown Type、Commentを確認し、実行元のタスク・更新・管理操作を調べる。正常な終了なら後続のKernel-General 13やEventLog 6006/6009を確認する。異常再起動の調査ではKernel-Power 41、EventLog 6008、WER-SystemErrorReporting 1001、WindowsUpdateClient 19、Service Control Manager 7045を時系列で照合する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -16241,7 +16241,9 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/system-management-components/identify-cause-of-wmi-shutdown",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -16255,12 +16257,15 @@
         "トラブルシューティング"
       ],
       "steps": [
-        "Process Nameとユーザーを確認する",
-        "Reason Code、Shutdown Type、Commentを記録する",
-        "Windows Updateや管理ツールの実行履歴と照合する",
-        "後続のKernel-General 13やEventLog 6006/6009を確認する"
+        "イベントビューアーのWindowsログ > システムでProvider User32、Event ID 1074を確認する",
+        "本文からProcess Name、ユーザー、Reason Code、Shutdown Type、Commentを記録する",
+        "shutdown.exeやwmiprvse.exeなどのプロセスが記録されている場合、該当プロセスを起動したタスク・管理製品・スクリプトを調べる",
+        "Windows Updateやソフトウェア導入が関係する場合、WindowsUpdateClient 19やService Control Manager 7045を直前の時刻で確認する",
+        "正常終了の確認ではKernel-General 13、EventLog 6006・6009を確認する",
+        "予期しない再起動との関連確認ではKernel-Power 41、EventLog 6008、WER-SystemErrorReporting 1001を照合する",
+        "Event ID 1074単独でクラッシュや電源障害と判断しない。イベント本文と前後のログで判断する"
       ],
-      "supportingSourceNote": "Microsoft Learnに記載されたイベントのProvider・ID・ログ名と説明に基づく。環境固有の原因はイベント本文・XML・同時刻の関連ログで確認する。",
+      "supportingSourceNote": "Microsoft Learnは1074を終了・再起動を開始したプロセスの記録として説明し、13・41・6008・6009・1001・19・7045などと時系列で照合する方法を示す。Provider・Systemログの識別を維持する。",
       "updatedAt": "2026-12-19"
     },
     {
