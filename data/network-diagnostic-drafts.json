@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19T01:30:37.272Z",
-  "count": 16,
+  "count": 17,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -2029,6 +2029,160 @@
         "DNS Client",
         "SRV record",
         "DNS troubleshooting"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-DHCP-ENDTOEND-017",
+      "type": "troubleshooting_reference",
+      "category": "DHCP・IPアドレス・ネットワーク接続診断",
+      "title": "Windows DHCPのIP取得失敗・リース更新・IPアドレス競合の総合診断",
+      "summary": "DHCPクライアントの状態、DORA通信、スコープ/リース/予約、DHCPリレー、VLAN・802.1X、複数DHCPサーバー、IP競合を切り分ける。APIPAやイベントIDだけで原因を断定せず、クライアントとサーバー双方のログ・パケットを照合する。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "症状と影響範囲を確定",
+          "commands": [
+            "ipconfig /all",
+            "Get-NetIPConfiguration",
+            "Get-NetAdapter | Select-Object Name,Status,MacAddress,LinkSpeed"
+          ],
+          "purpose": "対象NIC、MACアドレス、IPv4/IPv6、DHCP有効/無効、取得IP、サブネットマスク、ゲートウェイ、DNS、リース取得/期限を保存する。同じVLANの複数端末か、単一端末か、有線/Wi-Fi/VPNのどこで起きるかを比較する。"
+        },
+        {
+          "step": 2,
+          "title": "APIPA・固定IP・DHCP有効状態を判定",
+          "commands": [
+            "ipconfig /all",
+            "Get-NetIPInterface -AddressFamily IPv4 | Select-Object InterfaceAlias,Dhcp,ConnectionState"
+          ],
+          "purpose": "IPv4が169.254.0.0/16ならDHCPから有効な応答を得られずAPIPAを自己割り当てしている可能性がある。固定IP設定、無効NIC、仮想NIC、複数インターフェイスの経路競合も確認する。169.254アドレスだけでDHCPサーバー停止と断定しない。"
+        },
+        {
+          "step": 3,
+          "title": "DHCPクライアントのリース状態を再確認",
+          "commands": [
+            "ipconfig /all",
+            "ipconfig /release",
+            "ipconfig /renew"
+          ],
+          "purpose": "実施前に設定と通信状態を保存する。release/renewは接続を一時的に失わせるため、リモート接続中や業務端末では実施可否を確認する。renew時のエラー文、取得したDHCPサーバー、アドレス、時刻を記録する。"
+        },
+        {
+          "step": 4,
+          "title": "DORAのどこで止まるかを確認",
+          "commands": [
+            "パケットキャプチャで DHCP Discover / Offer / Request / ACK または NAK を確認",
+            "必要に応じて pktmon、Wireshark、スイッチSPAN等を利用"
+          ],
+          "purpose": "Discoverが出ないなら端末/NIC/ドライバー/802.1X/VLAN、Discoverは出るがOfferがないならサーバー/リレー/スコープ/ファイアウォール、Offer後にRequest/ACKが成立しないなら複数サーバー/予約/ポリシー/競合等を調べる。実際のパケット方向とTransaction ID、Client MAC、Requested IP、Server Identifierを照合する。"
+        },
+        {
+          "step": 5,
+          "title": "DHCPサーバーのスコープ・リース・予約を確認",
+          "commands": [
+            "Get-DhcpServerv4Scope -ComputerName <DHCPサーバー名>",
+            "Get-DhcpServerv4ScopeStatistics -ComputerName <DHCPサーバー名>",
+            "Get-DhcpServerv4Lease -ComputerName <DHCPサーバー名> -ScopeId <スコープID>",
+            "Get-DhcpServerv4Reservation -ComputerName <DHCPサーバー名> -ScopeId <スコープID>"
+          ],
+          "purpose": "対象サブネットに一致するスコープが存在し、アクティブで、利用可能アドレスが残っているか確認する。除外範囲、予約、ポリシー、リース状態、MAC/client identifierとの不一致、スコープオプションを確認する。"
+        },
+        {
+          "step": 6,
+          "title": "DHCPリレー・VLAN・ネットワーク経路を確認",
+          "commands": [
+            "ルーター/L3スイッチのDHCP relay（IP helper）設定を確認",
+            "DHCPサーバー側で受信したgiaddr、relay agent情報、対象スコープを確認",
+            "スイッチのVLAN、ポート認証、DHCP snooping設定を確認"
+          ],
+          "purpose": "異なるサブネットではDHCPリレーが必要な構成がある。リレー先IP、戻り経路、ACL、UDP 67/68、VLAN割り当て、802.1X/NAC認証、DHCP snoopingや不正DHCP防御による遮断を確認する。"
+        },
+        {
+          "step": 7,
+          "title": "複数DHCPサーバー・誤応答・IP競合を確認",
+          "commands": [
+            "パケット内のDHCP Offerを送信したServer Identifierを確認",
+            "arp -a",
+            "Get-NetNeighbor -AddressFamily IPv4",
+            "DHCPサーバーの監査ログとスコープ/リース情報を照合"
+          ],
+          "purpose": "意図しないDHCPサーバーがOfferを返していないか、同一IPを複数端末が使っていないかを調べる。IP競合ではARP応答元MAC、スイッチのMACアドレステーブル、DHCPリース、固定IP台帳を照合する。"
+        },
+        {
+          "step": 8,
+          "title": "イベントログ・DHCP監査ログを照合",
+          "commands": [
+            "イベントビューアー > Microsoft-Windows-Dhcp-Client の Admin / Operational",
+            "DHCPサーバーの Microsoft-Windows-DHCP-Server のログ",
+            "DHCPサーバーの監査ログファイル（有効な場合）"
+          ],
+          "purpose": "Event ID 1001/1002/1003/1007、4199、サーバー側のスコープ枯渇・NACK・未承認・DNS更新関連イベント等は、Provider、Channel、本文、時刻、IP、MAC、Scope IDと一緒に確認する。イベントIDだけで障害原因を決めない。"
+        },
+        {
+          "step": 9,
+          "title": "修正後に同じ条件で再検証",
+          "commands": [
+            "ipconfig /renew",
+            "ipconfig /all",
+            "Resolve-DnsName <社内FQDN>",
+            "Get-DhcpServerv4ScopeStatistics -ComputerName <DHCPサーバー名>"
+          ],
+          "purpose": "取得IP、ゲートウェイ、DNS、リース期間、DHCPサーバー、名前解決、再起動/再接続後の再発有無を確認する。変更前後のログとパケットを保存する。"
+        }
+      ],
+      "interpretation": [
+        "IPv4の169.254.0.0/16はAPIPAであり、DHCP応答が得られなかった場合などにWindowsが自己割り当てする。これだけではDHCPサーバー停止、リレー不備、VLAN誤りのどれかは決められない。",
+        "DHCPの基本的な取得シーケンスはDiscover、Offer、Request、ACK（DORA）。どのメッセージが見えないかをクライアント側とサーバー側で比較すると、障害範囲を絞り込みやすい。",
+        "DHCP NAKはサーバーが要求されたIP/リースを受け入れなかったことを示す。クライアントが別サブネットへ移動した、古いリースを要求した、ポリシー/予約/スコープ条件が一致しない等を本文とパケットで確認する。",
+        "同じVLANの複数端末で同時発生する場合は、DHCPサーバー、スコープ枯渇、リレー、VLAN、ACL、ネットワーク機器を優先して調べる。単一端末ならNIC、ドライバー、802.1X、端末側設定、MACランダム化、予約不一致等を確認する。",
+        "DHCPサーバーが複数存在する環境では、意図しないサーバーのOfferが先に採用される場合がある。クライアントが取得したDHCP Server Identifierと、ネットワークで許可されたサーバー一覧を比較する。",
+        "DHCPスコープに空きがない場合、リース期間、除外範囲、予約、孤立したリース、スコープ設計を確認する。安易にリースを一括削除しない。",
+        "DHCPリレーを使うサブネットでは、リレー先、giaddr、VLAN、戻り経路、UDP 67/68、ファイアウォール/ACLを確認する。クライアントからのブロードキャストはルーターを越えてそのまま届かない。",
+        "Event ID 4199などのIP競合イベントは、競合相手のMACアドレス、ARP、スイッチ情報、固定IP台帳、DHCPリースを照合する。イベントだけでDHCPが原因と決めない。",
+        "DHCP取得とDNS動的更新は別の処理である。IP取得は成功しているがDNS登録だけ失敗する場合は、DHCPのDNS更新資格情報、更新ポリシー、DNSゾーン権限の専用診断へ分岐する。",
+        "ipconfig /release /renewはネットワーク接続を一時的に切断する可能性がある。リモート端末、サーバー、業務稼働中の端末では作業影響と復旧手段を確認してから実施する。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-server/networking/technologies/dhcp/dhcp-top",
+        "https://learn.microsoft.com/en-us/windows-server/networking/technologies/dhcp/dhcp-deploy-wps",
+        "https://learn.microsoft.com/en-us/powershell/module/dhcpserver/get-dhcpserverv4scope",
+        "https://learn.microsoft.com/en-us/powershell/module/dhcpserver/get-dhcpserverv4scopestatistics",
+        "https://learn.microsoft.com/en-us/powershell/module/dhcpserver/get-dhcpserverv4lease",
+        "https://learn.microsoft.com/en-us/windows-server/networking/technologies/dhcp/dhcp-audit-log"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "DHCPの基本動作とPowerShellコマンドの用途を中心にした診断資料。DORAの実際の見え方、リレー/スイッチ/NAC設定、イベント内容は環境依存。実機パケット・ログによる検証は未実施。",
+      "matchedKeywords": [
+        "DHCP",
+        "DHCP Client",
+        "DHCP Server",
+        "DORA",
+        "Discover",
+        "Offer",
+        "Request",
+        "ACK",
+        "NAK",
+        "APIPA",
+        "169.254",
+        "Event ID 1001",
+        "Event ID 1002",
+        "Event ID 1003",
+        "Event ID 1007",
+        "Event ID 4199",
+        "DHCP relay",
+        "IP helper",
+        "scope exhaustion",
+        "DHCP reservation",
+        "lease renewal",
+        "IP address conflict",
+        "DHCP snooping",
+        "UDP 67",
+        "UDP 68",
+        "ipconfig /renew"
       ]
     }
   ]
