@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク関連イベント候補",
   "generatedAt": "2026-12-19",
-  "count": 196,
+  "count": 198,
   "records": [
     {
       "id": "DRAFT-NET-EVENT-DHCP-CLIENT-1001",
@@ -10368,6 +10368,150 @@
       "supportingSourceNote": "Event ID 20をインストール失敗として示すMicrosoft Q&A資料と、Windows UpdateログのMicrosoft Learn資料を参照。イベント本文の具体的フィールド・全OS共通性は実機未検証。ID 20のみから根本原因を決めない。",
       "eventCategory": "Windows Updateインストール結果",
       "eventLevel": "エラー"
+    },
+    {
+      "id": "DRAFT-NET-EVENT-BITS-LOG-REFERENCE",
+      "type": "eventlog_reference",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Bits-Client"
+      ],
+      "eventLog": "Microsoft-Windows-Bits-Client/Operational",
+      "eventProviderScope": "BITSのOperationalログ参照用レコード。Microsoft公式BITSエラーリファレンスはApplication Logs\\Microsoft\\Windows\\Bits-client\\Operationalを案内。個別イベントIDの包括的な一覧ではなく、ログ本文とHRESULTを中心に調べる。",
+      "eventIds": [],
+      "code": "BITS Operational log",
+      "title": "BITS Client Operational - BITS転送ジョブの失敗・HTTP応答・タイムアウト調査",
+      "description": "Background Intelligent Transfer Service（BITS）の転送ジョブやHTTP通信に関する診断ログ。イベント本文・HRESULT・HTTPステータス・ジョブ状態を確認する。特定の単一Event IDに固定して障害を判断しない。",
+      "cause": "BITSジョブの転送期限超過、HTTP応答エラー、認証不足、無効なURL、応答データの検証失敗、サービスや依存関係の問題など。",
+      "solution": "Get-BitsTransfer -AllUsersでジョブ状態を確認し、イベントビューアーのMicrosoft-Windows-Bits-Client/Operationalを同じ時刻で調査する。0x80200053（BG_E_VALIDATION_FAILED）は応答データ検証失敗、0x80200054（BG_E_MAXDOWNLOAD_TIMEOUT）はジョブの最大ダウンロード時間超過。0x80190191はHTTP 401、0x80190194はHTTP 404に対応する。HTTPコードだけでネットワーク断と決めず、URL・認証・サーバーログを確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "BITS HRESULT 0x80200053",
+        "BITS HRESULT 0x80200054",
+        "BITS HRESULT 0x80190191",
+        "BITS HRESULT 0x80190194"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Background Intelligent Transfer Service (BITS)",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/desktop/Bits/bits-return-values",
+      "sourceTitle": "BITS Return Values",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/desktop/Bits/bits-return-values",
+        "https://learn.microsoft.com/en-us/troubleshoot/mem/configmgr/troubleshoot-issues-with-wsus-client-agents",
+        "https://learn.microsoft.com/en-us/windows/win32/bits/about-bits"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "BITS",
+        "Bits-Client",
+        "Microsoft-Windows-Bits-Client",
+        "Operational",
+        "BG_E_VALIDATION_FAILED",
+        "BG_E_MAXDOWNLOAD_TIMEOUT",
+        "HTTP 401",
+        "HTTP 404",
+        "0x80200053",
+        "0x80200054",
+        "0x80190191",
+        "0x80190194",
+        "転送ジョブ",
+        "ダウンロードタイムアウト"
+      ],
+      "steps": [
+        "Get-BitsTransfer -AllUsers",
+        "Get-Service BITS",
+        "Get-WinEvent -LogName 'Microsoft-Windows-Bits-Client/Operational' -MaxEvents 200",
+        "bitsadmin /list /allusers /verbose"
+      ],
+      "supportingSourceNote": "Microsoft公式BITS Return Valuesは0x80200053/0x80200054の説明とOperationalログの参照先を明記。HTTP 401/404のBITS HRESULTも同資料に記載。個別Event IDは公式資料で一律に特定できなかったため、数値IDを捏造せずログ参照レコードとした。",
+      "eventCategory": "BITS転送診断",
+      "eventLevel": "複数"
+    },
+    {
+      "id": "DRAFT-NET-EVENT-DO-ETW-REFERENCE",
+      "type": "eventlog_reference",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-DeliveryOptimization",
+        "Dosvc",
+        "Domgmt"
+      ],
+      "eventLog": "Delivery Optimization service ETW logs",
+      "eventProviderScope": "Delivery OptimizationのサービスETWログ参照用レコード。Microsoft公式PowerShell資料ではDosvc（サービスプロバイダー）とDomgmt（管理プロバイダー）を指定してETLを読み取れる。診断テレメトリにあるMicrosoft.OSG.DU.DeliveryOptClient.DownloadCanceled等のイベント名は、Windows Event Viewerの数値Event IDと同一視しない。",
+      "eventIds": [],
+      "code": "Delivery Optimization ETW log",
+      "title": "Delivery Optimization - DoSvc/Domgmt ETWログ・ピア通信・ダウンロードキャンセルの調査",
+      "description": "Delivery Optimization（DO）のETLログと解析結果を確認する参照レコード。HTTP/CDN、Microsoft Connected Cache、LAN/グループピア、ローカルキャッシュ等の取得元別に通信量や失敗を調べる。",
+      "cause": "DOサービス通信、CDN到達性、ピアリング条件、グループ/モード設定、Microsoft Connected Cache接続、キャッシュ条件、ポリシー設定など。DownloadCanceledはキャンセルの記録であり、単独で原因を確定しない。",
+      "solution": "管理者PowerShellでGet-DeliveryOptimizationLog -Flushを実行し、続けてGet-DeliveryOptimizationLogAnalysis -ListConnections -Verboseで取得元・ピアアドレス・状態コード・送受信バイトを確認する。Get-DOConfig -VerboseでGPO/MDMを含む適用設定を確認。Windows 10/11向けDOトラブルシューティングツールの-HealthCheck、-P2P、-MCC、-GenerateSupportBundleを必要に応じて使用する。詳細ログを有効にする場合は、サービス再起動が進行中ダウンロードを中断する可能性を考慮する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Microsoft.OSG.DU.DeliveryOptClient.DownloadCanceled"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows 10",
+        "Windows 11"
+      ],
+      "server": [
+        "Windows Server（OS/役割/DO対応条件を個別確認）"
+      ],
+      "manufacturer": "",
+      "product": "Delivery Optimization",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/deployment/do/delivery-optimization-troubleshoot",
+      "sourceTitle": "Troubleshoot Delivery Optimization",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/deployment/do/delivery-optimization-troubleshoot",
+        "https://learn.microsoft.com/en-us/powershell/module/deliveryoptimization/get-deliveryoptimizationlog",
+        "https://learn.microsoft.com/en-us/powershell/module/deliveryoptimization/get-deliveryoptimizationloganalysis",
+        "https://learn.microsoft.com/en-us/windows/deployment/do/waas-delivery-optimization-monitor",
+        "https://learn.microsoft.com/en-us/windows/deployment/do/delivery-optimization-workflow",
+        "https://learn.microsoft.com/en-us/windows/privacy/required-diagnostic-events-fields-windows-11-24h2"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Delivery Optimization",
+        "DoSvc",
+        "Domgmt",
+        "ETW",
+        "ETL",
+        "Get-DeliveryOptimizationLog",
+        "Get-DeliveryOptimizationLogAnalysis",
+        "Get-DOConfig",
+        "DownloadCanceled",
+        "Microsoft Connected Cache",
+        "P2P",
+        "配信の最適化",
+        "ピア通信",
+        "ダウンロードキャンセル"
+      ],
+      "steps": [
+        "Get-Service DoSvc",
+        "Get-DeliveryOptimizationStatus",
+        "Get-DeliveryOptimizationLog -Flush",
+        "Get-DeliveryOptimizationLogAnalysis -ListConnections -Verbose",
+        "Get-DOConfig -Verbose"
+      ],
+      "supportingSourceNote": "Microsoft LearnのDO troubleshooting/monitoring/PowerShell資料を参照。診断イベントDownloadCanceledはWindows診断イベント名として資料に掲載されるが、Windows Event Viewerの数値IDとしては登録しない。DOの数値イベントIDはこの資料群から確定できなかったため、ETWログ参照レコードとした。",
+      "eventCategory": "Delivery Optimization ETW診断",
+      "eventLevel": "複数"
     }
   ]
 }
