@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
-  "generatedAt": "2026-12-19T01:46:00.000Z",
-  "count": 19,
+  "generatedAt": "2026-12-19T01:50:00.000Z",
+  "count": 20,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -2532,6 +2532,187 @@
         "プロキシ設定",
         "認証プロキシ",
         "自動構成スクリプト"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-WINDOWS-UPDATE-BITS-020",
+      "type": "troubleshooting_reference",
+      "category": "Windows Update・BITS・Delivery Optimization",
+      "title": "Windows Update・BITS・配信の最適化（Delivery Optimization）のダウンロード失敗・更新停滞の診断",
+      "summary": "更新の取得元（Microsoft Update/WSUS/Configuration Manager等）、Windows Update Agent、BITS転送、Delivery Optimization、プロキシ/DNS/TLS、更新インストール（CBS/Servicing Stack）を段階別に切り分ける。通信失敗と適用・インストール失敗を混同しない。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "症状・対象更新・管理方式を記録",
+          "commands": [
+            "Windowsのエディション、バージョン、OSビルド、最終成功日時、失敗日時を記録",
+            "失敗するKB/更新タイトル、エラーコード、ダウンロード/インストール/再起動のどの段階かを記録",
+            "WSUS、Configuration Manager、Intune/WUfB、Microsoft Updateの管理方式を確認"
+          ],
+          "purpose": "更新の取得元と失敗段階を特定する。Windows Update画面の表示だけでネットワーク障害と断定しない。"
+        },
+        {
+          "step": 2,
+          "title": "更新サービスと保留中の再起動を確認",
+          "commands": [
+            "Get-Service wuauserv,BITS,DoSvc,CryptSvc,UsoSvc",
+            "Get-ComputerInfo | Select-Object WindowsProductName,WindowsVersion,OsBuildNumber",
+            "Get-WinEvent -LogName System -MaxEvents 200 | Where-Object {$_.ProviderName -match 'Service Control Manager'}"
+          ],
+          "purpose": "Windows Update、BITS、Delivery Optimization、Cryptographic Services、Update Orchestratorの状態と、サービス起動失敗・再起動保留の兆候を確認する。サービスを無条件に無効化しない。"
+        },
+        {
+          "step": 3,
+          "title": "更新の取得元を特定",
+          "commands": [
+            "$MUSM = New-Object -ComObject Microsoft.Update.ServiceManager",
+            "$MUSM.Services | Select-Object Name,ServiceID,IsManaged,OffersWindowsUpdates",
+            "Get-ItemProperty 'HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\WindowsUpdate' -ErrorAction SilentlyContinue"
+          ],
+          "purpose": "Microsoft Update/Windows Update/WSUS等の登録サービスと管理ポリシーを確認する。WSUS URL、イントラネット更新サービス、二重スキャン等は組織ポリシーと照合する。"
+        },
+        {
+          "step": 4,
+          "title": "Windows UpdateイベントとETWログを採取",
+          "commands": [
+            "Get-WinEvent -LogName 'Microsoft-Windows-WindowsUpdateClient/Operational' -MaxEvents 300",
+            "Get-WindowsUpdateLog -LogPath \"$env:USERPROFILE\\\\Desktop\\\\WindowsUpdate.log\"",
+            "Get-ChildItem \"$env:windir\\\\Logs\\\\WindowsUpdate\" -Filter *.etl"
+          ],
+          "purpose": "Windows Update Client/Operationalのイベント、ETWログ、更新ID、リビジョン、時刻、エラーコードを照合する。Get-WindowsUpdateLogで生成されるログは実行時点の静的コピーであり、再解析時は再実行する。"
+        },
+        {
+          "step": 5,
+          "title": "BITSジョブ・サービス・エラーを確認",
+          "commands": [
+            "Get-Service BITS",
+            "Get-BitsTransfer -AllUsers",
+            "bitsadmin /list /allusers /verbose",
+            "Get-WinEvent -LogName 'Microsoft-Windows-Bits-Client/Operational' -MaxEvents 200"
+          ],
+          "purpose": "BITSジョブの所有者、状態、転送進捗、エラー、再試行を確認する。別ユーザーのジョブ参照には管理者権限が必要な場合がある。BITSはユーザーのログオン状態やネットワーク状態、帯域状況の影響を受ける。"
+        },
+        {
+          "step": 6,
+          "title": "Delivery Optimizationの状態・ログを確認",
+          "commands": [
+            "Get-Service DoSvc",
+            "Get-DeliveryOptimizationStatus",
+            "Get-DeliveryOptimizationStatus -PeerInfo",
+            "Get-DeliveryOptimizationLog -Flush | Select-Object -Last 300",
+            "Get-DeliveryOptimizationPerfSnap"
+          ],
+          "purpose": "DOジョブ、取得元、ピア接続、転送バイト数、キャッシュ、サービスログを確認する。DOを使用していない構成では該当情報がない場合がある。"
+        },
+        {
+          "step": 7,
+          "title": "DOダウンロードモード・クラウド到達性を確認",
+          "commands": [
+            "Get-DeliveryOptimizationStatus | Format-List *",
+            "Get-ItemProperty 'HKLM:\\\\SOFTWARE\\\\Policies\\\\Microsoft\\\\Windows\\\\DeliveryOptimization' -ErrorAction SilentlyContinue",
+            "Test-NetConnection <proxy-or-required-host> -Port 443"
+          ],
+          "purpose": "ダウンロードモード、グループID、ピアリング条件、Microsoft Connected Cache利用有無、組織の許可先を確認する。DOクラウドサービスに到達できない場合やモード設定が要件と異なる場合は、Microsoft公式のDOトラブルシューティングと照合する。"
+        },
+        {
+          "step": 8,
+          "title": "プロキシ・DNS・TLS・ファイアウォールを照合",
+          "commands": [
+            "netsh winhttp show proxy",
+            "Resolve-DnsName <更新先FQDN>",
+            "Test-NetConnection <更新先FQDN> -Port 443",
+            "対象環境のプロキシ/ファイアウォールログで拒否・TLS検査・HTTP応答を確認"
+          ],
+          "purpose": "Windows Update、BITS、DOが必要とする宛先への名前解決とTCP到達性、プロキシ認証、TLS検査、URL許可を確認する。ブラウザーで閲覧できることだけではサービス通信の成功を保証しない。"
+        },
+        {
+          "step": 9,
+          "title": "ダウンロード成功後のインストール失敗を分離",
+          "commands": [
+            "Get-ChildItem \"$env:windir\\\\Logs\\\\CBS\" -Filter CBS.log",
+            "Get-WinEvent -LogName Setup -MaxEvents 200",
+            "DISM /Online /Cleanup-Image /ScanHealth"
+          ],
+          "purpose": "取得後の適用・コンポーネントストア・Servicing Stackの問題をCBS.log、Setupログ、DISMで調べる。DISMの修復や更新適用は変更管理と保守時間を確認する。"
+        },
+        {
+          "step": 10,
+          "title": "ネットワーク・転送の再現トレース",
+          "commands": [
+            "netsh trace show scenarios",
+            "netsh trace start scenario=InternetClient capture=yes report=yes tracefile=C:\\\\Temp\\\\windows-update.etl",
+            "rem 問題を再現",
+            "netsh trace stop"
+          ],
+          "purpose": "必要時のみ短時間のInternetClientトレースを採取し、DNS、TCP、TLS、プロキシの時系列をログと照合する。ETLにはURL、ホスト名、IP等が含まれる場合がある。"
+        },
+        {
+          "step": 11,
+          "title": "コンポーネントリセットは最後の手段",
+          "commands": [
+            "事前にWindowsUpdate.log、CBS.log、BITS/DOログ、更新エラーコードを保存",
+            "Microsoft公式の対象OS向け手順を確認してからBITS/wuauserv/cryptsvcを停止",
+            "SoftwareDistributionやcatroot2のリネーム等は影響・再取得量・保守時間を確認して実施"
+          ],
+          "purpose": "SoftwareDistribution、qmgr*.dat、catroot2の削除やサービスACLの再設定は初期診断で実行しない。特にsc.exe sdsetは既存ACLを上書きするため、公式手順に明示された場合以外は避ける。"
+        }
+      ],
+      "interpretation": [
+        "Windows UpdateのETLはGet-WindowsUpdateLogで読みやすいテキストへ変換できる。生成されるWindowsUpdate.logは静的コピーであり、ログが増えた場合は再実行する。",
+        "UpdateSessionOrchestration.etlは更新のダウンロード・インストール・再起動のオーケストレーション調査に役立つ。WindowsUpdate.logだけでなくUSOSharedログも時刻で照合する。",
+        "BITSはバックグラウンド転送を行い、ネットワーク断後の再開や帯域制御を行う。ジョブが一時停止しているだけで即座にBITS障害と判断しない。",
+        "BITSジョブはユーザーコンテキストに関連する。別ユーザーやSYSTEM等のジョブを調べる場合は適切な権限と実行コンテキストを確認する。",
+        "Delivery OptimizationはHTTP取得とピア取得等を利用する。Get-DeliveryOptimizationStatusでジョブ・取得元・転送状況を確認し、Get-DeliveryOptimizationLogでサービスログを読む。",
+        "DOのダウンロードモード99はDOクラウドサービスへ到達できない可能性を示す。必要なFQDN許可やプロキシ/ファイアウォール条件をMicrosoft公式のトラブルシューティングに沿って確認する。",
+        "更新が見つからない・ダウンロードされない・インストールされない・再起動されないは別々の段階である。WindowsUpdate.log、UpdateSessionOrchestration.etl、CBS.logを役割別に調べる。",
+        "WSUS/Configuration Manager管理端末では、端末が実際にどの更新サービスへ接続しているかをログとポリシーで確認する。Microsoft Updateへの直接通信を前提にしない。",
+        "更新コンポーネントのリセットはSoftwareDistributionやBITSキュー等の状態を変える。初期対応での一括削除を避け、ログ採取・原因切り分け後に公式手順を確認して実施する。",
+        "BITS/DOの通信が成功しても、更新の署名検証、適用可能性、コンポーネントストア、再起動待ち等でインストールが失敗することがある。通信とサービススタックを分離する。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows/deployment/update/windows-update-logs",
+        "https://learn.microsoft.com/en-us/powershell/module/windowsupdate/get-windowsupdatelog",
+        "https://learn.microsoft.com/ja-jp/windows/deployment/do/delivery-optimization-troubleshoot",
+        "https://learn.microsoft.com/en-us/powershell/module/deliveryoptimization/get-deliveryoptimizationstatus",
+        "https://learn.microsoft.com/en-us/powershell/module/deliveryoptimization/get-deliveryoptimizationlog",
+        "https://learn.microsoft.com/en-us/windows/win32/bits/about-bits",
+        "https://learn.microsoft.com/en-us/windows/server/administration/windows-commands/bitsadmin",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/deployment/additional-resources-for-windows-update",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/deployment/troubleshoot-windows-update-issues",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/installing-updates-features-roles/troubleshoot-windows-server-update-guidance"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に基づくWindows Update/BITS/Delivery Optimizationの診断手順。サービス実行状態、更新元、ポリシー、プロキシ、DOモード、ログの実機検証は未実施。レジストリ値・コマンドレットの利用可否はOS/モジュール/権限で異なる。更新コンポーネントの削除・リセットは初期手順にせず、公式手順と変更承認を確認する。",
+      "matchedKeywords": [
+        "Windows Update",
+        "Windows Update Agent",
+        "WUA",
+        "BITS",
+        "Background Intelligent Transfer Service",
+        "Delivery Optimization",
+        "DoSvc",
+        "Update Orchestrator",
+        "UsoSvc",
+        "Get-WindowsUpdateLog",
+        "WindowsUpdate.log",
+        "CBS.log",
+        "WSUS",
+        "Configuration Manager",
+        "Intune",
+        "WUfB",
+        "0x8024",
+        "0x800f",
+        "download failure",
+        "update scan",
+        "update install",
+        "配信の最適化",
+        "更新プログラムのダウンロード失敗",
+        "更新停滞",
+        "BITS転送"
       ]
     }
   ]
