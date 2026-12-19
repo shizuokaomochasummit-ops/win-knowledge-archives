@@ -4172,9 +4172,9 @@
       ],
       "code": "Event ID 2213",
       "title": "DFSR - Event ID 2213 ダーティシャットダウン後に複製が一時停止",
-      "description": "DFSRデータベースのダーティシャットダウンを検出し、ボリューム上の複製を一時停止した。 Microsoft公式資料の補足：DFSRサービスが異常終了・強制終了・電源断などでESEデータベースの未コミット変更を処理できず、ダーティシャットダウン後の保護動作として複製を停止する。Windows Server 2012以降ではこの動作が既定で見られる。",
-      "cause": "サービス停止時に保留中の変更をデータベースへコミットできなかった可能性。 UPSのない環境での停電・強制再起動、サービス停止猶予内にデータベース処理が完了しない高負荷サーバーも要因候補。",
-      "solution": "イベント本文のボリュームと指示を確認し、バックアップ後、イベントに記載された方法でResumeReplicationを実施する。安易にDFSRデータベースを削除しない。 復旧前に、対象ボリューム上の複製フォルダーをバックアップする。イベント本文に記載されたVolumeGuidとコマンドを確認し、該当ボリュームに対してDfsrVolumeConfig.ResumeReplicationを実行する。復旧後は2214の記録、SYSVOL共有、DFSR状態（state 4=Normal）を確認する。DFSRデータベースを手動削除しない。SYSVOLの権限あり同期・権限なし同期を安易に開始しない（誤操作はデータ損失の恐れ）。",
+      "description": "DFSRのEvent ID 2213はダーティシャットダウン後の複製一時停止を示す。DFSR異常終了、OSクラッシュ、強制電源断などでESEデータベースが正常終了しなかった可能性がある。保護動作であり直ちにデータ損失を意味しない。",
+      "cause": "DFSR異常終了、OSクラッシュ、強制電源断などでESEデータベースが正常終了しなかった可能性がある。保護動作であり直ちにデータ損失を意味しない。",
+      "solution": "イベント本文のボリュームGUIDと回復コマンドを確認し、ストレージ状態と回復完了を確認する。Microsoft手順に従ってResumeReplicationを実行する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4190,13 +4190,12 @@
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-id-2213",
-      "sourceTitle": "Microsoft Learn",
+      "sourceTitle": "Microsoft Learn: DFS Replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-id-2213",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-id-2213"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -4213,10 +4212,23 @@
         "VolumeGuid",
         "Event ID 2214",
         "SYSVOL state 4",
-        "data loss"
+        "data loss",
+        "DFS Replication",
+        "複製パートナー",
+        "Event ID 2213"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn DFSR 2213 and missing SYSVOL/Netlogon shares guidance: back up replicated folders before ResumeReplication; use event's volume GUID; avoid deleting DFSR database and avoid unnecessary SYSVOL authoritative/non-authoritative reinitialization due to data-loss risk."
+      "steps": [
+        "2213のボリュームGUIDと推奨コマンドを記録する。",
+        "SystemログのDisk、Ntfs、StorPortを確認する。",
+        "DB回復完了とボリューム正常性を確認する。",
+        "公式手順に従ってResumeReplicationを実行する。",
+        "2214、複製状態、バックログを確認する。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn DFSR 2213 and missing SYSVOL/Netlogon shares guidance: back up replicated folders before ResumeReplication; use event's volume GUID; avoid deleting DFSR database and avoid unnecessary SYSVOL authoritative/non-authoritative reinitialization due to data-loss risk.",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-2214",
@@ -4291,9 +4303,9 @@
       ],
       "code": "Event ID 4012",
       "title": "DFSR - Event ID 4012 コンテンツ鮮度保護により複製が停止",
-      "description": "コンテンツ鮮度保護が有効なDFSR複製フォルダーで、複製停止期間がMaxOfflineTimeInDaysを超えたため、複製が停止された状態。SYSVOLではドメインコントローラー間の複製停止が長期化した場合に発生し得る。",
-      "cause": "長期間オフラインのDC、複製パートナー障害、ネットワーク分断、複製トポロジー上の到達不能など。イベントは保護機能が働いた結果を示し、単独ではどのDCのデータが正しいかを示さない。",
-      "solution": "まず対象DC・複製グループ・複製フォルダーと、健全なDCおよび複製トポロジーを特定する。SYSVOLの場合、DCが2台か3台以上か、コンテンツ鮮度保護の有効/発動状態、2213・4144・4614・4604等の前後関係を確認する。3台以上では健全なDCの直接パートナーから段階的に復旧し、下流へ展開する。必要なDCのメンバーシップ無効化（4144）を確認し、AD複製とDFSRDIAG POLLADを適切に実施してから初期同期（4614→4604）を確認する。SYSVOL内容を事前バックアップし、PreExisting/ConflictAndDeletedも確認する。権威同期・非権威同期はデータの正当性とトポロジーを確認して選択し、安易に一括実行しない。",
+      "description": "DFSRのEvent ID 4012はContent Freshness保護による複製停止を示す。長期間のオフライン、ネットワーク分断、DFSR停止などで停止期間がMaxOfflineTimeInDaysを超えた可能性がある。古いデータによる不整合を防ぐ保護動作。",
+      "cause": "長期間のオフライン、ネットワーク分断、DFSR停止などで停止期間がMaxOfflineTimeInDaysを超えた可能性がある。古いデータによる不整合を防ぐ保護動作。",
+      "solution": "対象グループ・フォルダー・パートナーと停止期間を特定する。正本を確認せず保護を無効化したり期間を拡大しない。Microsoft公式の権威/非権威同期手順を選択する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4309,13 +4321,12 @@
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
-      "sourceTitle": "Microsoft Learn",
+      "sourceTitle": "Microsoft Learn: DFS Replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/force-authoritative-non-authoritative-synchronization"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -4333,10 +4344,23 @@
         "authoritative synchronization",
         "non-authoritative synchronization",
         "DFSRDIAG POLLAD",
-        "replication topology"
+        "replication topology",
+        "DFS Replication",
+        "複製パートナー",
+        "Event ID 4012"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料に基づく。4012はコンテンツ鮮度保護による停止を示す。復旧順序はDC台数・トポロジー・健全な複製元で異なる。実環境のデータ正当性を確認せず権威同期を実行しない。イベントXML・OSビルド別の実機確認は未実施。"
+      "steps": [
+        "4012の複製グループ、フォルダー、パートナー、停止期間を記録する。",
+        "DFSR、ネットワーク、DNS、RPC、時刻同期を確認する。",
+        "他メンバーと比較し正しい最新データを保持するメンバーを特定する。",
+        "SYSVOLか一般複製フォルダーか区別して復旧手順を選ぶ。",
+        "バックアップ後に再同期しバックログを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料に基づく。4012はコンテンツ鮮度保護による停止を示す。復旧順序はDC台数・トポロジー・健全な複製元で異なる。実環境のデータ正当性を確認せず権威同期を実行しない。イベントXML・OSビルド別の実機確認は未実施。",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4602",
@@ -8850,9 +8874,9 @@
       ],
       "code": "Event ID 5002",
       "title": "DFSR - Event ID 5002 複製パートナーとの接続エラー",
-      "description": "DFSRサービスが複製パートナーとの通信中にエラーを検出した。イベントパラメーターには複製フォルダーGUID、パートナー名・FQDN・IPアドレス、複製グループ、実装固有エラーコードと文字列が含まれる。",
-      "cause": "RPC通信失敗、ネットワーク断、DNS解決不良、ファイアウォールや動的RPCポートの遮断、相手側サービス停止など。原因はイベント本文のエラーコードと通信先情報で絞り込む。",
-      "solution": "イベント本文のパートナー名・IP・エラーコードを記録し、送受信双方でDNS解決、DFSRサービス、RPC疎通、ファイアウォール、ネットワーク経路を確認する。5002だけでデータ破損やSYSVOL権威同期が必要と判断しない。",
+      "description": "DFSRのEvent ID 5002は複製パートナーとの接続エラーを示す。DNS、ネットワーク、RPC、ファイアウォール、相手側DFSR停止などが考えられる。エラーコードと相手情報で切り分ける。",
+      "cause": "DNS、ネットワーク、RPC、ファイアウォール、相手側DFSR停止などが考えられる。エラーコードと相手情報で切り分ける。",
+      "solution": "相手FQDN/IP、複製グループ、フォルダーGUID、エラーコードを取得し、5004/5014と時系列で照合する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8868,13 +8892,12 @@
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/5e8dd1e4-bae9-4af0-8405-4d18fc7688f0",
-      "sourceTitle": "Microsoft Learn",
+      "sourceTitle": "Microsoft Learn: DFS Replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/5e8dd1e4-bae9-4af0-8405-4d18fc7688f0",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise"
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/5e8dd1e4-bae9-4af0-8405-4d18fc7688f0"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -8887,10 +8910,23 @@
         "network",
         "5014",
         "5004",
-        "5008"
+        "5008",
+        "SYSVOL",
+        "複製パートナー",
+        "Event ID 5002"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのDFSRイベント仕様・トラブルシューティング資料に基づく。イベント本文・エラーコード・OSビルド別XMLの実機確認は未実施。"
+      "steps": [
+        "相手FQDN/IP、複製グループ、フォルダーGUID、エラーコードを記録する。",
+        "DNS解決と双方向到達性を確認する。",
+        "両端でDFSRサービスと関連イベントを確認する。",
+        "RPCとファイアウォールを公式要件に沿って確認する。",
+        "5014/5004の時刻を照合する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのDFSRイベント仕様・トラブルシューティング資料に基づく。イベント本文・エラーコード・OSビルド別XMLの実機確認は未実施。",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DFSR-5014",
@@ -8906,9 +8942,9 @@
       ],
       "code": "Event ID 5014",
       "title": "DFSR - Event ID 5014 複製パートナーとの通信を一時停止",
-      "description": "DFSRサービスがエラーにより複製パートナーとの通信を停止し、定期的な再試行を行うことを示す。エラー1726はリモートプロシージャコール失敗の例。",
-      "cause": "一時的または継続的なWAN/LAN不安定、RPC接続切断、パートナー再起動、ネットワーク機器やファイアウォールによる通信遮断など。",
-      "solution": "同じ複製グループ・パートナーで後続の5004（接続再確立）が記録されるか確認する。1726等のエラー番号、発生頻度、回線断との相関を確認し、両端のDFSRログ、DNS、RPC、ネットワーク経路を調査する。単発で後続5004がありバックログが解消する場合は一時障害の可能性がある。",
+      "description": "DFSRのEvent ID 5014は複製パートナーとの通信一時停止を示す。RPC、DNS、ネットワーク、ファイアウォール、相手側DFSR停止などが考えられる。エラー1726はRPC呼び出し失敗の一例。",
+      "cause": "RPC、DNS、ネットワーク、ファイアウォール、相手側DFSR停止などが考えられる。エラー1726はRPC呼び出し失敗の一例。",
+      "solution": "エラーコードを基にDNS・RPC・ネットワーク・相手側サービスを調べる。5002/5014と5004を時系列で確認し、復旧後はバックログを確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8924,13 +8960,12 @@
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/distributed-file-system-replication-not-replicate-files",
-      "sourceTitle": "Microsoft Learn",
+      "sourceTitle": "Microsoft Learn: DFS Replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/distributed-file-system-replication-not-replicate-files",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/distributed-file-system-replication-not-replicate-files"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -8943,10 +8978,23 @@
         "network",
         "5014",
         "5004",
-        "5008"
+        "5008",
+        "SYSVOL",
+        "複製パートナー",
+        "Event ID 5014"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのDFSRイベント仕様・トラブルシューティング資料に基づく。イベント本文・エラーコード・OSビルド別XMLの実機確認は未実施。"
+      "steps": [
+        "相手名、複製グループ、フォルダーGUID、エラーコードを記録する。",
+        "5002、5004とSystemログを確認する。",
+        "両端でDNS、RPC、ファイアウォール、DFSRサービスを確認する。",
+        "通信復旧後に5004が記録されるか確認する。",
+        "dfsrdiag backlog等で未複製ファイルを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのDFSRイベント仕様・トラブルシューティング資料に基づく。イベント本文・エラーコード・OSビルド別XMLの実機確認は未実施。",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DFSR-5004",
@@ -8962,9 +9010,9 @@
       ],
       "code": "Event ID 5004",
       "title": "DFSR - Event ID 5004 複製パートナーとの通信を再確立",
-      "description": "DFSRサービスが複製パートナーとの通信を再確立したことを示す。5014など通信停止イベントの後に記録される場合がある。",
-      "cause": "直前に発生したネットワーク断、RPC接続障害、パートナー再起動などが解消し、再接続に成功した。",
-      "solution": "5004だけでファイル複製全体の遅延解消まで断定しない。対象複製グループとパートナーを確認し、DFSR backlog、後続エラー、対象フォルダーの更新状況を確認する。継続的な5014/5008がないか、送受信双方のログを確認する。",
+      "description": "DFSRのEvent ID 5004は複製パートナーとの通信再確立を示す。一時的なネットワーク/RPC障害や相手側DFSR停止などが解消し、接続が回復した状態。",
+      "cause": "一時的なネットワーク/RPC障害や相手側DFSR停止などが解消し、接続が回復した状態。",
+      "solution": "相手・複製グループ・時刻を記録し、直前の5002/5014と対応付ける。通信回復後もバックログと複製エラーを確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8980,13 +9028,12 @@
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/distributed-file-system-replication-not-replicate-files",
-      "sourceTitle": "Microsoft Learn",
+      "sourceTitle": "Microsoft Learn: DFS Replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/distributed-file-system-replication-not-replicate-files",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/distributed-file-system-replication-not-replicate-files"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -8999,10 +9046,23 @@
         "network",
         "5014",
         "5004",
-        "5008"
+        "5008",
+        "SYSVOL",
+        "複製パートナー",
+        "Event ID 5004"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのDFSRイベント仕様・トラブルシューティング資料に基づく。イベント本文・エラーコード・OSビルド別XMLの実機確認は未実施。"
+      "steps": [
+        "相手名、複製グループ、フォルダーGUID、時刻を記録する。",
+        "5002/5014が解消したか確認する。",
+        "dfsrdiag backlogで複製待ちファイルを確認する。",
+        "DFSRログに新たなエラーがないか確認する。",
+        "SYSVOLの場合はSYSVOL/NETLOGON共有とGPO適用状態を確認する."
+      ],
+      "supportingSourceNote": "Microsoft LearnのDFSRイベント仕様・トラブルシューティング資料に基づく。イベント本文・エラーコード・OSビルド別XMLの実機確認は未実施。",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DFSR-2212",
@@ -9018,9 +9078,9 @@
       ],
       "code": "Event ID 2212",
       "title": "DFSR - Event ID 2212 予期しないシャットダウン後のデータベース回復を開始",
-      "description": "DFSRが対象ボリュームで予期しないシャットダウンを検出し、データベース回復処理を開始したことを示す。電源断やサービス異常終了、ボリュームエラーなどが契機となり得る。",
-      "cause": "DFSRサービス停止時にESEデータベースへの保留中の変更を正常にコミットできなかった、電源断・強制再起動が発生した、またはボリュームにエラーがあった。",
-      "solution": "通常は回復処理の完了を待ち、後続の2214などを確認する。イベント本文のボリュームとGUIDを記録し、ディスク健全性・空き容量・システムログを確認する。回復中は複製性能が低下する場合がある。2212だけで手動DB削除や権威同期を実施しない。",
+      "description": "DFSRのEvent ID 2212はDFSRデータベース回復開始を示す。異常終了や電源断でデータベースの正常終了処理が完了しなかった可能性がある。2212単独で破損確定とはしない。",
+      "cause": "異常終了や電源断でデータベースの正常終了処理が完了しなかった可能性がある。2212単独で破損確定とはしない。",
+      "solution": "回復完了を待ち、2214等を確認する。失敗時は2104、2004およびDisk/Ntfs/StorPortを照合する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -9036,13 +9096,12 @@
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/distributed-file-system-replication-not-replicate-files",
-      "sourceTitle": "Microsoft Learn",
+      "sourceTitle": "Microsoft Learn: DFS Replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/distributed-file-system-replication-not-replicate-files",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-2213"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/distributed-file-system-replication-not-replicate-files"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -9058,10 +9117,22 @@
         "2214",
         "2104",
         "2004",
-        "2106"
+        "2106",
+        "SYSVOL",
+        "複製パートナー",
+        "Event ID 2212"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのDFSRイベント説明・障害復旧資料に基づく。イベント本文の実装固有エラーとボリューム情報を優先して判断する。OSビルド別XMLの実機検証は未実施。"
+      "steps": [
+        "ボリュームGUIDと時刻を記録する。",
+        "同じボリュームの2214、2104、2004を確認する。",
+        "SystemログのDisk、Ntfs、StorPortを照合する。",
+        "空き容量、ファイルシステム、ストレージ接続を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのDFSRイベント説明・障害復旧資料に基づく。イベント本文の実装固有エラーとボリューム情報を優先して判断する。OSビルド別XMLの実機検証は未実施。",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DFSR-2104",
