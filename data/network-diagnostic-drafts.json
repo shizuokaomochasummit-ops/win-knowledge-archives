@@ -102,6 +102,46 @@
             "route print > C:\\\\Temp\\\\routes.txt"
           ],
           "purpose": "再現時刻、影響範囲、NICドライバー、VPN/プロキシ/ファイアウォール変更履歴と併せて記録する。"
+        },
+        {
+          "step": 10,
+          "title": "VPN接続・認証・IKE/IPsecの切り分け",
+          "commands": [
+            "Get-VpnConnection",
+            "Get-VpnConnection -AllUserConnection",
+            "rasdial",
+            "Get-Service RasMan,IKEEXT",
+            "netsh ras set tr * en",
+            "netsh ras set tr * dis",
+            "wevtutil epl Application C:\\\\Temp\\\\VPN-Application.evtx",
+            "wevtutil epl System C:\\\\Temp\\\\VPN-System.evtx",
+            "wevtutil epl Security C:\\\\Temp\\\\VPN-Security.evtx"
+          ],
+          "purpose": "VPNプロファイル、接続状態、RAS/IKEEXTサービス、RasClientイベント、RRAS/NPS側の認証記録を確認する。RASトレースは管理者権限で問題再現の直前に有効化し、再現後すぐ無効化する。イベントログのエクスポートには適切な権限が必要。"
+        },
+        {
+          "step": 11,
+          "title": "VPN認証・証明書・NPSログの確認",
+          "commands": [
+            "Event Viewer: Application / RasClient",
+            "Event Viewer: Security / NPS 6272・6273・6274",
+            "Event Viewer: Microsoft-Windows-CAPI2/Operational",
+            "%SystemRoot%\\\\System32\\\\LogFiles\\\\IN*.txt"
+          ],
+          "purpose": "クライアント側RasClientのエラーコード、NPSのReason Code、接続要求/ネットワークポリシー、EAP方式、証明書チェーンを時刻で照合する。NPS会計ログはReason-Code、Policy-Name、Authentication-Type等を確認。"
+        },
+        {
+          "step": 12,
+          "title": "VPNトンネル・IKE/IPsecの通信確認",
+          "commands": [
+            "Get-NetIPsecMainModeSA",
+            "Get-NetIPsecQuickModeSA",
+            "netsh trace show scenarios",
+            "netsh trace start scenario=RemoteAccess capture=yes report=yes tracefile=C:\\\\Temp\\\\vpn.etl",
+            "rem 問題を再現",
+            "netsh trace stop"
+          ],
+          "purpose": "IPsec SAの確立状態を確認し、RemoteAccessシナリオが利用可能な環境ではETW/ネットワークトレースを短時間取得。IKEv2、L2TP/IPsec、SSTP等で確認点が異なるため、方式を特定してから評価する。"
         }
       ],
       "interpretation": [
@@ -111,7 +151,12 @@
         "Wi-Fi接続済みでもインターネット到達性があるとは限らない。DHCP、DNS、プロキシ、VPN、ファイアウォールを別々に検証する。",
         "WLAN AutoConfigとWired AutoConfigのOperationalログは用途が異なる。802.1Xでは証明書、EAP方式、Reason Codeを確認する。",
         "netsh traceやwlanreportにはネットワーク名、端末名、アダプター識別情報、通信メタデータが含まれる場合がある。外部共有前に内容を確認する。",
-        "ipconfig /release、/renew、/flushdns、trace開始/停止は環境へ影響する場合がある。業務端末・サーバーでは作業許可と影響範囲を確認する。"
+        "ipconfig /release、/renew、/flushdns、trace開始/停止は環境へ影響する場合がある。業務端末・サーバーでは作業許可と影響範囲を確認する。",
+        "VPNクライアントのApplicationログではRasClientイベントを確認し、イベント本文末尾のエラーコードを記録する。Event IDだけでなくエラーコードと接続プロファイルを組み合わせる。",
+        "NPSを利用する認証ではSecurityログの6272（許可）、6273（拒否）、6274（RADIUSメッセージ拒否）を確認し、特にReason Codeとポリシー名を読む。",
+        "証明書/EAP認証ではCAPI2/Operationalログを必要に応じて有効化し、証明書の期限、用途（Client Authentication等）、秘密鍵、信頼チェーンを確認する。",
+        "VPN接続エラー800はトンネル方式やIPsecパラメーター、UDP 500/4500の到達性が関係する場合がある。エラー812はサーバーとクライアントの認証プロトコル不一致が代表例。エラーコードごとの公式説明と照合する。",
+        "netsh rasトレース、ETW、Security/NPSログにはユーザー名、接続先、IPアドレス、証明書情報等が含まれる場合がある。共有前に機微情報を確認・マスキングする。"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
@@ -123,12 +168,16 @@
         "https://learn.microsoft.com/ja-jp/powershell/module/nettcpip/get-netipconfiguration",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-trace",
         "https://learn.microsoft.com/en-gb/windows-server/administration/windows-commands/netsh-dhcpclient",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/troubleshoot-always-on-vpn",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-network-policy-server",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/data-collection-for-troubleshooting-802-1x-authentication-issues",
+        "https://learn.microsoft.com/en-us/windows/win32/eaphost/enabling-tracing"
       ],
       "reliability": "official_documentation",
       "verificationStatus": "documented",
       "reviewStatus": "未確認",
-      "note": "Microsoft公式資料に基づく診断手順の要約。ネットワーク変更やトレース取得は管理者権限・作業許可・影響確認の上で実行する。VPNの専用診断はVPN製品/方式別に追加予定。"
+      "note": "Microsoft公式資料に基づく診断手順の要約。ネットワーク変更やトレース取得は管理者権限・作業許可・影響確認の上で実行する。VPNではクライアントRasClient、サーバーNPS/RRAS、CAPI2、IKE/IPsecのログを同一時刻で照合する。トレースやログの外部共有前に個人情報・接続情報を確認する。"
     }
   ]
 }
