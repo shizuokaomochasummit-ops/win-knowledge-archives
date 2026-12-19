@@ -430,10 +430,10 @@
       "type": "eventid",
       "title": "Kernel-Power - Event ID 41 正常なシャットダウンを経ない再起動",
       "code": "Event ID 41",
-      "description": "Windowsが正常なシャットダウンを完了しないまま起動したことを記録します。電源断、システム停止、クラッシュ、Stopエラーなどが考えられますが、このイベント単独では原因を特定できません。",
-      "cause": "電源供給の中断、システムの応答停止、クラッシュ、Stopエラー、ハードウェア・ドライバー問題など。BugcheckCodeが0以外の場合はStopエラーの情報が含まれる場合があります。",
-      "solution": "同時刻のイベントログ、BugCheck情報、電源・ハードウェアの状態を確認します。",
-      "steps": "1. EventDataのBugcheckCodeとBugcheckParameterを確認\n2. BugcheckCodeが0以外なら10進数から16進数へ変換し、Stopコードを調査\n3. Event ID 1001のダンプ情報、Event ID 6008の停止時刻と照合\n4. 直前のドライバー・Windows Update・アプリ更新履歴を確認\n5. BugcheckCodeが0の場合は電源、過熱、ハードウェア、応答停止を切り分け",
+      "description": "Microsoft-Windows-Kernel-Power / System の重大イベント。Windowsが前回のシャットダウンを正常に完了できず、その後の起動時に記録する。電源断、応答停止、Stop Errorなど複数の状況で発生し、Event ID 41だけでは根本原因を特定できない。",
+      "cause": "BugcheckCodeが記録されていればStop Errorの可能性を調べる。BugcheckCodeとPowerButtonTimestampが0の場合も、電源供給断、ハードハング、ダンプ書き込み失敗など複数の可能性があり、電源ユニット故障と即断しない。PowerButtonTimestampが非0なら電源ボタン長押しによる強制終了の手掛かりになる。",
+      "solution": "イベントの［詳細］→［XML表示］でEventDataを確認する。BugcheckCode、BugcheckParameter1～4、PowerButtonTimestamp、SleepInProgress、BootAppStatusを記録し、volmgr 46やWER-SystemErrorReporting 1001、EventLog 6008、User32 1074、Kernel-General 12/13、WindowsUpdateClient 19、Service Control Manager 7045と時系列で照合する。",
+      "steps": "1. イベントビューアーのWindowsログ→SystemでProvider Microsoft-Windows-Kernel-Power、Event ID 41を開き、［詳細］→［XML表示］を確認する。\n2. BugcheckCodeが0以外なら10進数値を16進数へ変換し、BugcheckParameter1～4と併せて該当Stop Codeを調査する。\n3. PowerButtonTimestampが非0なら電源ボタン長押しによる強制終了の可能性を確認する。0だけで強制終了の有無を断定しない。\n4. BugcheckCodeとPowerButtonTimestampが0の場合、volmgr Event ID 46（クラッシュダンプ初期化失敗）やページファイル・ダンプ設定、ストレージへの書き込み障害を確認する。\n5. WER-SystemErrorReporting 1001、EventLog 6008、User32 1074、Kernel-General 12/13、WindowsUpdateClient 19、Service Control Manager 7045を同一時刻帯で照合する。\n6. 発生直前のWindows Update、ドライバー、BIOS/UEFI、アプリ、ハードウェア変更を確認する。\n7. 電源・バッテリー・ACアダプター・過熱・メモリ・ストレージを、メーカー診断とログに基づいて切り分ける。電源ユニットやRAMの故障とイベント単独で断定しない。\n8. 再発時に備え、システム障害時の自動再起動設定とクラッシュダンプ設定、ページファイルの構成を確認する。",
       "windows": [
         "Windows 10 / Windows 11"
       ],
@@ -453,8 +453,8 @@
         "41",
         "正常なシャットダウンを経ない再起動"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart",
-      "updatedAt": "2026-12-18",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart",
+      "updatedAt": "2026-12-19",
       "eventLevel": "critical",
       "eventLevels": [
         "critical"
@@ -472,7 +472,9 @@
       ],
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart",
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
       ],
       "platformScopeNote": "Windows Client向けEvent ID 41資料およびWindows Server向け再起動調査資料を併記。Event ID 41は異常終了を示すもので、原因を単独で確定するものではない。",
       "status": "未解決",
@@ -486,7 +488,24 @@
         "イベントログ",
         "Kernel-Power",
         "error"
-      ]
+      ],
+      "microsoftDetail": {
+        "eventDataDetails": [
+          "BugcheckCode：Stop Errorのコード。EventData上は10進数で記録される場合があるため、16進数に変換してStop Code資料と照合する。",
+          "BugcheckParameter1～4：BugcheckCodeに対応する4つのパラメーター。コードごとの定義に従って解釈する。",
+          "PowerButtonTimestamp：電源ボタン長押しによる強制終了の手掛かり。非0値はそのシナリオと整合する。",
+          "SleepInProgress：スリープ移行中などの状態を調べる補助情報。単独で原因を断定しない。",
+          "BootAppStatus：起動処理に関する補助情報。値の意味はOS・イベントデータ仕様と照合する。"
+        ],
+        "diagnosticCautions": [
+          "Event ID 41は予期しないシャットダウン／再起動を示す結果イベントであり、根本原因そのものを示すとは限らない。",
+          "BugcheckCodeが0でもStop Errorがなかったとは限らない。ダンプ初期化・書き込みに失敗した可能性があるため、volmgr Event ID 46、ページファイル、ダンプ設定を確認する。",
+          "Event ID 41がない場合も、ハードハングや電源断でログを書き込めなかった可能性がある。",
+          "電源断・電源装置故障・過熱・メモリ故障などは、電源ログ、ハードウェア診断、ダンプ、再現条件を合わせて判断する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart",
+        "reviewStatus": "Microsoft LearnのEvent ID 41公式手順・EventData例に基づき補強。実機のOSビルド別XMLと二次確認は継続。"
+      }
     },
     {
       "id": "EV-0002",
