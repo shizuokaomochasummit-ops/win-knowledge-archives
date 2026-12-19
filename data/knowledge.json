@@ -22000,9 +22000,9 @@
       "type": "stopcode",
       "title": "DRIVER_PAGE_FAULT_IN_FREED_SPECIAL_POOL",
       "code": "0x000000D5",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_PAGE_FAULT_IN_FREED_SPECIAL_POOL」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000D5」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "ドライバーが、すでに解放されたメモリ領域を参照したことを示すBug Check。Microsoft資料ではDriver VerifierのSpecial Pool機能が、解放済みメモリへのアクセスを検出した場合に発生すると説明されている。",
+      "cause": "ドライバーが解放済みのプールメモリを読み書きした可能性がある。解放後のポインター使用、非同期処理・DPC・ワーカーとの寿命管理不整合などが調査対象。ただしコードだけで特定のドライバーやハードウェア故障とは断定できない。",
+      "solution": "ダンプをWinDbgで開き「!analyze -v」を実行し、BugCheckパラメーターとKiBugCheckDriverを確認する。疑わしいドライバーの更新・ロールバックを検討し、再現条件が明確な場合はDriver VerifierのSpecial Poolを対象ドライバーに限定して調査する。Verifier使用前に回復手段を確保し、調査後は verifier /reset で解除する。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -22012,29 +22012,50 @@
         "DRIVER_PAGE_FAULT_IN_FREED_SPECIAL_POOL",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "WinDbg",
+        "!analyze -v",
+        "Driver Verifier",
+        "Special Pool",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd5--driver-page-fault-in-freed-special-pool",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd5--driver-page-fault-in-freed-special-pool",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "knowledgeLevel": "detailed",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
-      "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "reliability": "official_individual_bugcheck",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味・原因・パラメーターを確認。実機ダンプとOS別の発生傾向は未確認。",
+      "steps": [
+        "WinDbgで「!analyze -v」を実行し、BugCheck 0xD5の4つのパラメーターを確認する。",
+        "パラメーター1の参照先アドレス、パラメーター2の操作（0=読み取り、1=書き込み）、パラメーター3の参照元アドレスを確認する。",
+        "出力に表示されるドライバー名とKiBugCheckDriver、スタックトレースを確認する。",
+        "直前に更新されたドライバーや関連デバイスを確認し、メーカー公式版への更新または直前版への戻しを検討する。",
+        "必要な場合のみ対象ドライバーに絞ってSpecial Pool検証を行い、検証後はDriver Verifierを解除する。"
+      ],
+      "microsoftDetail": {
+        "cause": "ドライバーが解放済みのプールメモリを読み書きした可能性がある。解放後のポインター使用、非同期処理・DPC・ワーカーとの寿命管理不整合などが調査対象。ただしコードだけで特定のドライバーやハードウェア故障とは断定できない。",
+        "solution": "ダンプをWinDbgで開き「!analyze -v」を実行し、BugCheckパラメーターとKiBugCheckDriverを確認する。疑わしいドライバーの更新・ロールバックを検討し、再現条件が明確な場合はDriver VerifierのSpecial Poolを対象ドライバーに限定して調査する。Verifier使用前に回復手段を確保し、調査後は verifier /reset で解除する。",
+        "parameterDetails": "1=参照されたメモリアドレス、2=0読み取り/1書き込み、3=参照元アドレス（判明時）、4=予約。",
+        "parameterSource": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd5--driver-page-fault-in-freed-special-pool",
+        "notes": "Microsoft公式個別資料は、解放済みメモリへの参照とDriver Verifier Special Poolによる検出を説明。try-exceptでは保護できずprobeが必要と記載。"
+      }
     },
     {
       "id": "SC-INDEX-000000D6",
       "type": "stopcode",
       "title": "DRIVER_PAGE_FAULT_BEYOND_END_OF_ALLOCATION",
       "code": "0x000000D6",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_PAGE_FAULT_BEYOND_END_OF_ALLOCATION」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000D6」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "ドライバーがプール割り当て領域の末尾を越えてメモリにアクセスしたことを示すBug Check。Microsoft資料では、ドライバーがnバイトを割り当てた後、nバイトを超える領域を参照し、Driver VerifierのSpecial Poolが違反を検出したケースを説明している。",
+      "cause": "ドライバーによるバッファ境界超過アクセスが主な調査対象。バッファ長の計算ミス、インデックス範囲外アクセス、構造体サイズや入出力長の取り扱い不整合などが考えられる。コードだけで原因ドライバーや故障部品を断定できない。",
+      "solution": "ダンプをWinDbgで開き「!analyze -v」を実行し、参照先・参照元アドレスとスタックを確認する。疑わしいドライバーを更新・ロールバックし、必要な場合は対象を絞ったSpecial Pool検証で境界超過を再現・特定する。Driver Verifierは起動不能を招く場合があるため、回復手段を準備してから使用する。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -22044,20 +22065,41 @@
         "DRIVER_PAGE_FAULT_BEYOND_END_OF_ALLOCATION",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "WinDbg",
+        "!analyze -v",
+        "Driver Verifier",
+        "Special Pool",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd6--driver-page-fault-beyond-end-of-allocation",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd6--driver-page-fault-beyond-end-of-allocation",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "knowledgeLevel": "detailed",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
-      "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "reliability": "official_individual_bugcheck",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味・原因・パラメーターを確認。実機ダンプとOS別の発生傾向は未確認。",
+      "steps": [
+        "WinDbgで「!analyze -v」を実行し、BugCheck 0xD6のパラメーターを確認する。",
+        "パラメーター1の参照先、2の操作（0=読み取り、1=書き込み）、3の参照元アドレスを調べる。",
+        "スタックトレース、KiBugCheckDriver、直前に更新されたドライバーを照合する。",
+        "対象ドライバー・デバイスの更新、ロールバック、取り外しによる切り分けを行う。",
+        "再現性がある場合は回復手段を確保し、疑わしいドライバーに限定してSpecial Pool検証を行う。"
+      ],
+      "microsoftDetail": {
+        "cause": "ドライバーによるバッファ境界超過アクセスが主な調査対象。バッファ長の計算ミス、インデックス範囲外アクセス、構造体サイズや入出力長の取り扱い不整合などが考えられる。コードだけで原因ドライバーや故障部品を断定できない。",
+        "solution": "ダンプをWinDbgで開き「!analyze -v」を実行し、参照先・参照元アドレスとスタックを確認する。疑わしいドライバーを更新・ロールバックし、必要な場合は対象を絞ったSpecial Pool検証で境界超過を再現・特定する。Driver Verifierは起動不能を招く場合があるため、回復手段を準備してから使用する。",
+        "parameterDetails": "1=参照されたメモリアドレス、2=0読み取り/1書き込み、3=参照元アドレス（判明時）、4=予約。",
+        "parameterSource": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd6--driver-page-fault-beyond-end-of-allocation",
+        "notes": "Microsoft公式個別資料は割り当てサイズを超えるアクセスとSpecial Pool検出を説明。try-exceptでは保護できずprobeが必要と記載。"
+      }
     },
     {
       "id": "SC-INDEX-000000D7",
