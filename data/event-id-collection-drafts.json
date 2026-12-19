@@ -4897,15 +4897,15 @@
         "DNS-Server-Service"
       ],
       "eventLog": "DNS Server",
-      "eventProviderScope": "Microsoft Learnの該当トラブルシューティング資料に示されたProvider/ログを基準に登録。実機イベントXMLとOS別差異は未検証。",
+      "eventProviderScope": "Microsoft Learnの現行イベント例ではLog Name DNS Server、Source Microsoft-Windows-DNS-Server-Service、Event ID 4015。古い資料ではEvent Source DNSと記載される例もある。イベント本文の拡張エラーコードで原因を分類する。実機XML未検証。",
       "eventIds": [
         "4015"
       ],
       "code": "Event ID 4015",
       "title": "DNS - Event ID 4015 Active Directoryから重大なエラーが返された",
-      "description": "DNSサーバー役割を実行するDCでAD DS由来の重大エラーが発生した。イベント内の拡張エラーコードにより原因が異なる。",
-      "cause": "RODCが書き込み可能DCへ接続できない、ADオブジェクトへのアクセス権限問題、降格DC由来の孤立DNSレコード過多など。",
-      "solution": "イベント本文の拡張エラーコードを最初に確認し、RODC接続・ADオブジェクト権限・孤立DNSレコードの各シナリオに分けて調査する。",
+      "description": "DNS Server役割を実行するDCでActive Directory由来の重大エラーが発生した。Event IDだけでは原因を特定できず、拡張エラーコード（例：00002095、0000051B、ADMIN_LIMIT_EXCEEDED）を読み分ける必要がある。",
+      "cause": "00002095はRODCから書き込み可能DCへの接続問題、0000051BはADオブジェクトのアクセス権限問題、ADMIN_LIMIT_EXCEEDEDは降格済みDC由来の孤立DNSレコード等が関連する。",
+      "solution": "イベントXMLのProvider・Log Nameと拡張エラーコードを記録し、RODC接続、ADオブジェクトACL、孤立DNSレコードのシナリオ別に調査する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4923,7 +4923,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/event-4015-dns-server-encounters-critical-error",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/event-4015-dns-server-encounters-critical-error"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/event-4015-dns-server-encounters-critical-error",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -8131,6 +8132,59 @@
       ],
       "steps": [],
       "supportingSourceNote": "Microsoft LearnのKerberos Service Ticket Operations監査カテゴリに4773(F)が明記。Event XMLでProvider/Channel/フィールドの確認は未実施。"
+    },
+    {
+      "id": "DRAFT-EVENT-DNS-4013",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "DNS"
+      ],
+      "eventLog": "DNS Server",
+      "eventProviderScope": "Microsoft Learnの4013トラブルシューティング資料にあるイベント例はEvent Source: DNS、Event ID 4013。仮想化DCの別資料ではDNS-Server-Service表記もあるため、Provider名を同一視せず、環境のイベントXMLで確認する。",
+      "eventIds": [
+        "4013"
+      ],
+      "code": "Event ID 4013",
+      "title": "DNS Server - Event ID 4013 Active Directoryの起動・初期同期完了を待機",
+      "description": "AD統合DNSを使用するドメインコントローラーで、DNS ServerがActive DirectoryへのアクセスまたはAD DSの初期同期完了を待機している状態。起動後に繰り返し記録される場合がある。",
+      "cause": "AD DSの起動・初期同期未完了、DC間レプリケーションやDNS名前解決の問題、起動時のDC到達性不足など。4013が出たというだけでDNS設定不良と断定しない。",
+      "solution": "イベントの本文・エラーコード・継続時間を確認。AD DSの起動状態、Directory Serviceログ、DNS名前解決、repadmin /showrepl、dcdiag /test:dnsを確認する。仮想DCの初期同期中は正常な待機イベントの場合があるため、同期完了後も継続するか区別する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4013"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "DNS Server / Active Directory-integrated DNS",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-dns-event-id-4013",
+      "sourceTitle": "Microsoft Learn - Troubleshoot DNS Event ID 4013",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-dns-event-id-4013",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID 4013",
+        "DNS",
+        "DNS Server",
+        "AD DS",
+        "Active Directory",
+        "初期同期",
+        "レプリケーション",
+        "ドメインコントローラー"
+      ],
+      "steps": [],
+      "supportingSourceNote": "Microsoft公式資料のイベント例ではEvent Source DNS。仮想化DCの資料ではDNS-Server-Service表記もあるため、Provider/ChannelはイベントXMLで個別確認が必要。実機ログ検証は未実施。"
     }
   ]
 }
