@@ -6310,8 +6310,18 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "steps": [
+        "イベントのProviderがMicrosoft-Windows-Time-Service、ログがSystemであることと、本文・時刻を確認する。",
+        "w32tm /query /statusで同期状態、最終同期時刻、Stratum、Leap Indicatorを記録する。",
+        "w32tm /query /sourceで現在の同期元を確認し、同期元が空欄・ローカル時計・想定外のサーバーでないか調べる。",
+        "ドメイン環境ではnltest /dsgetdc:<ドメイン名> /timeserv /forceで時刻サービスを提供するDCの検出を確認する。",
+        "ドメインコントローラーではFSMO役割を確認し、PDCエミュレーターの上位NTP設定と外部同期状態を調べる。",
+        "Windows Timeサービスの状態と構成を確認し、w32tm /query /configurationでType・NtpServer・AnnounceFlags等を記録する。",
+        "UDP 123の通信、DNS名前解決、ファイアウォール、仮想マシンのホスト時刻同期との競合を確認する。",
+        "同時刻のTime-Service警告・エラーとDCの役割変更・ネットワーク変更を照合し、修正後はw32tm /resyncで同期を確認する。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4624",
@@ -6933,8 +6943,18 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4778、イベント時刻を確認する。",
+        "Account NameとAccount Domainを確認し、対象ユーザーが想定されたアカウントか照合する。",
+        "Logon IDを記録し、同じIDを持つ4779・4624・4634等のイベントを検索する。",
+        "Session NameとClient Nameを確認し、接続先セッションとクライアント端末を特定する。",
+        "Client Addressを確認し、端末台帳・VPNログ・DHCPログ等と照合して接続元を確認する。",
+        "同じユーザーの4779（切断）と対にして、切断後の再接続か、予期しない接続かを時系列で整理する。",
+        "TerminalServices-LocalSessionManager/Operational等のRDP関連ログを確認し、セッションID・接続結果・切断理由を調べる。",
+        "監査対象期間の4624等と併せて記録を保全し、4778単独を新規ログオンや不正アクセスの証拠と断定しない。"
+      ],
+      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4779",
@@ -6987,8 +7007,18 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4779、イベント時刻を確認する。",
+        "Account NameとAccount Domainを確認し、切断したユーザーが想定されたアカウントか照合する。",
+        "Logon IDを記録し、同じIDを持つ4778・4624・4634等のイベントを検索する。",
+        "Session NameとClient Nameを確認し、どの端末・セッションが切断されたか特定する。",
+        "Client Addressを確認し、端末台帳・VPNログ・DHCPログ等と照合して接続元を確認する。",
+        "同じユーザーの4778（再接続）と対にして、切断後もセッションが残り後から再接続したか調べる。",
+        "TerminalServices-LocalSessionManager/Operational等のRDP関連ログを確認し、ネットワーク切断・クライアント終了・管理者操作の手掛かりを調べる。",
+        "4634等のログオフ完了イベントと区別し、4779単独でユーザーがログオフしたとは判断しない。"
+      ],
+      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-GPO-1030",
@@ -7418,8 +7448,18 @@
         "CSE",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式トラブルシューティング資料に明記されたイベント定義を要約。監査設定・OS世代・実機XMLの確認は未実施。"
+      "steps": [
+        "Microsoft-Windows-GroupPolicy/OperationalログでEvent ID 4016の時刻とイベント本文を確認する。",
+        "イベントXMLのActivityIDを記録し、同じActivityIDを持つ関連イベントを抽出する。",
+        "イベント本文からClient Side Extension（CSE）の名称・GUID・処理対象を特定する。",
+        "同じActivityIDの5016（処理成功）や通常の完了イベントがあるか確認する。",
+        "同じActivityIDに紐づく警告・エラーイベントを時刻順に並べ、失敗した拡張機能がないか調べる。",
+        "gpresult /h <出力先.html>で対象ユーザー・コンピューターに適用されたGPOと適用結果を確認する。",
+        "問題がある場合はDNS・ドメインコントローラー到達性・SYSVOLアクセス・対象CSEサービスや拡張機能固有ログを確認する。",
+        "4016は処理開始を示す情報イベントとして扱い、5016等の終了結果と合わせて処理時間・失敗有無を判断する。"
+      ],
+      "supportingSourceNote": "Microsoft公式トラブルシューティング資料に明記されたイベント定義を要約。監査設定・OS世代・実機XMLの確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-GPO-5016",
@@ -7471,8 +7511,18 @@
         "CSE",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式トラブルシューティング資料に明記されたイベント定義を要約。監査設定・OS世代・実機XMLの確認は未実施。"
+      "steps": [
+        "Microsoft-Windows-GroupPolicy/OperationalログでEvent ID 5016の時刻とイベント本文を確認する。",
+        "イベントXMLのActivityIDを記録し、同じActivityIDの4016（処理開始）を検索する。",
+        "イベント本文から正常終了したClient Side Extension（CSE）の名称・GUIDを特定する。",
+        "同じActivityIDに警告・エラーイベントがないか確認し、他のCSE処理の失敗と区別する。",
+        "同じGPO処理の開始・終了時刻を比較し、処理時間が通常範囲か確認する。",
+        "gpresult /h <出力先.html>で対象GPOが適用対象となり、期待する設定が反映されているか確認する。",
+        "設定が反映されない場合は他のCSEイベント、GPOのリンク・セキュリティフィルター・WMIフィルター、SYSVOL到達性を調べる。",
+        "5016は該当CSE処理の成功を示す情報イベントであり、すべてのGPO設定が成功したことを単独で保証しない。"
+      ],
+      "supportingSourceNote": "Microsoft公式トラブルシューティング資料に明記されたイベント定義を要約。監査設定・OS世代・実機XMLの確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-7",
@@ -7589,14 +7639,17 @@
         "回復キー"
       ],
       "steps": [
-        "イベント本文から対象ボリューム、TraceId、HRESULTを記録する。",
+        "イベント本文から対象ボリューム、TraceId、HRESULT、発生時刻を記録する。",
         "BitLocker-API/ManagementとOperationalログを同じ時刻・TraceIdで照合し、778・851の連続発生を確認する。",
-        "manage-bde -statusで暗号化・保護状態を確認し、回復パスワードがEntra IDに保存済みか管理側で確認する。",
+        "manage-bde -statusで暗号化状態・保護状態を確認し、回復パスワードがEntra ID等の管理先に保存済みか管理側で確認する。",
         "Intune登録方式、対象OS、BitLockerポリシー、回復情報バックアップ先を確認する。",
-        "Windows 10 version 1809の既知事例では証明書の秘密キー読み取り権限不足が原因。記事に記載された当時の更新履歴を現在のOSへそのまま適用せず、サポート中OSの更新とポリシーを確認する。"
+        "Windows 10 version 1809の既知事例では証明書の秘密キー読み取り権限不足が原因。対象OSと事象が一致するか確認する。",
+        "証明書を使用するシナリオでは証明書の有効期限・ストア・秘密キーアクセス権を管理者権限で確認する。",
+        "組織の回復キー保管ポリシーに従い、回復情報が管理先で検索・取得できることを確認してから保護状態を変更する。",
+        "修正後にポリシー同期・バックアップを再試行し、同じTraceId系列の新しい失敗がないことをログで確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnは846をEntra IDへの回復情報バックアップ失敗として記載。0x80072f9aの例はWindows 10 version 1809のIntune展開シナリオに限定され、証明書秘密キーの読み取り権限不足を原因としている。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-778",
@@ -7650,14 +7703,17 @@
         "回復キー"
       ],
       "steps": [
-        "イベント本文のボリューム名と時刻を記録する。",
-        "直前の846（回復情報バックアップ失敗）と851（サイレント暗号化失敗）、HRESULTを照合する。",
+        "イベント本文のボリューム名・時刻・HRESULTを記録し、対象ドライブを特定する。",
+        "直前の846（回復情報バックアップ失敗）と851（サイレント暗号化失敗）が同時発生していないか確認する。",
         "manage-bde -statusでProtection Status、Conversion Status、暗号化率を確認する。",
         "Entra IDまたはActive Directoryへの回復情報バックアップ状態を管理側で確認する。",
-        "保護再開や再暗号化の前に回復パスワードを確実に保全し、組織のBitLocker回復手順に従う。"
+        "対象端末のIntune登録状態、BitLockerポリシー、直近のポリシー同期結果を確認する。",
+        "保護状態が戻った理由を特定するため、同時刻のBitLocker-APIイベントとポリシー変更履歴を照合する。",
+        "保護再開や再暗号化の前に回復パスワードを確実に保全し、取得可能であることを確認する。",
+        "組織のBitLocker回復手順に従って修正し、manage-bde -statusと新しいイベントで保護状態を再確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnでは846・778・851が同一の特定Intune/Entra IDシナリオで連続発生する例を掲載。778はボリュームが保護されていない状態へ戻ったことを示す。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-851",
@@ -7711,14 +7767,17 @@
         "回復キー"
       ],
       "steps": [
-        "イベント本文、HRESULT、時刻を記録する。",
-        "846・778が同時発生していれば回復情報バックアップ失敗の系列として調査する。",
+        "イベント本文・HRESULT・時刻を記録し、サイレント暗号化失敗の具体的なメッセージを確認する。",
+        "846・778が同時発生していれば回復情報バックアップ失敗の系列としてTraceIdと時系列を照合する。",
         "BIOS要件のメッセージならmsinfo32のBIOSモードを確認し、UEFI/Legacyの別を記録する。",
         "TPM、Secure Boot、ファームウェア、Intuneポリシー、回復情報保存先を確認する。",
-        "変更前にBitLocker回復キーを保全し、メーカーのUEFI移行手順と組織の変更管理に従う。"
+        "証明書権限のメッセージなら、該当証明書の有効性と秘密キーへのアクセス権を確認する。",
+        "Legacy BIOS等の前提条件が原因の場合、端末モデルのUEFI対応状況とメーカーの移行手順を確認する。",
+        "変更前にBitLocker回復キーを保全し、UEFI切替・TPM変更・Secure Boot変更は組織の変更管理に従う。",
+        "原因に対応した修正後、ポリシーを再評価し、暗号化・保護状態と関連イベントの再発有無を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnは851について、特定のWindows 10 version 1809の証明書秘密キー権限不足シナリオと、Legacy BIOSがサイレント暗号化非対応となるシナリオを別々に記載。IDのみで原因を決めない。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-853",
@@ -7775,12 +7834,15 @@
       "steps": [
         "イベント本文のエラー文とHRESULTを読み、TPM検出失敗か起動可能メディア検出かを区別する。",
         "TPMのケースではtpm.mscで状態を確認し、UEFI/BIOS設定でTPMが有効か確認する。",
-        "起動メディアのケースではCD/DVD等に起動可能メディアが残っていないか確認し、取り外して再起動後に状態を確認する。",
+        "TPMの製造元・仕様バージョン・状態を確認し、デバイスマネージャーやメーカー診断情報と照合する。",
+        "起動メディアのケースではCD/DVD等に起動可能メディアが残っていないか確認し、取り外して再確認する。",
         "BitLocker-API/ManagementとOperationalログ、Intuneポリシーの適用結果を照合する。",
-        "TPMの初期化・クリアやSecure Boot変更は回復キーを確保し、組織の手順とメーカー指示に従って実施する。"
+        "端末のBIOS/UEFIとTPMファームウェアについて、メーカーが対象モデル向けに公開する更新情報を確認する。",
+        "TPMの初期化・クリアやSecure Boot変更は回復キーを確保し、組織の手順とメーカー指示に従って実施する。",
+        "修正後にBitLockerの前提条件チェックとポリシー適用を再実行し、同じ本文のEvent ID 853が再発しないか確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnは同じEvent ID 853に、互換TPMを検出できない例と起動可能CD/DVDを検出した例の両方を掲載。Event IDだけで内容を特定できない。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-854",
@@ -7835,14 +7897,17 @@
         "回復キー"
       ],
       "steps": [
-        "イベント本文でWinRE未構成・無効のエラーを確認する。",
+        "イベント本文でWinRE未構成・無効のエラーであることと、対象端末・時刻を確認する。",
         "管理者権限でreagentc /infoを実行し、Windows RE statusと場所を確認する。",
-        "回復パーティション、WinREイメージ、BCD構成、空き容量を確認する。",
+        "回復パーティション、WinREイメージ、BCD構成、回復環境の配置先を確認する。",
+        "WinREが無効の場合は、無効化された理由と直近のパーティション変更・更新履歴を調べる。",
         "必要なら組織の展開手順とMicrosoft公式手順に従ってWinREを再構成し、reagentc /enable後にreagentc /infoで確認する。",
-        "WinRE構成後にBitLockerポリシーを再評価し、暗号化状態と回復キーのバックアップを確認する。"
+        "回復パーティションの空き容量やWinREイメージの欠損が疑われる場合は、変更前に構成情報と回復手段を保全する。",
+        "WinRE構成後にBitLockerポリシーを再評価し、暗号化状態と回復キーのバックアップを確認する。",
+        "再評価後のBitLocker-API/Managementログを確認し、Event ID 854が解消したか確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 854をWinREが構成されていないためサイレント暗号化を有効化できない例として説明。WinREの状態・構成を確認してからポリシーを再適用する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-55",
