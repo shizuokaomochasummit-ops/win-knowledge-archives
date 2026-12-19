@@ -4219,9 +4219,9 @@
       ],
       "code": "Event ID 2214",
       "title": "DFSR - Event ID 2214 ダーティシャットダウンからの回復が完了",
-      "description": "DFSRがダーティシャットダウンからの回復処理を完了したことを示す。",
-      "cause": "通常は回復完了の通知。直前の2213や複製バックログと合わせて確認する。",
-      "solution": "SYSVOL共有とDFSR状態が正常か確認し、必要に応じてバックログ・パートナー接続を確認する。",
+      "description": "DFSRがダーティシャットダウンからの回復処理を完了したことを示す。Event ID 2213で停止していた複製をResumeReplicationで再開した後に記録されることがある。",
+      "cause": "通常は回復完了の通知。2213の後に出た場合は、停止していたボリュームの回復処理が進んだことを示すが、ドメイン全体のSYSVOL複製や全パートナーの正常性までは保証しない。",
+      "solution": "直前の2213と同じボリューム・サーバーで発生したか確認する。DFSRサービスとSYSVOL複製フォルダーの状態を確認し、状態4（Normal）か、SYSVOL/NETLOGON共有が公開されているか、複製バックログとパートナー接続に問題がないか調べる。2214が出ても別DCの4614が解消したとは限らないため、各DCの4604・共有状態も確認する。2214だけを根拠に復旧完了と判断しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4239,7 +4239,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/force-authoritative-non-authoritative-synchronization"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -4251,10 +4252,17 @@
         "SYSVOL",
         "NETLOGON共有",
         "DFSR",
-        "セキュアチャネル"
+        "セキュアチャネル",
+        "Event ID 2213",
+        "ResumeReplication",
+        "DFSR state 4",
+        "NETLOGON",
+        "replication backlog",
+        "Event ID 4604",
+        "Event ID 4614"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。"
+      "supportingSourceNote": "Microsoft LearnのDFSR SYSVOL復旧資料では、2213状態でResumeReplication後に2214が記録される場合を説明している。2214は対象メンバーのダーティシャットダウン回復完了であり、ドメイン全体の正常性を保証するものではない。OSビルド別イベントXML確認は未実施。"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4012",
@@ -4331,9 +4339,9 @@
       ],
       "code": "Event ID 4602",
       "title": "DFSR - Event ID 4602 SYSVOLがプライマリメンバーとして初期化された",
-      "description": "DFSRがSYSVOL複製フォルダーを初期化し、プライマリメンバーとして指定したことを示す。",
-      "cause": "通常は権限あり初期化の完了通知。復旧手順やDC昇格後の状態確認に使用する。",
-      "solution": "イベント発生DCが意図した権限ありソースか確認し、他DCのSYSVOL同期と共有状態を確認する。",
+      "description": "DFSRがSYSVOL複製フォルダーを初期化し、そのメンバーをプライマリメンバーとして指定したことを示す。特定の復旧シナリオでは2213からのResumeReplication後にも記録される。",
+      "cause": "通常は権限あり初期化の完了通知。2台構成で2213から回復したDCが4602を記録した場合、Microsoftの手順ではそのDCをプライマリとして初期化したことを示す。",
+      "solution": "イベントが記録されたDCが、最新かつ正しいSYSVOL内容を保持する意図したソースか確認する。4602だけを見て権限あり同期を追加実行しない。他DCの初期同期（4614→4604）、SYSVOL/NETLOGON共有、AD複製、GPO内容を確認し、複数DC環境では複製トポロジーに沿って下流へ展開する。誤ったDCを権限ありにすると古いSYSVOL内容が配布される恐れがある。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4351,7 +4359,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/force-authoritative-non-authoritative-synchronization"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -4363,10 +4372,17 @@
         "SYSVOL",
         "NETLOGON共有",
         "DFSR",
-        "セキュアチャネル"
+        "セキュアチャネル",
+        "Event ID 2213",
+        "ResumeReplication",
+        "Event ID 4614",
+        "Event ID 4604",
+        "authoritative member",
+        "SYSVOL content",
+        "replication topology"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。"
+      "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料では、2台構成の特定条件で2213からResumeReplicationした後に4602が記録される手順を説明している。4602の意味は復旧コンテキストに依存するため、最新のSYSVOL内容と対象DCを必ず確認する。実機XML・OSビルド別確認は未実施。"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4604",
@@ -4382,9 +4398,9 @@
       ],
       "code": "Event ID 4604",
       "title": "DFSR - Event ID 4604 SYSVOLの初期化が完了",
-      "description": "SYSVOL複製フォルダーの初期化が完了したことを示す。",
-      "cause": "初期同期が正常に完了したことを示す情報イベント。",
-      "solution": "SYSVOL・NETLOGON共有が公開されているか、グループポリシー配布が正常かを確認する。",
+      "description": "DFSRがSYSVOL複製フォルダーの初期同期を完了したことを示す。Event ID 4614で初期同期を待機していたDCでは、4604が初期化完了を確認する重要なイベントとなる。",
+      "cause": "パートナーからの初期レプリケーションが完了したことを示す情報イベント。4614の後に4604が記録されない場合は、初期同期が完了していない可能性がある。",
+      "solution": "対象DCで4614の後に4604が記録されたか確認する。SYSVOLとNETLOGON共有（\\\\domain\\SYSVOL、\\\\domain\\NETLOGON）が公開され、SYSVOL複製フォルダーの状態が4（Normal）であることを確認する。グループポリシーの読み取りと適用も確認する。4604は当該DCの初期同期完了を示すもので、他の全DCの正常性や複製バックログ解消を保証しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4402,7 +4418,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/force-authoritative-non-authoritative-synchronization"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -4414,10 +4431,17 @@
         "SYSVOL",
         "NETLOGON共有",
         "DFSR",
-        "セキュアチャネル"
+        "セキュアチャネル",
+        "Event ID 4614",
+        "SYSVOL share",
+        "NETLOGON share",
+        "DFSR state 4",
+        "initial synchronization",
+        "Group Policy",
+        "replication backlog"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。"
+      "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料では4614と4604を初期同期待機・完了の組として扱う。4604は対象DCのSYSVOL初期化完了を示すが、全DCの正常性を意味しない。実機XML・OSビルド別確認は未実施。"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4612",
