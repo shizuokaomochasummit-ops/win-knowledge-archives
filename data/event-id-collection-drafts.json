@@ -3883,9 +3883,9 @@
       ],
       "code": "Event ID 3210",
       "title": "Netlogon - Event ID 3210 ドメインコントローラーへの認証に失敗",
-      "description": "コンピューターがドメインコントローラーに対して認証できず、ログオン要求に影響する可能性がある。",
-      "cause": "コンピューターアカウントのパスワード不一致、同一コンピューター名の競合、セキュアチャネル障害、ネットワークやDC側の問題。",
-      "solution": "イベント内のDC名を確認し、nltest /sc_query と Test-ComputerSecureChannel などでセキュアチャネルを調査する。ネットワーク・DNS・複製状態も確認し、原因特定前の再参加は避ける。",
+      "description": "コンピューターがドメインコントローラーに対して認証できず、ログオン要求に影響する可能性がある。 Microsoft公式資料の補足：3210はセキュアチャネル障害・コンピューターアカウントのパスワード不一致・同一ネットワーク内の同名コンピューターなどで発生する。Windows Server 2025など新しいOSでも、イベント単独では原因を確定できない。",
+      "cause": "コンピューターアカウントのパスワード不一致、同一コンピューター名の競合、セキュアチャネル障害、ネットワークやDC側の問題。 追加の確認候補：仮想マシンを古いスナップショットへ戻した、非永続VDIイメージを再展開した、異常終了後にローカルLSA秘密情報とAD側パスワードがずれた。",
+      "solution": "イベント内のDC名を確認し、nltest /sc_query と Test-ComputerSecureChannel などでセキュアチャネルを調査する。ネットワーク・DNS・複製状態も確認し、原因特定前の再参加は避ける。 診断順序：①対象DC名と発生時刻を記録、②DNS・時刻・DC到達性を確認、③nltest /sc_query:ドメイン名 と Test-ComputerSecureChannel -Verbose で状態確認、④AD側pwdLastSetと端末側のパスワード変更履歴（5823等）を比較、⑤原因がパスワード不一致と確認できた場合に限り、管理者資格情報で Test-ComputerSecureChannel -Repair または nltest /sc_reset を検討する。VMスナップショット復元・VDI再展開の有無も確認し、原因調査前に安易なドメイン再参加をしない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -3903,7 +3903,10 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/issues-ad-replication-netlogon-rpcs-request-backlog-values-exceeded",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/issues-ad-replication-netlogon-rpcs-request-backlog-values-exceeded"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/issues-ad-replication-netlogon-rpcs-request-backlog-values-exceeded",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/broken-trust-relationship-domain-joined-device-its-domain-secure-channel-issues",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/data-collection-for-troubleshooting-secure-channel-issues",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/active-directory-has-newer-password-value-than-client-device"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -3915,10 +3918,18 @@
         "SYSVOL",
         "NETLOGON共有",
         "DFSR",
-        "セキュアチャネル"
+        "セキュアチャネル",
+        "pwdLastSet",
+        "cupdtime",
+        "LSA secret",
+        "VDI",
+        "VM snapshot",
+        "Test-ComputerSecureChannel",
+        "nltest /sc_reset",
+        "secure channel"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。"
+      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn secure-channel guidance: compare AD pwdLastSet with client LSA secret cupdtime; consider reverted VM snapshots and non-persistent VDI; repair only after confirming secure-channel/password mismatch."
     },
     {
       "id": "DRAFT-EVENT-DCOPS-5719",
