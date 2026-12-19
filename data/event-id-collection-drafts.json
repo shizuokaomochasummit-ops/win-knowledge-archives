@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 344,
+  "recordCount": 347,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -20238,6 +20238,196 @@
         "Event ID 11"
       ],
       "supportingSourceNote": "MicrosoftのMPIOトラブルシューティング資料はEvent ID 11を繰り返すストレージ障害イベント例として記載。個別のイベントメッセージは実機XMLで確認する。"
+    },
+    {
+      "id": "DRAFT-EVENT-DNS-4016",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-DNS-Server-Service"
+      ],
+      "eventLog": "DNS Server",
+      "eventProviderScope": "Microsoft Learnの公式トラブルシューティング資料に示されたProvider/ログを基準に登録。実機XML・OSビルド別の差異は未検証。",
+      "eventIds": [
+        "4016"
+      ],
+      "code": "Event ID 4016",
+      "title": "DNS Server - Event ID 4016 AD統合DNSゾーンへのLDAP/AD操作がタイムアウト",
+      "description": "DNSサーバーがActive Directoryに対するディレクトリサービス操作を時間内に完了できず、AD統合DNSゾーンの列挙・更新などに失敗したことを示す。",
+      "cause": "AD DS/LDAP操作の遅延、DNSサービスとAD DS間の処理停滞、DCの負荷・応答停止、AD統合ゾーンの更新処理問題など。Microsoftの特定修正対象ではDNS更新停止とEvent ID 4004が併発する場合がある。",
+      "solution": "同時刻のDNS 4004、Directory Service、AD DS複製、DNS監査ログを確認し、DNS更新が停止しているか調べる。OSビルドと該当累積更新の適用状況を確認し、再発時はDNSイベント・パケットキャプチャ・関連ログを保全する。サービス再起動等は影響を評価して保守時間帯に実施する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4016"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "DNS Server",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/event-4016-4004-dns-updates-time-out",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/event-4016-4004-dns-updates-time-out"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "DNS",
+        "DNS Server",
+        "AD統合DNS",
+        "Active Directory",
+        "LDAP",
+        "タイムアウト",
+        "4004",
+        "4016",
+        "動的更新",
+        "Windows Server"
+      ],
+      "steps": [
+        "DNS ServerログでProvider、Event ID、イベント本文、EventDataのエラーコードと対象DN/ゾーンを保存する。",
+        "同じ時間帯のEvent ID 4004、4011、4015、Directory Service、DNS監査ログを確認する。",
+        "DNSクエリ応答だけでなく、動的更新・ゾーン列挙・ADへの書き込みが継続しているか確認する。",
+        "dcdiag /test:dns、repadmin /replsummary、repadmin /showreplでDC・DNS・複製状態を確認する。",
+        "DNS ServerサービスとAD DSのCPU・メモリ・スレッド・応答状況を確認し、対象ゾーンの格納先がDomainDnsZones/ForestDnsZonesのどちらかを記録する。",
+        "Windows Serverのバージョン、ビルド、累積更新を確認し、Microsoft資料に記載された修正対象KBが適用済みか確認する。",
+        "継続時はDNS Serverログ、Directory Serviceログ、DNS debug/auditログ、必要に応じてネットワークトレースを採取する。",
+        "サービス再起動やKerberosチケットキャッシュ削除は、Microsoft資料の対象条件と環境影響を確認し、変更管理の下で実施する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの公式資料に基づく要約。Provider・Channel・EventDataのOS世代差異は実機XMLで未検証。Event IDだけで原因を断定せず、本文・Status/Error code・Activity ID・関連イベントを照合する。"
+    },
+    {
+      "id": "DRAFT-EVENT-DNS-4004",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-DNS-Server-Service"
+      ],
+      "eventLog": "DNS Server",
+      "eventProviderScope": "Microsoft Learnの公式トラブルシューティング資料に示されたProvider/ログを基準に登録。実機XML・OSビルド別の差異は未検証。",
+      "eventIds": [
+        "4004"
+      ],
+      "code": "Event ID 4004",
+      "title": "DNS Server - Event ID 4004 AD統合DNSゾーンのディレクトリ列挙に失敗",
+      "description": "DNSサーバーがActive Directoryからゾーン情報を列挙できず、AD統合DNSゾーンを読み込めない状態を示す。",
+      "cause": "AD DSへのアクセス・LDAP処理の失敗、ディレクトリサービス操作のタイムアウト、DCの応答停滞、AD統合ゾーンの更新処理障害など。起動時のAD DS未準備に関する4004とは本文・状況を区別する。",
+      "solution": "EventData、対象ゾーン、AD DSの状態、同時刻の4016/4013/4015を確認する。DNS更新停止が続く場合はOSビルド・修正プログラム・DNS監査ログを調査する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4004"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "DNS Server",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/event-4016-4004-dns-updates-time-out",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/event-4016-4004-dns-updates-time-out",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/troubleshoot-dns-guidance"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "DNS",
+        "DNS Server",
+        "Active Directory",
+        "AD統合DNS",
+        "ゾーン列挙",
+        "LDAP",
+        "4004",
+        "4016",
+        "Windows Server"
+      ],
+      "steps": [
+        "DNS Serverログのイベント全文とXMLを保存し、対象ゾーン名・拡張エラー・EventDataを確認する。",
+        "Event ID 4016が同時刻に発生しているか、DNS更新が停止しているかを調べる。",
+        "DNSサービス起動時のAD DS初期化待ちによる4004か、LDAP/AD更新タイムアウトに伴う4004かをイベント本文と発生タイミングで区別する。",
+        "dcdiag /test:dns、repadmin /replsummary、repadmin /showreplでAD DS・DNS・複製の健全性を確認する。",
+        "対象ゾーンのレプリケーションスコープと格納先Naming Contextを確認し、他のDCで同じレコードが見えるか比較する。",
+        "Windows Serverのビルドと累積更新を記録し、Microsoftが案内する既知問題・修正対象に該当するか確認する。",
+        "DNS監査ログ、Directory Serviceログ、必要に応じてネットワークトレースを採取し、LDAP操作がどこで停止するか調べる。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの公式資料に基づく要約。Provider・Channel・EventDataのOS世代差異は実機XMLで未検証。Event IDだけで原因を断定せず、本文・Status/Error code・Activity ID・関連イベントを照合する。"
+    },
+    {
+      "id": "DRAFT-EVENT-GPO-1110",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-GroupPolicy"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft Learnの公式トラブルシューティング資料に示されたProvider/ログを基準に登録。実機XML・OSビルド別の差異は未検証。",
+      "eventIds": [
+        "1110"
+      ],
+      "code": "Event ID 1110",
+      "title": "Group Policy - Event ID 1110 ドメイン・フォレスト情報を判定できずポリシー処理に失敗",
+      "description": "Group Policy処理時にユーザーアカウントとコンピューターアカウントが同じフォレストに属するか判定できず、ポリシー処理が失敗したことを示す。",
+      "cause": "Netlogonサービス停止・起動失敗、DC Locator失敗、DNS名前解決、RPC到達性、信頼関係やドメイン情報取得の問題など。",
+      "solution": "Netlogonサービス、DC Locator、DNS、RPC、セキュアチャネルを調査し、Group PolicyイベントのActivity IDで同一処理を追跡する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 1110"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Group Policy",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "Group Policy",
+        "グループポリシー",
+        "Netlogon",
+        "DC Locator",
+        "Active Directory",
+        "DNS",
+        "RPC",
+        "信頼関係",
+        "Windows Server"
+      ],
+      "steps": [
+        "SystemログでMicrosoft-Windows-GroupPolicy、Event ID 1110の本文・エラーコード・Activity IDを保存する。",
+        "同時刻のNETLOGON 5719/3210、DNS Client、Kerberos、Group Policy 1129等を確認する。",
+        "nltest /dsgetdc:<domain> と nltest /sc_query:<domain> でDC Locatorとセキュアチャネルを確認する。",
+        "DNSクライアント設定とSRVレコードを確認し、DCの名前解決が正しいか調べる。",
+        "Netlogonサービスの起動状態、依存サービス、SystemログのService Control Managerエラーを確認する。",
+        "DCとのRPC/LDAP到達性、ファイアウォール、時刻同期、ドメイン信頼関係を調べる。",
+        "Group Policy OperationalログでActivity IDを検索し、前処理・拡張機能処理・後処理のどこで失敗したか特定する。",
+        "gpresult /hで適用結果を保存し、問題がユーザー単位・コンピューター単位・特定DCに限定されるか比較する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの公式資料に基づく要約。Provider・Channel・EventDataのOS世代差異は実機XMLで未検証。Event IDだけで原因を断定せず、本文・Status/Error code・Activity ID・関連イベントを照合する。"
     }
   ],
   "updatedAt": "2026-12-19"
