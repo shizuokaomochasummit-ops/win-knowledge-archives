@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 172,
+  "recordCount": 174,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -1666,9 +1666,9 @@
       ],
       "code": "Event ID 4777",
       "title": "Account Logon - Event ID 4777 ドメインコントローラーによるアカウント資格情報の検証に失敗した",
-      "description": "NTLM認証で資格情報の検証に失敗したことを示す監査イベント。ドメインアカウントでは通常ドメインコントローラー、ローカルアカウントでは資格情報の権威元コンピューターに記録される。",
-      "cause": "NTLM資格情報検証の失敗。ユーザー名・パスワード、アカウント状態、認証元/先の設定を調査する。",
-      "solution": "イベントXMLのTargetUserName、Workstation、Status/Failure Codeを確認し、同時刻の4776・4625と照合する。",
+      "description": "4777は資格情報検証失敗を示すイベントとして定義されているが、Microsoft公式資料ではWindows OSからは実際には生成されない（never invoked）と明記されている。NTLM資格情報検証の失敗はEvent ID 4776で記録される。",
+      "cause": "4777の発生を前提に障害診断を行わない。NTLM認証失敗の実ログは4776を確認する。",
+      "solution": "ドメインアカウントのNTLM資格情報検証失敗では、資格情報の権威元であるDCのSecurityログに記録される4776を調べる。4776のError Code、Logon Account、Source Workstationを確認し、対象コンピューターの4625やアカウントロックアウト4740と相関する。4777が存在しないことをログ欠落と判断しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -1686,7 +1686,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-credential-validation",
       "sourceTitle": "Microsoft Learn - Audit Credential Validation",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-credential-validation"
+        "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4777",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4776"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -1698,7 +1699,7 @@
         "監査ポリシー"
       ],
       "steps": [],
-      "supportingSourceNote": "Microsoft公式資料に4777(F)として掲載。4776とは別のNTLM資格情報検証失敗イベント。"
+      "supportingSourceNote": "Microsoft Learnは4777について「定義済みだがOSから呼び出されない」と説明し、失敗時は4776が生成されるとしている。"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-5136",
@@ -5309,9 +5310,9 @@
       ],
       "code": "Event ID 4625",
       "title": "Security - Event ID 4625 ログオン失敗",
-      "description": "アカウントのログオン試行が失敗したことを示す。",
-      "cause": "パスワード誤り、存在しないアカウント、アカウント無効・期限切れ・ロック、ログオン権限不足、認証経路の問題など。",
-      "solution": "StatusとSubStatus、Logon Type、送信元IP・端末名、対象アカウントを確認する。連続発生なら4740・4771・4776と時刻・送信元を照合する。",
+      "description": "アカウントのログオン試行が失敗したとき、ログオンを試みた対象コンピューター側のSecurityログに記録される。DC・メンバーサーバー・クライアントのいずれにも発生し得る。",
+      "cause": "ユーザー名不明、パスワード誤り、アカウントロック・無効化・期限切れ、ログオン種類や権限の制限、認証プロトコル・ネットワーク問題など。StatusとSubStatusで理由を絞り込む。",
+      "solution": "TargetUserName、TargetDomainName、LogonType、Status、SubStatus、WorkstationName、IpAddress、AuthenticationPackageName、ProcessNameを確認する。Statusだけで断定せずSubStatusと照合し、DC側の4771・4776・4740、対象サーバー側の4624、端末側の資格情報保存先を時刻・アカウント・接続元で突き合わせる。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -5331,7 +5332,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/basic-audit-logon-events"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -5468,9 +5470,9 @@
       ],
       "code": "Event ID 4648",
       "title": "Security - Event ID 4648 明示的な資格情報を使用したログオン試行",
-      "description": "プロセスが現在のログオンとは別に明示的な資格情報を指定してログオンを試みた。",
-      "cause": "runas、タスクスケジューラ、サービス、管理ツールなど正当な用途のほか、資格情報の不正利用の可能性もある。",
-      "solution": "Subject、Account Whose Credentials Were Used、Target Server、Process Name、Network Addressを確認し、4624や4688と相関する。",
+      "description": "プロセスが現在のログオン資格情報とは別のアカウント資格情報を明示してログオンを試みたときに生成される。runasやスケジュールされたタスク等で発生するほか、通常のOS動作でも定期的に記録される。",
+      "cause": "明示的資格情報を利用した操作を示す監査イベントであり、単独では不正利用や障害を意味しない。予期しないアカウント・プロセス・宛先が組み合わさる場合は調査対象となる。",
+      "solution": "Subject（実行主体）、使用されたアカウント、Target Server Name、Process Name/ID、Network Address、Logon GUIDを確認する。4688のプロセス作成、4624のログオン、4769のKerberosサービスチケットとLogon GUID・時刻・端末で相関する。スケジュールタスクやサービスの構成変更も確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -5490,7 +5492,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4648",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4648"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4648",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/basic-audit-logon-events"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -5734,9 +5737,9 @@
       ],
       "code": "Event ID 4778",
       "title": "Security - Event ID 4778 Windowsステーションセッション再接続",
-      "description": "ウィンドウステーションセッションが再接続されたことを示す。",
-      "cause": "RDP等の切断済みセッションへの再接続など。通常操作の場合もある。",
-      "solution": "Account Name、Session Name、Client Address、Logon IDを確認し、4779・4624と相関する。",
+      "description": "ユーザーが既存のTerminal Services/RDPセッション、またはFast User Switchingで切り替えた既存デスクトップへ再接続したときに記録される。Hyper-V拡張セッションの再接続でも発生する。",
+      "cause": "既存セッションへの再接続を示す正常な監査イベント。接続元・アカウント・時刻が想定外の場合は不審な再接続や運用上の問題の調査材料となる。",
+      "solution": "Account Name、Logon ID、Session Name、Client Name、Client Address、時刻を確認する。4779（切断）、4624（ログオン）、4634（ログオフ完了）、RDP/TerminalServices関連ログと照合する。4778は新規ログオンやログオフを意味しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -5756,7 +5759,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4778",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-other-logonlogoff-events"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -5787,9 +5791,9 @@
       ],
       "code": "Event ID 4779",
       "title": "Security - Event ID 4779 Windowsステーションセッション切断",
-      "description": "ウィンドウステーションセッションが切断されたことを示す。ログオフ完了とは異なる。",
-      "cause": "RDPセッションの切断、ネットワーク切断、利用者操作など。",
-      "solution": "Account Name、Session Name、Client Address、Logon IDを確認し、4778・4634と区別する。",
+      "description": "ユーザーが既存のTerminal Services/RDPセッション、またはFast User Switchingで利用中のデスクトップから切断したときに記録される。Hyper-V拡張セッションの切断でも発生する。セッション切断はログオフ完了とは異なる。",
+      "cause": "ユーザーによる切断、RDP接続の切断、Fast User Switching等。ネットワーク切断やクライアント終了でも発生し得るため、イベント単独でユーザーがログオフしたとは判断できない。",
+      "solution": "Account Name、Logon ID、Session Name、Client Name、Client Address、時刻を確認し、同じLogon IDの4778再接続、4634ログオフ、4624ログオン、TerminalServices関連ログと照合する。切断後もセッションが残っているかを確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -5809,7 +5813,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4779",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-other-logonlogoff-events"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -9300,6 +9305,112 @@
       ],
       "steps": [],
       "supportingSourceNote": "Microsoft LearnのActive Directoryレプリケーション障害・lingering objects資料に基づく。実機のイベントXML・OSビルド別確認は未実施。"
+    },
+    {
+      "id": "DRAFT-EVENT-LOGON-4800",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server",
+      "eventIds": [
+        "4800"
+      ],
+      "code": "Event ID 4800",
+      "title": "Security - Event ID 4800 ワークステーションがロックされた",
+      "description": "ワークステーションがロックされたときに生成される監査イベント。対話型ユーザーセッションのロック状態を追跡する。",
+      "cause": "ユーザー操作、ポリシー、スクリーンセーバーや自動ロック設定等によりワークステーションがロックされた。",
+      "solution": "SubjectUserName、SubjectDomainName、Logon ID、時刻、Computerを確認し、4801（ロック解除）、4624（ログオン）、4634（ログオフ）と照合する。ロックとログオフを混同しない。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4800"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-other-logonlogoff-events",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-other-logonlogoff-events"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "ログオン",
+        "ログオフ",
+        "アカウント",
+        "認証",
+        "Security",
+        "ドメインコントローラー"
+      ],
+      "steps": [],
+      "supportingSourceNote": "Microsoft LearnのAudit Other Logon/Logoff Eventsに掲載された監査イベント一覧に基づく。OSビルド別のイベントXML確認は未実施。"
+    },
+    {
+      "id": "DRAFT-EVENT-LOGON-4801",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server",
+      "eventIds": [
+        "4801"
+      ],
+      "code": "Event ID 4801",
+      "title": "Security - Event ID 4801 ワークステーションのロックが解除された",
+      "description": "ワークステーションのロックが解除されたときに生成される監査イベント。既存ユーザーセッションへの復帰を追跡する。",
+      "cause": "ユーザーがロック解除を行ったことを示す。単独では新しいログオンやセッション作成を意味しない。",
+      "solution": "SubjectUserName、SubjectDomainName、Logon ID、時刻、Computerを確認し、4800（ロック）、4624（ログオン）、4778（セッション再接続）等と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4801"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-other-logonlogoff-events",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-other-logonlogoff-events"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "ログオン",
+        "ログオフ",
+        "アカウント",
+        "認証",
+        "Security",
+        "ドメインコントローラー"
+      ],
+      "steps": [],
+      "supportingSourceNote": "Microsoft LearnのAudit Other Logon/Logoff Eventsに掲載された監査イベント一覧に基づく。OSビルド別のイベントXML確認は未実施。"
     }
   ]
 }
