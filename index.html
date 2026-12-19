@@ -390,7 +390,8 @@
 <section id="commandPanel" class="panel hidden">
   <button id="backFromCommandsBtn" class="light" style="margin-bottom:12px;">← メイン画面に戻る</button>
   <h2 style="font-size:18px;margin:0 0 6px;">コマンドリファレンス</h2>
-  <p style="font-size:12px;color:#64748b;line-height:1.6;margin:0 0 12px;">Windowsの障害調査・状態確認に役立つCMD / PowerShellコマンドを検索できます。コマンドは実行せず、内容を確認してからコピーしてください。</p>
+  <p style="font-size:12px;color:#64748b;line-height:1.6;margin:0 0 12px;">CMD / PowerShellコマンドと、症状から調査順序を確認できる実践レシピを検索できます。</p>
+  <div class="buttons"><button id="commandModeBtn" type="button">コマンド一覧</button><button id="recipeModeBtn" class="secondary" type="button">症状別調査レシピ</button></div>
   <label for="commandShellFilter">コマンド種別</label>
   <select id="commandShellFilter">
     <option value="all">すべて</option>
@@ -405,6 +406,7 @@
   </div>
   <div class="status" id="commandResultCount">コマンドを選択してください。</div>
   <div id="commandResultList"></div>
+  <div id="recipeResultList" class="hidden"></div>
 </section>
 
 <section id="results" class="hidden">
@@ -445,6 +447,8 @@
   let knowledge = [];
   let drafts = [];
   let commands = [];
+  let recipes = [];
+  let commandViewMode = "commands";
   let visibleItems = [];
   let unsortedItems = [];
   let codeSortMode = "original";
@@ -1029,6 +1033,31 @@
       `${label}：${items.length}件`;
 
     renderPage();
+  }
+
+  function renderTroubleshootingRecipes() {
+    const word=$("commandKeyword").value.trim().toLowerCase(), list=$("recipeResultList");
+    list.replaceChildren();
+    const items=recipes.filter(r=>!word||[r.title,r.category,r.summary,r.symptoms,r.scope,r.steps,r.next,r.caution].map(toSearchText).join(" ").toLowerCase().includes(word));
+    $("commandResultCount").textContent="該当する調査レシピ："+items.length+"件";
+    if(!items.length){const e=document.createElement("p");e.className="empty";e.textContent="該当する調査レシピはありません。";list.appendChild(e);return;}
+    items.forEach(r=>{
+      const card=document.createElement("article");card.className="item";
+      const head=document.createElement("button");head.type="button";head.className="title-toggle";head.textContent=r.title;head.setAttribute("aria-expanded","false");
+      const body=document.createElement("div");body.className="item-details hidden";
+      head.addEventListener("click",()=>{const open=head.getAttribute("aria-expanded")==="true";head.setAttribute("aria-expanded",String(!open));body.classList.toggle("hidden",open);});
+      card.appendChild(head);
+      const tag=document.createElement("span");tag.className="tag";tag.textContent=r.category+" ／ "+r.risk;body.appendChild(tag);
+      addField(body,"対象",r.scope);addField(body,"症状",r.symptoms);addField(body,"概要",r.summary);
+      (r.steps||[]).forEach((s,i)=>{const sec=document.createElement("section");sec.style.cssText="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;";const t=document.createElement("strong");t.textContent=(i+1)+". "+s.title;sec.appendChild(t);addField(sec,"コマンド",s.command);addField(sec,"目的",s.purpose);addField(sec,"結果の見方",s.interpretation);body.appendChild(sec);});
+      addField(body,"次の切り分け",r.next);addField(body,"注意事項",r.caution);card.appendChild(body);list.appendChild(card);
+    });
+  }
+  function setCommandView(mode){
+    commandViewMode=mode;const recipe=mode==="recipes";
+    $("commandShellFilter").classList.toggle("hidden",recipe);$("commandResultList").classList.toggle("hidden",recipe);$("recipeResultList").classList.toggle("hidden",!recipe);
+    $("commandModeBtn").classList.toggle("secondary",recipe);$("recipeModeBtn").classList.toggle("secondary",!recipe);
+    if(recipe)renderTroubleshootingRecipes();else renderCommandReferences();
   }
 
   function renderCommandReferences() {
@@ -2089,22 +2118,18 @@
         ]);
       }
 
-      // コマンドファイルはナレッジ更新とは独立して初回のみ取得・保存する。
-      if (commands.length === 0) {
+      // コマンドと症状別レシピは初回取得後に端末へ保存し、オフライン利用する。
+      try { recipes = await readLocal("recipes"); } catch { recipes = []; }
+      if (commands.length === 0 || recipes.length === 0) {
         try {
           const response = await fetch(COMMANDS_URL);
           if (!response.ok) throw new Error("コマンドファイルを取得できません。");
           const commandData = await response.json();
-          if (!Array.isArray(commandData.commands) ||
-              !commandData.commands.every(x => x && typeof x.id === "string" && x.type === "command")) {
-            throw new Error("コマンドファイルの形式が正しくありません。");
-          }
-          commands = commandData.commands;
-          await saveLocalBatch([{ key: "commands", items: commands }]);
-        } catch {
-          // オフライン時などに取得できない場合も、障害ナレッジの利用は継続する。
-          commands = [];
-        }
+          if (!Array.isArray(commandData.commands) || !commandData.commands.every(x => x && typeof x.id === "string" && x.type === "command")) throw new Error("コマンドファイルの形式が正しくありません。");
+          if (commands.length === 0) commands = commandData.commands;
+          if (Array.isArray(commandData.recipes)) recipes = commandData.recipes;
+          await saveLocalBatch([{key:"commands",items:commands},{key:"recipes",items:recipes}]);
+        } catch { /* オフライン時は保存済みデータを利用 */ }
       }
 
       updateCounts();
@@ -2130,7 +2155,7 @@
     $("commandPanel").classList.remove("hidden");
     $("commandKeyword").value = "";
     $("commandShellFilter").value = "all";
-    renderCommandReferences();
+    setCommandView("commands");
     window.scrollTo(0, 0);
   });
   $("backFromCommandsBtn").addEventListener("click", () => {
@@ -2138,14 +2163,14 @@
     $("mainView").classList.remove("hidden");
     window.scrollTo(0, 0);
   });
-  $("commandSearchBtn").addEventListener("click", renderCommandReferences);
+  $("commandModeBtn").addEventListener("click",()=>setCommandView("commands"));
+  $("recipeModeBtn").addEventListener("click",()=>setCommandView("recipes"));
+  $("commandSearchBtn").addEventListener("click",()=>commandViewMode==="recipes"?renderTroubleshootingRecipes():renderCommandReferences());
   $("commandListBtn").addEventListener("click", () => {
     $("commandKeyword").value = "";
-    renderCommandReferences();
+    commandViewMode==="recipes"?renderTroubleshootingRecipes():renderCommandReferences();
   });
-  $("commandKeyword").addEventListener("keydown", event => {
-    if (event.key === "Enter") renderCommandReferences();
-  });
+  $("commandKeyword").addEventListener("keydown",event=>{if(event.key==="Enter")commandViewMode==="recipes"?renderTroubleshootingRecipes():renderCommandReferences();});
   $("commandShellFilter").addEventListener("change", renderCommandReferences);
 
   $("makerGuideBtn").addEventListener("click", () => {
