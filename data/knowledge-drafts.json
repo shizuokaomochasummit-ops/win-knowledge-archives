@@ -1,7 +1,7 @@
 {
   "updatedAt": "2026-12-19",
-  "count": 612,
-  "notice": "OCSP Responder監査イベントの下書きを補完。既存5121・5124は維持。同じ番号でもProviderが異なるイベントとは統合しない。",
+  "count": 604,
+  "notice": "これは自動生成された確認用下書きです。正式ナレッジには自動登録されません。",
   "excluded": {
     "excluded_classification": 0,
     "unsupported_source": 0,
@@ -11486,7 +11486,23 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "ドライバーがプールメモリを破損し、高いIRQLで無効なメモリを参照した可能性。解放済み領域の参照、バッファ境界越え、誤ったポインター等が調査対象。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1（参照メモリアドレス）、2（IRQL）、3（0=読み取り/1=書き込み）、4（参照命令アドレス）を確認する。新規導入ソフト・ドライバーを確認し、メーカー提供版へ更新またはロールバックする。必要な場合のみ疑わしいドライバーに限定してDriver VerifierのSpecial Poolを使う。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc5--driver-corrupted-expool",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：参照されたメモリアドレス。",
+          "パラメーター2：参照時のIRQL。",
+          "パラメーター3：0=読み取り、1=書き込み。",
+          "パラメーター4：メモリを参照した命令のアドレス。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc5--driver-corrupted-expool",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "0xC5は通常PAGE_SIZE未満の割り当て破損、0xD0は大きな割り当て破損としてMicrosoft資料で区別される。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち"
     },
     {
       "id": "DRAFT-MS-STOP-000000C6",
@@ -11523,7 +11539,23 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "ドライバーが解放済みプール領域を読み取りまたは書き込みした可能性。解放後のポインター利用や非同期処理の寿命管理不備など、ドライバーのメモリ管理を調査する。",
+        "solution": "WinDbgで!analyze -vを実行し、カーネルスタック上のドライバー名とパラメーターを確認する。パラメーター1は参照メモリアドレス、2は0=読み取り/1=書き込み、3は0=カーネルモード/1=ユーザーモード、4は予約値。該当ドライバーを更新・ロールバックし、必要ならベンダーへダンプを提供する。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc6--driver-caught-modifying-freed-pool",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：参照されたメモリアドレス。",
+          "パラメーター2：0=読み取り、1=書き込み。",
+          "パラメーター3：0=カーネルモード、1=ユーザーモード。",
+          "パラメーター4：予約済み。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc6--driver-caught-modifying-freed-pool",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "障害コンポーネントは現在のカーネルスタックに表示される。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち"
     },
     {
       "id": "DRAFT-MS-STOP-000000C7",
@@ -11613,7 +11645,21 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "デバイスドライバーまたは低レベルプログラムがIRQLを変更した後、元の値へ戻さなかった可能性がある。スピンロック取得後に解放し忘れるなど、IRQLの対になる操作が崩れたケースが候補。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1のCurrent IRQL・Expected IRQL・UniqueValueを読み解く。UniqueValueに応じてAPC、コールアウト、割り込みServiceRoutine等のパラメーター2～4を確認する。スタックから関連ドライバーを特定し、更新・ロールバックを行う。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc8--irql-unexpected-value",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：(Current IRQL << 16) | (Expected IRQL << 8) | UniqueValue。",
+          "パラメーター2～4：UniqueValueにより意味が変わる。0/1はAPC関連、2はコールアウト、3は割り込みServiceRoutine、0xFEはAPC無効状態。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc8--irql-unexpected-value",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "パラメーター2～4はUniqueValueに依存するため固定の意味として解釈しない。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち"
     },
     {
       "id": "DRAFT-MS-STOP-000000C9",
@@ -11650,7 +11696,22 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "Driver Verifierが監視対象ドライバーのI/O処理違反を検出した。IRPの不正解放、無効なデバイスオブジェクト、IRQL不整合、I/O完了処理やキャンセルルーチンの誤りなど、サブコードにより原因が異なる。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1をMicrosoftの0xC9サブコード表と照合する。I/O Verificationが有効な場合に発生するため、意図せずVerifierを有効にした場合は設定を確認し、必要に応じて解除する。該当ドライバーを更新・ロールバックする。",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc9--driver-verifier-iomanager-violation",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：I/O Verification違反の種類。",
+          "パラメーター2～4：違反サブコードごとにIRP、デバイスオブジェクト、IRQL、ステータス等を示す。",
+          "一部のI/O Verificationエラーは画面上で0xC9ではなくIO SYSTEM VERIFICATION ERRORまたはWDM DRIVER ERROR XXXと表示される場合がある。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc9--driver-verifier-iomanager-violation",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "0xC9はDriver VerifierのI/O Verificationが選択されている場合に発生する。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち"
     },
     {
       "id": "DRAFT-MS-STOP-000000CB",
@@ -11687,7 +11748,23 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "ドライバーがロックしたメモリページを解放し忘れた可能性。Microsoft資料では、TrackLockedPagesレジストリ値がDWORD 1の場合にこのBug Checkが発行され、設定がない場合は情報量の少ない0x76 PROCESS_HAS_LOCKED_PAGESが発行される。Driver VerifierのPool Trackingでも発生する。",
+        "solution": "WinDbgで!analyze -vを実行し、!lockedpagesでロックされたMDLを調べる。パラメーター3はロックされたページを含むMDL、4はページ数。Driver Verifier Pool Trackingを使っていた場合は!verifierで追跡情報を確認する。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcb--driver-left-locked-pages-in-process",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：内部ロック追跡構造体のアドレス。",
+          "パラメーター2：予約値（0）。",
+          "パラメーター3：ロックされたページを含むMDLのアドレス。",
+          "パラメーター4：ロックされたページ数。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcb--driver-left-locked-pages-in-process",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "TrackLockedPagesがDWORD 1の場合に0xCBが発行される。未設定時は0x76になる場合がある。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち"
     },
     {
       "id": "DRAFT-MS-STOP-000000CC",
@@ -11798,7 +11875,23 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "ドライバーがアンロード前に、保留中のDPC、ワーカースレッド、Lookaside List等をキャンセル・解放しなかった可能性。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1（参照メモリアドレス）、2（0=読み取り/1=書き込み）、3（判明している場合は参照命令アドレス）を確認する。原因ドライバー名はブルースクリーンやKiBugCheckDriverに記録される場合がある。該当ドライバーや関連ソフトを更新・ロールバック・削除する。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xce--driver-unloaded-without-cancelling-pending-operations",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：参照されたメモリアドレス。",
+          "パラメーター2：0=読み取り、1=書き込み。",
+          "パラメーター3：判明している場合、参照した命令のアドレス。",
+          "パラメーター4：予約済み。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xce--driver-unloaded-without-cancelling-pending-operations",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "アンロード前にDPC・ワーカースレッド・Lookaside List等をキャンセルしなかったドライバーが原因。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち"
     },
     {
       "id": "DRAFT-MS-STOP-000000CF",
@@ -11872,7 +11965,23 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "ドライバーによるシステムプール破損、バッファ境界越え、無効なポインター参照など。0xC5より大きな割り当ての破損に関連する。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1（参照メモリアドレス）、2（IRQL）、3（0=読み取り/1=書き込み）、4（参照命令アドレス）を確認する。最近導入したソフトウェアやドライバーを確認し、メーカー提供版へ更新・ロールバックする。必要に応じてDriver VerifierのSpecial Poolを対象ドライバーに限定して使う。",
+        "sourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0xd0--driver-corrupted-mmpool",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：参照されたメモリアドレス。",
+          "パラメーター2：参照時のIRQL。",
+          "パラメーター3：0=読み取り、1=書き込み。",
+          "パラメーター4：メモリを参照した命令のアドレス。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0xd0--driver-corrupted-mmpool",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "0xD0は通常PAGE_SIZE以上の大きな割り当て破損、0xC5は小さな割り当て破損として区別される。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち"
     },
     {
       "id": "DRAFT-MS-STOP-000000D1",
@@ -12071,7 +12180,15 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "ドライバーが解放済みのプールメモリを読み書きした可能性がある。解放後のポインター使用、非同期処理・DPC・ワーカーとの寿命管理不整合などが調査対象。ただしコードだけで特定のドライバーやハードウェア故障とは断定できない。",
+        "solution": "ダンプをWinDbgで開き「!analyze -v」を実行し、BugCheckパラメーターとKiBugCheckDriverを確認する。疑わしいドライバーの更新・ロールバックを検討し、再現条件が明確な場合はDriver VerifierのSpecial Poolを対象ドライバーに限定して調査する。Verifier使用前に回復手段を確保し、調査後は verifier /reset で解除する。",
+        "parameterDetails": "1=参照されたメモリアドレス、2=0読み取り/1書き込み、3=参照元アドレス（判明時）、4=予約。",
+        "parameterSource": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd5--driver-page-fault-in-freed-special-pool",
+        "notes": "Microsoft公式個別資料は、解放済みメモリへの参照とDriver Verifier Special Poolによる検出を説明。try-exceptでは保護できずprobeが必要と記載。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味・原因・パラメーターを確認。実機ダンプとOS別の発生傾向は未確認。"
     },
     {
       "id": "DRAFT-MS-STOP-000000D6",
@@ -12108,7 +12225,15 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "ドライバーによるバッファ境界超過アクセスが主な調査対象。バッファ長の計算ミス、インデックス範囲外アクセス、構造体サイズや入出力長の取り扱い不整合などが考えられる。コードだけで原因ドライバーや故障部品を断定できない。",
+        "solution": "ダンプをWinDbgで開き「!analyze -v」を実行し、参照先・参照元アドレスとスタックを確認する。疑わしいドライバーを更新・ロールバックし、必要な場合は対象を絞ったSpecial Pool検証で境界超過を再現・特定する。Driver Verifierは起動不能を招く場合があるため、回復手段を準備してから使用する。",
+        "parameterDetails": "1=参照されたメモリアドレス、2=0読み取り/1書き込み、3=参照元アドレス（判明時）、4=予約。",
+        "parameterSource": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd6--driver-page-fault-beyond-end-of-allocation",
+        "notes": "Microsoft公式個別資料は割り当てサイズを超えるアクセスとSpecial Pool検出を説明。try-exceptでは保護できずprobeが必要と記載。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味・原因・パラメーターを確認。実機ダンプとOS別の発生傾向は未確認。"
     },
     {
       "id": "DRAFT-MS-STOP-000000D7",
@@ -12145,7 +12270,14 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "ドライバーがマップされていないアドレスのマップ解除を試みた。",
+        "parameterDetails": "1=マップ解除する仮想アドレス。2=1:ビューのマップ解除、2:ビューのコミット。3=0、4=0。",
+        "parameterSource": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd7--driver-unmapping-invalid-view",
+        "notes": "Microsoft公式資料は!analyzeとkbによるスタック確認を案内。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味、パラメーター、スタック調査方法を確認。実機ダンプによる原因ドライバー特定は未実施。"
     },
     {
       "id": "DRAFT-MS-STOP-000000D8",
@@ -12182,7 +12314,14 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "システムの空きPTEがなくなった。通常はドライバーがメモリ使用量を適切にクリーンアップしないことが原因。",
+        "parameterDetails": "1=原因ドライバー名へのポインター（Unicode文字列）または0。2=パラメーター1が非0の場合の当該ドライバーの使用PTE数。3=空きシステムPTE総数。4=システムPTE総数。",
+        "parameterSource": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd8--driver-used-excessive-ptes",
+        "notes": "パラメーター1は最多PTE使用ドライバーを示す。実際の原因は呼び出し履歴から判断。両方のドライバー修正やシステムPTE総数の調整が必要な場合がある。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味、パラメーター、原因、解決方針を確認。OS別の適用条件と実機での再現は未確認。"
     },
     {
       "id": "DRAFT-MS-STOP-000000D9",
@@ -12219,7 +12358,14 @@
       "occurrenceCodes": [],
       "eventIds": [],
       "eventProviders": [],
-      "eventLevels": []
+      "eventLevels": [],
+      "microsoftDetail": {
+        "cause": "内部のロック済みページ追跡構造が破損。パラメーター1が違反種別を示す。",
+        "parameterDetails": "0x01=MDLが同一プロセス一覧に二重挿入。0x02=MDLがシステム全体一覧に二重挿入。0x03=解放時にプロセス一覧でMDLが二重検出。0x04=削除後のMDLがシステム全体一覧で検出。その他のパラメーターは各違反種別の公式表に従って解釈する。",
+        "parameterSource": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd9--locked-pages-tracker-corruption",
+        "notes": "パラメーター2～4の意味はパラメーター1に依存。MDLの二重挿入・解放処理の不整合を中心に調査。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料で内部追跡構造の破損、パラメーター1の違反種別とMDL関連の原因を確認。実機ダンプでの原因ドライバー特定は未実施。"
     },
     {
       "id": "DRAFT-MS-STOP-000000DA",
@@ -12592,7 +12738,15 @@
       "eventProviders": [],
       "eventLevels": [
         "情報"
-      ]
+      ],
+      "microsoftDetail": {
+        "cause": "0xE6はDriver Verifier DMA Verification違反を表す。パラメーター1が違反種別を識別し、デバッガーが詳細メッセージを表示する。Driver Verifierが有効でない場合にもE6の主要コードが発生し得る。",
+        "parameterDetails": "パラメーター1が最重要で、違反の種類を識別する。パラメーター2～4の意味はパラメーター1のサブタイプごとに異なるため、汎用的に固定解釈せず、個別の公式一覧とデバッガーメッセージを参照する。",
+        "parameterSource": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xe6--driver-verifier-dma-violation",
+        "resolution": "Microsoft公式資料は、意図せずDriver Verifierを使用している場合は無効化を検討し、原因ドライバーの削除を検討するよう説明。DMA Verification資料ではDMAを直接使用するドライバーやミニポートの検証用途を説明。",
+        "notes": "別の既知事例として、Windows Clientの特定条件下で無線ドライバーの有効/無効切替を繰り返すと発生する問題（KB4576784）と、Kernel DMA Protection環境でのレガシーPCI機器に関するWindows Server事例がある。これらは特定条件の事例であり、0xE6全般の原因と混同しない。"
+      },
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料、DMA Verification資料、およびWindows Client/Serverの既知事例を照合。個々の端末での原因ドライバー特定とOS別の発生条件確認は未実施。"
     },
     {
       "id": "DRAFT-MS-STOP-000000E7",
@@ -12817,7 +12971,19 @@
       "eventProviders": [],
       "eventLevels": [
         "情報"
-      ]
+      ],
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：終了した重要プロセスのプロセスオブジェクトを示します。",
+          "パラメーター2：0 の場合はプロセスが終了、1 の場合はスレッドが終了したことを示します。",
+          "パラメーター3：予約済みです。",
+          "パラメーター4：予約済みです。",
+          "注意：パラメーター2でプロセス終了かスレッド終了かを判別できます。終了した対象や異常の原因を特定するには、ダンプやイベントログの追加調査が必要です。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died",
+        "parameterReviewStatus": "Microsoft Learnの個別コード資料に基づく転記。公開前の二次確認待ち"
+      },
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
     },
     {
       "id": "DRAFT-MS-STOP-000000F0",
@@ -14928,7 +15094,20 @@
       "eventProviders": [],
       "eventLevels": [
         "情報"
-      ]
+      ],
+      "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：0 の場合、単一の DPC または ISR が許容時間を超えたことを示します。この場合、パラメーター2～4は単一処理のタイムアウト情報です。",
+          "パラメーター2（パラメーター1が0）：DPC の実行時間カウント（tick単位）です。",
+          "パラメーター3（パラメーター1が0）：DPC に割り当てられた許容時間（tick単位）です。",
+          "パラメーター4（パラメーター1が0）：nt!DPC_WATCHDOG_GLOBAL_TRIAGE_BLOCK として解釈する追加情報のアドレスです。",
+          "パラメーター1：1 の場合、DISPATCH_LEVEL 以上で処理した時間が累積的に長すぎたことを示します。この場合、パラメーター2は watchdog period、パラメーター3は nt!DPC_WATCHDOG_GLOBAL_TRIAGE_BLOCK のアドレス、パラメーター4は予約済みです。",
+          "注意：パラメーター2～4の意味はパラメーター1の値で変わります。ポインターの内容や原因ドライバーの特定には、ダンプをWinDbgで解析する必要があります。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
+        "parameterReviewStatus": "Microsoft Learnの個別コード資料に基づく転記。公開前の二次確認待ち"
+      },
+      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
     },
     {
       "id": "DRAFT-MS-STOP-00000134",
@@ -18970,10 +19149,10 @@
       "eventLevels": []
     },
     {
-      "id": "DRAFT-EVENT-MPIO-0158",
+      "id": "DRAFT-EVENT-25AD2AFCC339",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "title": "MPIO関連 - Event ID 158（複数パス構成・ディスク識別子の確認候補）",
+      "title": "Event ID 158",
       "code": "Event ID 158",
       "eventIds": [
         "158"
@@ -19003,10 +19182,7 @@
         "Event ID",
         "イベントログ"
       ],
-      "occurrenceCodes": [],
-      "supportingSourceNote": "Microsoft公式MPIOトラブルシューティング資料に監視対象イベントとして掲載されているが、この資料だけではEvent ID 158の個別メッセージやProviderを確定できない。DiskのEvent ID 158（同一ディスクGUIDの重複）とは別の候補として保持し、実機のProvider・ログ名・イベント本文で要確認。",
-      "eventLog": "",
-      "eventProviderScope": "MPIO関連資料に記載された候補。Providerとログ名は資料から確定できないため未特定。"
+      "occurrenceCodes": []
     },
     {
       "id": "DRAFT-EVENT-710D99598559",
@@ -19825,7 +20001,10 @@
       "eventIds": [
         "46"
       ],
-      "eventProviders": [],
+      "eventProviders": [
+        "SureStart",
+        "HP Sure Start"
+      ],
       "eventLevels": [
         "warning"
       ],
@@ -19840,7 +20019,7 @@
       "server": [],
       "manufacturer": "HP",
       "sourceType": "manufacturer_official",
-      "sourceLabel": "HP公式",
+      "sourceLabel": "メーカー公式",
       "sourceUrl": "https://h10032.www1.hp.com/ctg/Manual/c05163901.pdf",
       "sourceTitle": "HP Sure Start Technical White Paper (May 2016) Table 4",
       "reliability": "unassessed",
@@ -19853,11 +20032,7 @@
         "SureStart",
         "warning"
       ],
-      "occurrenceCodes": [],
-      "eventLog": "HP Sure Start",
-      "eventProviderScope": "HP公式資料のイベントビューアー画面例では別イベント（ID 34）のSource=SureStartを確認。ID 46/50のProvider名を個別に示す記載はないためProvider未特定。HP公式資料に記載されたHP Sure Start専用ログであることは確認済み。",
-      "eventSubsystem": "HP Sure Start",
-      "eventContextNote": "HP公式ホワイトペーパーが定義するHP Sure Start専用イベントログのイベント。ID 46/50のSource欄個別表記は未確認のため、eventProviderは空欄のまま。"
+      "occurrenceCodes": []
     },
     {
       "id": "DRAFT-EVENT-52ABA99484DA",
@@ -19990,7 +20165,10 @@
       "eventIds": [
         "50"
       ],
-      "eventProviders": [],
+      "eventProviders": [
+        "SureStart",
+        "HP Sure Start"
+      ],
       "eventLevels": [
         "information"
       ],
@@ -20005,7 +20183,7 @@
       "server": [],
       "manufacturer": "HP",
       "sourceType": "manufacturer_official",
-      "sourceLabel": "HP公式",
+      "sourceLabel": "メーカー公式",
       "sourceUrl": "https://h10032.www1.hp.com/ctg/Manual/c05163901.pdf",
       "sourceTitle": "HP Sure Start Technical White Paper (May 2016) Table 4",
       "reliability": "unassessed",
@@ -20018,11 +20196,7 @@
         "SureStart",
         "information"
       ],
-      "occurrenceCodes": [],
-      "eventLog": "HP Sure Start",
-      "eventProviderScope": "HP公式資料のイベントビューアー画面例では別イベント（ID 34）のSource=SureStartを確認。ID 46/50のProvider名を個別に示す記載はないためProvider未特定。HP公式資料に記載されたHP Sure Start専用ログであることは確認済み。",
-      "eventSubsystem": "HP Sure Start",
-      "eventContextNote": "HP公式ホワイトペーパーが定義するHP Sure Start専用イベントログのイベント。ID 46/50のSource欄個別表記は未確認のため、eventProviderは空欄のまま。"
+      "occurrenceCodes": []
     },
     {
       "id": "DRAFT-EVENT-0E26D4385744",
@@ -24815,7 +24989,7 @@
       "id": "DRAFT-NEC-RAIDSRV-510",
       "type": "eventid",
       "knowledgeLevel": "detail",
-      "title": "NEC Universal RAID Utility - Event ID 510 - Battery Refresh Required",
+      "title": "NEC Express5800 Universal RAID Utility Event ID 510 - Battery Refresh Required",
       "code": "Event ID 510",
       "eventIds": [
         "Event ID 510"
@@ -24842,11 +25016,11 @@
       "server": "Windows Serverまたはメーカー管理ソフトのログ（各公式資料の適用範囲に従う）",
       "manufacturer": "NEC",
       "product": "Express5800",
-      "model": "N8103-153 / N8103-154 / N8103-155 / N8103-162（増設バッテリ搭載時。複数のNEC公式保守資料に記載された対象モデルを統合）",
+      "model": "N8103-153 / N8103-154 / N8103-155 / N8103-162（増設バッテリ搭載時）",
       "eventProvider": "raidsrv",
       "sourceType": "manufacturer_official",
-      "sourceLabel": "NEC公式",
-      "sourceUrl": "https://support.express.nec.co.jp/usersguide/UC100/GT110e_a/1002005-00401.pdf",
+      "sourceLabel": "メーカー公式",
+      "sourceUrl": "https://support.express.nec.co.jp/usersguide/UC100/T110d_a/1002201-00401.pdf",
       "sourceTitle": "NEC Express5800/T120d・T110d Maintenance Guide",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -24858,22 +25032,13 @@
         "Event ID 510",
         "raidsrv",
         "RAID"
-      ],
-      "models": "N8103-153 / N8103-154 / N8103-155 / N8103-162（増設バッテリ搭載時。複数のNEC公式保守資料に記載された対象モデルを統合）",
-      "sourceUrls": [
-        "https://support.express.nec.co.jp/usersguide/UC100/GT110e_a/1002005-00401.pdf",
-        "https://support.express.nec.co.jp/usersguide/UC100/T110d_a/1002201-00401.pdf",
-        "https://www.58support.nec.co.jp/global/download/pdf/1002501-10402.pdf",
-        "https://www.58support.nec.co.jp/global/download/pdf/1010101-10402.pdf",
-        "https://support.express.nec.co.jp/usersguide/UC100/R110e-1E_a/1002005-00401.pdf"
-      ],
-      "supportingSourceNote": "NEC公式GT110e保守ガイドを共通の基準出典として設定。追加のNEC公式保守資料もsourceUrlsに保持し、製品世代ごとの対象RAIDコントローラ型番をmodelsに記録。Event ID・Provider（raidsrv）・イベント内容が一致する同一イベントとして、正式データと草稿の識別情報を統一。"
+      ]
     },
     {
       "id": "DRAFT-NEC-RAIDSRV-508",
       "type": "eventid",
       "knowledgeLevel": "detail",
-      "title": "NEC Universal RAID Utility - Event ID 508 - Battery Status Unstable",
+      "title": "NEC Express5800 Universal RAID Utility Event ID 508 - Battery Status Unstable",
       "code": "Event ID 508 (800001FC)",
       "eventIds": [
         "Event ID 508 (800001FC)"
@@ -24900,11 +25065,11 @@
       "server": "Windows Serverまたはメーカー管理ソフトのログ（各公式資料の適用範囲に従う）",
       "manufacturer": "NEC",
       "product": "Express5800",
-      "model": "N8103-141 / N8103-154 / N8103-155 / N8103-162（増設バッテリ搭載時。複数のNEC公式保守資料に記載された対象モデルを統合）",
+      "model": "N8103-141 / N8103-155（増設バッテリ搭載時。参照機種の記載に従う）",
       "eventProvider": "raidsrv",
       "sourceType": "manufacturer_official",
-      "sourceLabel": "NEC公式",
-      "sourceUrl": "https://support.express.nec.co.jp/usersguide/UC100/GT110e_a/1002005-00401.pdf",
+      "sourceLabel": "メーカー公式",
+      "sourceUrl": "https://support.express.nec.co.jp/usersguide/UC100/T110d_a/1002201-00401.pdf",
       "sourceTitle": "NEC Express5800/T120d・T110d Maintenance Guide",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -24916,16 +25081,7 @@
         "Event ID 508 (800001FC)",
         "raidsrv",
         "RAID"
-      ],
-      "models": "N8103-141 / N8103-154 / N8103-155 / N8103-162（増設バッテリ搭載時。複数のNEC公式保守資料に記載された対象モデルを統合）",
-      "sourceUrls": [
-        "https://support.express.nec.co.jp/usersguide/UC100/GT110e_a/1002005-00401.pdf",
-        "https://support.express.nec.co.jp/usersguide/UC100/T110d_a/1002201-00401.pdf",
-        "https://support.express.nec.co.jp/usersguide/110Gc-C/SG_MSM.pdf",
-        "https://www.58support.nec.co.jp/global/download/pdf/1010101-10402.pdf",
-        "https://www.58support.nec.co.jp/global/download/pdf/1002501-10402.pdf"
-      ],
-      "supportingSourceNote": "NEC公式GT110e保守ガイドを共通の基準出典として設定。追加のNEC公式保守資料もsourceUrlsに保持し、製品世代ごとの対象RAIDコントローラ型番をmodelsに記録。Event ID・Provider（raidsrv）・イベント内容が一致する同一イベントとして、正式データと草稿の識別情報を統一。"
+      ]
     },
     {
       "id": "DRAFT-HPE-CISSESRV-24607",
@@ -25481,430 +25637,6 @@
       "controllerModelScope": "ServerView RAID Manager Version 7.22.5の対応コントローラ一覧に掲載された型名。個々のイベントIDが全型番で発生することを示すものではありません。イベントごとの適用型番は各イベント定義・サーバー機種の構成資料で別途確認が必要です。",
       "controllerModelSourceUrl": "https://download.ts.fujitsu.com/prim_supportcd/SVSSoftware/Software/ServerView/Windows/ServerView_RAID/SupportedSystems.htm",
       "controllerModelSourceTitle": "富士通 ServerView RAID Manager Version 7.22.5 Supported Systems - Controller一覧"
-    },
-    {
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "eventProviders": [
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "eventLevels": [
-        "Medium"
-      ],
-      "eventLog": "Security",
-      "eventProviderScope": "OCSP Responder Service の監査イベント。FailoverClustering の同番号イベントとは別レコード。",
-      "windows": [],
-      "server": [
-        "Windows Server"
-      ],
-      "manufacturer": "",
-      "product": "Online Responder (OCSP)",
-      "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft公式（イベント内容）＋非公式技術資料（Provider・ログ補足）",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-      "sourceTitle": "Microsoft Learn - Appendix L: Events to Monitor",
-      "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-        "https://www.gradenegger.eu/en/overview-of-the-audit-events-generated-by-the-online-responder-ocsp/"
-      ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "OCSP",
-        "Online Responder",
-        "Security",
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "steps": [],
-      "resolutionCodes": [],
-      "id": "DRAFT-EVENT-OCSP-5121",
-      "title": "Microsoft-Windows-Security-Auditing - Event ID 5121 OCSP Responder Service停止",
-      "code": "Event ID 5121",
-      "eventIds": [
-        "5121"
-      ],
-      "description": "OCSP Responder Service（Online Responder サービス）が停止したことを示す監査イベント。Microsoft Learn の監視イベント一覧に記載されている。Provider は Microsoft-Windows-Security-Auditing、ログは Security。FailoverClustering の Event ID 5121（CSV I/Oリダイレクト）とは異なるイベント。",
-      "cause": "サービスの計画停止・再起動、サーバー再起動、管理者操作、サービス障害などが考えられる。イベントIDだけでは停止理由を特定できない。",
-      "solution": "まず計画作業やサーバー再起動の有無を確認する。意図しない停止であれば OCSP Responder サービスの状態、関連するシステムイベント、Online Responder の構成を確認し、OCSP応答が利用できるか検証する。",
-      "status": "要確認",
-      "resolution": "",
-      "occurrenceCodes": [
-        "Event ID 5121"
-      ],
-      "supportingSourceNote": "Microsoft Learn Appendix Lでは潜在的な重要度はMedium。Provider・Securityログ・詳細メッセージは非公式技術資料で補足。監査イベントであり、単独で障害を意味しない場合がある。実機確認は未実施。"
-    },
-    {
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "eventProviders": [
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "eventLevels": [
-        "High"
-      ],
-      "eventLog": "Security",
-      "eventProviderScope": "OCSP Responder Service の監査イベント。FailoverClustering の同番号イベントとは別レコード。",
-      "windows": [],
-      "server": [
-        "Windows Server"
-      ],
-      "manufacturer": "",
-      "product": "Online Responder (OCSP)",
-      "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft公式（イベント内容）＋非公式技術資料（Provider・ログ補足）",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-      "sourceTitle": "Microsoft Learn - Appendix L: Events to Monitor",
-      "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-        "https://www.gradenegger.eu/en/overview-of-the-audit-events-generated-by-the-online-responder-ocsp/"
-      ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "OCSP",
-        "Online Responder",
-        "Security",
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "steps": [],
-      "resolutionCodes": [],
-      "id": "DRAFT-EVENT-OCSP-5124",
-      "title": "Microsoft-Windows-Security-Auditing - Event ID 5124 OCSP Responderのセキュリティ設定変更",
-      "code": "Event ID 5124",
-      "eventIds": [
-        "5124"
-      ],
-      "description": "OCSP Responder Service のセキュリティ設定が更新されたことを示す監査イベント。イベントメッセージには新しい設定値（New Value）が含まれる。Microsoft Learn の監視イベント一覧に記載されている。Provider は Microsoft-Windows-Security-Auditing、ログは Security。FailoverClustering の Event ID 5124（CSVフィルタードライバー関連候補）とは別イベント。",
-      "cause": "Online Responder の管理画面や管理操作を通じたセキュリティ設定の変更が考えられる。イベント単独では変更が承認済みか、不正な変更かは判断できない。",
-      "solution": "New Value とイベント発生時刻を確認し、変更作業記録・実行アカウント・管理者操作と照合する。意図しない変更の場合は Online Responder の Responder Properties にある監査・セキュリティ設定を確認し、承認済み構成へ戻す必要があるか判断する。",
-      "status": "要確認",
-      "resolution": "",
-      "occurrenceCodes": [
-        "Event ID 5124"
-      ],
-      "supportingSourceNote": "Microsoft Learn Appendix Lでは潜在的な重要度はHigh。Provider・Securityログ・詳細メッセージは非公式技術資料で補足。監査イベントであり、単独で障害を意味しない場合がある。実機確認は未実施。"
-    },
-    {
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "eventProviders": [
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "eventLevels": [
-        "Medium"
-      ],
-      "eventLog": "Security",
-      "eventProviderScope": "OCSP Responder Serviceの監査イベント。同じEvent IDでもProviderが異なるイベントとは別レコード。ProviderとSecurityログは非公式技術資料で補足。実機確認は未実施。",
-      "windows": [],
-      "server": [
-        "Windows Server"
-      ],
-      "manufacturer": "",
-      "product": "Online Responder (OCSP)",
-      "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft公式（イベント内容）＋非公式技術資料（Provider・ログ補足）",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-      "sourceTitle": "Microsoft Learn - Appendix L: Events to Monitor",
-      "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-        "https://www.gradenegger.eu/en/overview-of-the-audit-events-generated-by-the-online-responder-ocsp/"
-      ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "OCSP",
-        "Online Responder",
-        "Security",
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "steps": [],
-      "resolutionCodes": [],
-      "id": "DRAFT-EVENT-OCSP-5120",
-      "title": "Microsoft-Windows-Security-Auditing - Event ID 5120 OCSP Responder Service開始",
-      "code": "Event ID 5120",
-      "eventIds": [
-        "5120"
-      ],
-      "description": "OCSP Responder Service が開始されたことを示す監査イベント。 Microsoft Learnの監視イベント一覧に記載。ProviderとSecurityログは非公式技術資料で補足。",
-      "cause": "サービス開始の監査記録。計画起動・サーバー起動・管理者操作などが考えられ、単独で正常性を保証しない。",
-      "solution": "開始時刻を計画作業・サーバー起動と照合し、OCSP応答が正常に返るか確認する。",
-      "status": "要確認",
-      "resolution": "",
-      "occurrenceCodes": [
-        "Event ID 5120"
-      ],
-      "supportingSourceNote": "Microsoft Learn Appendix Lでは潜在的な重要度はMedium。Provider・Securityログ・詳細メッセージは非公式技術資料で補足。監査イベントであり、単独で障害を意味しない場合がある。実機確認は未実施。"
-    },
-    {
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "eventProviders": [
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "eventLevels": [
-        "Medium"
-      ],
-      "eventLog": "Security",
-      "eventProviderScope": "OCSP Responder Serviceの監査イベント。同じEvent IDでもProviderが異なるイベントとは別レコード。ProviderとSecurityログは非公式技術資料で補足。実機確認は未実施。",
-      "windows": [],
-      "server": [
-        "Windows Server"
-      ],
-      "manufacturer": "",
-      "product": "Online Responder (OCSP)",
-      "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft公式（イベント内容）＋非公式技術資料（Provider・ログ補足）",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-      "sourceTitle": "Microsoft Learn - Appendix L: Events to Monitor",
-      "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-        "https://www.gradenegger.eu/en/overview-of-the-audit-events-generated-by-the-online-responder-ocsp/"
-      ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "OCSP",
-        "Online Responder",
-        "Security",
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "steps": [],
-      "resolutionCodes": [],
-      "id": "DRAFT-EVENT-OCSP-5122",
-      "title": "Microsoft-Windows-Security-Auditing - Event ID 5122 OCSP Responderの構成エントリ変更",
-      "code": "Event ID 5122",
-      "eventIds": [
-        "5122"
-      ],
-      "description": "OCSP Responder Service の構成エントリが変更されたことを示す。CA Configuration ID と New Value が記録される。 Microsoft Learnの監視イベント一覧に記載。ProviderとSecurityログは非公式技術資料で補足。",
-      "cause": "Online Responderの構成変更や管理者操作などが考えられる。",
-      "solution": "CA Configuration ID、New Value、実行アカウント、発生時刻を変更記録と照合する。",
-      "status": "要確認",
-      "resolution": "",
-      "occurrenceCodes": [
-        "Event ID 5122"
-      ],
-      "supportingSourceNote": "Microsoft Learn Appendix Lでは潜在的な重要度はMedium。Provider・Securityログ・詳細メッセージは非公式技術資料で補足。監査イベントであり、単独で障害を意味しない場合がある。実機確認は未実施。"
-    },
-    {
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "eventProviders": [
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "eventLevels": [
-        "Medium"
-      ],
-      "eventLog": "Security",
-      "eventProviderScope": "OCSP Responder Serviceの監査イベント。同じEvent IDでもProviderが異なるイベントとは別レコード。ProviderとSecurityログは非公式技術資料で補足。実機確認は未実施。",
-      "windows": [],
-      "server": [
-        "Windows Server"
-      ],
-      "manufacturer": "",
-      "product": "Online Responder (OCSP)",
-      "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft公式（イベント内容）＋非公式技術資料（Provider・ログ補足）",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-      "sourceTitle": "Microsoft Learn - Appendix L: Events to Monitor",
-      "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-        "https://www.gradenegger.eu/en/overview-of-the-audit-events-generated-by-the-online-responder-ocsp/"
-      ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "OCSP",
-        "Online Responder",
-        "Security",
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "steps": [],
-      "resolutionCodes": [],
-      "id": "DRAFT-EVENT-OCSP-5123",
-      "title": "Microsoft-Windows-Security-Auditing - Event ID 5123 OCSP Responderの構成プロパティ変更",
-      "code": "Event ID 5123",
-      "eventIds": [
-        "5123"
-      ],
-      "description": "OCSP Responder Service の構成プロパティが変更されたことを示す。Property Name と New Value が記録される。 Microsoft Learnの監視イベント一覧に記載。ProviderとSecurityログは非公式技術資料で補足。",
-      "cause": "Online Responderのプロパティ変更や管理者操作などが考えられる。",
-      "solution": "Property Name、New Value、実行アカウント、発生時刻を変更記録と照合する。",
-      "status": "要確認",
-      "resolution": "",
-      "occurrenceCodes": [
-        "Event ID 5123"
-      ],
-      "supportingSourceNote": "Microsoft Learn Appendix Lでは潜在的な重要度はMedium。Provider・Securityログ・詳細メッセージは非公式技術資料で補足。監査イベントであり、単独で障害を意味しない場合がある。実機確認は未実施。"
-    },
-    {
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "eventProviders": [
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "eventLevels": [
-        "Low"
-      ],
-      "eventLog": "Security",
-      "eventProviderScope": "OCSP Responder Serviceの監査イベント。同じEvent IDでもProviderが異なるイベントとは別レコード。ProviderとSecurityログは非公式技術資料で補足。実機確認は未実施。",
-      "windows": [],
-      "server": [
-        "Windows Server"
-      ],
-      "manufacturer": "",
-      "product": "Online Responder (OCSP)",
-      "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft公式（イベント内容）＋非公式技術資料（Provider・ログ補足）",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-      "sourceTitle": "Microsoft Learn - Appendix L: Events to Monitor",
-      "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-        "https://www.gradenegger.eu/en/overview-of-the-audit-events-generated-by-the-online-responder-ocsp/"
-      ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "OCSP",
-        "Online Responder",
-        "Security",
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "steps": [],
-      "resolutionCodes": [],
-      "id": "DRAFT-EVENT-OCSP-5125",
-      "title": "Microsoft-Windows-Security-Auditing - Event ID 5125 OCSP Responderへの要求送信",
-      "code": "Event ID 5125",
-      "eventIds": [
-        "5125"
-      ],
-      "description": "OCSP Responder Service に要求が送信されたことを示す監査イベント。 Microsoft Learnの監視イベント一覧に記載。ProviderとSecurityログは非公式技術資料で補足。",
-      "cause": "証明書状態確認要求の監査記録。単独で障害を意味しない。",
-      "solution": "要求元・証明書シリアル番号・失効状態を必要に応じて確認する。",
-      "status": "要確認",
-      "resolution": "",
-      "occurrenceCodes": [
-        "Event ID 5125"
-      ],
-      "supportingSourceNote": "Microsoft Learn Appendix Lでは潜在的な重要度はLow。Provider・Securityログ・詳細メッセージは非公式技術資料で補足。監査イベントであり、単独で障害を意味しない場合がある。実機確認は未実施。"
-    },
-    {
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "eventProviders": [
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "eventLevels": [
-        "Low"
-      ],
-      "eventLog": "Security",
-      "eventProviderScope": "OCSP Responder Serviceの監査イベント。同じEvent IDでもProviderが異なるイベントとは別レコード。ProviderとSecurityログは非公式技術資料で補足。実機確認は未実施。",
-      "windows": [],
-      "server": [
-        "Windows Server"
-      ],
-      "manufacturer": "",
-      "product": "Online Responder (OCSP)",
-      "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft公式（イベント内容）＋非公式技術資料（Provider・ログ補足）",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-      "sourceTitle": "Microsoft Learn - Appendix L: Events to Monitor",
-      "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-        "https://www.gradenegger.eu/en/overview-of-the-audit-events-generated-by-the-online-responder-ocsp/"
-      ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "OCSP",
-        "Online Responder",
-        "Security",
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "steps": [],
-      "resolutionCodes": [],
-      "id": "DRAFT-EVENT-OCSP-5126",
-      "title": "Microsoft-Windows-Security-Auditing - Event ID 5126 OCSP Responderの署名証明書自動更新",
-      "code": "Event ID 5126",
-      "eventIds": [
-        "5126"
-      ],
-      "description": "OCSP Responder Service により署名証明書が自動更新されたことを示す。CA Configuration ID と新しい証明書ハッシュが記録される。 Microsoft Learnの監視イベント一覧に記載。ProviderとSecurityログは非公式技術資料で補足。",
-      "cause": "署名証明書の自動更新処理の監査記録。単独で更新失敗を意味しない。",
-      "solution": "CA Configuration IDと新しい証明書ハッシュを確認し、Responderが期待する証明書で応答できることを検証する。",
-      "status": "要確認",
-      "resolution": "",
-      "occurrenceCodes": [
-        "Event ID 5126"
-      ],
-      "supportingSourceNote": "Microsoft Learn Appendix Lでは潜在的な重要度はLow。Provider・Securityログ・詳細メッセージは非公式技術資料で補足。監査イベントであり、単独で障害を意味しない場合がある。実機確認は未実施。"
-    },
-    {
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "eventProviders": [
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "eventLevels": [
-        "Low"
-      ],
-      "eventLog": "Security",
-      "eventProviderScope": "OCSP Responder Serviceの監査イベント。同じEvent IDでもProviderが異なるイベントとは別レコード。ProviderとSecurityログは非公式技術資料で補足。実機確認は未実施。",
-      "windows": [],
-      "server": [
-        "Windows Server"
-      ],
-      "manufacturer": "",
-      "product": "Online Responder (OCSP)",
-      "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft公式（イベント内容）＋非公式技術資料（Provider・ログ補足）",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-      "sourceTitle": "Microsoft Learn - Appendix L: Events to Monitor",
-      "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
-        "https://www.gradenegger.eu/en/overview-of-the-audit-events-generated-by-the-online-responder-ocsp/"
-      ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "OCSP",
-        "Online Responder",
-        "Security",
-        "Microsoft-Windows-Security-Auditing"
-      ],
-      "steps": [],
-      "resolutionCodes": [],
-      "id": "DRAFT-EVENT-OCSP-5127",
-      "title": "Microsoft-Windows-Security-Auditing - Event ID 5127 OCSP失効情報の正常更新",
-      "code": "Event ID 5127",
-      "eventIds": [
-        "5127"
-      ],
-      "description": "OCSP Revocation Provider が失効情報を正常に更新したことを示す。CRL番号・更新時刻・ハッシュ情報が記録される。 Microsoft Learnの監視イベント一覧に記載。ProviderとSecurityログは非公式技術資料で補足。",
-      "cause": "失効情報更新の成功記録。単独で障害を意味しない。",
-      "solution": "Base CRL / Delta CRLの番号・更新時刻を確認する。",
-      "status": "要確認",
-      "resolution": "",
-      "occurrenceCodes": [
-        "Event ID 5127"
-      ],
-      "supportingSourceNote": "Microsoft Learn Appendix Lでは潜在的な重要度はLow。Provider・Securityログ・詳細メッセージは非公式技術資料で補足。監査イベントであり、単独で障害を意味しない場合がある。実機確認は未実施。"
     }
   ]
 }
