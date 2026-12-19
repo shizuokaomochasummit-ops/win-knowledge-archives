@@ -459,8 +459,8 @@
       ],
       "code": "Event ID 17",
       "title": "Windowsシステム・サービス・デバイス - Event ID 17 訂正可能なハードウェアエラー",
-      "description": "Windows Hardware Error Architectureが訂正可能なハードウェアエラーを記録した。PCI Express Root Port/Endpointなどが報告元となる例がある。",
-      "cause": "PCI Express Advanced Error Reporting等で報告される訂正可能エラーの例がある。Root Port/Endpoint、PCIeリンク、接続デバイス、ファームウェア、電源・接続状態などが候補。Event ID 17だけで特定部品の故障とは断定できない。",
+      "description": "Microsoft-Windows-WHEA-Logger / Systemのハードウェアイベント。訂正可能エラーの実例があり、PCIe Root Port/EndpointのAdvanced Error Reportingに関連するケースもある。単発記録だけでは性能影響や故障を意味しない。",
+      "cause": "訂正可能なPCIeエラー、リンク通信・接続経路、Root Port/Endpoint、接続デバイス、ファームウェアやドライバーの相互作用などが候補。実際の原因はXML内のエラー情報とWHEA error recordで判断する。安定稼働中の単発イベントを即故障とみなさない一方、同一デバイスで反復しフリーズ等を伴う場合は調査する。",
       "solution": "イベントXMLとWHEA error recordを保存し、Error Source、Reported by component、Error Type等を確認する。同時刻のBugCheck 1001、Kernel-Power 41、デバイス・ファームウェアログと照合し、対象コンポーネントに応じてメーカー診断を実施する。",
       "status": "要確認",
       "resolution": "",
@@ -483,7 +483,8 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
-        "https://learn.microsoft.com/en-us/answers/questions/3276313/whea-logger-event-17"
+        "https://learn.microsoft.com/en-us/answers/questions/3276313/whea-logger-event-17",
+        "https://learn.microsoft.com/en-gb/answers/questions/5783341/how-to-fix-whea-logger-event-17"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -509,14 +510,17 @@
         "致命的ハードウェアエラー"
       ],
       "steps": [
-        "イベントビューアー → Windowsログ → SystemでMicrosoft-Windows-WHEA-Logger、Event ID 17を選び、全般と詳細XMLを保存する。",
-        "Error Source、Component、Primary/Secondary Bus:Device:Function、Device Name、Vendor ID/Device IDを記録する。",
-        "PCIe AERの訂正可能エラーの場合、PCI\\VEN_xxxx&DEV_xxxxやBus/Device/Functionから対象Root Port・Endpoint・接続デバイスを特定する。",
-        "同じデバイス・同じBus/Device/Functionで繰り返すか、スリープ復帰・高負荷・接続機器の着脱と相関するか確認する。",
-        "メーカーのBIOS/UEFI、チップセット、PCIeデバイスのファームウェア・ドライバー情報を確認する。",
-        "必要に応じて拡張イベント詳細・WHEA error recordを採取し、PCIeリンクや接続経路を調査する。訂正可能イベント単発で部品交換を判断しない。"
+        "イベントビューアーのWindowsログ→SystemでProvider Microsoft-Windows-WHEA-LoggerとEvent IDを確認し、［詳細］→［XML表示］を保存する。",
+        "イベント本文のReported by component、Error Source、Error Type、Processor APIC ID、Bus/Device/Function、Vendor ID/Device IDなど、実際に含まれる項目を記録する。存在しない項目を推測で補わない。",
+        "PCIe関連の場合はPrimary/Secondary Bus:Device:Function、Vendor ID/Device ID、Device Name等を使い、報告元Root Portと接続Endpointを照合する。",
+        "同一デバイス・同一エラーの反復頻度を確認し、スリープ復帰、高負荷、デバイス着脱との相関を記録する。",
+        "同じProvider・Event IDでもVersionやEventDataの構造が異なる場合があるため、実機XMLとOSビルドを記録して比較する。",
+        "同時刻のKernel-Power 41、BugCheck/WER 1001、EventLog 6008、デバイス固有ログ、フリーズ・再起動の症状を照合する。",
+        "WHEA error recordを取得できる場合は保全し、Error Sourceとエラー種別に応じてCPU・メモリ・PCIe・ストレージ等の担当コンポーネントを切り分ける。",
+        "BIOS/UEFI、チップセット、デバイスドライバー、ファームウェアの更新履歴とメーカー診断結果を記録する。BIOS設定変更は現在値を記録し、復旧手段を確保してから実施する。",
+        "単発の訂正可能エラーだけで部品故障と断定せず、発生頻度・再現性・同時症状・診断結果を合わせて判断する。"
       ],
-      "supportingSourceNote": "Microsoft LearnはWHEA-LoggerがSystemログに記録され、エラー詳細をWHEA error recordとして保持すると説明。Event ID 17のPCIe Root Port/Advanced Error ReportingはMicrosoft Q&Aの実イベントXML例を参照。ID固有の公式仕様を確認できていないためunverified。",
+      "supportingSourceNote": "Microsoft LearnのWHEA Hardware Error EventsはWHEAイベントがSystemログに記録され、各イベントに詳細なerror recordが含まれると説明。Event ID 17のPCIe corrected error実例はMicrosoft Q&Aのモデレーター回答を補助資料として参照。IDごとの全環境共通仕様とは扱わずunverifiedを維持。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -533,8 +537,8 @@
       ],
       "code": "Event ID 18",
       "title": "Windowsシステム・サービス・デバイス - Event ID 18 回復不能なハードウェアエラー",
-      "description": "WHEAが致命的なハードウェアエラーを記録した例がある。Processor CoreやMachine Check Exceptionなど詳細なエラー情報を含む場合がある。",
-      "cause": "致命的なハードウェアエラーとして記録される例があり、Processor Core/Machine Check Exception、PCIe、メモリ等、Reported by componentとError Typeにより原因候補が異なる。CPU故障と一律に判断しない。",
+      "description": "Microsoft-Windows-WHEA-Logger / Systemに記録されるハードウェアイベント。致命的ハードウェアエラーの実例ではProcessor Core、Machine Check Exception、Cache Hierarchy Errorなどが示される。実際の内容はEventDataとWHEA error recordで確認する。",
+      "cause": "Processor Core/Machine Check Exceptionの例ではCPUコアのキャッシュ・内部処理のほか、CPUとマザーボード間のバス、メモリ、電源供給、電圧・温度・ファームウェア設定など複数の可能性がある。Reported by componentがProcessor CoreでもCPU単体の故障と確定しない。",
       "solution": "イベントXMLとWHEA error recordを保存し、Error Source、Reported by component、Error Type等を確認する。同時刻のBugCheck 1001、Kernel-Power 41、デバイス・ファームウェアログと照合し、対象コンポーネントに応じてメーカー診断を実施する。",
       "status": "要確認",
       "resolution": "",
@@ -557,7 +561,9 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
-        "https://learn.microsoft.com/en-us/answers/questions/987552/whea-logger-event-18"
+        "https://learn.microsoft.com/en-us/answers/questions/987552/whea-logger-event-18",
+        "https://learn.microsoft.com/en-us/answers/questions/4189548/whea-logger-event-id-18",
+        "https://learn.microsoft.com/en-us/answers/questions/1329135/confirming-that-this-event-18-fatal-hardware-error-i-keep-on-getting"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -584,14 +590,16 @@
       ],
       "steps": [
         "SystemログのMicrosoft-Windows-WHEA-Logger、Event ID 18を開き、全般・詳細XMLとWHEA error recordを保存する。",
-        "Reported by component、Error Source、Error Type、Processor APIC ID、Bank、MCi_STATUS等、実際に存在するフィールドを記録する。",
-        "Processor Core/Machine Check ExceptionならCPUコア・キャッシュ・メモリコントローラー・電源・冷却・BIOS設定等を候補にし、Error Typeを基に絞り込む。",
-        "PCIe componentなら対象デバイス、スロット、PCIeリンク、ドライバー、ファームウェアを調査する。メモリ関連ならメモリ診断と構成を確認する。",
-        "同時刻のBugCheck 1001、Kernel-Power 41、ダンプ、温度・電源・ハードウェア診断ログを照合する。",
-        "オーバークロック・XMP/EXPO等を利用している場合は、構成を記録した上で標準設定に戻して再発性を比較する。",
-        "メーカー診断を実施し、イベント本文のエラー種別と再現性に基づいて対応する。Event ID 18だけでCPU故障と断定しない。"
+        "Reported by component、Error Source、Error Type、Processor APIC ID、Bank/Status等、実際に含まれる項目を記録する。",
+        "Machine Check Exceptionの場合はError Type（例：Cache Hierarchy Error、Bus/Interconnect Error等）とAPIC IDを記録し、同一内容の反復性を調べる。",
+        "CPUだけでなく、メモリ構成、電源供給、冷却、マザーボード、BIOS/UEFI、オーバークロック設定を含めて切り分ける。",
+        "PCIeやメモリがReported by componentの場合は、そのコンポーネントに対応するデバイス・スロット・DIMM・ファームウェア情報を確認する。",
+        "同時刻のKernel-Power 41、BugCheck/WER 1001、EventLog 6008、デバイス固有ログ、フリーズ・再起動の症状を照合する。",
+        "WHEA error recordを取得できる場合は保全し、Error Sourceとエラー種別に応じてCPU・メモリ・PCIe・ストレージ等の担当コンポーネントを切り分ける。",
+        "BIOS/UEFI、チップセット、デバイスドライバー、ファームウェアの更新履歴とメーカー診断結果を記録する。BIOS設定変更は現在値を記録し、復旧手段を確保してから実施する。",
+        "単発の訂正可能エラーだけで部品故障と断定せず、発生頻度・再現性・同時症状・診断結果を合わせて判断する。"
       ],
-      "supportingSourceNote": "Microsoft LearnはWHEA-LoggerをSystemログのハードウェアイベントProviderとし、各イベントに詳細なWHEA error recordが含まれると説明。Event ID 18のProcessor Core/Machine Check ExceptionはMicrosoft Q&Aの実XML例で確認できるが、全ハードウェアに共通の原因ではないため未確認を維持。",
+      "supportingSourceNote": "Microsoft LearnのWHEA Hardware Error EventsをWHEA error recordの公式根拠として使用。Processor Core/Machine Check Exception/Cache Hierarchy Errorの実XML例はMicrosoft Q&Aを補助資料として参照。イベントIDだけでCPU故障と断定せず、ID別仕様の二次検証待ちとしてunverifiedを維持。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -608,8 +616,8 @@
       ],
       "code": "Event ID 19",
       "title": "ハードウェア・PCIe・電源 - Event ID 19 WHEA訂正可能なハードウェアエラー（Processor Coreの例）",
-      "description": "WHEA-Loggerが訂正可能なハードウェアエラーを記録した例。Microsoft Q&Aの実例ではReported by componentがProcessor Core、Error SourceがCorrected Machine Checkとなっている。",
-      "cause": "訂正可能なハードウェアエラーの例。Processor Core/Corrected Machine CheckやPCIe等があり、Error SourceとError Typeにより意味が異なる。イベントIDだけで部品を特定しない。",
+      "description": "Microsoft-Windows-WHEA-Logger / Systemの訂正可能ハードウェアイベントの実例。Processor CoreとCorrected Machine Checkの組み合わせが報告された例がある。Event ID 19という番号だけでProcessor Coreに限定されるわけではない。",
+      "cause": "Corrected Machine Check、内部パリティエラー、Bus/Interconnect等のエラー情報が含まれる場合がある。Reported by componentとError Typeは実機イベントごとに確認する。訂正済みであっても反復頻度やフリーズ・再起動との相関は調査対象。",
       "solution": "イベントXMLとWHEA error recordを保存し、Error Source、Reported by component、Error Type等を確認する。同時刻のBugCheck 1001、Kernel-Power 41、デバイス・ファームウェアログと照合し、対象コンポーネントに応じてメーカー診断を実施する。",
       "status": "要確認",
       "resolution": "",
@@ -632,7 +640,8 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
-        "https://learn.microsoft.com/en-us/answers/questions/2660096/event-19-whea-logger-a-connected-hardware-error-ha"
+        "https://learn.microsoft.com/en-us/answers/questions/2660096/event-19-whea-logger-a-connected-hardware-error-ha",
+        "https://learn.microsoft.com/en-in/answers/questions/3916853/warning-in-event-viewer-event-19-whea-logger"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -659,13 +668,15 @@
       ],
       "steps": [
         "SystemログのMicrosoft-Windows-WHEA-Logger、Event ID 19の全般・詳細XMLを保存する。",
-        "Reported by component、Error Source、Error Type、Processor APIC ID、Bank/Status等、XMLに含まれるフィールドを記録する。",
-        "訂正可能エラーの頻度、同じAPIC ID・同じError Typeの反復、発生時の負荷・温度・スリープ復帰との相関を調べる。",
-        "Processor Coreの場合はCPU・電源・冷却・BIOS/UEFI・マイクロコード・メモリ設定を確認する。PCIeの場合は対象デバイスとリンク経路を確認する。",
-        "Event ID 18、BugCheck 1001、Kernel-Power 41や実際のフリーズ・再起動症状と時刻を照合する。",
-        "WHEA error recordとメーカー診断結果を保全し、訂正可能イベント単発で故障と断定しない。"
+        "Reported by component、Error Source、Error Type、Processor APIC ID、Bank/Status等、XMLに実在する項目を記録する。",
+        "Corrected Machine Checkの場合はエラー種別・APIC ID・発生頻度を比較し、同一内容が繰り返されるか確認する。",
+        "Processor CoreならCPU・メモリ・電源・冷却・BIOS/UEFI設定を、PCIeなら対象デバイスとリンク経路を調べる。",
+        "Event ID 18、Kernel-Power 41、BugCheck/WER 1001、実際の性能低下・フリーズとの時系列を照合する。",
+        "WHEA error recordを取得できる場合は保全し、Error Sourceとエラー種別に応じてCPU・メモリ・PCIe・ストレージ等の担当コンポーネントを切り分ける。",
+        "BIOS/UEFI、チップセット、デバイスドライバー、ファームウェアの更新履歴とメーカー診断結果を記録する。BIOS設定変更は現在値を記録し、復旧手段を確保してから実施する。",
+        "単発の訂正可能エラーだけで部品故障と断定せず、発生頻度・再現性・同時症状・診断結果を合わせて判断する。"
       ],
-      "supportingSourceNote": "Microsoft LearnはWHEAイベントのerror record取得方法を説明。Event ID 19のProcessor Core/Corrected Machine Check例はMicrosoft Q&AのXML例に基づく。Microsoft公式のID別定義を確認できていないためunverifiedを維持。",
+      "supportingSourceNote": "Microsoft LearnのWHEA Hardware Error EventsおよびQuerying the System Event Log for Hardware Error Eventsを公式根拠とし、Event ID 19のCorrected Machine Check/Processor CoreのXML実例はMicrosoft Q&Aを補助資料として参照。全環境共通のID別定義を確定したものではないためunverifiedを維持。",
       "updatedAt": "2026-12-19"
     },
     {
