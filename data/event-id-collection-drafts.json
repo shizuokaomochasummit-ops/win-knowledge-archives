@@ -14392,11 +14392,17 @@
         "更新プログラム"
       ],
       "steps": [
-        "ProviderがMicrosoft-Windows-WindowsUpdateClientであることを確認する。",
-        "Event ID 23の更新タイトルと時刻を記録する。",
-        "直前の更新インストール、アンインストール要求、再起動イベントと照合する。"
+        "WindowsUpdateClient/Operationalの23でKB・更新タイトル・時刻・対象端末を記録する。",
+        "イベントXMLから操作結果・エラーコード・更新識別子を確認する。",
+        "直前のインストール19/失敗20やServicing・CBSイベントを照合する。",
+        "更新削除が変更管理・障害対応の承認に基づくか確認する。",
+        "対象KBの既知問題・依存関係・セキュリティ影響・再適用条件を確認する。",
+        "削除後のOSビルド・更新履歴・再起動保留状態を確認する。",
+        "必要な場合のみMicrosoft公式の更新削除・一時停止手順に従う。",
+        "23はアンインストール記録であり、削除後の安全性・復旧状態は別途確認する。"
       ],
-      "supportingSourceNote": "Microsoft PowerShell Teamの資料でEvent ID 23をUninstallation Successfulとして記載。イベントテンプレートやOSビルド別の差異は未確認。"
+      "supportingSourceNote": "Microsoft PowerShell Teamの資料でEvent ID 23をUninstallation Successfulとして記載。イベントテンプレートやOSビルド別の差異は未確認。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WINDOWSUPDATE-36",
@@ -14447,11 +14453,17 @@
         "更新プログラム"
       ],
       "steps": [
-        "ProviderがMicrosoft-Windows-WindowsUpdateClientであることを確認する。",
-        "Event ID 36の旧バージョン・新バージョンと時刻を記録する。",
-        "更新履歴や同時刻のWindowsUpdateClientイベントと照合する。"
+        "WindowsUpdateClient/Operationalの36で本文・時刻・コンポーネント名を記録する。",
+        "イベントXMLからWindows Update Client Coreのバージョン・処理結果を確認する。",
+        "同時刻のWindowsUpdateClient 19/20/23とServicingイベントを照合する。",
+        "OSビルド・更新クライアントのバージョン・直近の更新履歴を確認する。",
+        "WSUS/Intune等の配信元・更新リング・管理ポリシーを確認する。",
+        "問題が疑われる場合はWindowsUpdate.logとCBS.logを取得する。",
+        "Microsoft公式の更新トラブルシューティングに沿い、不要なKB削除を避ける。",
+        "36の実際の本文と後続イベントで処理結果を確認し、番号だけで障害と判断しない。"
       ],
-      "supportingSourceNote": "Microsoft PowerShell Teamの資料でEvent ID 36の説明文を確認。現在のWindows各バージョンでの発生条件・チャネル・イベントテンプレートは未確認。"
+      "supportingSourceNote": "Microsoft PowerShell Teamの資料でEvent ID 36の説明文を確認。現在のWindows各バージョンでの発生条件・チャネル・イベントテンプレートは未確認。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WINDOWSUPDATE-37",
@@ -14502,11 +14514,17 @@
         "更新プログラム"
       ],
       "steps": [
-        "ProviderがMicrosoft-Windows-WindowsUpdateClientであることを確認する。",
-        "Event ID 37の旧バージョン・新バージョンと時刻を記録する。",
-        "更新履歴や同時刻のWindowsUpdateClientイベントと照合する。"
+        "WindowsUpdateClient/Operationalの37で本文・時刻・コンポーネント名を記録する。",
+        "イベントXMLからAuxiliaryコンポーネントのバージョン・処理結果を確認する。",
+        "同時刻のWindowsUpdateClient 19/20/23・Servicing・CBSイベントを照合する。",
+        "OSビルド・更新クライアントのバージョン・直近更新を確認する。",
+        "WSUS/Intune等の配信元・更新リング・管理ポリシーを確認する。",
+        "問題が疑われる場合はWindowsUpdate.logとCBS.logを取得する。",
+        "Microsoft公式手順に従って更新クライアント状態を調べ、無関係な更新を削除しない。",
+        "37の実際の本文と後続イベントで処理結果を確認し、単独で障害と判断しない。"
       ],
-      "supportingSourceNote": "Microsoft PowerShell Teamの資料でEvent ID 37の説明文を確認。現在のWindows各バージョンでの発生条件・チャネル・イベントテンプレートは未確認。"
+      "supportingSourceNote": "Microsoft PowerShell Teamの資料でEvent ID 37の説明文を確認。現在のWindows各バージョンでの発生条件・チャネル・イベントテンプレートは未確認。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-1002",
@@ -14559,17 +14577,20 @@
         "DFSRサービスの起動処理を開始"
       ],
       "steps": [
-        "イベント時刻とコンピューター名を記録する。",
-        "SystemログでService Control ManagerのDFSRサービス開始要求・失敗を確認する。",
-        "後続の1004でサービス開始完了を確認する。",
-        "1314、6102、1206、1210など初期化イベントを確認する。",
-        "SYSVOL用途では4614から4604への進行、共有公開を別途確認する。"
+        "DFS Replicationログの1002で時刻・サーバー名・本文を確認する。",
+        "同時刻のService Control ManagerとDFSR関連イベントを照合する。",
+        "DFSRサービスの起動状態と依存サービス・実行アカウントを確認する。",
+        "直後の1004・1206・1210等で初期化と構成取得の結果を確認する。",
+        "起動遅延がある場合はAD DS・DNS・RPC・ボリュームの状態を調べる。",
+        "必要ならDFSR診断ログとサービス起動時のSystemログを取得する。",
+        "起動失敗が続く場合はMicrosoft公式DFSR回復手順に従う。",
+        "1002は起動開始の情報記録であり、サービス起動成功は後続イベントで確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの仮想化ドメインコントローラーのDFSRイベント表では1002はサービス起動中、1004はサービス起動完了として区別される。起動イベントだけでSYSVOL初期同期・複製完了とは判断しない。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-1004",
@@ -14622,17 +14643,20 @@
         "DFSRサービスの起動完了"
       ],
       "steps": [
-        "1002（サービス起動中）との時系列を確認する。",
-        "1314（デバッグログ構成）と6102（WMIプロバイダー登録）の後続状態を確認する。",
-        "1206でAD DS構成取得、1210でRPCリスナー設定を確認する。",
-        "5002、5008、5014等の通信エラーや、1202等の構成取得失敗が続いていないか確認する。",
-        "SYSVOL用途では4614から4604への進行、SYSVOL/NETLOGON共有、DFSR複製状態を別途確認する。"
+        "DFSRログの1004で時刻・サーバー名・本文を確認する。",
+        "サービス状態と後続のDFSR初期化・構成取得イベントを確認する。",
+        "1206・1210等と同時刻のAD DS・DNS・RPCイベントを照合する。",
+        "複製グループ・接続・複製フォルダーの状態を確認する。",
+        "dfsrdiag replicationstateとbacklogで実際の複製状態を確認する。",
+        "SYSVOLの場合はSYSVOL/NETLOGON共有とGPOアクセスを確認する。",
+        "サービス起動後に5002/5014等の接続エラーが発生していないか監視する。",
+        "1004はサービス起動完了記録であり、全複製の正常性を保証しない。"
       ],
       "supportingSourceNote": "Microsoft Learnの仮想化ドメインコントローラーのDFSRイベント表では1004はサービス起動完了として記載される。1004はサービスの開始を示すだけで、SYSVOL初期同期完了を示す4604や複製正常状態とは別。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-1006",
@@ -14685,17 +14709,20 @@
         "DFSRサービスの停止処理を開始"
       ],
       "steps": [
-        "1006の時刻と停止操作・OS再起動の有無を記録する。",
-        "対応する1008が記録されるか確認し、所要時間を計測する。",
-        "停止中にSystemログのService Control Manager関連イベントを確認する。",
-        "再起動後の1002、1004、2212、2214等の順序を確認する。",
-        "停止が遅い場合はMicrosoft公式手順に従い、実測した停止時間を基にタイムアウト設定を検討する。"
+        "DFSRログの1006で停止開始時刻・本文・サーバーを記録する。",
+        "計画停止・再起動・保守作業・サービス障害の有無を確認する。",
+        "同時刻のSCM 7036/7000/7023とSystemログを照合する。",
+        "DFSRサービス停止前後の5002/5014/2213等を確認する。",
+        "複製中の変更・バックログ・SYSVOL共有への影響を確認する。",
+        "予期しない停止ならサービス依存・権限・ストレージ・AD DS/DNSを調べる。",
+        "再起動は影響を評価して実施し、必要ならMicrosoft公式DFSR手順に従う。",
+        "1006は停止処理開始の記録であり、停止原因は周辺ログで特定する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSRイベント表では1006はサービス停止中、1008はサービス停止完了として区別される。通常の保守・再起動時にも発生し、1006単独で異常停止とは判断しない。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-1008",
@@ -14748,17 +14775,20 @@
         "DFSRサービスの停止完了"
       ],
       "steps": [
-        "直前の1006との時間差を確認する。",
-        "停止が計画されたものか、OSシャットダウンか、サービス障害か確認する。",
-        "SystemログのService Control Managerで停止理由・関連エラーを確認する。",
-        "次回起動後の1002、1004とDFSR 2212/2214を確認する。",
-        "停止時間が長い場合は実測値を記録し、Microsoft公式のWaitToKillServiceTimeout手順を参照する。"
+        "DFSRログの1008で停止完了時刻・本文・サーバーを記録する。",
+        "直前の1006とサービス停止を開始した操作・再起動履歴を照合する。",
+        "SCM 7036や更新・保守・シャットダウンイベントを確認する。",
+        "停止中の複製パートナー・SYSVOL・複製グループへの影響を評価する。",
+        "再起動後の1002/1004/1206等で起動・構成取得を確認する。",
+        "dfsrdiag replicationstateとbacklogで複製再開を確認する。",
+        "予期しない停止ならDFSR診断ログとAD DS/DNS/ストレージ状態を調査する。",
+        "1008は停止完了記録であり、停止理由やデータ整合性は別途確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSRイベント表では1008はサービス停止完了として記載される。1006との時系列で停止所要時間を確認する。停止イベントだけでデータベース破損とは判断しない。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-1314",
@@ -14810,17 +14840,20 @@
         "DFSRデバッグログファイルの設定完了"
       ],
       "steps": [
-        "イベント本文に記録されたDebug Log File Pathを確認する。",
-        "指定されたパスにDFSRデバッグログが作成・更新されているか確認する。",
-        "ログファイルの更新時刻、ディスク空き容量、アクセス権を確認する。",
-        "1206、1210、5002、5008等と時系列で照合し、構成取得・通信状態を確認する。",
-        "ログを採取する場合は対象期間と関連イベントを保全し、機密情報を含むログの取り扱いに注意する。"
+        "DFSRログの1314で時刻・サーバー・ログファイル設定内容を確認する。",
+        "イベント本文から設定されたデバッグログの場所・レベルを記録する。",
+        "DFSRサービスの実行アカウントに保存先へのアクセス権があるか確認する。",
+        "ログファイルの存在・サイズ・空き容量・ローテーション状態を確認する。",
+        "必要な調査期間に合わせてMicrosoft公式手順で診断ログ設定を確認する。",
+        "ログ取得時は機密情報・ユーザー名・パス等の取り扱いに注意する。",
+        "調査後は不要な詳細ログを戻し、ディスク容量を監視する。",
+        "1314はデバッグログ設定の情報記録であり、複製障害そのものを示さない。"
       ],
       "supportingSourceNote": "Microsoft Learnの仮想化ドメインコントローラーのトラブルシューティング資料にDFSR/DFS Replicationログのイベントとして掲載。1314はデバッグログファイルの設定に関するイベントであり、複製の正常性を保証しない。ログパスはイベント本文で確認し、固定パスと決めつけない。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-6102",
@@ -14872,17 +14905,20 @@
         "DFSR WMIプロバイダーの登録完了"
       ],
       "steps": [
-        "イベント時刻とコンピューター名を記録する。",
-        "Windows Management Instrumentationサービスの状態を確認する。",
-        "DFSR関連WMIクラスを利用する管理ツールや診断コマンドの実行結果を確認する。",
-        "WMI照会に失敗する場合は、WMI関連イベントとMicrosoft公式のWMI診断手順を確認する。",
-        "DFSRの実際の複製状態は1206、1210、パートナー接続イベント、バックログ等で別途確認する。"
+        "DFS Replicationログの6102でWMIプロバイダー登録結果・時刻を確認する。",
+        "WMI/DFSR関連の同時刻イベントとサービス状態を照合する。",
+        "Get-Service DFSRとGet-CimInstance等でサービス・WMI応答を確認する。",
+        "WMIリポジトリや関連名前空間のエラーが別途記録されていないか確認する。",
+        "DFSRの実際の複製状態はdfsrdiag replicationstateとbacklogで確認する。",
+        "管理ツール側だけの取得失敗か、DFSRサービス自体の障害かを切り分ける。",
+        "WMIリポジトリの安易なリセットや再構築は避け、公式手順に従う。",
+        "6102はプロバイダー登録の情報記録であり、複製正常性は別途検証する。"
       ],
       "supportingSourceNote": "Microsoft Learnの仮想化ドメインコントローラーのトラブルシューティング資料にDFSR/DFS Replicationログのイベントとして掲載。6102はWMIプロバイダー登録のイベントであり、WMI照会や複製動作の成功を単独で保証しない。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-51",
@@ -15078,14 +15114,17 @@
         "Event ID 311"
       ],
       "steps": [
-        "イベントログ名・Source・仮想ディスクGUIDを記録する。",
-        "Get-VirtualDisk、Get-PhysicalDisk、Get-StoragePoolでHealthStatusとOperationalStatusを確認する。",
-        "Microsoft手順に従いData Integrity Scan for Crash Recoveryタスクを開始する。",
-        "タスク実行中はキャンセルやノード再起動を避ける。完了まで長時間かかる場合がある。",
-        "完了後に仮想ディスクの状態を確認し、必要なディスクをオンラインへ戻す手順は公式手順に従う。"
+        "Storage Spaces/Operationalログの311で対象仮想ディスク・プール・時刻を確認する。",
+        "イベントXMLからスキャン要求の理由・対象・状態を記録する。",
+        "Get-VirtualDisk・Get-StoragePool・Get-PhysicalDiskで状態を確認する。",
+        "同時刻のStorage Spaces・Disk・Storport・ReFS/NTFSイベントを照合する。",
+        "物理ディスクのHealthStatus・OperationalStatus・MediaType・Firmwareを確認する。",
+        "バックアップ・冗長性・プールのResiliency設定を確認してから操作する。",
+        "Microsoftとストレージメーカーの公式手順に従いスキャン結果を確認する。",
+        "311は整合性スキャン要求の記録であり、単独でデータ破損を確定しない。"
       ],
       "supportingSourceNote": "Microsoft Learnの実例はMicrosoft-Windows-StorageSpaces-Driver/Operational、Source Microsoft-Windows-StorageSpaces-Driver、Event ID 311を明記。Data Integrity Scan for Crash Recoveryの実行を案内している。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-REFS-134",
@@ -15135,14 +15174,17 @@
         "Event ID 134"
       ],
       "steps": [
-        "Systemログのイベント本文からVolumeId、エラー状態、発生時刻を記録する。",
-        "Get-VirtualDisk、Get-PhysicalDisk、Get-StoragePoolで状態を確認する。",
-        "同時刻のStorage Spaces、Disk、MPIO、Failover Clusteringイベントを照合する。",
-        "物理ディスク、コントローラー、ケーブル、SAN/iSCSI、ファームウェアを確認する。",
-        "バックアップと冗長性を確認し、Microsoftおよびストレージベンダーの復旧手順に従う。"
+        "ReFS関連ログの134でボリューム・デバイス・エラーコード・時刻を記録する。",
+        "イベント本文とXMLからメタデータ書き込み失敗・オフライン化の状況を確認する。",
+        "Disk・Storport・MPIO・Storage Spaces・NTFS/ReFSの同時刻イベントを照合する。",
+        "Get-Volume・Get-Disk・Get-PhysicalDiskで対象ボリュームと基盤ストレージを確認する。",
+        "ストレージ装置・コントローラー・ケーブル・パス・空き容量・健全性を確認する。",
+        "データ保全とバックアップを優先し、問題ボリュームへの不要な書き込みを避ける。",
+        "Microsoft/装置メーカー公式のReFS・ストレージ復旧手順に従い対応する。",
+        "134は重大なストレージ症状として扱い、再マウントだけで復旧完了と判断しない。"
       ],
       "supportingSourceNote": "Microsoft LearnはSystemログ、Microsoft-Windows-ReFS、Event ID 134の例としてメタデータ書き込み失敗とボリュームオフラインを記載。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-REFS-5",
@@ -15192,14 +15234,17 @@
         "Event ID 5"
       ],
       "steps": [
-        "ReFS/Operationalログのイベント本文からVolume GUID、DeviceName、エラーを記録する。",
-        "同時刻のSystemログのReFS 134、Disk、Storage Spaces、MPIOイベントを照合する。",
-        "Get-VirtualDisk、Get-PhysicalDisk、Get-StoragePoolで状態を確認する。",
-        "物理ディスク、仮想ディスク、ストレージ経路、ドライバー・ファームウェアを調査する。",
-        "データ保全を優先し、オンライン化や修復は構成に対応したMicrosoft/ベンダー手順に従う。"
+        "ReFS/Operational等のEvent ID 5のProvider・チャネル・本文・時刻を確認する。",
+        "XMLからボリュームGUID・デバイス・エラーコードを取得する。",
+        "Get-Volume・Get-Diskで対象ボリュームとディスクを対応付ける。",
+        "Disk・Storport・MPIO・Storage Spacesイベントを同時刻で照合する。",
+        "物理ストレージ・仮想ディスク・接続経路・容量・健全性を確認する。",
+        "バックアップと冗長性を確認し、修復コマンドを実行する前にデータ保全する。",
+        "Microsoft公式のReFS/Storage Spacesトラブルシューティングを適用条件に沿って確認する。",
+        "Providerと実際の本文を確認し、Event ID 5だけで原因を断定しない。"
       ],
       "supportingSourceNote": "Microsoft LearnはMicrosoft-Windows-ReFS/Operational、Source Microsoft-Windows-ReFS、Event ID 5のマウント失敗例を掲載。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1135",
@@ -15582,14 +15627,17 @@
         "5142"
       ],
       "steps": [
-        "イベント本文からCSV名、Cluster Disk番号、エラーコード、イベント発生ノードを記録する。",
-        "Get-ClusterSharedVolumeStateでCSV状態とCoordinator Nodeを確認する。",
-        "非所有ノードから所有ノードへのSMB通信、クラスターで利用可能な各ネットワークのClient for Microsoft Networks設定を確認する。",
-        "5120、1135、MPIO、Diskイベントを照合し、ネットワーク経路かストレージ経路かを切り分ける。",
-        "ストレージの予約状態・パス状態を確認し、ネットワーク設定変更は全利用経路と冗長性を確認してから実施する。"
+        "FailoverClusteringログの5142でCSV名・ノード・時刻・本文を記録する。",
+        "同時刻の5120・1135・ストレージ・ネットワークイベントを全ノードで照合する。",
+        "Get-ClusterSharedVolumeでCSV状態・所有ノードを確認する。",
+        "Get-ClusterLogでCSVリダイレクト・ファイルシステム・通信の記録を調べる。",
+        "Disk・Storport・MPIO・FC/iSCSI・ネットワーク経路の健全性を確認する。",
+        "全ノードのCSVパス・アクセス権・ストレージ接続・FW設定を比較する。",
+        "バックアップとクラスター状態を確認し、Microsoft公式CSV復旧手順に従う。",
+        "CSVが全ノードからアクセス可能となり、リダイレクト解除とI/O正常性を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnは5142をCSVがノードからアクセス不能となったイベントとして説明し、ERROR_TIMEOUTやSMB優先ネットワーク構成の例を掲載。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1207",
@@ -15642,14 +15690,17 @@
         "1207"
       ],
       "steps": [
-        "イベント本文からNetwork Nameリソース名、ドメイン、失敗理由を記録する。",
-        "Active Directory Users and ComputersでCNO/VCOが存在し、有効か確認する。",
-        "CNOに対象VCOの作成・更新権限、または事前作成オブジェクトの適切な権限があるか確認する。",
-        "DNS、ドメインコントローラー到達性、AD複製状態を確認する。",
-        "権限変更やオブジェクト再作成はMicrosoftのPrestage Cluster Computer Objects手順に従い、CNO/VCOを誤削除しない。"
+        "FailoverClusteringログの1207でNetwork Nameリソース・クラスター名・時刻を記録する。",
+        "イベント本文とXMLのエラーコード・対象コンピューターオブジェクトを確認する。",
+        "AD上のクラスター名オブジェクト（CNO）と仮想コンピューターオブジェクト（VCO）の存在・有効状態を確認する。",
+        "CNOのOUアクセス許可とVCO作成・更新権限を確認する。",
+        "DNSレコード・重複名・同名コンピューターアカウントの有無を確認する。",
+        "同時刻のNetlogon・Directory Service・DNS・Kerberosイベントを照合する。",
+        "Microsoft公式のNetwork Nameリソース復旧手順に沿って権限・オブジェクトを修正する。",
+        "リソースをオンライン化し、ADオブジェクト・DNS登録・名前解決を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnはSystemログのSource Microsoft-Windows-FailoverClustering、Event ID 1207の例としてAD内コンピューターオブジェクト更新失敗を記載。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1564",
@@ -15702,14 +15753,17 @@
         "1564"
       ],
       "steps": [
-        "イベント本文のWitness共有パスと発生ノードを記録する。",
-        "全ノードから共有名を名前解決・アクセスできるか確認する。",
-        "共有権限とNTFS権限の両方でCNOに必要な権限があるか確認する。",
-        "各ノードからTest-NetConnection <FileShareHost> -Port 445を実行しSMB到達性を確認する。",
-        "WitnessホストがWindows Serverまたは対応NASか確認し、DFSや複製共有を安易にWitnessとして使用しない。"
+        "FailoverClusteringログの1564でFile Share Witness名・パス・時刻・本文を記録する。",
+        "Get-ClusterQuorumでクォーラム構成とWitness種別を確認する。",
+        "Witness共有へのDNS解決・SMB接続・TCP到達性を確認する。",
+        "クラスター名オブジェクト（CNO）またはクラスターサービスアカウントの共有/NTFS権限を確認する。",
+        "Witnessサーバーの稼働・共有パス・空き容量・SMBログを確認する。",
+        "同時刻のネットワーク・Kerberos・SMBClient/Serverイベントを照合する。",
+        "Microsoft公式Witness構成手順に従って権限・接続を修正する。",
+        "Get-ClusterQuorumとクラスターイベントでWitnessが正常にオンラインか確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのWitnessトラブルシューティングガイドは1564をFile Share Witnessの調停失敗として列挙し、共有・権限・TCP 445の確認を案内。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1558",
@@ -15762,14 +15816,17 @@
         "1558"
       ],
       "steps": [
-        "SystemログとClusterログから1558前後の1069、1792、1795、Disk/MPIOイベントを収集する。",
-        "Get-ClusterQuorumとGet-ClusterResourceでWitnessリソース・ディスク状態を確認する。",
-        "ディスクの所有ノード、物理パス、MPIOパス、SCSI-3 Persistent Reservation状態をベンダーツールで確認する。",
-        "fltmcでフィルタードライバーを確認し、セキュリティ製品のクラスター共有ディスク除外設定をベンダー指示に従って確認する。",
-        "ディスクのフォーマット・修復・クラスターからの削除はデータ消失リスクがあるため、バックアップとMicrosoft/ストレージベンダー手順を確保して実施する。"
+        "FailoverClusteringログの1558でDisk Witness・リソース名・時刻・本文を確認する。",
+        "Get-ClusterQuorumとGet-ClusterResourceでWitness構成・状態を確認する。",
+        "ディスク署名・予約・共有ストレージのアクセス状態を確認する。",
+        "Disk・Storport・MPIO・FC/iSCSI・SANイベントを同時刻で照合する。",
+        "全ノードから同一Witnessディスクが正しく認識されるか比較する。",
+        "ストレージ冗長パス・装置状態・ドライバー/ファームウェアを確認する。",
+        "クォーラム構成変更やディスク初期化は行わず、Microsoft/ベンダー手順に従う。",
+        "Witnessがオンラインで調停に使用可能か、全ノードのクォーラム状態で確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのWitnessトラブルシューティングガイドは1558をDisk Witnessが断続的にオフラインになる問題の関連イベントとして挙げ、AV干渉、ディスク健全性、Persistent Reservationを調査対象としている。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1792",
@@ -15822,14 +15879,17 @@
         "1792"
       ],
       "steps": [
-        "イベント本文のエラーコード、ディスク番号、発生ノードを記録する。",
-        "同時刻の1558、1069、1795、Disk/MPIOイベントを確認する。",
-        "Get-ClusterResourceとGet-ClusterQuorumでWitnessディスク状態を確認する。",
-        "ストレージベンダーツールでSCSI-3 Persistent Reservationとパス状態を確認する。",
-        "原因がAV/バックアップ製品の場合はベンダー指定の除外設定を確認し、ディスクの初期化・再フォーマットは実施しない。"
+        "FailoverClusteringログの1792でDisk Witness名・エラーコード・時刻を記録する。",
+        "Get-ClusterQuorumとWitnessリソース状態を確認する。",
+        "Disk・Storport・MPIO・FC/iSCSI・SAN装置イベントを照合する。",
+        "全ノードからWitnessディスクへの読み書き・予約状態を確認する。",
+        "共有ディスクのLUNマッピング・ゾーニング・パス冗長性を確認する。",
+        "バックアップとクォーラム投票状況を確認し、Witnessを初期化しない。",
+        "ストレージメーカーとMicrosoft公式のDisk Witnessトラブルシューティングを適用する。",
+        "Witness調停とクラスタークォーラムが安定していることを確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのWitnessトラブルシューティングガイドは1792をDisk Witnessが断続的にオフラインになる問題の関連Event IDとして列挙。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1146",
@@ -15880,14 +15940,17 @@
         "Event ID 1146"
       ],
       "steps": [
-        "Systemログから1146の時刻、ノード、イベント本文を記録する。",
-        "同時刻の1230（リソース監視タイムアウト）、1069（リソース起動失敗）、1135（ノード離脱）を確認する。",
-        "Get-ClusterLog -Destination C:\\temp を実行して全ノードのCluster.logを収集する。",
-        "Cluster.logでRHS、DeadlockMonitor、Call ISALIVE、対象Resource名、Resource DLL名を検索する。",
-        "対象リソースのベンダー更新情報・既知問題を確認し、ダンプがある場合は保全して解析する。RHS/ClusSvcの再起動を安易に繰り返さない。"
+        "FailoverClusteringログの1146でリソース名・RHSプロセス・時刻を記録する。",
+        "同時刻の1069・1230・7031・Application Error・WERイベントを照合する。",
+        "Get-ClusterResourceで影響リソースと所有ノードを特定する。",
+        "Get-ClusterLogでRHS終了直前のリソースDLL・呼び出し・タイムアウトを調べる。",
+        "該当リソースのアプリケーションログ・サービス・依存関係を確認する。",
+        "ノード間でDLL・製品バージョン・パッチ・ドライバー差を比較する。",
+        "リソース固有のMicrosoft/製品メーカー公式手順で修正し、安易なDLL削除を避ける。",
+        "RHS安定稼働・リソースオンライン・フェールオーバー後の再発有無を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの予期しないクラスターFailoverガイダンスはSystemログのMicrosoft-Windows-FailoverClusteringイベントとして1146・1230・1069を調査対象に指定。RHS終了原因はCluster.logと対象リソースを追跡する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1230",
@@ -15939,14 +16002,17 @@
         "Event ID 1230"
       ],
       "steps": [
-        "Systemログの1230から対象リソース名、リソース種類、ノード、発生時刻を記録する。",
-        "同時刻の1146（RHS終了）、1069（リソース起動失敗）、1205（ロール起動失敗）を確認する。",
-        "Get-ClusterLog -Destination C:\\temp でCluster.logを収集し、イベント時刻とタイムゾーンを合わせる。",
-        "Cluster.log内のRHS、DeadlockMonitor、ISALIVE、LooksAlive、OnlineThread等を検索し、停止した呼び出しと対象リソースDLLを特定する。",
-        "ストレージリソースならDisk 129/153/51/55/98、CSVなら5120/5142、アプリケーションリソースならサービス・アプリケーションログを照合する。"
+        "FailoverClusteringログの1230で対象リソース・ノード・時刻を記録する。",
+        "同時刻の1069・1146・クラスターログを照合する。",
+        "Get-ClusterResourceでリソース状態・所有者・RestartAction等を確認する。",
+        "Get-ClusterLogでResource Control/Online/Offlineの処理時間とタイムアウト箇所を調べる。",
+        "リソースDLL・アプリケーション応答・ストレージI/O・ネットワーク遅延を確認する。",
+        "ノード間でドライバー・アプリ・リソース設定・パッチ差を比較する。",
+        "タイムアウト値の変更は根本原因を調べ、Microsoft/製品メーカー推奨値に従う。",
+        "リソース操作・フェールオーバー・RHS安定性と1230再発を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnは予期しないFailoverの調査対象として1146と1230を明示。イベント時刻とCluster.logを照合し、Resource failure、network eviction、CSV disk failureのいずれかを切り分ける。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "type": "eventid",
