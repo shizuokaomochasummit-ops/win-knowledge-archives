@@ -4244,9 +4244,9 @@
       ],
       "code": "Event ID 2214",
       "title": "DFSR - Event ID 2214 ダーティシャットダウンからの回復が完了",
-      "description": "DFSRのEvent ID 2214は、予期しないシャットダウン後に開始されたデータベース回復処理が完了したことを示す。回復中は複製性能が低下する場合がある。",
-      "cause": "直前のDFSRサービス異常終了、OS再起動、電源断、ボリュームエラーなどを受けて、DFSRがデータベースの整合性回復を実施した。",
-      "solution": "通常は回復完了の情報として扱う。2212の後に2214が記録されているか確認し、複製が再開しているか、後続の2104/2004などのエラーがないか確認する。",
+      "description": "DFSRのEvent ID 2214は回復完了を示す。予期しないシャットダウン後に開始されたデータベース回復処理が完了した。回復中は複製性能が低下する場合がある。",
+      "cause": "予期しないシャットダウン後に開始されたデータベース回復処理が完了した。回復中は複製性能が低下する場合がある。",
+      "solution": "2212の後に2214が記録されているか確認し、複製再開と後続エラーを確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4261,10 +4261,10 @@
       "product": "DFS Replication",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/dfsr-event-2212-restart-server",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-2212-restart-server",
       "sourceTitle": "Microsoft Learn: DFS Replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/dfsr-event-2212-restart-server"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-2212-restart-server"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -4291,9 +4291,9 @@
       ],
       "steps": [
         "同じボリュームの2212と2214の時刻・GUIDを照合する。",
-        "DFS Replicationログに2104、2004、4012、2213等が続いていないか確認する。",
+        "2104、2004、4012、2213等が続いていないか確認する。",
         "複製グループとフォルダーの状態を確認する。",
-        "必要に応じてdfsrdiag backlogで未複製ファイルを確認する。",
+        "dfsrdiag backlogで未複製ファイルを確認する。",
         "SYSVOLの場合はSYSVOL/NETLOGON共有とGPO適用状態を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSR SYSVOL復旧資料では、2213状態でResumeReplication後に2214が記録される場合を説明している。2214は対象メンバーのダーティシャットダウン回復完了であり、ドメイン全体の正常性を保証するものではない。OSビルド別イベントXML確認は未実施。",
@@ -9161,9 +9161,9 @@
       ],
       "code": "Event ID 2104",
       "title": "DFSR - Event ID 2104 内部データベースエラーから回復できず複製停止",
-      "description": "DFSRのEvent ID 2104は、ボリューム上の内部データベースエラーから回復できず、そのボリューム上のすべての複製フォルダーの複製を停止したことを示す。イベントにはボリュームGUID・パス・実装固有エラーコード等が含まれる。",
-      "cause": "DFSRのESEデータベース障害、ストレージI/Oエラー、ファイルシステム障害、予期しないシャットダウン後の回復失敗などが考えられる。エラーコードと同時刻のESENT/Disk/Ntfsイベントを確認する。",
-      "solution": "イベント本文のエラーコード、データベースパス、ボリューム情報を保存し、ストレージ・ファイルシステムを先に点検する。DFSRデータベースを安易に削除・再構築すると競合ファイルやPreExistingへの移動などを招くため、正本・プライマリメンバーを確定し、Microsoft公式の回復手順に従う。",
+      "description": "DFSRのEvent ID 2104は内部データベースエラーから回復できず複製停止を示す。DFSR ESEデータベース障害、ストレージI/Oやファイルシステム障害、予期しないシャットダウン後の回復失敗などが考えられる。",
+      "cause": "DFSR ESEデータベース障害、ストレージI/Oやファイルシステム障害、予期しないシャットダウン後の回復失敗などが考えられる。",
+      "solution": "イベント本文のエラーコード、データベースパス、ボリューム情報を保存し、ストレージ・ファイルシステムを先に点検する。DBを安易に削除・再構築せず、正本とプライマリメンバーを確定してMicrosoft公式手順に従う。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -9207,11 +9207,11 @@
         "Event ID 2104"
       ],
       "steps": [
-        "イベント本文のVolume GUID、パス、エラーコード、Database pathを記録する。",
-        "SystemログのDisk、Ntfs、StorPortとApplicationログのESENTを同時刻で調べる。",
+        "Volume GUID、パス、エラーコード、Database pathを記録する。",
+        "SystemログのDisk、Ntfs、StorPortとApplicationログのESENTを照合する。",
         "空き容量、クォータ、ストレージ健全性、I/O遅延を確認する。",
-        "複製グループの他メンバーで最新かつ正しいデータを保持するメンバーを特定し、バックアップを取得する。",
-        "Microsoft公式のDFSRデータベースクラッシュ回復手順を確認し、権威メンバーの扱いを誤らず復旧する。"
+        "他メンバーで最新かつ正しいデータを保持するメンバーを特定し、バックアップを取得する。",
+        "Microsoft公式のDFSRデータベースクラッシュ回復手順を確認し、権威メンバーを誤らず復旧する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSRイベント説明・障害復旧資料に基づく。イベント本文の実装固有エラーとボリューム情報を優先して判断する。OSビルド別XMLの実機検証は未実施。",
       "provider": [
@@ -9233,9 +9233,9 @@
       ],
       "code": "Event ID 2004",
       "title": "DFSR - Event ID 2004 ボリューム障害またはステージング失敗で複製停止",
-      "description": "DFSRのEvent ID 2004は、対象ボリューム上の複製を停止したことを示す。ディスク空き容量不足、ディスク障害、クォータ上限、ステージング処理中のエラーなどで発生する場合がある。",
-      "cause": "ボリューム容量不足やストレージ障害、クォータ、DFSRが複製ファイルをステージングする際のエラーなどが考えられる。イベント本文のエラーコードと対象ボリュームを確認する。",
-      "solution": "ボリュームの空き容量・クォータ・ディスク健全性・ステージング領域を確認し、根本原因を解消する。2004に続いて2104が発生している場合はDBエラーとして扱い、データベースを直接削除しない。",
+      "description": "DFSRのEvent ID 2004はボリューム上の複製停止を示す。ボリューム容量不足、ストレージ障害、クォータ、ステージング領域でのファイル処理エラーなどが考えられる。",
+      "cause": "ボリューム容量不足、ストレージ障害、クォータ、ステージング領域でのファイル処理エラーなどが考えられる。",
+      "solution": "空き容量・クォータ・ディスク健全性・ステージング領域を確認し根本原因を解消する。2004に続いて2104が発生している場合はDBエラーとして扱う。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -9279,11 +9279,11 @@
         "Event ID 2004"
       ],
       "steps": [
-        "Event ID 2004のVolume GUID、パス、Error codeを記録する。",
+        "Volume GUID、パス、エラーコードを記録する。",
         "空き容量、ボリュームクォータ、ステージング領域の使用状況を確認する。",
         "SystemログのDisk、Ntfs、StorPortとApplicationログのESENTを確認する。",
         "DFSRログで2104、2106、2212等の前後関係を調べる。",
-        "容量・クォータ・ストレージ障害を解消し、複製再開を確認する。"
+        "容量・クォータ・ストレージ障害を解消し複製再開を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSRイベント説明・障害復旧資料に基づく。イベント本文の実装固有エラーとボリューム情報を優先して判断する。OSビルド別XMLの実機検証は未実施。",
       "provider": [
@@ -9305,9 +9305,9 @@
       ],
       "code": "Event ID 2106",
       "title": "DFSR - Event ID 2106 内部データベースエラーからの回復完了",
-      "description": "DFSRのEvent ID 2106は、ボリューム上の内部データベースエラーから正常に回復し、そのボリューム上の複製フォルダーで複製を再開したことを示す情報イベント。",
+      "description": "DFSRのEvent ID 2106は内部データベースエラーからの回復完了を示す。以前に発生したDFSR内部データベースエラーの回復処理が成功した状態。",
       "cause": "以前に発生したDFSR内部データベースエラーの回復処理が成功した状態。",
-      "solution": "回復完了の情報として扱う。2104や2004が再発していないか、複製バックログが解消しているかを確認する。",
+      "solution": "回復完了の情報として扱い、2104や2004が再発していないか、複製バックログが解消しているか確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -9354,7 +9354,7 @@
         "2106のVolume GUIDとDatabase pathを記録する。",
         "直前の2104、2004と対象ボリュームが一致するか確認する。",
         "同じボリュームで2104/2004が再発していないか確認する。",
-        "dfsrdiag backlog等で未複製ファイルの滞留を確認する。",
+        "dfsrdiag backlogで未複製ファイルを確認する。",
         "SYSVOLの場合は共有状態とGPO適用を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSRイベント説明・障害復旧資料に基づく。イベント本文の実装固有エラーとボリューム情報を優先して判断する。OSビルド別XMLの実機検証は未実施。",
