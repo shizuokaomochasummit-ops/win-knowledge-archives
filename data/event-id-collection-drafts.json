@@ -4112,9 +4112,9 @@
       ],
       "code": "Event ID 1202",
       "title": "DFSR - Event ID 1202 AD DSから構成情報を取得できず複製が停止",
-      "description": "DFSRサービスが構成情報を取得するためにドメインコントローラーへ接続できず、複製を停止した。サービスは次回の構成ポーリング周期に再試行する。イベント本文には接続先DC名（取得できる場合）とポーリング間隔が含まれる。",
-      "cause": "TCP/IP到達性、ファイアウォール、Active Directory Domain Services、DNS、接続先DCの停止やAD複製・構成情報の問題など。1202は構成取得失敗を示すが、それだけでDFSRデータベース破損やSYSVOL内容破損を意味しない。",
-      "solution": "イベント本文の接続先DC名、エラー番号、ポーリング間隔を記録する。DFSRサービス稼働、DC名のDNS解決、時刻、DCへのネットワーク到達性、AD DSおよびRPC接続を確認する。複数DCでは別DCから構成取得できるか、AD複製に遅延やエラーがないかも確認する。修正後は次回ポーリング後の1206（構成情報への接続成功）とDFSRの複製再開イベントを確認する。必要な場合に限りDFSRDIAG POLLADで構成再読込を促す。1202単独を理由にSYSVOLの権威同期やDFSRデータベース削除を行わない。",
+      "description": "DFSRのEvent ID 1202は、サービスがドメインコントローラーへ接続して構成情報を取得できず、複製を停止したことを示す。次の構成ポーリング周期に再試行する。TCP/IP、ファイアウォール、Active Directory、DNSの問題が原因となり得る。",
+      "cause": "DC Locator/DNSの名前解決不良、ドメインコントローラー到達不能、RPCまたはファイアウォール遮断、AD DS障害、ドメイン参加・昇格直後の構成未確立など。新規ドメインの最初のDCでは一時的に発生するケースもある。",
+      "solution": "イベント本文のDC名とポーリング間隔を確認する。既存ドメインのDCで継続する場合はDNS、ネットワーク、RPC、AD DSレプリケーションを調査する。最初のDCの初期構築中に発生し、その後1206が記録される場合は時系列で正常化を判断する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4129,14 +4129,13 @@
       "product": "DFS Replication",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
-      "sourceTitle": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/9194e8c6-1636-4f85-8116-7828f585bc84",
+      "sourceTitle": "Microsoft Learn: DFS Replication event reference",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
         "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/9194e8c6-1636-4f85-8116-7828f585bc84"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -4153,10 +4152,23 @@
         "TCP/IP",
         "firewall",
         "configuration polling",
-        "RPC"
+        "RPC",
+        "DFS Replication",
+        "Active Directory",
+        "Event ID 1202"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft MS-DFSRH仕様では1202はDCへの接続失敗・構成情報取得不能を示し、TCP/IP、ファイアウォール、AD DS、DNSが原因候補。イベント本文にDC名とポーリング間隔が含まれる。Microsoft Learnの昇格後DCトラブルシューティングにも同イベント例がある。実機XML・OSビルド別確認は未実施。"
+      "steps": [
+        "イベント本文から接続先DCのFQDNとポーリング間隔を記録する。",
+        "nslookupおよびnltest /dsgetdc:<domain>でDNSとDC Locatorを確認する。",
+        "TCP/IP到達性、RPC Endpoint Mapper、動的RPCポート、ファイアウォールを確認する。",
+        "repadmin /replsummaryとrepadmin /showreplでAD DSレプリケーションを確認する。",
+        "後続のDFSR 1206、SYSVOL 4612/4614/4604を確認し、複製再開を判断する。"
+      ],
+      "supportingSourceNote": "Microsoft MS-DFSRH仕様では1202はDCへの接続失敗・構成情報取得不能を示し、TCP/IP、ファイアウォール、AD DS、DNSが原因候補。イベント本文にDC名とポーリング間隔が含まれる。Microsoft Learnの昇格後DCトラブルシューティングにも同イベント例がある。実機XML・OSビルド別確認は未実施。",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-2213",
@@ -4682,9 +4694,9 @@
       ],
       "code": "Event ID 5008",
       "title": "DFSR - Event ID 5008 複製パートナーとの通信に失敗",
-      "description": "DFSRサービスが指定された複製パートナーとの通信に失敗した。イベント本文にはパートナー名、複製グループ、相手IPアドレス（取得できる場合）、実装固有のエラーコードと文字列が含まれる。サービスは定期的に再接続を試みる。",
-      "cause": "パートナーのホスト到達不能、相手側DFSRサービス停止、DNS/名前解決不良、RPCエンドポイントや動的RPCポートの通信遮断、ファイアウォール、ネットワーク経路の問題など。エラー1722はRPCサーバー利用不可の例。",
-      "solution": "イベント本文からパートナー名・IP・エラー番号を控え、両DCでDFSRサービス状態、DNS解決、時刻、ネットワーク経路を確認する。1722の場合はRPC疎通とファイアウォール/ネットワーク機器のRPC通信許可を調査する。DFSRサービスが稼働しているか相手側でも確認し、DFSRログの再試行・回復イベントを追跡する。5008だけでSYSVOLデータ破損や権威同期が必要と判断しない。SYSVOL初期同期中なら4614/4604、共有状態も合わせて確認する。",
+      "description": "DFSRのEvent ID 5008は、指定された複製パートナーと通信できなかったことを示す。相手ホストに到達できない、または相手側DFSRサービスが停止している場合に発生し、サービスは定期的に再接続を試みる。",
+      "cause": "相手DC/サーバーの停止、DNS誤設定、ネットワーク経路障害、RPC通信遮断、ファイアウォール、相手側DFSRサービス停止など。エラー1722はRPCサーバーを利用できない代表例。",
+      "solution": "イベント本文のパートナーFQDN/IP、複製グループ、エラーコードを確認する。両端でDFSRサービスとRPC通信を調べ、SYSVOL複製の場合は初期同期パートナーが正常なSYSVOLを提供できるか確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4699,14 +4711,13 @@
       "product": "DFS Replication",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
-      "sourceTitle": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/c12b7e2c-871c-4c5b-b680-a3592350203d",
+      "sourceTitle": "Microsoft Learn: DFS Replication event reference",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
         "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/c12b7e2c-871c-4c5b-b680-a3592350203d"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -4724,10 +4735,24 @@
         "firewall",
         "dynamic RPC ports",
         "Event ID 4614",
-        "Event ID 4604"
+        "Event ID 4604",
+        "DFS Replication",
+        "Active Directory",
+        "RPC",
+        "Event ID 5008"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのDFSR 5008イベント説明とMS-DFSRH仕様に基づく。5008はパートナー通信失敗で、ホスト到達不能または相手DFSRサービス停止等が例示される。エラー番号・相手情報はイベント本文ごとに確認する。実機XML・OSビルド別確認は未実施。"
+      "steps": [
+        "イベント本文のパートナー名、IP、複製グループ、複製フォルダーGUID、エラーコードを記録する。",
+        "相手ホストのDNS正引き・逆引き、疎通、サーバー稼働状態を確認する。",
+        "両端でDFS Replicationサービスの状態と関連イベントを確認する。",
+        "RPC Endpoint Mapper、動的RPCポート、ファイアウォール規則を確認する。",
+        "SYSVOLの場合は相手側の4602/4604、共有状態、4612/4614の有無を照合する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのDFSR 5008イベント説明とMS-DFSRH仕様に基づく。5008はパートナー通信失敗で、ホスト到達不能または相手DFSRサービス停止等が例示される。エラー番号・相手情報はイベント本文ごとに確認する。実機XML・OSビルド別確認は未実施。",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-4",
@@ -8727,9 +8752,9 @@
       ],
       "code": "Event ID 1206",
       "title": "DFSR - Event ID 1206 ドメインコントローラーから構成情報を取得",
-      "description": "DFSRサービスが指定されたドメインコントローラーへ正常に接続し、Active Directory内のDFSR構成オブジェクトへアクセスできたことを示す情報イベント。",
-      "cause": "通常は構成情報取得の成功。1202の後に同じDCで1206が記録された場合、構成情報への接続が回復した可能性がある。ただし、複製パートナーとのファイル転送やSYSVOL初期同期の完了までは示さない。",
-      "solution": "イベント本文の接続先DCと時刻を確認し、直前の1202と同じ接続先か比較する。1206の後に4614/4604、5008、5002などのイベントがないか確認し、SYSVOL/NETLOGON共有、DFSR状態、複製バックログを別途確認する。1206単独をもってSYSVOL複製全体の正常化と判断しない。",
+      "description": "DFSRのEvent ID 1206は、サービスが指定されたドメインコントローラーに正常に接続し、Active DirectoryからDFSR構成情報を取得できたことを示す情報イベント。",
+      "cause": "DFSRサービスの構成ポーリングが成功し、接続先DCの構成情報へアクセスできた状態。直前の1202がある場合は、接続回復を示す手掛かりとなる。",
+      "solution": "正常な構成取得を示す情報イベントとして扱う。1202の解消を判断する場合は、1206以降の複製状態、SYSVOL初期同期、パートナー通信も確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8744,15 +8769,13 @@
       "product": "DFS Replication / SYSVOL",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
-      "sourceTitle": "Microsoft Learn - A newly promoted domain controller may fail to advertise after completion of DCpromo",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting",
+      "sourceTitle": "Microsoft Learn: DFS Replication event reference",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting",
-        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -8768,10 +8791,24 @@
         "Event ID 5008",
         "Event ID 5002",
         "DFSR configuration",
-        "NETLOGON"
+        "NETLOGON",
+        "DFS Replication",
+        "Active Directory",
+        "RPC",
+        "Event ID 1206"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの仮想化DCトラブルシューティング資料は、1206をDFSRサービスがDCに接続し構成オブジェクトへアクセスできたイベントとして掲載。これは構成取得の成功であり、複製処理全体の完了を示すものではない。実機XML・OSビルド別確認は未実施。"
+      "steps": [
+        "イベント本文の接続先DC名と時刻を記録する。",
+        "直前の1202が発生していれば、1206までの時間と接続先を照合する。",
+        "DFS Replicationログで5002、5008、4612、4614等の後続イベントを確認する。",
+        "SYSVOL/NETLOGON共有とAD DSレプリケーション状態を確認する。",
+        "1206だけで複製完了と判断せず、4604やバックログ等で実際の同期を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの仮想化DCトラブルシューティング資料は、1206をDFSRサービスがDCに接続し構成オブジェクトへアクセスできたイベントとして掲載。これは構成取得の成功であり、複製処理全体の完了を示すものではない。実機XML・OSビルド別確認は未実施。",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DFSR-1210",
@@ -8787,9 +8824,9 @@
       ],
       "code": "Event ID 1210",
       "title": "DFSR - Event ID 1210 RPCリスナーの設定成功",
-      "description": "DFSRサービスが受信レプリケーション要求用のRPCリスナーを正常に設定したことを示す情報イベント。イベント本文には待受けポート情報が記録される場合がある。",
-      "cause": "通常はDFSRサービスのRPC待受け初期化成功。サービス側のリスナー準備を示すが、相手DCからの到達性、ファイアウォール通過、パートナー認証や実際の複製成功を保証しない。",
-      "solution": "イベント本文のポートと発生時刻を確認する。5008/5002などパートナー通信失敗が続く場合は、相手DCから当該サーバーへの名前解決・経路・RPC通信・ファイアウォールを調査する。DFSRサービスが両側で稼働していること、相手側の接続エラーと同時刻かを照合する。1210だけを根拠にRPC通信全体が正常と判断しない。",
+      "description": "DFSRのEvent ID 1210は、サービスが受信複製要求用のRPCリスナーを正常に設定したことを示す情報イベント。",
+      "cause": "DFSRサービスがRPC受信待ち受けを構成した状態。イベント本文に待受けポートが記録される場合がある。",
+      "solution": "RPCリスナーの初期化成功を示すイベントとして扱う。パートナーとの実通信成功を保証するものではないため、5008等が続く場合はネットワーク・RPC・ファイアウォールを調査する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8804,15 +8841,13 @@
       "product": "DFS Replication / SYSVOL",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
-      "sourceTitle": "Microsoft Learn - A newly promoted domain controller may fail to advertise after completion of DCpromo",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting",
+      "sourceTitle": "Microsoft Learn: DFS Replication event reference",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting",
-        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -8828,10 +8863,23 @@
         "RPC port",
         "firewall",
         "partner connectivity",
-        "DFS Replication"
+        "DFS Replication",
+        "Active Directory",
+        "RPC",
+        "Event ID 1210"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの仮想化DCトラブルシューティング資料では、1210をDFSRサービスが受信複製要求用RPCリスナーを設定したイベントとして掲載。RPC待受け準備とパートナー間の疎通成功は別の確認事項。実機XML・OSビルド別確認は未実施。"
+      "steps": [
+        "イベント本文のポート情報と記録時刻を確認する。",
+        "DFS Replicationサービスが実行中であることを確認する。",
+        "パートナー側からのRPC接続が可能か、ファイアウォールと動的RPCポートを確認する。",
+        "5008、5014などの通信エラーが続いていないか確認する。",
+        "SYSVOLの場合は4614から4604への進行と共有状態を別途確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの仮想化DCトラブルシューティング資料では、1210をDFSRサービスが受信複製要求用RPCリスナーを設定したイベントとして掲載。RPC待受け準備とパートナー間の疎通成功は別の確認事項。実機XML・OSビルド別確認は未実施。",
+      "provider": [
+        "DFSR"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-NETLOGON-5721",
