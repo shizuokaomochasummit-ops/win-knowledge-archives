@@ -14418,9 +14418,9 @@
       ],
       "code": "Event ID 8193",
       "title": "VSS - Event ID 8193 VSS処理中の予期しないエラー",
-      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗する状況で確認対象となるVSSイベント。VSSスナップショットの孤立・破損、ReFSスナップショット非対応、リソース不足、バックアップツール互換性などが候補。イベント本文のHRESULTや呼び出し元を確認する。 DHCP Serverロール導入後の特定条件では0x80070005の8193が記録されてもVSS/DHCP機能は正常で、Microsoftは重大障害として扱わないよう説明している。",
-      "cause": "VSSスナップショットの孤立・破損、ReFSスナップショット非対応、システムリソース不足、バックアップエージェントの互換性・競合など。",
-      "solution": "イベント本文のHRESULT、Writer名/Writer ID、対象ボリューム、Requester/Backup製品、発生時刻を記録し、vssadmin list writers・vssadmin list shadowsで状態を確認する。原因を特定せずにシャドウコピーや保存領域を削除しない。",
+      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗する状況で確認対象となるVSSイベント。VSSスナップショットの孤立・破損、ReFSスナップショット非対応、リソース不足、バックアップツール互換性などが候補。イベント本文のHRESULTや呼び出し元を確認する。 DHCP Serverロール導入後の特定条件では0x80070005の8193が記録されてもVSS/DHCP機能は正常で、Microsoftは重大障害として扱わないよう説明している。 Microsoft KB 2298620では、DHCP Serverロール導入後にCryptographic Servicesを再起動した際、System Writer初期化中にRegOpenKeyExWが0x80070005（Access denied）を返し、HKLM\\SYSTEM\\CurrentControlSet\\Services\\VSS\\DiagへのNetwork Service権限不足が記録される既知事例が示されている。この特定条件ではVSSとDHCP Serverは正常動作を継続し、イベントを重大障害と扱わず無視可能とされる。",
+      "cause": "VSSスナップショットの孤立・破損、ReFSスナップショット非対応、システムリソース不足、バックアップエージェントの互換性・競合など。 特定事例：DHCPロール追加時にVSS\\DiagキーのACLからNetwork Serviceが外れ、System Writer初期化時に0x80070005となる。これは8193全般の原因ではなく、イベント本文のRegOpenKeyExW・VSS\\Diag・System Writer・DHCPロールが一致する場合に限って検討する。",
+      "solution": "イベント本文のHRESULT、Writer名/Writer ID、対象ボリューム、Requester/Backup製品、発生時刻を記録し、vssadmin list writers・vssadmin list shadowsで状態を確認する。原因を特定せずにシャドウコピーや保存領域を削除しない。 DHCPロール導入後のCryptographic Services再起動時に、本文がRegOpenKeyExW、VSS\\Diag、System Writer、0x80070005と一致する場合は、Microsoft KB 2298620の既知事例に該当するか確認する。同記事ではVSSとDHCPは正常動作するためイベントを無視可能としている。ACLを変更する場合も、対象キー・現在のACL・サーバー役割を確認し、Microsoft手順と変更承認に従う。8193というIDと0x80070005だけを根拠に一律のACL変更やサービス再起動を行わない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -14440,7 +14440,9 @@
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-refs-volumes",
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/hyper-v-virtual-machine-backup-checkpoint-storage",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/vss-error-8193-restart-cryptographic-services"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/vss-error-8193-restart-cryptographic-services",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/vss-error-8193-restart-cryptographic-services",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -14456,13 +14458,14 @@
         "checkpoint"
       ],
       "steps": [
-        "Applicationログで該当IDを開き、Provider、イベント本文、HRESULT、Writer名/ID、対象ボリューム、発生時刻を記録する。",
-        "管理者コマンドで vssadmin list writers と vssadmin list shadows を実行し、Failed/Retryable error状態のWriterと孤立・異常なShadow Copyを確認する。",
-        "Hyper-Vホスト側イベントならVMMS/Adminログとバックアップ製品ログを、ゲスト側イベントならゲストOSのApplicationログとアプリケーション固有Writerを確認する。",
-        "バックアップジョブの重複、VSS処理の競合、ReFSのサポート状況、OS・バックアップエージェントの互換性、ストレージ空き容量を確認する。",
-        "バックアップを確保し、対象Writerやエージェントの製品手順に沿って復旧する。シャドウコピー削除・VSSサービス再起動・ホスト再起動は影響範囲を確認してから実施し、バックアップを再テストする。"
+        "ApplicationログのVSS Event ID 8193を開き、イベントXMLと本文のOperation、Writer Name、呼び出しルーチン、HRESULT、対象レジストリパスを記録する。",
+        "0x80070005の場合、RegOpenKeyExW、HKLM\\SYSTEM\\CurrentControlSet\\Services\\VSS\\Diag、System Writerの記載があるか確認する。DHCP Serverロール導入後のCryptographic Services再起動時に発生したかも確認する。",
+        "上記条件がすべて一致する場合はMicrosoft KB 2298620の既知事例と照合する。同記事の条件ではVSSとDHCP Serverは正常動作し、イベントを無視可能とされる。",
+        "条件が一致しない場合は、0x80070005を一般的なアクセス拒否として扱い、実際に拒否された対象、実行アカウント、Writer/Requestor、同時刻のVSS・Systemログを調べる。イベントIDだけで原因を決めない。",
+        "VSS Writer一覧をvssadmin list writersで確認する。Writerが列挙されない場合はEvent ID 34、22、13などのCOM登録エラーが併発していないか調べ、別系統のVSS構成障害として切り分ける。",
+        "レジストリACLの変更は、対象キーと現在のアクセス許可を確認し、バックアップ・変更承認・Microsoftの該当手順を確保した場合に限って行う。"
       ],
-      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft LearnにはDHCP Serverロール導入後、Cryptographic Services再起動時にSystem Writerの初期化で0x80070005が記録されてもVSS/DHCP機能は正常で、重大障害ではない特定事例がある。8193はHRESULT・Operation・Writer Nameを確認し、IDだけでバックアップ失敗と断定しない。",
+      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft LearnにはDHCP Serverロール導入後、Cryptographic Services再起動時にSystem Writerの初期化で0x80070005が記録されてもVSS/DHCP機能は正常で、重大障害ではない特定事例がある。8193はHRESULT・Operation・Writer Nameを確認し、IDだけでバックアップ失敗と断定しない。 Microsoft KB 2298620はDHCPロール導入後のVSS 8193 / 0x80070005 / VSS\\Diag / System Writerの特定事例を説明し、その条件下ではVSSとDHCPが正常動作するためイベントを無視可能としている。Microsoft KB 2009533はVSS Event ID 34、8193、13とCOM登録不整合の併発例を示す。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -15400,7 +15403,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list",
       "sourceTitle": "No VSS writers are listed when you run vssadmin list writers",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -15423,8 +15427,11 @@
         "Microsoft資料の対象OSに該当する場合、Event System配下のTypeLib値の型がREG_EXPAND_SZで、値が%systemroot%\\system32\\EVENTCLS.DLLを指すか確認する。レジストリ変更前に必ずバックアップを取得し、対象OSの手順を確認する。",
         "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
       ],
-      "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。",
-      "updatedAt": "2026-12-19"
+      "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。 Microsoft KB 2009533ではVSS Writerが列挙されない事例で、Event ID 34・8193・13が同時に記録される例が示されている。8193単独のアクセス拒否事例とは異なるCOM登録不整合の切り分けに使用する。",
+      "updatedAt": "2026-12-19",
+      "relatedEventIds": [
+        "Event ID 8193"
+      ]
     },
     {
       "id": "DRAFT-EVENT-VSS-22",
@@ -15460,7 +15467,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list-writers",
       "sourceTitle": "No VSS writers are listed when you run vssadmin list writers",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list-writers"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list-writers",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -15483,8 +15491,11 @@
         "Microsoft資料の対象OSに該当する場合、Event System配下のTypeLib値の型がREG_EXPAND_SZで、値が%systemroot%\\system32\\EVENTCLS.DLLを指すか確認する。レジストリ変更前に必ずバックアップを取得し、対象OSの手順を確認する。",
         "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
       ],
-      "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。",
-      "updatedAt": "2026-12-19"
+      "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。 Microsoft KB 2009533ではVSS Writerが列挙されない事例で、Event ID 34・8193・13が同時に記録される例が示されている。8193単独のアクセス拒否事例とは異なるCOM登録不整合の切り分けに使用する。",
+      "updatedAt": "2026-12-19",
+      "relatedEventIds": [
+        "Event ID 8193"
+      ]
     },
     {
       "id": "DRAFT-EVENT-VSS-13",
@@ -15520,7 +15531,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list",
       "sourceTitle": "No VSS writers are listed when you run vssadmin list writers",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -15543,8 +15555,11 @@
         "Microsoft資料の対象OSに該当する場合、Event System配下のTypeLib値の型がREG_EXPAND_SZで、値が%systemroot%\\system32\\EVENTCLS.DLLを指すか確認する。レジストリ変更前に必ずバックアップを取得し、対象OSの手順を確認する。",
         "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
       ],
-      "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。",
-      "updatedAt": "2026-12-19"
+      "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。 Microsoft KB 2009533ではVSS Writerが列挙されない事例で、Event ID 34・8193・13が同時に記録される例が示されている。8193単独のアクセス拒否事例とは異なるCOM登録不整合の切り分けに使用する。",
+      "updatedAt": "2026-12-19",
+      "relatedEventIds": [
+        "Event ID 8193"
+      ]
     },
     {
       "id": "DRAFT-EVENT-VSS-11",
