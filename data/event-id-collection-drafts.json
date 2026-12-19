@@ -439,6 +439,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/3276313/whea-logger-event-17",
       "sourceTitle": "Microsoft Q&A",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
         "https://learn.microsoft.com/en-us/answers/questions/3276313/whea-logger-event-17"
       ],
       "reliability": "unassessed",
@@ -454,8 +456,15 @@
         "WHEA",
         "ハードウェア障害"
       ],
-      "steps": [],
-      "supportingSourceNote": "Event IDはProvider・ログ名と組み合わせて識別する。WHEAイベントはMicrosoft Q&Aの実例を参照した候補であり、Microsoft公式仕様として確定していない。実機XMLとハードウェアメーカー資料による検証が必要。"
+      "steps": [
+        "SystemログのProvider Microsoft-Windows-WHEA-Logger、Event ID 17のXMLを保存する。",
+        "Error SourceがPCI Express Advanced Error Reportingか、Primary/Secondary Bus:Device:Function、Device Nameを確認する。",
+        "PCI\\VEN_xxxx&DEV_xxxxから対象PCIeデバイスを特定する。",
+        "同一デバイス・同じBus/Device/Functionで頻発するか、負荷やスリープ復帰と相関するか確認する。",
+        "PCメーカーのBIOS/UEFI、チップセット、デバイスファームウェア、ドライバー更新情報を確認する。訂正済みイベント単独で部品交換を判断しない。"
+      ],
+      "supportingSourceNote": "Microsoft LearnはWHEA-LoggerがSystemログに記録され、エラー詳細をWHEA error recordとして保持すると説明。Event ID 17のPCIe Root Port/Advanced Error ReportingはMicrosoft Q&Aの実イベントXML例を参照。ID固有の公式仕様を確認できていないためunverified。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-SYSBOOT-18",
@@ -493,6 +502,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/987552/whea-logger-event-18",
       "sourceTitle": "Microsoft Q&A",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
         "https://learn.microsoft.com/en-us/answers/questions/987552/whea-logger-event-18"
       ],
       "reliability": "unassessed",
@@ -508,8 +519,15 @@
         "WHEA",
         "ハードウェア障害"
       ],
-      "steps": [],
-      "supportingSourceNote": "Event IDはProvider・ログ名と組み合わせて識別する。WHEAイベントはMicrosoft Q&Aの実例を参照した候補であり、Microsoft公式仕様として確定していない。実機XMLとハードウェアメーカー資料による検証が必要。"
+      "steps": [
+        "SystemログのProvider Microsoft-Windows-WHEA-Logger、Event ID 18を確認し、Details > XMLを保存する。",
+        "Reported by component、Error Source、Error Type、Processor APIC ID、MCi_STATUSなどの項目を記録する。",
+        "同時刻のBugCheck 1001、Kernel-Power 41、ダンプファイルを照合する。",
+        "Processor CoreならCPU・冷却・電源・BIOS/UEFI・メモリ設定を、PCIeなら該当デバイス・スロット・ドライバー・ファームウェアを優先して確認する。",
+        "再発時はメーカー診断とハードウェアログを採取する。Event ID 18だけでCPU故障と断定しない。"
+      ],
+      "supportingSourceNote": "Microsoft LearnはWHEA-LoggerをSystemログのハードウェアイベントProviderとし、各イベントに詳細なWHEA error recordが含まれると説明。Event ID 18のProcessor Core/Machine Check ExceptionはMicrosoft Q&Aの実XML例で確認できるが、全ハードウェアに共通の原因ではないため未確認を維持。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-WHEA-19",
@@ -547,7 +565,9 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/answers/questions/4018408/whea-logger19-pc",
       "sourceTitle": "Microsoft Q&A - WHEA-Logger Event ID 19の実例",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/answers/questions/4018408/whea-logger19-pc"
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/querying-the-system-event-log-for-hardware-error-events",
+        "https://learn.microsoft.com/en-us/answers/questions/2660096/event-19-whea-logger-a-connected-hardware-error-ha"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -562,8 +582,15 @@
         "CPU",
         "ハードウェアエラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Q&Aの投稿に掲載された実イベントXMLの一例であり、Event ID 19の全パターンを定義する公式仕様ではない。イベント本文のコンポーネントとエラー種別を必ず確認する。WHEAのエラー記録形式・用語はMicrosoft LearnのWHEA資料を参照する。"
+      "steps": [
+        "SystemログのProvider Microsoft-Windows-WHEA-Logger、Event ID 19のXMLを保存する。",
+        "Reported by component、Error Source、Error Type、Processor APIC IDを記録する。",
+        "訂正済みエラーの発生頻度と、同じAPIC ID・同じError Typeの反復を確認する。",
+        "BIOS/UEFI、CPUマイクロコード、チップセット、電源・冷却、メモリ設定を確認する。",
+        "訂正済みイベントのみで故障と断定せず、Event ID 18、BugCheck 1001、Kernel-Power 41や実際の症状との関連を調べる。"
+      ],
+      "supportingSourceNote": "Microsoft LearnはWHEAイベントのerror record取得方法を説明。Event ID 19のProcessor Core/Corrected Machine Check例はMicrosoft Q&AのXML例に基づく。Microsoft公式のID別定義を確認できていないためunverifiedを維持。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-UMDF-10118",
@@ -15747,7 +15774,7 @@
       "manufacturer": "",
       "product": "Volume Shadow Copy Service / Volsnap",
       "sourceType": "web_unclassified",
-      "sourceLabel": "Microsoft Q&A（未検証事例）",
+      "sourceLabel": "Microsoft Q&A・Microsoft KBアーカイブ（OS世代差あり・未確認）",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
@@ -15771,7 +15798,9 @@
       "sourceTitle": "Microsoft Q&A - Volsnap Event ID 25",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/answers/questions/2486786/error-event-id-25",
-        "https://learn.microsoft.com/en-us/answers/questions/559246/volsnap-error-backup-failing"
+        "https://learn.microsoft.com/en-us/answers/questions/559246/volsnap-error-backup-failing",
+        "https://mskb.pkisolutions.com/kb/925799",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/vssadmin-list-shadowstorage"
       ],
       "matchedKeywords": [
         "Volsnap",
@@ -15782,14 +15811,13 @@
         "I/O load"
       ],
       "steps": [
-        "SystemログのVolsnap Event ID 25を開き、イベント本文に「shadow copy storage could not grow in time」とあるか確認する。",
-        "vssadmin list shadowstorageでFor volume、Shadow Copy Storage volume、Used/Allocated/Maximumを記録する。",
-        "保存領域ボリュームと保護対象ボリュームの空き容量、保存領域の上限、保存領域が同一/別ボリュームかを確認する。",
-        "発生時刻のDisk/StorPort/Ntfsログとバックアップ・ウイルス対策・大容量書き込み処理を照合し、I/O負荷や遅延を調べる。",
-        "必要に応じて保存領域の配置や上限を計画的に見直す。上限変更・削除は既存の復元ポイントや以前のバージョンを失う可能性を説明し、承認後に行う。",
-        "対処後に復元ポイント/シャドウコピーが作成できることと、保存領域が継続して拡張できることを確認する。"
+        "SystemログでProvider Volsnap、Event ID 25の全文と対象ボリュームを確認する。旧KBの例では「diff area file could not grow in time」と記録される。",
+        "vssadmin list shadowstorageでFor volume、保存先、Used/Allocated/Maximumを記録する。",
+        "保護対象と保存先の空き容量、保存領域の上限、I/O負荷・遅延を確認する。",
+        "同時刻のDisk 7/51/153、Storport 129、Ntfs 55とバックアップ製品ログを照合する。",
+        "保存領域の変更は既存復元ポイントへの影響を評価し、承認後に行う。現行OSでイベント本文が異なる場合はこの候補をそのまま適用しない。"
       ],
-      "supportingSourceNote": "Microsoft Q&Aに掲載されたWindows 7/旧OS・Serverのイベント本文例に基づく未検証候補。現行Windows 10/11/Serverでの適用は実機のイベント文面とOSビルドを確認する。"
+      "supportingSourceNote": "Microsoft KB 925799の旧Windows Server 2003資料では、VolSnap Event ID 25をdiff area fileが時間内に拡張できずshadow copyが中止される事象として説明。過剰なI/Oまたはshadow copy storage不足が原因候補。旧OS資料のため現行Windows 10/11/Serverへの一般化はせず、イベント本文で判定する。"
     },
     {
       "id": "DRAFT-EVENT-VOLSNAP-36",
@@ -15830,8 +15858,9 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/answers/questions/4019535/volsnap-event-36-shadow-copies-were-aborted-due-to",
         "https://learn.microsoft.com/en-us/answers/questions/2766108/the-shadow-copies-of-volume-c-were-aborted-because",
+        "https://mskb.pkisolutions.com/kb/2528327",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/vssadmin-list-shadowstorage",
-        "https://learn.microsoft.com/en-ie/windows-server/administration/windows-commands/vssadmin-delete-shadows"
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/vssadmin-resize-shadowstorage"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -15846,14 +15875,13 @@
         "VSS"
       ],
       "steps": [
-        "Windows Logs > SystemでProvider Volsnap、Event ID 36を開き、Generalの全文とDetails > XML、対象Volume、時刻を保存する。文面が「shadow copy storage could not grow due to a user imposed limit」か確認する。",
-        "管理者のコマンドプロンプトでvssadmin list shadowstorageを実行し、For volume、Shadow Copy Storage volume、Used、Allocated、Maximumを記録する。",
-        "Maximumが小さすぎないか、保存先ボリュームの空き容量が不足していないか、保存領域が別ボリュームに配置されているかを確認する。",
-        "同時刻のVSS、System Restore、Disk、Ntfs、StorPortイベントを照合し、バックアップや大容量書き込みなど差分データ増加の要因を調べる。",
-        "容量変更が必要な場合は復元ポイント保持要件と空き容量を確認し、承認後にvssadmin resize shadowstorageを使用する。上限を増やすだけでなく、保存先ボリュームの容量も確認する。",
-        "既存シャドウコピーの削除は復元ポイントや以前のバージョンを失う不可逆操作である。vssadmin delete shadows /allを安易に実行せず、削除対象と影響を確認する。"
+        "SystemログのProvider Volsnap、Event ID 36のGeneral全文とDetails XMLを保存し、user imposed limitの文言を確認する。",
+        "vssadmin list shadowstorageで対象・保存先・Used/Allocated/Maximumを記録する。",
+        "保存領域のMaximumと保存先ボリュームの空き容量を確認する。",
+        "Disk、Ntfs、VSS、System Restoreの同時刻イベントを照合する。",
+        "サイズ変更は復元ポイント保持への影響を評価し、承認後にvssadmin resize shadowstorageを実行する。vssadmin delete shadows /allは復元ポイントを失うため安易に実行しない。"
       ],
-      "supportingSourceNote": "Microsoft Q&Aの複数事例でVolsnap Event ID 36のイベント文面「shadow copy storage could not grow due to a user imposed limit」が確認できる。Microsoft Learnのvssadminコマンド資料はshadowstorageの一覧表示/サイズ変更をサポート。イベント36の現行Windowsクライアント適用範囲・対処の一般化は未確認のためunverifiedとして登録。vssadmin delete shadowsは削除が永久で復元ポイントを失うとMicrosoft Learnが警告する。",
+      "supportingSourceNote": "Microsoft KB 2528327はWindows 7 SP1のVolSnap Event ID 36で、user-imposed limitによりshadow copy storageを拡張できず、Diff Area不足となった例を説明。現行Windowsへの適用はイベント本文とOSビルドで確認するためunverifiedを維持する。",
       "updatedAt": "2026-12-19"
     },
     {
