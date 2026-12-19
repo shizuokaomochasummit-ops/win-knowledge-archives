@@ -268,6 +268,8 @@
     <option value="stopcode">Stop Code</option>
     <option value="eventid">Event ID</option>
     <option value="windows_issue">Windows障害情報（メーカー情報含む）</option>
+    <option value="troubleshooting_reference">対処・トラシュー</option>
+    <option value="eventlog_reference">イベントログ診断</option>
     <option value="drafts">未確認情報のみ</option>
   </select>
 
@@ -391,6 +393,8 @@
 
   const DATA_URL = "./data/knowledge.json";
   const DRAFTS_URL = "./data/knowledge-drafts.json";
+  const NETWORK_DIAGNOSTICS_URL = "./data/network-diagnostic-drafts.json";
+  const NETWORK_EVENTS_URL = "./data/network-event-drafts.json";
   const COMMANDS_URL = "./data/commands.json";
   const DB_NAME = "WindowsKnowledgeDB";
   const STORE_NAME = "data";
@@ -669,6 +673,16 @@
       item.sourceReviewNote,
       item.name,
       item.description,
+      item.summary,
+      item.category,
+      item.errorCodes,
+      item.workflow,
+      item.interpretation,
+      item.sourceUrls,
+      item.eventLog,
+      item.eventCategory,
+      item.eventLevel,
+      item.occurrenceCodes,
       item.cause,
       item.solution,
       item.officialAction,
@@ -1437,6 +1451,13 @@
 
       addField(details, "キーワード", item.keywords);
       addField(details, "一致した検索語", item.matchedKeywords);
+      addField(details, "概要", item.summary);
+      addField(details, "診断手順", item.workflow);
+      addField(details, "エラーコード", item.errorCodes);
+      addField(details, "解釈・注意点", item.interpretation);
+      addField(details, "イベントログ", item.eventLog);
+      addField(details, "イベント分類", item.eventCategory);
+      addField(details, "出典URL一覧", item.sourceUrls);
       addField(details, "更新日", item.updatedAt);
 
       const itemSourceUrl = safeExternalUrl(item.sourceUrl);
@@ -1796,50 +1817,67 @@
 
     $("updateStatus").textContent =
       "最新データを取得しています...";
-    showImportProgress("データファイルに接続しています...", 0, "準備中：登録済みデータ・未確認データの2ファイル", true);
+    showImportProgress("データファイルに接続しています...", 0, "準備中：登録済み・未確認・ネットワーク診断・ネットワークイベントの4ファイル", true);
 
     try {
-      const [response, draftResponse] = await Promise.all([
+      const [response, draftResponse, networkResponse, networkEventResponse] = await Promise.all([
         fetch(DATA_URL, { cache: "no-store" }),
-        fetch(DRAFTS_URL, { cache: "no-store" })
+        fetch(DRAFTS_URL, { cache: "no-store" }),
+        fetch(NETWORK_DIAGNOSTICS_URL, { cache: "no-store" }),
+        fetch(NETWORK_EVENTS_URL, { cache: "no-store" })
       ]);
 
-      if (!response.ok || !draftResponse.ok) {
-        throw new Error("登録済みまたは未確認データの取得に失敗しました。");
+      if (![response, draftResponse, networkResponse, networkEventResponse].every(x => x.ok)) {
+        throw new Error("ナレッジ4ファイルのいずれかの取得に失敗しました。");
       }
 
       const responseTotal =
         Number(response.headers.get("content-length") || 0) +
-        Number(draftResponse.headers.get("content-length") || 0);
+        Number(draftResponse.headers.get("content-length") || 0) +
+        Number(networkResponse.headers.get("content-length") || 0) +
+        Number(networkEventResponse.headers.get("content-length") || 0);
       let receivedBytes = 0;
       const onBytes = bytes => {
         receivedBytes += bytes;
         showImportProgress("ナレッジデータを受信中...", responseTotal > 0 ? receivedBytes / responseTotal * 100 : 0, "受信済み " + Math.round(receivedBytes / 1024).toLocaleString("ja-JP") + " KB" + (responseTotal > 0 ? " / " + Math.round(responseTotal / 1024).toLocaleString("ja-JP") + " KB" : " ・ 全体量を取得中"), responseTotal <= 0);
       };
 
-      const [dataText, draftText] = await Promise.all([
+      const [dataText, draftText, networkText, networkEventText] = await Promise.all([
         readResponseTextWithProgress(response, onBytes),
-        readResponseTextWithProgress(draftResponse, onBytes)
+        readResponseTextWithProgress(draftResponse, onBytes),
+        readResponseTextWithProgress(networkResponse, onBytes),
+        readResponseTextWithProgress(networkEventResponse, onBytes)
       ]);
-      showImportProgress("登録済みデータを確認中...", 72, "1 / 2ファイルを受信しました。登録済みデータを解析しています。");
+      showImportProgress("登録済みデータを確認中...", 62, "1 / 4ファイルを解析しています。");
       const data = JSON.parse(dataText);
       const registeredCount = Array.isArray(data.knowledge) ? data.knowledge.filter(x => x && x.type !== "command").length : 0;
-      showImportProgress("未確認データを確認中...", 84, "登録済みデータ：" + registeredCount.toLocaleString("ja-JP") + "件を取得。2 / 2ファイル目を解析しています。");
+      showImportProgress("未確認データを確認中...", 72, "2 / 4ファイルを解析しています。");
       const draftData = JSON.parse(draftText);
-      const unverifiedCount = Array.isArray(draftData.knowledge) ? draftData.knowledge.length : 0;
-      showImportProgress("取得データを確認しました。", 92, "登録済み " + registeredCount.toLocaleString("ja-JP") + "件 ／ 未確認 " + unverifiedCount.toLocaleString("ja-JP") + "件 ／ 合計 " + (registeredCount + unverifiedCount).toLocaleString("ja-JP") + "件");
+      const networkData = JSON.parse(networkText);
+      const networkEventData = JSON.parse(networkEventText);
+      const networkDiagnosticRecords = Array.isArray(networkData.records) ? networkData.records : [];
+      const networkEventRecords = Array.isArray(networkEventData.records) ? networkEventData.records : [];
+      const unverifiedCount = (Array.isArray(draftData.knowledge) ? draftData.knowledge.length : 0) + networkDiagnosticRecords.length + networkEventRecords.length;
+      showImportProgress("取得データを確認しました。", 92, "登録済み " + registeredCount.toLocaleString("ja-JP") + "件 ／ 未確認 " + unverifiedCount.toLocaleString("ja-JP") + "件（ネットワーク診断 " + networkDiagnosticRecords.length.toLocaleString("ja-JP") + "件・イベント " + networkEventRecords.length.toLocaleString("ja-JP") + "件）／ 合計 " + (registeredCount + unverifiedCount).toLocaleString("ja-JP") + "件");
 
       const validItems = value =>
         Array.isArray(value) && value.every(
           x => x && typeof x.id === "string" && typeof x.type === "string"
         );
 
-      if (!validItems(data.knowledge) || !validItems(draftData.knowledge)) {
+      if (!validItems(data.knowledge) || !validItems(draftData.knowledge) ||
+          !validItems(networkDiagnosticRecords) || !validItems(networkEventRecords)) {
         throw new Error("データ形式またはデータ検証に問題があります。");
       }
 
       const registeredKnowledge = data.knowledge.filter(x => x.type !== "command");
-      const totalItems = registeredKnowledge.length + draftData.knowledge.length;
+      const integratedDrafts = [...draftData.knowledge, ...networkDiagnosticRecords, ...networkEventRecords];
+      const allIds = integratedDrafts.map(x => x.id);
+      if (new Set(allIds).size !== allIds.length ||
+          registeredKnowledge.some(x => allIds.includes(x.id))) {
+        throw new Error("統合データ内に重複IDがあります。保存を中止しました。");
+      }
+      const totalItems = registeredKnowledge.length + integratedDrafts.length;
       showImportProgress(
         "データ取得完了。端末に保存しています...",
         96,
@@ -1848,15 +1886,15 @@
       $("importProgressCount").textContent =
         "取得済み " + totalItems.toLocaleString("ja-JP") + "件（登録済み " +
         data.knowledge.length.toLocaleString("ja-JP") + "件／未確認 " +
-        draftData.knowledge.length.toLocaleString("ja-JP") + "件）・端末へ保存中";
+        integratedDrafts.length.toLocaleString("ja-JP") + "件）・端末へ保存中";
 
       await saveLocalBatch([
         { key: "knowledge", items: registeredKnowledge },
-        { key: "drafts", items: draftData.knowledge }
+        { key: "drafts", items: integratedDrafts }
       ]);
 
       knowledge = registeredKnowledge;
-      drafts = draftData.knowledge;
+      drafts = integratedDrafts;
       updateCounts();
 
       $("updateStatus").textContent =
