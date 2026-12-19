@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 276,
+  "recordCount": 278,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -14357,8 +14357,8 @@
       ],
       "code": "Event ID 12289",
       "title": "VSS - Event ID 12289 バックアップ・シャドウコピー作成/削除失敗",
-      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗し、VSSライターがエラーを出す状況で確認対象となるイベント。孤立・破損したVSSスナップショット、ReFSスナップショット非対応、システムリソース不足、バックアップツール互換性などが候補。 Microsoftの別事例ではHRESULT 0x80042409が、Hyper-V VSS Writerを含む古いバックアップ/復元セッション状態の後始末時に記録される。単発の発生は現在実行中のバックアップ失敗を示すとは限らず、イベントだけで障害と断定しない。 Microsoft KB 2967756はWindowsクライアント/Server共通の制限として、64TB超のボリュームでVSSを有効化したり、64TB超のスナップショットを作成したりする操作をサポートしないと説明する。該当時は0x80042306（provider error）およびEvent ID 12289 / 0x80070057（parameter incorrect）が発生し得る。容量制限に該当する場合はWriter故障と誤診しない。",
-      "cause": "VSSスナップショットの孤立・破損、ReFSスナップショット非対応、システムリソース不足、バックアップエージェントの互換性・競合など。 HRESULT 0x80042409の場合、古いWriterセッション状態が残り、VSSが後続のバックアップ/復元処理で回収・整理している可能性がある。 Windowsクライアントを含む既知制限：ボリュームまたはシャドウコピーが64TBを超える場合、VSSのサポート範囲外となり、0x80042306とEvent ID 12289 / 0x80070057が記録されることがある。",
+      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗し、VSSライターがエラーを出す状況で確認対象となるイベント。孤立・破損したVSSスナップショット、ReFSスナップショット非対応、システムリソース不足、バックアップツール互換性などが候補。 Microsoftの別事例ではHRESULT 0x80042409が、Hyper-V VSS Writerを含む古いバックアップ/復元セッション状態の後始末時に記録される。単発の発生は現在実行中のバックアップ失敗を示すとは限らず、イベントだけで障害と断定しない。 Microsoft KB 2967756はWindowsクライアント/Server共通の制限として、64TB超のボリュームでVSSを有効化したり、64TB超のスナップショットを作成したりする操作をサポートしないと説明する。該当時は0x80042306（provider error）およびEvent ID 12289 / 0x80070057（parameter incorrect）が発生し得る。容量制限に該当する場合はWriter故障と誤診しない。 Windows 11のMicrosoft Q&A事例では、VSS 12289（EndPrepareSnapshots / System Provider / 0x80070079）とSystemログのVolsnap Event ID 67（NTSTATUS c00000b5）が同時発生した。これはセマフォタイムアウトとスナップショットのインストール失敗が連動した実例だが、コミュニティ事例であり全環境に一般化しない。",
+      "cause": "VSSスナップショットの孤立・破損、ReFSスナップショット非対応、システムリソース不足、バックアップエージェントの互換性・競合など。 HRESULT 0x80042409の場合、古いWriterセッション状態が残り、VSSが後続のバックアップ/復元処理で回収・整理している可能性がある。 Windowsクライアントを含む既知制限：ボリュームまたはシャドウコピーが64TBを超える場合、VSSのサポート範囲外となり、0x80042306とEvent ID 12289 / 0x80070057が記録されることがある。 クライアントOSの参考事例：0x80070079（セマフォタイムアウト）に続きVolsnap 67 / NTSTATUS c00000b5が記録されることがある。VSS WriterがStableでも発生した報告があるため、System Provider・Volsnap・ストレージスタック・I/O遅延を併せて調べる。",
       "solution": "イベント本文のHRESULT、Writer名/Writer ID、対象ボリューム、Requester/Backup製品、発生時刻を記録し、vssadmin list writers・vssadmin list shadowsで状態を確認する。原因を特定せずにシャドウコピーや保存領域を削除しない。 HRESULT 0x80042409では、同時刻のバックアップ/復元ジョブが実際に失敗したか、Writer状態とバックアップ製品ログに異常が継続しているかを確認する。単発でジョブ成功・Writer正常なら、イベント単独を理由にスナップショット削除やサービス再起動を行わない。再現が続く場合はバックアップ製品がVSSセッション終了処理を適切に行っているかベンダーに確認する。",
       "status": "要確認",
       "resolution": "",
@@ -14381,7 +14381,9 @@
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/hyper-v-virtual-machine-backup-checkpoint-storage",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-12289-vss-backup-restore",
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/usability-limit-volume-shadow-copy-service",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/usability-limit-volume-shadow-copy-service"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/usability-limit-volume-shadow-copy-service",
+        "https://learn.microsoft.com/ja-jp/answers/questions/5975856/windows-11-home-25h2-vss-0x80042316",
+        "https://learn.microsoft.com/en-us/answers/questions/5784764/win11-vss-snapshot-creation-fails-with-volsnap-sem"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -14402,9 +14404,10 @@
         "64TB以下の場合は、0x80042409ならPreRestore等のOperationと古いWriterセッション状態を確認し、実際のバックアップ/復元ジョブ結果とWriter状態を照合する。",
         "ReFS環境ではReFSスナップショットのサポート状況、OS・バックアップエージェントの互換性、孤立したスナップショット、リソース不足を確認する。",
         "SystemログのVolsnap、Disk、Ntfs、StorPort等を同時刻で照合し、I/O遅延・タイムアウトがないか確認する。Windows 11のコミュニティ事例にある0x80070079やVolsnap 67は参考候補であり、環境のイベントXMLで裏付ける。",
+        "0x80070079の場合はSystemログのVolsnap Event ID 67/30を同時刻で確認し、イベントXMLのNTSTATUS、VolumeName、DeviceNameを保存する。VSS 12289のEndPrepareSnapshotsと対になっている場合は、WriterだけでなくSystem Provider/VolsnapとストレージI/O経路を調査する。",
         "原因を特定してからバックアップ製品の手順で対処し、シャドウコピーの一括削除やVSSサービス再起動をイベント単独で実施しない。"
       ],
-      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft Learn KB 978773はHRESULT 0x80042409について、古いVSS Writerセッション状態のガベージコレクション時に記録されることがあり、単発なら現在のバックアップ/復元処理とは無関係な場合があると説明。再現時はバックアップアプリケーションのVSSセッション後始末を確認する。 Microsoft KB 2967756はWindowsクライアント/Serverの両方で64TB超のVSS操作が非サポートであること、0x80042306およびEvent ID 12289 / 0x80070057の例を示す。Windows 11の0x80070079 + Volsnap 67はMicrosoft Q&A事例のため、未検証の参考情報に留める。",
+      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft Learn KB 978773はHRESULT 0x80042409について、古いVSS Writerセッション状態のガベージコレクション時に記録されることがあり、単発なら現在のバックアップ/復元処理とは無関係な場合があると説明。再現時はバックアップアプリケーションのVSSセッション後始末を確認する。 Microsoft KB 2967756はWindowsクライアント/Serverの両方で64TB超のVSS操作が非サポートであること、0x80042306およびEvent ID 12289 / 0x80070057の例を示す。Windows 11の0x80070079 + Volsnap 67はMicrosoft Q&A事例のため、未検証の参考情報に留める。 Microsoft Q&AのWindows 11事例ではVSS 12289（0x80070079、EndPrepareSnapshots）とVolsnap 67（NTSTATUS c00000b5）、別事例ではVolsnap 30も併発。コミュニティ報告であり公式仕様ではないため、イベントXMLを取得して個別確認する。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -15656,6 +15659,131 @@
       "relatedEventIds": [
         "Event ID 12292"
       ]
+    },
+    {
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventLog": "System",
+      "eventProviderScope": "VolsnapはSystemログで記録される。Provider名、Channel、イベントXMLのVolumeName/NTSTATUSを実機で確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "resolutionCodes": [],
+      "windows": [
+        "Windows 10",
+        "Windows 11"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Volume Shadow Copy Service / Volsnap",
+      "sourceType": "web_unclassified",
+      "sourceLabel": "Microsoft Q&A（未検証事例）",
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "updatedAt": "2026-12-19",
+      "id": "DRAFT-EVENT-VOLSNAP-67",
+      "eventProviders": [
+        "Volsnap"
+      ],
+      "code": "Event ID 67",
+      "title": "Volsnap - Event ID 67 シャドウコピーのインストール失敗",
+      "description": "作成中のボリュームシャドウコピーをインストールできなかったことを示す。Windows 11のMicrosoft Q&A事例では、VSS Event ID 12289 / 0x80070079と同時刻に発生し、NTSTATUS c00000b5が記録された。イベント単独で物理ディスク故障と断定しない。",
+      "cause": "VSS System Provider/Volsnapの処理失敗、I/Oタイムアウト、ストレージスタックやフィルタードライバーの遅延などが調査候補。根本原因はVolumeName、NTSTATUS、同時刻のVSSイベント、Disk/StorPortログを照合して特定する。",
+      "solution": "SystemログのVolsnap 67イベントXMLからVolumeName、DeviceName、NTSTATUSを取得し、同時刻のApplication/VSS 12289、Disk、StorPort、Ntfsイベントを照合する。",
+      "occurrenceCodes": [
+        "Event ID 67"
+      ],
+      "eventIds": [
+        "67"
+      ],
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/answers/questions/5975856/windows-11-home-25h2-vss-0x80042316",
+      "sourceTitle": "Microsoft Q&A - Windows 11 VSS snapshot creation fails",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/answers/questions/5975856/windows-11-home-25h2-vss-0x80042316",
+        "https://learn.microsoft.com/en-us/answers/questions/5784764/win11-vss-snapshot-creation-fails-with-volsnap-sem"
+      ],
+      "matchedKeywords": [
+        "Volsnap",
+        "VSS",
+        "shadow copy",
+        "snapshot",
+        "0x80070079",
+        "NTSTATUS",
+        "c00000b5"
+      ],
+      "steps": [
+        "イベントビューアーのWindowsログ > システムでProvider Volsnap / Event ID 67を開き、イベントXMLのVolumeName、DeviceName、NTSTATUS、時刻を保存する。",
+        "同時刻のApplicationログでVSS Event ID 12289を確認し、HRESULT、Operation（例：EndPrepareSnapshots）、Context（例：System Provider）を照合する。",
+        "SystemログのVolsnap 30、Disk、StorPort、NtfsなどのI/O関連イベントを前後数分で確認し、同じボリューム・デバイスに集中しているか調べる。",
+        "vssadmin list writers、vssadmin list providers、vssadmin list shadows、vssadmin list shadowstorageでWriter/Provider/既存スナップショット/保存領域を確認する。WriterがStableでもSystem Provider側の問題を除外しない。",
+        "ディスクの状態・ファームウェア・ストレージドライバー・フィルタードライバー・負荷を確認し、重要データを先にバックアップする。イベント単独でVSS領域を全削除したり、サービスを強制終了しない。",
+        "同条件で再現する場合はイベントXML、VSSトレース、ストレージ診断情報を取得してMicrosoftまたはストレージ製品ベンダーへ調査依頼する。"
+      ],
+      "supportingSourceNote": "Microsoft Q&AのWindows 11事例に基づく未検証候補。VSS 12289 / 0x80070079 / EndPrepareSnapshots / System ProviderとVolsnap 67 / NTSTATUS c00000b5の同時発生が報告されている。公式仕様として一般化せず、実機イベントXMLで確認する。"
+    },
+    {
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventLog": "System",
+      "eventProviderScope": "VolsnapはSystemログで記録される。Provider名、Channel、イベントXMLのVolumeName/NTSTATUSを実機で確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "resolutionCodes": [],
+      "windows": [
+        "Windows 10",
+        "Windows 11"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Volume Shadow Copy Service / Volsnap",
+      "sourceType": "web_unclassified",
+      "sourceLabel": "Microsoft Q&A（未検証事例）",
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "updatedAt": "2026-12-19",
+      "id": "DRAFT-EVENT-VOLSNAP-25",
+      "eventProviders": [
+        "Volsnap"
+      ],
+      "eventIds": [
+        "25"
+      ],
+      "code": "Event ID 25",
+      "title": "Volsnap - Event ID 25 シャドウコピー保存領域の拡張遅延",
+      "description": "シャドウコピー保存領域（diff area）が必要な速度で拡張できず、ボリュームの既存シャドウコピーが削除されたことを示すイベント。Microsoft Q&AにWindows 7/旧WindowsやServerの記録例がある。現行Windowsでの発生はイベント本文とOSビルドで再確認する。",
+      "cause": "高いI/O負荷、保存領域の容量・配置、ストレージ性能や応答遅延などによりdiff areaの拡張が間に合わない可能性。",
+      "solution": "保護対象ボリュームと保存領域ボリュームの空き容量、最大容量、I/O負荷、配置を確認し、VSS保存領域の拡張状況を調査する。",
+      "occurrenceCodes": [
+        "Event ID 25"
+      ],
+      "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/2486786/error-event-id-25",
+      "sourceTitle": "Microsoft Q&A - Volsnap Event ID 25",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/answers/questions/2486786/error-event-id-25",
+        "https://learn.microsoft.com/en-us/answers/questions/559246/volsnap-error-backup-failing"
+      ],
+      "matchedKeywords": [
+        "Volsnap",
+        "Event ID 25",
+        "diff area",
+        "shadow copy storage",
+        "VSS",
+        "I/O load"
+      ],
+      "steps": [
+        "SystemログのVolsnap Event ID 25を開き、イベント本文に「shadow copy storage could not grow in time」とあるか確認する。",
+        "vssadmin list shadowstorageでFor volume、Shadow Copy Storage volume、Used/Allocated/Maximumを記録する。",
+        "保存領域ボリュームと保護対象ボリュームの空き容量、保存領域の上限、保存領域が同一/別ボリュームかを確認する。",
+        "発生時刻のDisk/StorPort/Ntfsログとバックアップ・ウイルス対策・大容量書き込み処理を照合し、I/O負荷や遅延を調べる。",
+        "必要に応じて保存領域の配置や上限を計画的に見直す。上限変更・削除は既存の復元ポイントや以前のバージョンを失う可能性を説明し、承認後に行う。",
+        "対処後に復元ポイント/シャドウコピーが作成できることと、保存領域が継続して拡張できることを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Q&Aに掲載されたWindows 7/旧OS・Serverのイベント本文例に基づく未検証候補。現行Windows 10/11/Serverでの適用は実機のイベント文面とOSビルドを確認する。"
     }
   ]
 }
