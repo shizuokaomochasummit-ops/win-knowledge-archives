@@ -6001,7 +6001,7 @@
       ],
       "code": "Event ID 4724",
       "title": "Security - Event ID 4724 アカウントパスワードのリセット試行",
-      "description": "アカウントのパスワードをリセットしようとしたことを示す。",
+      "description": "アカウントのパスワードをリセットしようとした監査イベント。Subjectはリセット実行者、Target Accountは対象アカウント。4723のパスワード変更試行と区別し、結果を確認する。",
       "cause": "管理者等による正規のリセット、または未承認の資格情報変更試行。成功・失敗の結果はイベント詳細を確認する。",
       "solution": "Subject、対象アカウント、成功・失敗、時刻を確認し、4723や後続ログオンイベントと照合する。",
       "status": "要確認",
@@ -6020,10 +6020,11 @@
       "product": "Windows Security Auditing",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -6037,8 +6038,17 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "Securityログから4724を抽出し、時刻・イベントXMLを保存する。",
+        "Subjectからリセット実行者とLogon IDを特定する。",
+        "Target Accountから対象アカウント名・ドメイン・SIDを確認する。",
+        "結果フィールドで成功・失敗を区別する。",
+        "ヘルプデスク申請・本人確認・管理者作業記録と照合する。",
+        "4723や4720/4722/4725/4738、4771/4776と時系列で確認する。",
+        "不審なリセット後は4624、4672、4728/4732等を調べる。",
+        "Audit User Account Managementの監査設定とDCログ保持を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4740",
@@ -10266,7 +10276,7 @@
       ],
       "code": "Event ID 4723",
       "title": "Security - Event ID 4723 アカウントパスワード変更が試行された",
-      "description": "アカウントのパスワード変更が試行されたことを示す。変更操作の成功・失敗をイベントの結果フィールドで確認する。",
+      "description": "アカウントのパスワード変更が試行された。4724の管理者等によるリセットとは異なり、本人等による変更操作を中心に確認する。",
       "cause": "ユーザー自身によるパスワード変更、管理ツールやアプリケーションによる変更試行、または未承認の変更試行。",
       "solution": "Subject（変更を試みた主体）、Target Account、成功・失敗の監査結果、時刻、記録したDCを確認する。4724（管理者等によるリセット試行）とは区別し、4771・4776・4625など認証イベントと照合する。",
       "status": "要確認",
@@ -10285,11 +10295,11 @@
       "product": "Windows Security Auditing",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -10303,8 +10313,17 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "Securityログから4723を抽出し、端末/DC・時刻・イベントXMLを保存する。",
+        "Subjectの実行者とTarget Accountの対象アカウントを区別する。",
+        "Status等の結果フィールドを確認し、成功・失敗を判断する。",
+        "本人による変更か、管理者・サービス等による操作かを運用記録と照合する。",
+        "ドメインアカウントなら処理DCを確認し、4771/4776/4625等と照合する。",
+        "4724のパスワードリセット試行と混同しない。",
+        "不審な操作なら後続4624、4672、4728/4732等を確認する。",
+        "Audit User Account Managementの成功・失敗監査設定とログ保持状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4725",
@@ -10491,7 +10510,7 @@
       ],
       "code": "Event ID 4729",
       "title": "Security - Event ID 4729 セキュリティ有効なグローバルグループからメンバーが削除された",
-      "description": "セキュリティ有効なドメイングローバルグループからメンバーが削除されたことを示す。",
+      "description": "セキュリティ有効なドメイングローバルグループからメンバーが削除されたイベント。ローカルグループの4733とは区別する。",
       "cause": "正規の権限剥奪や組織変更、または未承認のグループメンバー変更。",
       "solution": "Subject、Member、Target Group、時刻、記録したDCを確認する。特権グループからの削除なら変更申請・運用記録と照合し、4728やグループ変更イベントと時系列で確認する。",
       "status": "要確認",
@@ -10510,11 +10529,11 @@
       "product": "Windows Security Auditing",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -10528,8 +10547,17 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "DCのSecurityログから4729を抽出し、時刻・XML・記録DCを保存する。",
+        "Subjectから削除実行者とLogon IDを特定する。",
+        "Memberの削除対象アカウント名・SIDを確認する。",
+        "Target Groupのグローバルグループ名・SIDと特権性を確認する。",
+        "変更前後のメンバー一覧を取得し申請と照合する。",
+        "4728/4732/4756やグループ変更イベントと照合する。",
+        "権限・サービスへの影響を確認し、未承認操作ならログを保全する。",
+        "Audit Security Group Managementの成功監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4732",
@@ -10608,7 +10636,7 @@
       ],
       "code": "Event ID 4733",
       "title": "Security - Event ID 4733 セキュリティ有効なローカルグループからメンバーが削除された",
-      "description": "セキュリティ有効なローカルグループからメンバーが削除されたことを示す。",
+      "description": "セキュリティ有効なローカルグループからメンバーが削除されたイベント。端末ローカルかDC上のドメインローカルグループかを区別する。",
       "cause": "正規の権限剥奪やローカルグループ整理、または未承認のメンバー変更。",
       "solution": "Subject、Member、Target Group、Computer、時刻を確認する。Administrators等の特権グループなら対象端末と変更申請を確認し、4732・関連するドメインセキュリティグループイベントと照合する。",
       "status": "要確認",
@@ -10627,11 +10655,11 @@
       "product": "Windows Security Auditing",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -10645,8 +10673,17 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "対象端末/DCのSecurityログから4733を抽出する。",
+        "Subjectから削除実行者とLogon IDを特定する。",
+        "Memberの削除対象アカウント名・SIDを確認する。",
+        "Target Groupのグループ名・SIDとAdministrators等の特権性を確認する。",
+        "記録元とグループ情報から端末ローカルかドメインローカルかを識別する。",
+        "4732/4731/4735/4734/4624/4672等と照合する。",
+        "未承認なら権限・サービス影響を確認して復旧要否を判断する。",
+        "Audit Security Group Managementの成功監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4741",
@@ -10662,7 +10699,7 @@
       ],
       "code": "Event ID 4741",
       "title": "Security - Event ID 4741 コンピューターアカウントが作成された",
-      "description": "Active Directoryにコンピューターアカウントが作成されたことを示す。",
+      "description": "Active Directoryでコンピューターアカウントが作成されたイベント。Audit Computer Account Managementで記録され、Microsoft資料ではクライアントOSは既定で監査なし、Server OSは成功監査が既定。",
       "cause": "端末のドメイン参加、管理者による事前作成、または未承認のコンピューターアカウント作成。",
       "solution": "Subject、Target Account、コンピューター名、SID、時刻、記録したDCを確認する。4742・4743・5136と照合し、ドメイン参加や端末展開の記録と突き合わせる。",
       "status": "要確認",
@@ -10681,11 +10718,11 @@
       "product": "Windows Security Auditing",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -10699,8 +10736,17 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "DCのSecurityログから4741を抽出し、時刻・XML・記録DCを保存する。",
+        "Subjectから作成実行者とLogon IDを特定する。",
+        "Target Accountのコンピューター名・SID・ドメインを資産台帳と照合する。",
+        "作成先OU・属性・作成時刻を確認する。",
+        "MachineAccountQuotaや委任権限と実行者の権限を確認する。",
+        "4742/4743/5136等と照合し、後続変更・削除を追跡する。",
+        "未承認なら端末の実在・ドメイン参加・認証利用状況を調べる。",
+        "Audit Computer Account Managementの成功監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4742",
@@ -10716,7 +10762,7 @@
       ],
       "code": "Event ID 4742",
       "title": "Security - Event ID 4742 コンピューターアカウントが変更された",
-      "description": "Active Directoryのコンピューターアカウント属性が変更されたことを示す。",
+      "description": "Active Directoryのコンピューターアカウントが変更されたイベント。イベントXMLの属性変更情報からDNS Host NameやSPN等の変更箇所を特定する。",
       "cause": "コンピューターアカウントの属性更新、パスワード変更、管理者による変更など。変更されたフィールドをイベント本文で確認する。",
       "solution": "Subject、Target Account、変更された属性、時刻、記録したDCを確認する。機械アカウントパスワード変更やSPN/DNS Host Name等の属性変更を区別し、4741・4743・5136と照合する。",
       "status": "要確認",
@@ -10735,11 +10781,11 @@
       "product": "Windows Security Auditing",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -10753,8 +10799,17 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "DCのSecurityログから4742を抽出し、時刻・XML・記録DCを保存する。",
+        "Subjectから変更実行者を特定する。",
+        "Target Accountのコンピューター名・SID・ドメインを確認する。",
+        "DNS Host Name、SPN、OS情報等の変更フィールドを確認する。",
+        "ドメイン再参加・OS更新・名前変更・SPN更新等の作業履歴と照合する。",
+        "AD複製状態を確認し、DC間の属性一致を調べる。",
+        "不審なSPN変更なら4769等のKerberosイベントと照合する。",
+        "Audit Computer Account Managementの成功監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4743",
@@ -10770,7 +10825,7 @@
       ],
       "code": "Event ID 4743",
       "title": "Security - Event ID 4743 コンピューターアカウントが削除された",
-      "description": "Active Directoryのコンピューターアカウントが削除されたことを示す。",
+      "description": "Active Directoryのコンピューターアカウントが削除されたイベント。廃棄・再構築等の正規操作か、稼働中端末の未承認削除かを確認する。",
       "cause": "端末廃棄・ドメイン離脱・アカウント整理などの正規操作、または誤操作・未承認の削除。",
       "solution": "Subject、削除対象コンピューター名・SID、時刻、記録したDCを確認する。AD Recycle Binの有効状態、端末のドメイン参加状態、関連する4741・4742・5136と照合する。",
       "status": "要確認",
@@ -10789,11 +10844,11 @@
       "product": "Windows Security Auditing",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -10807,8 +10862,17 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "DCのSecurityログから4743を抽出し、時刻・XML・記録DCを保存する。",
+        "Subjectから削除実行者を特定する。",
+        "Target Accountのコンピューター名・SID・ドメインを確認する。",
+        "資産台帳・廃棄・再構築・ドメイン離脱申請と照合する。",
+        "端末の実在、サービス、タスク、証明書、SPN等の依存関係を確認する。",
+        "4741/4742/5136やKerberos関連イベントと照合する。",
+        "誤削除時はAD Recycle Bin等の復旧可否を確認しSID・属性整合性を検証する。",
+        "Audit Computer Account Managementの成功監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4730",
@@ -11250,7 +11314,7 @@
       ],
       "code": "Event ID 4756",
       "title": "Security - Event ID 4756 セキュリティ有効なユニバーサルグループにメンバーが追加された",
-      "description": "セキュリティ有効なユニバーサルグループにメンバーが追加されたことを示す。",
+      "description": "セキュリティ有効なユニバーサルグループにメンバーが追加されたイベント。ドメイングループ用でありローカルグループの4732とは異なる。",
       "cause": "正規の権限付与、または未承認の権限昇格。",
       "solution": "Subject、Member（追加されたアカウント/SID）、Target Group、時刻、記録したDCを確認する。特権グループなら変更申請と照合し、4757・4728・4732と合わせて調査する。",
       "status": "要確認",
@@ -11272,7 +11336,8 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -11285,8 +11350,17 @@
         "Security Group Management",
         "Active Directory"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。"
+      "steps": [
+        "DCのSecurityログから4756を抽出し、時刻・XMLを保存する。",
+        "Subjectから追加実行者とLogon IDを特定する。",
+        "Memberの追加対象アカウント名・SIDを確認する。",
+        "Target Groupのユニバーサルグループ名・SIDを確認する。",
+        "変更前後のメンバー一覧と入れ子グループ・アクセス権を確認する。",
+        "4754/4755/4757や4624/4672等と照合する。",
+        "追加によるリソースアクセス範囲を確認し未承認ならメンバーシップを戻す。",
+        "Audit Security Group Managementの成功監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4757",
@@ -11302,7 +11376,7 @@
       ],
       "code": "Event ID 4757",
       "title": "Security - Event ID 4757 セキュリティ有効なユニバーサルグループからメンバーが削除された",
-      "description": "セキュリティ有効なユニバーサルグループからメンバーが削除されたことを示す。",
+      "description": "セキュリティ有効なユニバーサルグループからメンバーが削除されたイベント。ドメインユニバーサルグループ用であり4733とは異なる。",
       "cause": "正規の権限剥奪、または未承認のグループ変更。",
       "solution": "Subject、Member、Target Group、時刻、記録したDCを確認する。削除対象と権限影響を確認し、4756や他スコープのグループ変更と照合する。",
       "status": "要確認",
@@ -11324,7 +11398,8 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -11337,8 +11412,17 @@
         "Security Group Management",
         "Active Directory"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。"
+      "steps": [
+        "DCのSecurityログから4757を抽出し、時刻・XMLを保存する。",
+        "Subjectから削除実行者とLogon IDを特定する。",
+        "Memberの削除対象アカウント名・SIDを確認する。",
+        "Target Groupのユニバーサルグループ名・SIDを確認する。",
+        "変更前後のメンバー一覧と入れ子グループへの影響を確認する。",
+        "4756/4754/4755/4758や4624/4672と照合する。",
+        "未承認なら変更申請・アクセス権・サービス影響を確認する。",
+        "Audit Security Group Managementの成功監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4758",
@@ -11354,7 +11438,7 @@
       ],
       "code": "Event ID 4758",
       "title": "Security - Event ID 4758 セキュリティ有効なユニバーサルグループが削除された",
-      "description": "セキュリティ有効なユニバーサルグループが削除されたことを示す。",
+      "description": "セキュリティ有効なユニバーサルグループが削除されたイベント。同名で再作成してもSIDが異なるためACLやアクセス権が自動復元するとは限らない。",
       "cause": "正規のグループ整理、または誤操作・未承認の削除。",
       "solution": "Subject、Target Group名/SID、時刻、記録したDCを確認し、削除されたグループが利用していたアクセス許可・メンバーシップへの影響を調査する。",
       "status": "要確認",
@@ -11376,7 +11460,8 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -11389,8 +11474,17 @@
         "Security Group Management",
         "Active Directory"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。"
+      "steps": [
+        "DCのSecurityログから4758を抽出し、時刻・XMLを保存する。",
+        "Subjectから削除実行者とLogon IDを特定する。",
+        "Target Groupのグループ名・SIDを記録する。",
+        "所有者・用途・メンバー・アクセス許可・入れ子関係をバックアップ等で確認する。",
+        "削除申請と照合し複数ドメインやアプリの権限影響を調べる。",
+        "4754/4755/4756/4757/5136等と照合する。",
+        "誤削除時はSID・ACL・メンバーシップ・複製状態を確認して復旧を検討する。",
+        "Audit Security Group Managementの成功監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー・イベント一覧に基づく詳細化下書き。イベントXML、監査設定、OSごとの記録元を実環境で最終確認する。"
     },
     {
       "id": "DRAFT-EVENT-AUDIT-POLICY-4715",
