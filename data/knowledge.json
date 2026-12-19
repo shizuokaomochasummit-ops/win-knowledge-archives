@@ -3841,62 +3841,6 @@
       "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
     },
     {
-      "id": "DRAFT-MS-STOP-00000124",
-      "type": "stopcode",
-      "title": "WHEA_UNCORRECTABLE_ERROR",
-      "code": "0x00000124",
-      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
-      "cause": "WHEAが報告した致命的なハードウェアエラーです。CPU、メモリ、熱、PCI Express機器などの物理ハードウェア障害が代表例ですが、ドライバーが関与する可能性も公式資料に記載されています。パラメーター1・2とWHEA_ERROR_RECORDで詳細を確認する必要があります。",
-      "solution": "オーバークロックを無効にし、冷却ファンなどの動作を確認します。メーカーのシステム診断とメモリ診断を実行し、ダンプのWHEA_ERROR_RECORDをWinDbgで調査します。",
-      "steps": "停止コードのパラメーター1～4を記録する\nオーバークロック設定を標準値に戻す\n冷却ファンや温度、電源・接続状態を確認する\nメーカーのハードウェア診断とメモリ診断を実行する\nダンプがあれば !analyze と !errrec でWHEA_ERROR_RECORDを確認する",
-      "windows": "Windows",
-      "manufacturer": "Microsoft",
-      "sourceType": "microsoft_official",
-      "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error",
-      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Stop Code",
-        "Bug Check",
-        "ブルースクリーン",
-        "停止コード",
-        "0x00000124",
-        "WHEA_UNCORRECTABLE_ERROR"
-      ],
-      "occurrenceCodes": [],
-      "eventIds": [],
-      "eventProviders": [],
-      "eventLevels": [
-        "情報",
-        "エラー",
-        "詳細"
-      ],
-      "server": "",
-      "keywords": [
-        "Stop Code",
-        "Bug Check",
-        "ブルースクリーン",
-        "停止コード",
-        "0x00000124",
-        "WHEA_UNCORRECTABLE_ERROR"
-      ],
-      "updatedAt": "2026-12-16",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
-      "microsoftDetail": {
-        "parameterDetails": [
-          "パラメーター1：エラーソースの種類。0x0=Machine Check Exception、0x1=訂正済みMCE、0x2=訂正済みプラットフォームエラー、0x3=NMI、0x4=訂正不能PCI Expressエラー、0x5=一般ハードウェアエラー、0x6=初期化エラー、0x7=BOOTエラー、0x8=SCI一般エラー、0x12=Arm SError。",
-          "パラメーター2：WHEA_ERROR_RECORD構造体のアドレス。WinDbgの !errrec <Arg2> で記録内容を調べます。",
-          "パラメーター3：MCA bankのMCi_STATUS MSR上位32ビット（x64、またはMCA対応x86でP1=0の場合）。",
-          "パラメーター4：同MCi_STATUS MSR下位32ビット（同条件）。P1の値・CPUアーキテクチャによってP3/P4の意味は異なります。"
-        ],
-        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error",
-        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。二次確認待ち"
-      }
-    },
-    {
       "id": "DRAFT-MS-STOP-0000012B",
       "type": "stopcode",
       "title": "FAULTY_HARDWARE_CORRUPTED_PAGE",
@@ -35753,7 +35697,7 @@
       "description": "Windows Hardware Error Architecture（WHEA）が致命的なハードウェアエラーを報告したことを示す停止エラーです。",
       "cause": "【想定を含む】CPUのMachine Check Exception、メモリ・PCIeデバイス・マザーボード・電源・冷却などのハードウェア異常が候補です。Bug CheckのParameter 1とWHEA_ERROR_RECORDを解析しないまま、CPU故障などと断定しないでください。",
       "solution": "ダンプに含まれるWHEA_ERROR_RECORDをWinDbgで解析し、Error Source・Error Type・Bank/Status・PCIe情報などを確認します。同時刻のWHEA-Loggerイベント、BIOS/UEFI、ファームウェア、温度、電源、メモリ設定を照合します。",
-      "steps": "1. BugCheck 1001と同時刻のWHEA-Loggerイベントを保存\n2. ダンプをWinDbgで開き!analyze -vを実行\n3. Parameter 1が示すWHEA_ERROR_RECORDを解析\n4. Error SourceとError Typeに応じてCPU/MCA、メモリ、PCIeデバイス等を切り分け\n5. メーカーのハードウェア診断を実行し、診断コード・ログを保存",
+      "steps": "1. BugCheck 1001と同時刻のWHEA-Loggerイベントを保存\n2. ダンプをWinDbgで開き!analyze -vを実行\n3. Parameter 1でエラーソースを確認し、Parameter 2のWHEA_ERROR_RECORDを!errrec <Arg2>で解析\n4. Parameter 1=0の場合のみ、Parameter 3/4をMCA bankのMCi_STATUS上位/下位32ビットとして解釈\n5. Parameter 1が0x4等の場合はPCIeなど該当ソースの記録を調査し、P3/P4をMCA値と誤認しない\n6. Error SourceとError Typeに応じてCPU/MCA、メモリ、PCIeデバイス等を切り分け\n7. BIOS/UEFI、ファームウェア、温度、電源、メモリ設定を標準状態で確認\n8. メーカーのハードウェア診断を実行し、診断コード・ログを保存",
       "windows": "Windows 10 / Windows 11 / Windows Server",
       "manufacturer": "",
       "keywords": [
@@ -35763,27 +35707,32 @@
         "CPU",
         "PCIe",
         "メモリ",
-        "WHEA_UNCORRECTABLE_ERROR"
+        "WHEA_UNCORRECTABLE_ERROR",
+        "Stop Code",
+        "Bug Check",
+        "停止コード",
+        "0x00000124"
       ],
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error",
       "updatedAt": "2026-12-19",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error",
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events"
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error"
       ],
       "microsoftDetail": {
+        "parameterDetails": [
+          "パラメーター1：エラーソースの種類。0x0=Machine Check Exception、0x1=訂正済みMCE、0x2=訂正済みプラットフォームエラー、0x3=NMI、0x4=訂正不能PCI Expressエラー、0x5=一般ハードウェアエラー、0x6=初期化エラー、0x7=BOOTエラー、0x8=SCI一般エラー、0x12=Arm SError。",
+          "パラメーター2：WHEA_ERROR_RECORD構造体のアドレス。WinDbgの !errrec <Arg2> で記録内容を調べます。",
+          "パラメーター3：MCA bankのMCi_STATUS MSR上位32ビット（x64、またはMCA対応x86でP1=0の場合）。",
+          "パラメーター4：同MCi_STATUS MSR下位32ビット（同条件）。P1の値・CPUアーキテクチャによってP3/P4の意味は異なります。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して統合。公開前の二次確認待ち",
         "cause": "WHEAから提供されたデータに基づく致命的なハードウェアエラー。Parameter 1はエラーソースを識別し、Machine Check Exception等の種別を区別する。",
         "solution": "WHEA_ERROR_RECORDを解析してError Source/Typeを特定し、WHEA-Loggerイベント・メーカー診断・ファームウェア情報を照合する。",
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error",
-        "reviewStatus": "未確認",
-        "parameterDetails": [
-          "Parameter 1: エラーソースを示す。0x0はMachine Check Exception。",
-          "Parameter 2: WHEA_ERROR_RECORD構造体のアドレス。",
-          "Parameter 3/4: MCA bankのMCi_STATUS MSRの上位/下位32ビット（Parameter 1=0x0の場合）。",
-          "Parameter 1の値によりParameter 2～4の解釈が異なる。"
-        ],
-        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error",
-        "parameterReviewStatus": "Microsoft Learn個別資料に基づく。公開前の二次確認待ち"
+        "reviewStatus": "未確認"
       },
       "reviewStatus": "未確認",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり"
