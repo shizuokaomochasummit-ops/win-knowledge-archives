@@ -6893,15 +6893,17 @@
         "ドメインコントローラー"
       ],
       "steps": [
-        "ドメインコントローラーのSecurityログで4767を抽出し、時刻・イベントXML・記録したDCを保存する。",
-        "Subject欄でロック解除を実行したアカウントを特定する。",
-        "Target Account欄の対象ユーザー名・SID・ドメインを確認する。",
-        "直前の4740を検索し、ロックアウト理由・Caller Computer Name・対象アカウントが一致するか確認する。",
-        "解除後の4624/4625/4771/4776を照合し、正常ログオンしたか、再度失敗・ロックアウトしたか確認する。",
-        "解除操作がヘルプデスク申請や本人確認手順に基づくものか確認し、実行者・時刻・対象の記録を残す。",
-        "Audit User Account Managementの監査設定とDCのSecurityログ保持状態を確認する。"
+        "SecurityログでProvider・Event ID 4767・時刻・記録DCを確認し、XMLを保存する。",
+        "Subject欄のSID・Account Name・Domainから解除実行者を特定する。",
+        "Target Account欄のSID・Account Name・Domainから解除対象を特定する。",
+        "直前の4740を検索し、ロックアウト元端末・時刻・対象アカウントを照合する。",
+        "4624・4625・4771・4776を確認し、解除後のログオン成功・失敗・再ロックを調べる。",
+        "解除操作が正規のヘルプデスク手続きに基づくか実行者に確認する。",
+        "Audit User Account Managementの監査設定とSecurityログの保持状態を確認する。",
+        "4767は解除記録であり、不正操作を単独で示さない。前後の認証イベントで判断する。"
       ],
-      "supportingSourceNote": "Microsoft Learnの監査イベント定義・監査ポリシー資料に基づく詳細化下書き。実機のイベントXML、OSバージョン、監査ポリシーに応じた最終確認が必要。"
+      "supportingSourceNote": "Microsoft Learnの監査イベント定義・監査ポリシー資料に基づく詳細化下書き。実機のイベントXML、OSバージョン、監査ポリシーに応じた最終確認が必要。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4778",
@@ -7982,16 +7984,17 @@
         "RAID"
       ],
       "steps": [
-        "Ntfs Provider / System / Event ID 55を確認し、対象ボリューム、イベント本文、時刻を記録する",
-        "重要データのバックアップ状態を確認し、ストレージ装置・接続経路の健全性を先に確認する",
-        "fsutil dirty query <VolumePath>: でボリュームのdirty状態を確認する",
-        "Disk 7/51/153、Storport 129、Ntfs 98/140、Disk 157など同時刻のイベントを照合する",
-        "メンテナンス時間を確保してchkdsk /f等を計画する。/rは不良セクター検査を含み時間がかかるため、バックアップと稼働条件を確認して選択する",
-        "再発する場合はディスク健康状態、ケーブル、HBA/RAIDコントローラー、SAN/MPIO、ストレージドライバー、ファームウェア、フィルタードライバーを調査する",
-        "修復後もイベントが続く場合は、ハードウェア障害や経路障害を疑い、バックアップからの復旧・部品交換も含めて判断する"
+        "Ntfs Provider、Systemログ、Event ID 55を確認し、対象ボリューム・本文・時刻を記録する。",
+        "重要データのバックアップと復旧可能性を確認する。",
+        "fsutil dirty query <VolumePath>:でdirty状態を確認する。",
+        "Disk 7/51/153/157、Storport 129、Ntfs関連イベントを照合する。",
+        "chkdsk /scan等でオンライン確認し、修復時は保守時間を確保する。",
+        "/rは長時間かかるため、バックアップ・容量・稼働条件を確認して選択する。",
+        "再発時はディスク、ケーブル、HBA/RAID、SAN/MPIO、ドライバー、ファームウェアを調べる。",
+        "修復後にファイルシステムとアプリケーション整合性、I/Oイベント再発を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 55をファイルシステム構造の破損として説明し、不良セクターやストレージI/O未完了を原因候補に挙げる。同じガイダンスは129/153/157等のストレージイベントも扱う。chkdsk前にデータ保全とストレージ健全性を確認する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-98",
@@ -8116,16 +8119,17 @@
         "ストレージタイムアウト"
       ],
       "steps": [
-        "イベントXMLでProvider/Source、Systemログ、Event ID 129、RaidPort名、時刻を記録する。Provider名をStorport固定と決めつけない。",
-        "同じ時刻のEvent ID 153（ミニポート側タイムアウト）、Disk 51/157、Ntfs 55、WHEA等を確認する。",
-        "PerfMonでPhysical DiskのAvg. Disk sec/Read・Write、Current Disk Queue Length、IO量を確認し、負荷集中や遅延を調べる。",
-        "対象LUNが応答しているか、SAN/iSCSI/FCネットワーク、ケーブル、スイッチ、HBA、RAID/NVMe/SATAコントローラー、MPIOパスを確認する。",
-        "ストレージ・HBAドライバーとファームウェアの対応状況をメーカー資料で確認し、変更前に構成とログを保存する。",
-        "タイムアウト値やレジストリを安易に変更しない。必要な調整はストレージベンダーの具体的な指示とメンテナンス計画に従う。",
-        "サーバー環境では影響ノード・クラスタ・アプリケーション停止時間を確認し、バックアップと復旧計画を用意して切り分ける。"
+        "イベントXMLでSource/Provider、Systemログ、Event ID 129、RaidPort、時刻を記録する。",
+        "同時刻の153、Disk 51/157、Ntfs 55、WHEA等を照合する。",
+        "PerfMonでディスク遅延・キュー長・I/O負荷を確認する。",
+        "LUN、SAN/iSCSI/FC、ケーブル、スイッチ、HBA、RAID/NVMe/SATA、MPIOを調べる。",
+        "ストレージ/HBAドライバーとファームウェアの互換性をメーカー資料で確認する。",
+        "タイムアウト値やレジストリを独断で変更せず、ベンダー指示に従う。",
+        "サーバーではクラスタ・アプリ影響、バックアップ、フェールオーバー状態を確認する。",
+        "修正後に同じI/O負荷で再発しないか監視し、129単独で物理故障と断定しない。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 129をStorport.sysがディスクへの要求をタイムアウトした際のイベントとして説明。Event ID 153はStorport miniport側のタイムアウトとして区別される。実際のSource/Provider名はミニポートやコントローラーにより異なるため、固定文字列ではなくイベントXMLで確認する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-153",
@@ -8678,14 +8682,17 @@
         "画面が暗転"
       ],
       "steps": [
-        "イベントビューアー→Windowsログ→システムでProvider Display、Event ID 4101を確認する。",
-        "イベントの詳細/XMLからドライバー名（例：nvlddmkm、amdkmdap）と時刻を記録する。",
-        "同時刻の信頼性モニター、LiveKernelEvent、BugCheck 1001、WHEA-Logger、Kernel-Power 41を照合する。",
-        "発生直前に更新したGPUドライバー、Windows更新、ゲーム・描画アプリ、外部ディスプレイ接続などの変更を確認する。",
-        "GPU/PCメーカー公式ドライバーへの更新、または直前版へのロールバックを試し、オーバークロックを解除して再発条件を確認する。",
-        "繰り返す場合は温度・電源・GPU/VRAMの安定性を確認し、メーカー診断を実施する。"
+        "SystemログのProvider Display、Event ID 4101を確認する。",
+        "イベントXMLからドライバー名と時刻を記録し、実機本文を優先する。",
+        "信頼性モニター、LiveKernelEvent、BugCheck 1001、WHEA、Kernel-Power 41を照合する。",
+        "直前のGPUドライバー・Windows更新・描画アプリ・外部画面接続の変更を確認する。",
+        "PC/GPUメーカー公式の対象機種向けドライバーと既知問題を確認する。",
+        "更新後発生ならロールバックを検討し、オーバークロックを解除して比較する。",
+        "再発時は温度・電源・GPU/VRAM安定性を確認しメーカー診断を実施する。",
+        "4101はTDR回復を示し、単独でGPU故障と断定しない。"
       ],
-      "supportingSourceNote": "Microsoft Learn公式資料はTDRの検出・GPUリセット・回復を説明。Event ID 4101 / Provider Display / Systemの具体的なXML例はMicrosoft Q&Aに基づくため、レコード全体は未確認扱い。"
+      "supportingSourceNote": "Microsoft Learn公式資料はTDRの検出・GPUリセット・回復を説明。Event ID 4101 / Provider Display / Systemの具体的なXML例はMicrosoft Q&Aに基づくため、レコード全体は未確認扱い。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-KERNELPNP-CONFIG-401",
@@ -9344,17 +9351,20 @@
         "レプリケーション"
       ],
       "steps": [
-        "Provider=NTDS Replication、ログ=Directory Serviceを確認する。",
-        "対象オブジェクトDN、属性dnsRecord、Version、時刻、USNを記録する。",
-        "同じ変更に対応するEvent ID 1101を確認する。",
-        "AD統合DNSゾーンのレコード数・DC数・Serverバージョンを調査する。",
-        "Microsoft KB 267855の適用条件を確認し、変更前にADレプリケーションの健全性を確認する。"
+        "Directory ServiceログのNTDS Replication、1093を確認し、DN・属性・時刻を記録する。",
+        "dnsNode/dnsRecord、Version、USN、変更元DCをイベント本文から確認する。",
+        "対応する1101を検索し、バックアウトされた属性変更を特定する。",
+        "Microsoft KB 267855の適用条件と対象Server世代を確認する。",
+        "AD統合DNSゾーンのレコード構成・DC数・複製パーティションを調査する。",
+        "repadmin /showreplと/replsummaryで関連Naming Contextの状態を確認する。",
+        "変更元と受信DCのイベントを照合し、適用されなかった更新を記録する。",
+        "修正後にDNS名前解決とAD複製を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnのイベント例にEvent Source NTDS Replication、Directory Service関連の説明がある。Provider正式名・実機XMLは未確認。",
       "provider": [
         "NTDS Replication"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ADDS-1101",
@@ -9408,17 +9418,20 @@
         "レプリケーション"
       ],
       "steps": [
-        "Provider=NTDS Replication、ログ=Directory Serviceを確認する。",
-        "直前のEvent ID 1093などからバックアウトされた属性を特定する。",
-        "対象オブジェクトDN、GUID、変更元、時刻、USNを記録する。",
-        "変更元DCで元のDNSレコード変更が維持されているか確認する。",
-        "repadmin /replsummaryとrepadmin /showreplで状態を確認する。"
+        "Directory ServiceログのNTDS Replication、1101の本文・時刻・DNを記録する。",
+        "同じオブジェクト・変更元の先行1093等を検索する。",
+        "バックアウトされた属性・Version・USN・変更元DCを特定する。",
+        "1101は残りの変更適用を示す場合があり、取り消された属性まで成功とは扱わない。",
+        "AD統合DNSなら対象dnsNode/dnsRecordとレコード構成を確認する。",
+        "repadmin /showreplと/replsummaryで関連DC・Naming Contextを確認する。",
+        "変更元DCと受信DCのDNSレコード・更新履歴を比較する。",
+        "必要な変更の欠落を確認し、修正後に名前解決と後続複製を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnのイベント例にEvent Source NTDS Replicationが明記。Provider正式名・実機XMLは未確認。",
       "provider": [
         "NTDS Replication"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ADDS-1311",
@@ -9593,13 +9606,14 @@
         "ドメインコントローラー"
       ],
       "steps": [
-        "Event ID 1988の宛先DC・送信元DC・Naming Context・Object GUID/DNを記録する。",
-        "Strict Replication Consistencyによって残留オブジェクトの受信がブロックされた状態か確認する。",
-        "該当オブジェクトが送信元で削除済みか、宛先に残っているか、削除が正当か調査する。",
-        "repadmin /showrepl と残留オブジェクト検出ツールを用いて対象範囲を特定する。",
-        "不用意にStrict Replication Consistencyを無効化したり、複製を強制して残留オブジェクトを拡散させない。",
-        "Microsoftの残留オブジェクト除去手順に従い、バックアップと変更計画を確保して処置する。",
-        "処置後に複製・オブジェクト整合性・関連イベントを確認する。"
+        "Directory Serviceログの1988、ソース/宛先DC、Naming Context、オブジェクトGUIDを記録する。",
+        "repadmin /showreplで該当パーティションと複製パートナーを確認する。",
+        "イベント記載の残留オブジェクトDN・GUID・起点DCを特定する。",
+        "tombstone lifetimeと対象DCの最終成功複製時刻を確認する。",
+        "Strict Replication Consistencyを確認し、保護機能を無効化して回避しない。",
+        "Microsoft公式1388/1988専用手順でオブジェクトの正当性を評価する。",
+        "必要ならMicrosoftサポート支援の下で対象を限定した除去を計画する。",
+        "処置後にrepadmin /showrepl・/replsummaryとDirectory Serviceログを確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
       "updatedAt": "2026-12-20"
@@ -9654,13 +9668,14 @@
         "ドメインコントローラー"
       ],
       "steps": [
-        "Event ID 2042の送信元DC・最後の複製時刻・Tombstone Lifetime超過を確認する。",
-        "該当DC間の受信複製が停止していることをrepadmin /showreplで確認する。",
-        "フォレストのTombstone LifetimeとDCのオフライン期間を確認する。",
-        "残留オブジェクトの有無を評価し、Event ID 1988/1388/1864等も調べる。",
-        "残留オブジェクトの危険性があるため、根拠なく複製禁止を解除したりrepadmin /syncallを実行しない。",
-        "廃止対象DCか復旧対象DCかを判断し、Microsoftの2042専用手順に従う。",
-        "復旧後にrepadmin /replsummary、/showrepl、Directory Serviceログで複製状態を検証する。"
+        "Directory Serviceログの2042で対象DC・Naming Context・最終成功時刻を記録する。",
+        "tombstone lifetimeと複製離脱期間を確認する。",
+        "repadmin /showreplと/replsummaryで失敗パートナー・エラーを調べる。",
+        "DCの長期停止・バックアップ復元・スナップショット復元の有無を確認する。",
+        "1988/1388等の残留オブジェクトイベントとStrict Replication Consistencyを確認する。",
+        "保護解除や同期強制を行わずMicrosoft公式2042回復手順を確認する。",
+        "DCメタデータ整理・再構築が必要かフォレスト構成を踏まえて評価する。",
+        "修正後に全Naming Contextの複製、残留オブジェクト警告、DNS登録を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
       "updatedAt": "2026-12-20"
@@ -9715,13 +9730,14 @@
         "ドメインコントローラー"
       ],
       "steps": [
-        "Event ID 2087の送信元DC・宛先DC・参照されたGUID/CNAME・DNSエラーを保存する。",
-        "対象DCのGUID CNAMEレコードが_msdcsゾーンに存在するか確認する。",
-        "DCのDNSクライアント設定が内部AD DNSを参照しているか確認する。",
-        "nslookupで対象DCのホスト名・GUID CNAME・SRVレコードを各DNSサーバーから照会する。",
-        "DNSゾーンの複製スコープ、委任、動的更新、レコード登録を確認する。",
-        "dcdiag /test:dns と repadmin /showrepl でDNSと複製の状態を確認する。",
-        "DNS修正後に名前解決と複製が成功するか確認し、2088（代替名で成功）との違いを区別する。"
+        "Directory Serviceログの2087で宛先/ソースDC・GUID CNAME・DNSエラーを記録する。",
+        "ソースDCのGUID CNAMEとホストAレコードをDNS検索する。",
+        "nslookup/Resolve-DnsNameでFQDN・GUID CNAME・IPの解決結果を比較する。",
+        "宛先DCのDNSクライアント設定と参照先を確認する。",
+        "dcdiag /test:dns /vで登録・委任・動的更新を調べる。",
+        "repadmin /showreplと/replsummaryで影響Naming Contextを特定する。",
+        "DNS誤登録・欠落・複製遅延を修正し、削除は依存関係を確認して行う。",
+        "修正後にGUID CNAME解決とAD複製を再確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
       "updatedAt": "2026-12-20"
@@ -9829,13 +9845,14 @@
         "ドメインコントローラー"
       ],
       "steps": [
-        "DNS Serverログの4013本文・Status code・発生時刻を保存する。",
-        "OS起動直後か、AD DS初期化・複製の遅延中かを確認し、DNSが待機した時間と解消イベントを記録する。",
-        "DCのDNSクライアント設定、内部DNS参照、ネットワーク接続、DC Locatorを確認する。",
-        "repadmin /replsummary、repadmin /showrepl、dcdiag /test:dnsでAD DSとDNSの健全性を調べる。",
-        "DNS Serverログの4000/4004/4015、Directory Service、Netlogonイベントと時系列照合する。",
-        "複数DC環境では正常な複製パートナーとDNS応答を確認し、起動依存関係や複製停止の原因を切り分ける。",
-        "起動後に自動回復する一過性か、長時間継続する障害かを区別し、後者はログ・トレースを採取する。"
+        "DNS Serverログの4013の時刻・本文を記録する。",
+        "Directory Service・NTDS Replication・SystemログとDNS起動履歴を確認する。",
+        "dcdiag /test:dns /vでDNSサービス・AD統合ゾーンを確認する。",
+        "repadmin /showreplと/replsummaryでAD初期同期・複製遅延を調べる。",
+        "DNSサーバーのNICが意図した内部DNSを参照しているか確認する。",
+        "DC間DNS解決、RPC/LDAP通信、サイトリンク、依存サービスを確認する。",
+        "長時間継続時はDNSアプリケーションパーティションの複製状態を調べる。",
+        "AD複製正常化後にゾーンロードと名前解決を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの4013専用トラブルシューティングと仮想化DC資料に基づく。4013にはAD DS初期同期待ち等の状態があり、イベント本文と継続時間で判断する。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
       "updatedAt": "2026-12-20"
@@ -10023,16 +10040,20 @@
         "Event ID 4515"
       ],
       "steps": [
-        "DNS ServerログのEvent ID 4515と発生時刻、ゾーン名、イベント本文を記録する。",
-        "同時刻のDNS ServerとDirectory Serviceログを確認する。",
-        "AD統合ゾーンの保存先とADレプリケーション状態を確認する。",
-        "repadmin /replsummaryとrepadmin /showreplでレプリケーション状態を調べる。"
+        "DNS Serverログの4515でゾーン名・保存先・本文を記録する。",
+        "Get-DnsServerZone等で同名ゾーンが複数保存先に存在するか確認する。",
+        "DomainDnsZones、ForestDnsZones、legacy等の複製スコープを比較する。",
+        "dcdiag /test:dnsとrepadmin /showreplでDNSパーティションを確認する。",
+        "クライアント・DC・アプリが参照する正本ゾーンを特定する。",
+        "削除・移動前にレコード・委任・動的更新等をバックアップする。",
+        "Microsoft公式手順と変更管理に従って重複を解消する。",
+        "各DNSサーバーのゾーン・名前解決と4515再発を確認する。"
       ],
       "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。",
       "provider": [
         "DNS-Server-Service"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DNS-4521",
@@ -10085,16 +10106,20 @@
         "Event ID 4521"
       ],
       "steps": [
-        "DNS ServerログのEvent ID 4521と発生時刻、ゾーン名、イベント本文を記録する。",
-        "同時刻のDNS ServerとDirectory Serviceログを確認する。",
-        "AD統合ゾーンの保存先とADレプリケーション状態を確認する。",
-        "repadmin /replsummaryとrepadmin /showreplでレプリケーション状態を調べる。"
+        "DNS Serverログの4521でゾーン名・エラーコード・本文を記録する。",
+        "DNSサービス状態と影響が対象ゾーンのみか全体か確認する。",
+        "Get-DnsServerZone等でゾーン状態・保存先・複製スコープを確認する。",
+        "同名ゾーン重複、AD DSアクセス、DNSパーティション複製エラーを調べる。",
+        "dcdiag /test:dns、repadmin /showrepl、Directory Serviceログを照合する。",
+        "ゾーンのAD DS権限・複製・ファイルアクセスを確認する。",
+        "削除・再作成を急がずバックアップと正本を確認し公式手順に従う。",
+        "修正後にゾーンロード・権威応答・複製・クライアント名前解決を確認する."
       ],
       "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。",
       "provider": [
         "DNS-Server-Service"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-NETLOGON-5807",
