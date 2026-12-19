@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 219,
+  "recordCount": 221,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -674,9 +674,9 @@
       ],
       "code": "Event ID 219",
       "title": "Kernel-PnP - Event ID 219 デバイスドライバーの読み込み失敗（WUDFRd等）",
-      "description": "デバイスの起動時にドライバーの読み込みが失敗したことを示す警告。Microsoft公式資料では、Windows起動時にUMDF reflectorがSCMより先に接続を試みた場合、10118とともに記録され、後で再試行される例が説明されている。",
-      "cause": "UMDF起動とSCM起動のタイミング差、対象デバイスのドライバー初期化失敗、デバイス固有のドライバー・ファームウェア問題など。DriverName、FailureName、Status、デバイスInstanceIdで分岐する。",
-      "solution": "イベントXMLのDriverName・FailureName・Status・VersionとデバイスInstanceIdを確認する。10118が同時刻にあり、起動時のみ発生しデバイスが正常ならMicrosoft公式記事の条件に該当する可能性がある。一方、起動後も継続する・デバイスが使えない場合は、該当デバイスの状態、ドライバー、ファームウェアを調査する。219だけで原因を断定しない。",
+      "description": "SystemログのKernel-PnP警告。Windows起動時にUMDFドライバーを使用するデバイスの起動を試みた際、\\Driver\\WudfRd等の読み込みに失敗した場合に記録されることがある。Microsoftの既知シナリオではUMDF reflectorがSCMより先に接続を試み、後で再試行されるため、10118と共に記録されてもデバイスが正常なら無視可能な場合がある。",
+      "cause": "UMDFとService Control Managerの起動タイミング差、デバイス初期化の遅延、デバイス固有のドライバー/ファームウェア問題。起動時のみの警告と、継続的なデバイス起動失敗を区別する。",
+      "solution": "イベントXMLのDriverName、FailureName、Status、デバイスInstanceIdを確認し、同時刻のDriverFrameworks-UserMode 10118を照合する。起動時のみで対象デバイスが正常動作するなら既知のタイミング事象の可能性がある。デバイスが利用不能・警告が継続する場合はデバイスマネージャー、該当デバイスのドライバー/ファームウェア、メーカー診断を確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -6697,9 +6697,9 @@
       ],
       "code": "Event ID 129",
       "title": "ストレージ - Event ID 129 Storportのデバイスリセット",
-      "description": "StorportドライバーがディスクへのI/O要求をタイムアウトし、デバイスリセットを発行したイベント。",
-      "cause": "LUN応答停止、SAN経路・HBA・RAIDコントローラー障害、ストレージ過負荷、ドライバー/ファームウェア問題など。",
-      "solution": "イベント本文のRaidPort番号とアダプターを特定し、LUN応答、SAN/HBA/RAID経路、コントローラー負荷、ドライバーとファームウェアを確認。ベンダー指示なしにレジストリのタイムアウト値を変更しない。",
+      "description": "Systemログのストレージ関連イベント。Storport.sysがディスクへのI/O要求をタイムアウトした際に記録され、デバイス（例：\\Device\\RaidPortN）へのリセット発行を示す。イベント本文には関連するストレージアダプター/HBAドライバー名が含まれる場合がある。",
+      "cause": "LUNやストレージ装置の応答停止、SANルーター・スイッチ・ケーブル等の経路障害、HBA/RAIDコントローラー、過負荷、ドライバー/ファームウェア問題など。129はStorport側のディスク要求タイムアウトであり、153のミニポート側タイムアウトと区別する。",
+      "solution": "イベント本文のRaidPort番号、アダプター/HBA、対象ディスク/LUNを特定する。同時刻の153・11・55・98・5120等、ストレージ装置とSANログ、MPIO経路、iSCSIネットワーク、コントローラー負荷を確認する。ストレージ経路の安定性とLUN応答を確認し、タイムアウト値はベンダー指示なしにレジストリ変更しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -6719,7 +6719,8 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
       "sourceTitle": "データの破損とディスク エラーのトラブルシューティングに関するガイダンス",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -6752,9 +6753,9 @@
       ],
       "code": "Event ID 153",
       "title": "Disk - Event ID 153 ストレージI/O要求の再試行",
-      "description": "論理ブロックへのI/O操作が再試行されたイベント。Storportミニポートドライバーが要求をタイムアウトした際に記録される場合がある。",
-      "cause": "ストレージサブシステムの過負荷、コントローラー/HBAタイムアウト、iSCSIやMPIOの経路問題、ストレージ装置の応答遅延など。",
-      "solution": "イベント本文のDisk番号と論理ブロックを記録し、同時刻の129・ストレージ装置ログ・パフォーマンスカウンターを照合。コントローラー負荷、MPIO経路、iSCSIネットワークを確認する。",
+      "description": "SystemログのDiskイベント。Storportミニポートドライバー（HBA/アダプタードライバー）がI/O要求をタイムアウトした場合に記録され、論理ブロックアドレスへのI/O操作が再試行されたことを示す。153はミニポート側の要求タイムアウトであり、Storport.sysがディスク要求をタイムアウトした129とは発生層が異なる。",
+      "cause": "ストレージサブシステムの過負荷、コントローラー/HBA応答遅延、iSCSIやMPIOの経路問題、SAN装置やディスクの応答遅延など。イベントに別のエラーが併記されない場合もある。",
+      "solution": "イベント本文のDisk番号・論理ブロックアドレス・時刻を記録し、同時刻の129・11・55・98・5120等と照合する。パフォーマンスカウンターで負荷分布を確認し、コントローラー容量・スロットリング・iSCSIネットワーク・MPIOパス数と経路を調査する。必要に応じてストレージ/HBAベンダーのドライバー・ファームウェア情報を確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -6774,7 +6775,8 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
       "sourceTitle": "データの破損とディスク エラーのトラブルシューティングに関するガイダンス",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -6807,9 +6809,9 @@
       ],
       "code": "Event ID 157",
       "title": "Disk - Event ID 157 ディスクの予期しない取り外し",
-      "description": "PnPマネージャーから非リムーバブルディスクの予期しない削除要求を受けたことを示す。",
-      "cause": "SANファブリック/SCSIバスの問題、ディスク故障、接続断、稼働中の取り外しなど。",
-      "solution": "対象Disk番号を特定し、ディスク状態、接続・電源・SAS/SCSI/SAN経路、コントローラーと装置ログを確認。重要データのバックアップと冗長パスの健全性を優先する。",
+      "description": "Diskイベント。Classpnp.sysがPnPマネージャーから、非リムーバブルディスクの予期しない取り外し要求を受けたことを示す。単にUSBディスクを安全に取り外した場合と同一視しない。",
+      "cause": "システムとディスク間の通信断。SANファブリック障害、SCSIバス問題、ディスク障害、電源・ケーブル・コントローラーの問題、稼働中の取り外し等が候補。",
+      "solution": "イベントのDisk番号を物理/仮想ディスク、LUN、デバイスインスタンスに対応付ける。発生時刻のSAN/SCSI/コントローラー/ディスクログ、ケーブル・電源、MPIO経路、仮想化ホスト側イベントを確認する。ボリュームが消失した場合は書き込みを増やさず、バックアップと冗長経路を先に確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -11806,6 +11808,117 @@
       ],
       "steps": [],
       "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+    },
+    {
+      "id": "DRAFT-EVENT-WINDOWSUPDATE-19",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-WindowsUpdateClient"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Windows client and Windows Server",
+      "eventIds": [
+        "19"
+      ],
+      "code": "Event ID 19",
+      "title": "Windows Update - Event ID 19 更新プログラムのインストールが成功した",
+      "description": "Microsoft-Windows-WindowsUpdateClientが更新プログラムのインストール成功を記録するイベント。SystemログまたはWindowsUpdateClient/Operationalログで確認できる場合がある。WHEA-LoggerのEvent ID 19とはProviderが異なる別イベント。",
+      "cause": "更新プログラムのインストールが正常に完了したことを示す情報イベント。",
+      "solution": "イベント本文からKB番号・更新タイトル・時刻を取得し、OSビルドや再起動履歴と照合する。失敗・保留が疑われる場合は同時刻のWindowsUpdateClient 20、CBSログ、Update Orchestratorログを確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 19"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "19",
+        "WindowsUpdateClient",
+        "Windows Update",
+        "KB",
+        "HRESULT",
+        "CBS.log"
+      ],
+      "steps": [],
+      "supportingSourceNote": "Microsoft LearnのWindows Update障害解析資料を参照。WindowsUpdateClientのEvent ID 19/20の詳細なOSビルド別フィールド・チャネル差は追加確認が必要。Event ID 19はProviderが異なるWHEA-Loggerの19と別レコード。"
+    },
+    {
+      "id": "DRAFT-EVENT-WINDOWSUPDATE-20",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-WindowsUpdateClient"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Windows client and Windows Server",
+      "eventIds": [
+        "20"
+      ],
+      "code": "Event ID 20",
+      "title": "Windows Update - Event ID 20 更新プログラムのインストールに失敗した",
+      "description": "Microsoft-Windows-WindowsUpdateClientが更新プログラムのインストール失敗を記録するイベント。エラーコードと対象KB/更新タイトルが診断の起点となる。",
+      "cause": "更新プログラムの適用処理失敗。コンポーネントストア、サービス、ディスク容量、ドライバー処理、再起動保留、更新ファイル取得など複数の要因がある。",
+      "solution": "イベント本文のHRESULT/エラーコード、KB番号、更新タイトル、時刻を記録する。CBS.log、WindowsUpdate.log（Get-WindowsUpdateLogでETLから生成）、UpdateSessionOrchestrationログを同時刻で確認し、失敗フェーズを特定する。エラーコードに応じて個別のMicrosoft手順を適用する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 20"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/installing-updates-features-roles/troubleshoot-windows-update-error-0x80070002",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/installing-updates-features-roles/troubleshoot-windows-update-error-0x80070002",
+        "https://learn.microsoft.com/en-us/windows/deployment/update/windows-update-logs"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "20",
+        "WindowsUpdateClient",
+        "Windows Update",
+        "KB",
+        "HRESULT",
+        "CBS.log"
+      ],
+      "steps": [],
+      "supportingSourceNote": "Microsoft LearnのWindows Update障害解析資料を参照。WindowsUpdateClientのEvent ID 19/20の詳細なOSビルド別フィールド・チャネル差は追加確認が必要。Event ID 19はProviderが異なるWHEA-Loggerの19と別レコード。"
     }
   ]
 }
