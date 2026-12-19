@@ -908,10 +908,10 @@
       "type": "eventid",
       "title": "Disk - ページング操作中のディスクI/Oエラー",
       "code": "Event ID 51 / Disk",
-      "description": "ディスクへのページング操作中に一般的なI/Oエラーが発生したことを示します。Event ID 9または11と同様に調査します。特定の状況では実害のないログの場合もあります。",
-      "cause": "ストレージデバイス・コントローラー・接続経路などの一時的な問題が考えられます。イベントID 51だけで物理ディスク故障やRAID障害と断定できません。",
-      "solution": "イベント本文とデータセクションを確認し、対象デバイスやエラー状態を特定します。同時刻のイベントID 7・9・11・129・153などと照合します。",
-      "steps": "1. イベント本文の\\Device\\Harddisk番号を記録\n2. イベントの詳細データを確認し、必要に応じてデータセクションをデコード\n3. 同時刻のDisk・Storport・HBAイベントと照合\n4. RAID/HBA/SAN管理ログと物理ディスク状態を確認\n5. 一時的・既知の無害な状況か、継続的な障害かを切り分け",
+      "description": "Disk / System の警告イベント。ページング操作中にディスクI/Oエラーが検出されたことを示す。ページング以外にも、ストレージデバイスからのイメージ読み込みや、バッファーI/Oによるファイル読み書き時に記録される場合がある。特定条件では実害のない記録もあり、イベント単独で物理ディスク故障とは判断できない。",
+      "cause": "ストレージデバイス、SCSI/SATA/NVMeコントローラー、HBA、SAN/iSCSI経路、ケーブル、電源、ファームウェア等の一時的または継続的なI/O問題が候補。空のCD/DVD等のメディアやUSB接続時など、特定の条件で記録されてもデバイスが正常利用でき、対処不要な場合がある。",
+      "solution": "イベントのDeviceNameと詳細データを保存し、Event ID 7・9・11・129・153・157等と同時刻で照合する。必要に応じてMicrosoft公式手順に沿ってバイナリDataセクションをデコードし、SCSIコマンド・状態・対象デバイスを調べる。ストレージのSMART/メーカー診断、コントローラー・HBA・SAN・接続経路も確認する。",
+      "steps": "1. イベントビューアー→Windowsログ→SystemでProvider=Disk、Event ID 51を開き、時刻・デバイス名（例：\\\\Device\\\\HarddiskN\\\\DRN）・全般・詳細XMLを保存する。\n2. イベントのDataセクションを保存する。Microsoft公式資料に従い、必要な場合はバイナリデータをデコードしてCDBや状態情報を確認する。イベントごとにデータ値やDeviceNameは異なる。\n3. 同じ時刻帯のDisk 7（不良ブロック）、Disk 9/11（コントローラー・デバイス関連）、Storport 129（デバイスリセット）、Disk 153（I/O再試行）、Disk 157（予期しない取り外し）を照合する。\n4. RAID/HBA/SAN/iSCSI/MPIO環境では、コントローラー・パス・スイッチ・ケーブル・ドライバー・ファームウェアのログと構成を確認する。\n5. SMART情報やメーカー診断を実施し、同じデバイスで再発するか、I/O遅延・アプリケーションエラー・ファイル破損を伴うか確認する。\n6. 空メディアやUSB接続など、Microsoft資料で示される無害な発生条件と一致し、デバイスが正常利用できる場合は、単発イベントだけで故障と判断しない。\n7. 継続・再発する場合はバックアップを確保し、保守時間を設けてストレージ・コントローラー・接続経路を切り分ける。",
       "windows": "",
       "manufacturer": "",
       "keywords": [
@@ -925,7 +925,7 @@
         "コントローラー"
       ],
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
-      "updatedAt": "2026-12-18",
+      "updatedAt": "2026-12-19",
       "eventLevel": "warning",
       "eventLevels": [
         "warning"
@@ -939,7 +939,13 @@
         "Disk"
       ],
       "server": "Windows Server（SANからの起動に関するMicrosoft資料の対象）",
-      "platformScopeNote": "参照したMicrosoft公式資料はWindows ServerのSANブートを扱い、Event ID 51をページング操作中のDiskエラー例として掲載している。Windowsクライアントの適用対象はこの資料だけでは確定しない。"
+      "platformScopeNote": "参照したMicrosoft公式資料はWindows ServerのSANブートを扱い、Event ID 51をページング操作中のDiskエラー例として掲載している。Windowsクライアントの適用対象はこの資料だけでは確定しない。",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+      ],
+      "supportingSourceNote": "Microsoft公式Event ID 51資料はページング操作に限らずバッファーI/O等でも記録されること、特定条件では無害な場合があること、Dataセクションのデコード方法を説明。Microsoftのディスク障害ガイダンスはEvent ID 7/11/153等との関連とストレージ経路の調査を案内する。"
     },
     {
       "id": "EV-0012",
