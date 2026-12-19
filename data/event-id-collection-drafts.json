@@ -16422,14 +16422,17 @@
         "I/O"
       ],
       "steps": [
-        "イベントビューアーで該当IDを開き、Provider/Source、Log/Channel、イベント全文、デバイス名、Status、発生時刻を保存する。",
-        "同時刻のDisk、Storport、NTFS/ReFS、Hyper-V-VMMS/Adminログを確認し、I/Oタイムアウト・リセット・ファイルシステム異常の連鎖を調べる。",
-        "VMのVHD/VHDX・AVHDX保存先ボリュームの空き容量、健全性、接続状態を確認する。CSV環境ではCSV状態と所有ノードも確認する。",
-        "チェックポイント統合が失敗している場合はバックアップソフトの処理状態、VSS Writer、AVHDXの親子チェーン、ファイルロックを確認する。AVHDXを直接削除しない。",
-        "必要なバックアップを確保したうえで、ストレージ経路の修復または容量確保を行い、Microsoftの手順に従ってチェックポイント統合・VM起動を再確認する。"
+        "SystemログとHyper-V関連ログからEvent ID 9を開き、Provider/Source、Channel、イベントXML、デバイス名、Status、時刻を記録する。IDだけでProviderを決めつけない。",
+        "イベントのProviderがstorport等のストレージドライバーか、別コンポーネントかを確認し、イベント本文に記載されたデバイスパスを特定する。",
+        "同時刻のDisk 7/11/51/129/153/157、Ntfs/ReFS、MPIO、RAIDベンダー、Hyper-V-VMMS/Adminイベントを照合する。",
+        "VMのVHDX/AVHDX保存先、CSV、SMB共有、SAN/iSCSI経路、空き容量、パス冗長性を確認する。",
+        "Get-VMHardDiskDrive/Get-VHDで仮想ディスクのPath・ParentPathを記録し、チェックポイント統合やバックアップ処理と重なっていないか調べる。",
+        "バックアップと復元可能性を確認し、ストレージ障害中にAVHDXを削除したり、強制的なRebuild/統合を実施したりしない。",
+        "ストレージ/HBA/RAID/DSMのドライバー・ファームウェア・構成を機種別ベンダー手順で確認し、イベントXMLと診断ログを保存する。",
+        "原因解消後にディスク健全性、VMの起動・I/O、チェックポイントチェーン、バックアップを確認し、同イベントの再発を監視する。"
       ],
       "supportingSourceNote": "Microsoft LearnはHyper-Vのストレージ・ファイルシステム関連イベントとしてID 9、39、129、3280、55、51、513を列挙。個々のIDの意味をこの資料だけで断定せず、イベント本文・Provider・Channelによる識別を必須とする。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-HYPERV-STORAGE-39",
@@ -16481,14 +16484,17 @@
         "I/O"
       ],
       "steps": [
-        "イベントビューアーで該当IDを開き、Provider/Source、Log/Channel、イベント全文、デバイス名、Status、発生時刻を保存する。",
-        "同時刻のDisk、Storport、NTFS/ReFS、Hyper-V-VMMS/Adminログを確認し、I/Oタイムアウト・リセット・ファイルシステム異常の連鎖を調べる。",
-        "VMのVHD/VHDX・AVHDX保存先ボリュームの空き容量、健全性、接続状態を確認する。CSV環境ではCSV状態と所有ノードも確認する。",
-        "チェックポイント統合が失敗している場合はバックアップソフトの処理状態、VSS Writer、AVHDXの親子チェーン、ファイルロックを確認する。AVHDXを直接削除しない。",
-        "必要なバックアップを確保したうえで、ストレージ経路の修復または容量確保を行い、Microsoftの手順に従ってチェックポイント統合・VM起動を再確認する。"
+        "SystemログとHyper-V関連ログでEvent ID 39を開き、Provider/Source、Channel、イベントXML、対象デバイス、Status、時刻を記録する。IDだけで原因やProviderを断定しない。",
+        "イベント本文からディスク番号、デバイスパス、エラーコードを抽出し、Get-Disk等で物理/仮想ディスクと対応付ける。",
+        "同時刻のDisk、Storport、MPIO、NTFS/ReFS、Hyper-V-VMMS/Admin、バックアップ/VSSログを照合する。",
+        "VMのVHDX/AVHDX保存先の空き容量、アクセス権、ストレージパス、CSV所有ノード、SMB/SAN/iSCSI状態を確認する。",
+        "Get-VMCheckpointとGet-VHDでチェックポイント一覧・ParentPathを確認し、親子チェーンの欠落や統合処理の停滞を調べる。",
+        "バックアップの状態を確認し、仮想ディスクファイルを直接削除・移動・名前変更しない。",
+        "ストレージ経路やファイルシステムの問題をベンダー手順で修正し、VMファイル一式の保護後にサポートされた統合操作を実施する。",
+        "VMの起動・I/O・チェックポイント一覧・バックアップを検証し、関連イベントの再発有無を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnはHyper-Vのストレージ・ファイルシステム関連イベントとしてID 9、39、129、3280、55、51、513を列挙。個々のIDの意味をこの資料だけで断定せず、イベント本文・Provider・Channelによる識別を必須とする。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-VSS-12289",
@@ -16834,14 +16840,17 @@
         "0x80070020"
       ],
       "steps": [
-        "Microsoft-Windows-Hyper-V-VMMS-Adminログで該当イベントを開き、Provider、Channel、VM名、VM ID、イベントXMLを保存する。",
-        "同時刻の18012・18014・19100など関連イベントと、Hyper-V-Worker、VSS、バックアップ製品のログを時系列で照合する。",
-        "VMのチェックポイント一覧とGet-VMHardDiskDrive/Get-VHDでAVHDX/VHDXのPath・ParentPathを確認し、欠落・不整合がないか調べる。",
-        "19100で0x80070020がある場合は、Resource MonitorやSysinternals Handle等でファイルを保持するプロセスを特定する。空き容量、バックアップ処理、ウイルス対策除外設定も確認する。",
-        "修復前にVMファイル一式をバックアップする。VM停止や計画停止を確保し、親子関係を確認してからHyper-V ManagerのEdit DiskまたはMerge-VHDで子から親へ順に処理する。AVHDXを直接削除しない。"
+        "Hyper-V-VMMS/AdminログでEvent ID 18012を開き、Provider、Channel、VM名、VM ID、Activity ID、イベントXMLを保存する。",
+        "イベント本文のHRESULT/Win32エラー、対象チェックポイント名、VHDX/AVHDXパスを記録し、同時刻の18014・19100などを照合する。",
+        "Get-VMCheckpointで対象VMのチェックポイント一覧を確認し、Get-VMHardDiskDriveとGet-VHDで各ディスクのPath・VhdType・ParentPathを記録する。",
+        "バックアップ製品のジョブ履歴、VSS Adminログ、関連VSS Writerの状態を確認し、バックアップ処理との競合やWriterエラーを調べる。",
+        "保存先ボリュームの空き容量、アクセス権、共有/CSVの状態、ファイルロック、AVHDX親ファイルの存在を確認する。",
+        "VMの構成ファイルと仮想ディスク一式を保護し、AVHDXを直接削除・移動・名前変更しない。",
+        "原因を解消した後、停止時間とバックアップを確保し、Hyper-V Managerのサポートされたチェックポイント削除/統合手順で再実行する。",
+        "チェックポイント一覧、VHDチェーン、VM起動、バックアップの成功を確認し、同じVMMSエラーが再発しないか監視する。"
       ],
       "supportingSourceNote": "Event ID・Provider・Channel・本文はMicrosoft Q&Aの単一投稿に含まれる実イベントXMLに基づく。Microsoft公式トラブルシューティング資料はAVHDXチェーン破損、ファイルロック、空き容量不足、バックアップ競合の調査方法を補足する。IDの一般的な意味・OS横断の適用範囲は未確認。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-HYPERV-VMMS-18014",
@@ -16895,14 +16904,17 @@
         "0x80070020"
       ],
       "steps": [
-        "Microsoft-Windows-Hyper-V-VMMS-Adminログで該当イベントを開き、Provider、Channel、VM名、VM ID、イベントXMLを保存する。",
-        "同時刻の18012・18014・19100など関連イベントと、Hyper-V-Worker、VSS、バックアップ製品のログを時系列で照合する。",
-        "VMのチェックポイント一覧とGet-VMHardDiskDrive/Get-VHDでAVHDX/VHDXのPath・ParentPathを確認し、欠落・不整合がないか調べる。",
-        "19100で0x80070020がある場合は、Resource MonitorやSysinternals Handle等でファイルを保持するプロセスを特定する。空き容量、バックアップ処理、ウイルス対策除外設定も確認する。",
-        "修復前にVMファイル一式をバックアップする。VM停止や計画停止を確保し、親子関係を確認してからHyper-V ManagerのEdit DiskまたはMerge-VHDで子から親へ順に処理する。AVHDXを直接削除しない。"
+        "Hyper-V-VMMS/AdminログでEvent ID 18014を開き、Provider、Channel、VM名、VM ID、Activity ID、イベントXMLを保存する。",
+        "イベント本文のキャンセル理由・HRESULT・Win32エラーを確認し、18012・19100など直前直後のVMMSイベントを時系列で照合する。",
+        "Get-VMCheckpointでチェックポイント状態を確認し、Get-VMHardDiskDrive/Get-VHDでAVHDX/VHDXのPath・ParentPathを記録する。",
+        "バックアップ製品の実行中ジョブ、VSS Writer、Hyper-V-Workerログ、VMの状態遷移を確認する。",
+        "保存先ボリュームの空き容量、権限、ファイルロック、AVHDX親ファイルの存在、CSV所有ノードを確認する。",
+        "操作キャンセルだけで仮想ディスク破損と断定せず、VMの起動・I/O・チェックポイントチェーンに実害があるか確認する。",
+        "修復前にVM構成・仮想ディスク一式のバックアップを確保し、AVHDXを直接削除しない。",
+        "原因解消後にサポートされたHyper-V管理操作でチェックポイント処理を再試行し、VM起動・チェーン整合性・バックアップを確認する。"
       ],
       "supportingSourceNote": "Event ID・Provider・Channel・本文はMicrosoft Q&Aの単一投稿に含まれる実イベントXMLに基づく。Microsoft公式トラブルシューティング資料はAVHDXチェーン破損、ファイルロック、空き容量不足、バックアップ競合の調査方法を補足する。IDの一般的な意味・OS横断の適用範囲は未確認。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-HYPERV-VMMS-19100",
@@ -16956,14 +16968,17 @@
         "0x80070020"
       ],
       "steps": [
-        "Microsoft-Windows-Hyper-V-VMMS-Adminログで該当イベントを開き、Provider、Channel、VM名、VM ID、イベントXMLを保存する。",
-        "同時刻の18012・18014・19100など関連イベントと、Hyper-V-Worker、VSS、バックアップ製品のログを時系列で照合する。",
-        "VMのチェックポイント一覧とGet-VMHardDiskDrive/Get-VHDでAVHDX/VHDXのPath・ParentPathを確認し、欠落・不整合がないか調べる。",
-        "19100で0x80070020がある場合は、Resource MonitorやSysinternals Handle等でファイルを保持するプロセスを特定する。空き容量、バックアップ処理、ウイルス対策除外設定も確認する。",
-        "修復前にVMファイル一式をバックアップする。VM停止や計画停止を確保し、親子関係を確認してからHyper-V ManagerのEdit DiskまたはMerge-VHDで子から親へ順に処理する。AVHDXを直接削除しない。"
+        "Hyper-V-VMMS/AdminログでEvent ID 19100を開き、VM名、VM ID、VHD/AVHDXパス、HRESULT、Activity ID、イベントXMLを保存する。",
+        "0x80070020が記録されている場合はSharing Violation/別プロセスによるファイル使用中として扱い、イベント本文を確認する。",
+        "Resource Monitor、Handle等で対象VHDX/AVHDXを開いているプロセスを特定し、バックアップエージェント・VSS・ウイルス対策・他のVM管理処理を確認する。",
+        "Get-VMCheckpoint、Get-VMHardDiskDrive、Get-VHDでチェックポイント一覧とAVHDX/VHDXのParentPathを確認し、チェーンを記録する。",
+        "保存先ボリュームの空き容量、アクセス権、CSV状態、親ディスクの存在、ストレージI/Oエラーを確認する。",
+        "VMの仮想ディスク・構成ファイルを保護し、ロック中のファイルを強制削除・移動せず、AVHDXを直接削除しない。",
+        "原因プロセスの正常終了やバックアップ製品の推奨手順でロックを解消し、必要なら計画停止と完全バックアップ後にHyper-Vのサポートされた統合操作を行う。",
+        "統合完了後にGet-VHDのParentPath、チェックポイント一覧、VM起動、アプリケーションI/O、バックアップ結果を確認する。"
       ],
       "supportingSourceNote": "Event ID・Provider・Channel・本文はMicrosoft Q&Aの単一投稿に含まれる実イベントXMLに基づく。Microsoft公式トラブルシューティング資料はAVHDXチェーン破損、ファイルロック、空き容量不足、バックアップ競合の調査方法を補足する。IDの一般的な意味・OS横断の適用範囲は未確認。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-158",
@@ -17015,14 +17030,17 @@
         "Hyper-V"
       ],
       "steps": [
-        "イベントXMLでProvider、対象ディスク番号、ディスクGUID/署名、時刻を記録する。",
-        "Get-Disk等で対象ディスクのUniqueId、Guid、IsOffline、OperationalStatusを比較し、物理/仮想ディスクを区別する。",
-        "同時刻のMPIO Event ID 129/153/140、Disk 11/157、Hyper-V/VHD関連イベントを確認する。",
-        "SAN複製、VHD/VHDXコピー、テンプレート展開、スナップショット復元、複数パス構成の変更履歴を調べる。",
-        "VHDの識別子重複が原因と確認できた場合のみ、停止・バックアップ・変更承認のうえMicrosoftのSet-VHD -ResetDiskIdentifier等の対象条件を確認して実施する。"
+        "SystemログでProvider=Disk、Event ID 158を開き、イベントXML、ディスク番号、重複したUniqueId/GUID、時刻を保存する。",
+        "Get-DiskでNumber、FriendlyName、SerialNumber、UniqueId、Guid、OperationalStatusを取得し、どのディスクが同じ識別子を持つか比較する。",
+        "物理ディスク、VHD/VHDX、SAN LUN、複製ボリュームのどれかを特定し、接続ホストと提示経路を記録する。",
+        "同時刻のMPIO、Storport、Disk 11/129/153、Hyper-V、ストレージアレイ側イベントを照合する。",
+        "ディスク複製、VHDテンプレート展開、SANスナップショット/クローン、LUNマスキング、複数パス設定の変更履歴を確認する。",
+        "本番データを含むディスクでは、重複解消前にバックアップと接続先・マウント状態を確認し、誤ったディスクをオンライン化しない。",
+        "仮想ディスクの識別子変更が必要と確認できた場合のみ、対象VM/ディスクを停止・保護し、MicrosoftのSet-VHD -ResetDiskIdentifier等の適用条件を確認して実施する。",
+        "再スキャン後にUniqueId/GUIDの一意性、Online状態、ボリューム・アプリケーションアクセス、イベント再発を確認する。"
       ],
       "supportingSourceNote": "Microsoft MPIO資料で同一ディスクGUIDの重複例として説明。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-8",
@@ -17072,14 +17090,17 @@
         "Hyper-V"
       ],
       "steps": [
-        "Systemログで該当イベントを開き、イベントXMLを保存する。Provider、Channel、ディスク番号、デバイスパス、エラーコードを確認する。",
-        "Get-Disk、Get-PhysicalDisk、Get-StoragePoolでディスクのOnline/Offline、HealthStatus、UniqueIdを確認する。",
-        "MPIO環境ではmpclaim -s -dでパス状態を確認し、重複パス、DSMの混在、パス欠落を調べる。",
-        "ストレージ/HBA/RAID/SANのログ、ケーブル・ポート、ファームウェア、ドライバー、DSMの対応状況を確認する。Event ID 158では同一ディスクGUIDの重複を重点確認する。",
-        "データをバックアップし、ベンダー手順に従って構成を修正する。ディスク識別子のリセットやレジストリ変更はベンダー指示がある場合に限る。"
+        "SystemログでEvent ID 8を開き、イベントXMLのProvider、Channel、イベント本文、デバイス名、Status、時刻を記録する。",
+        "Providerとイベント本文から対象コンポーネントを特定し、ID 8だけを根拠にDisk/Storportなど特定の発生元と決めつけない。",
+        "Get-Disk/Get-PhysicalDiskで対象ディスクの番号、UniqueId、HealthStatus、OperationalStatusを確認する。",
+        "同時刻のDisk 7/9/11/51/129/153/157/158、Storport、MPIO、NTFS/ReFS、RAID/HBAベンダーログを照合する。",
+        "SAN/iSCSI/FC/MPIO環境ではパス状態、DSM、HBA、スイッチポート、ケーブル、LUN提示と冗長性を確認する。",
+        "仮想化環境ではVHDX/AVHDX保存先、CSV/SMB状態、VMMSイベント、バックアップ処理を確認する。",
+        "バックアップを確保し、識別子リセット・ディスク初期化・レジストリ変更はイベント本文とベンダー手順で必要性を確認してから実施する。",
+        "原因修正後にディスク状態、I/O、ファイルシステム、VM/アプリケーション動作を確認し、イベントXMLと診断結果を保存する。"
       ],
       "supportingSourceNote": "Microsoft Learn資料の調査対象IDとして登録。ID単独で意味を断定しない。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CAPI2-513",
