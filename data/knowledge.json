@@ -255,38 +255,45 @@
       "type": "stopcode",
       "title": "DRIVER_IRQL_NOT_LESS_OR_EQUAL",
       "code": "0x000000D1",
-      "description": "ドライバーが高いIRQLで不適切なメモリアドレスにアクセスした場合などに発生する停止エラーです。",
-      "cause": "【想定される原因】ドライバーが高いIRQLで不正なメモリーアクセスを行った可能性があります。ネットワーク/Wi-Fi（NDIS関連を含む）、ストレージコントローラー/NVMe、USB、GPUなどのドライバーの不具合や更新後の競合、ドライバーが扱うバッファーの破損、RAMの故障・不安定動作などが候補です。停止コード名だけでは原因ドライバーを特定できず、ダンプ解析が必要です。",
-      "solution": "ダンプファイルで障害に関係するドライバーを特定し、該当ドライバーの更新・ロールバックを検討します。",
-      "steps": "1. 障害発生直前に更新したドライバーを確認\n2. ネットワーク・USB・ストレージドライバーを確認\n3. 問題のある更新をロールバック\n4. メーカー公式の最新版を確認\n5. WinDbgで障害モジュールを解析",
+      "description": "カーネルモードドライバーが、IRQLが高すぎる状態でページ可能メモリまたは無効なメモリアドレスにアクセスした場合に発生する停止エラーです。",
+      "cause": "【想定される原因】ドライバーがDISPATCH_LEVEL以上など高いIRQLでページ可能なデータ／コードへアクセスした、NULL・解放済み・無効なポインターを参照した、または無効な関数ポインターを使用した可能性があります。メモリ破損が先行している場合もあります。ネットワーク、ストレージ、USB、GPU等は調査対象になり得ますが、停止コードだけで特定機器の故障とは断定できません。",
+      "solution": "WinDbgで !analyze -v を実行し、Arg1（参照メモリアドレス）、Arg2（発生時IRQL）、Arg3（読み書き／実行操作）、Arg4（参照命令アドレス）を確認します。ln <Arg4>で関数を特定し、スタックトレースとKiBugCheckDriverを照合します。トラップフレームが示される場合は .trap <address> でコンテキストを切り替えます。特定ドライバーが疑われる場合はメーカー公式の対応版へ更新または直前版へロールバックします。Driver Verifierは追加クラッシュや起動不能の危険があるため、復旧手段を確保して対象を限定して使用します。",
+      "steps": "1. WinDbgでダンプを開き !analyze -v を実行\n2. Arg1〜Arg4を記録し、Arg2のIRQLとArg3の操作種別を確認\n3. ln <Arg4>で参照命令の関数・モジュールを確認\n4. kb等でスタックを確認し、dx KiBugCheckDriverも照合\n5. トラップフレームがあれば .trap <address> で実行コンテキストを確認\n6. 直前に更新したネットワーク、ストレージ、GPU、USB、セキュリティ等のドライバーを更新／ロールバック\n7. メモリ破損が疑われる場合は複数ダンプ比較とメモリ診断を行う。Driver Verifierは復旧環境を準備して対象を限定する",
       "windows": "Windows 10 / Windows 11",
       "manufacturer": "",
       "keywords": [
-        "ドライバー",
+        "DRIVER_IRQL_NOT_LESS_OR_EQUAL",
+        "0xD1",
         "IRQL",
-        "ネットワーク",
-        "USB",
-        "メモリ"
+        "DISPATCH_LEVEL",
+        "ページ可能メモリ",
+        "ドライバー",
+        "無効ポインター",
+        "ブルースクリーン",
+        "WinDbg"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
-      "updatedAt": "2026-12-14",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
+      "updatedAt": "2026-12-19",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal"
       ],
       "microsoftDetail": {
-        "cause": "IRQLが高い状態で、カーネルモードドライバーがページ可能メモリまたは無効なメモリアドレスへアクセスした状態です。パラメーター1は参照メモリ、2はIRQL、3は操作種別（読み取り・書き込み・実行）、4はアクセスした命令のアドレスです。ネットワーク・ストレージ・GPUなどのドライバーも調査対象ですが、コードだけで特定の機器が原因とは断定できません。",
-        "solution": "WinDbgの !analyze -v とパラメーター4の ln、スタックトレースを使って障害ドライバーを調べます。KiBugCheckDriverが示されていれば参考にし、該当ドライバーをメーカー公式版へ更新または直前の正常版へ戻します。Driver Verifierは対象を最小限に限定して使用します。",
-        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
+        "cause": "カーネルモードドライバーがIRQLが高すぎる状態でページ可能メモリまたは完全に無効なアドレスにアクセスしたことを示す。典型例はDISPATCH_LEVEL以上でのNULL／解放済みポインター参照、ページ可能データまたはコードへのアクセス、無効な関数ポインターの使用。",
+        "solution": "!analyze -vで停止情報とスタックを確認する。Arg1、Arg3、Arg4を使ってメモリ参照と命令位置を調べ、lnでArg4のシンボルを確認する。トラップフレームがあれば.trapでコンテキストを設定する。KiBugCheckDriverが示される場合もスタックと照合する。",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
         "reviewStatus": "未確認",
         "parameterDetails": [
           "パラメーター1：参照されたメモリアドレス。",
           "パラメーター2：メモリ参照時のIRQL。",
-          "パラメーター3：操作種別。0=読み取り、1=書き込み、2または8=実行（資料の説明に従い、実際の値はOS・プラットフォーム条件も確認）。",
-          "パラメーター4：メモリを参照した命令のアドレス。lnで関数名を確認します。"
+          "パラメーター3：操作種別。0=読み取り、1=書き込み、2または8=実行。",
+          "パラメーター4：そのメモリを参照した命令のアドレス。lnコマンドで関数名を確認する。",
+          "解析例：!analyze -v → ln <Arg4> → kb。トラップフレームがある場合は .trap <address>。",
+          "dx KiBugCheckDriverでWindowsが記録した疑わしいドライバー情報を確認できる場合がある。",
+          "注意：原因は不正ポインターやメモリ破損の場合もある。表示されたモジュール名だけで故障原因を確定しない。"
         ],
         "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
-        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。環境・バージョン依存の値は注記済み。二次確認待ち"
+        "parameterReviewStatus": "Microsoft Learn個別コード資料に基づきパラメーター定義・解析コマンドを整理。実ダンプでの二次確認待ち"
       },
       "reviewStatus": "確認済み",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
