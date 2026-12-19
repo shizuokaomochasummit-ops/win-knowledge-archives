@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19T01:30:37.272Z",
-  "count": 15,
+  "count": 16,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -1891,6 +1891,144 @@
         "Windows Service",
         "アカウントロックアウト",
         "旧パスワード"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-DNS-ENDTOEND-016",
+      "type": "troubleshooting_reference",
+      "category": "DNS・名前解決・ネットワーク診断",
+      "title": "Windows DNS名前解決の総合診断（クライアント・DNSサーバー・中間ネットワーク）",
+      "summary": "名前解決失敗をクライアント設定、キャッシュ/Hosts、DNSサーバー応答、権威データ/再帰/フォワーダー、中間ネットワークに分け、同じFQDNを複数DNSサーバーへ問い合わせて原因範囲を絞り込む総合手順。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "失敗条件を固定して記録",
+          "commands": [
+            "失敗するFQDN、短縮名、レコード種別（A/AAAA/CNAME/SRV等）、発生時刻、端末/VLAN/VPN状態を記録",
+            "同じ名前を別端末・別ネットワークから試し、影響範囲を比較"
+          ],
+          "purpose": "短縮名だけ失敗するのか、特定レコードだけか、社内名/外部名のどちらか、特定セグメントだけかを切り分ける。"
+        },
+        {
+          "step": 2,
+          "title": "クライアントのIP・DNS・サフィックスを確認",
+          "commands": [
+            "ipconfig /all",
+            "Get-DnsClientServerAddress -AddressFamily IPv4",
+            "Get-DnsClientGlobalSetting",
+            "Get-DnsClient"
+          ],
+          "purpose": "有効なIP/ゲートウェイ、実際に利用するDNSサーバー、接続固有サフィックス、検索サフィックス一覧、インターフェイス状態を確認。VPNや仮想NICを含め、問い合わせ経路に関係するNICを確認する。"
+        },
+        {
+          "step": 3,
+          "title": "Hosts・キャッシュ・DNSのみの問い合わせを比較",
+          "commands": [
+            "Get-Content $env:SystemRoot\\System32\\drivers\\etc\\hosts",
+            "ipconfig /displaydns",
+            "Resolve-DnsName <FQDN> -DnsOnly",
+            "Resolve-DnsName <FQDN> -DnsOnly -NoHostsFile",
+            "ipconfig /flushdns"
+          ],
+          "purpose": "Hostsファイル、クライアントキャッシュ、DNS応答を分けて確認。キャッシュ消去は記録を取った後に実施し、症状が変わるか比較する。Resolve-DnsNameの-DnsOnlyでLLMNR/NetBIOSへのフォールバックを避け、必要に応じて-NoHostsFileでHostsの影響を分離する。"
+        },
+        {
+          "step": 4,
+          "title": "同じFQDNをDNSサーバー別に直接問い合わせ",
+          "commands": [
+            "Resolve-DnsName <FQDN> -Server <DNS1-IP> -DnsOnly",
+            "Resolve-DnsName <FQDN> -Server <DNS2-IP> -DnsOnly",
+            "nslookup <FQDN> <DNS-IP>",
+            "nslookup -type=SRV _ldap._tcp.dc._msdcs.<AD-DNS-domain> <DNS-IP>"
+          ],
+          "purpose": "既定DNS、代替DNS、権威DNS、社内リゾルバー等の応答差を比較。NXDOMAIN、SERVFAIL、REFUSED、タイムアウトを区別し、応答コード・回答・Authority/Additional情報を保存する。"
+        },
+        {
+          "step": 5,
+          "title": "ポート・経路・中間装置を確認",
+          "commands": [
+            "Test-NetConnection <DNS-IP> -Port 53",
+            "tracert <DNS-IP>",
+            "必要に応じて pktmon / Wireshark 等でUDP/TCP 53の要求・応答を採取"
+          ],
+          "purpose": "TCP 53の到達性を確認する。ただしTest-NetConnectionのTCPテスト成功だけではUDP 53の正常性は証明できない。DNSは通常UDPを利用し、応答サイズや転送等でTCPも使うため、ファイアウォール、ACL、VPN、NAT、セキュリティ製品を含め実際のDNSパケットを確認する。"
+        },
+        {
+          "step": 6,
+          "title": "DNSサーバー側の役割別に調査",
+          "commands": [
+            "DNS Managerで対象ゾーンの状態、ゾーン種別、権威データ、レコード、SOAを確認",
+            "DNS ManagerでForwarders、条件付きフォワーダー、Root Hints、再帰設定を確認",
+            "nslookup <FQDN> <DNS-server-IP>"
+          ],
+          "purpose": "権威DNSならゾーン/レコード/複製/動的更新、再帰リゾルバーならフォワーダー/ルートヒント/再帰到達性を分けて調べる。ゾーンが一時停止していないか、転送許可やTCP 53が妨げられていないかも確認する。"
+        },
+        {
+          "step": 7,
+          "title": "イベントログと必要最小限の診断ログを採取",
+          "commands": [
+            "イベントビューアー > Windowsログ > システム / アプリケーション",
+            "イベントビューアー > アプリケーションとサービスログ > Microsoft > Windows > DNS-Client",
+            "DNSサーバーでは Microsoft-Windows-DNSServer の Audit / Analytical ログを必要時に確認"
+          ],
+          "purpose": "イベントIDだけで断定せず、Provider、Channel、イベント本文、時刻、対象名、サーバー名を記録する。DNS Analytical/Debugログは既定で無効のものがあり、負荷やログ容量に注意して短時間だけ有効化し、調査後に戻す。"
+        },
+        {
+          "step": 8,
+          "title": "原因層を確定し、変更は一つずつ実施",
+          "commands": [
+            "変更前のipconfig /all、DNS応答、ゾーン/フォワーダー設定、関連ログを保存",
+            "対象のDNS設定・レコード・フォワーダー・ファイアウォール規則を一項目ずつ修正",
+            "同じFQDN/レコード種別/問い合わせ先で再試験"
+          ],
+          "purpose": "DNSサーバーの一括変更、キャッシュ一斉消去、DNSSEC無効化などを先に行わない。変更前後の結果を比較し、再発条件を確認する。"
+        }
+      ],
+      "interpretation": [
+        "nslookupはWindows DNSクライアントキャッシュを使わず、指定または構成済みDNSサーバーへ問い合わせるため、通常のアプリ名前解決と結果が違う場合はキャッシュ、Hosts、名前解決フォールバック等を疑う。",
+        "短縮名だけ失敗しFQDNが成功する場合は、接続固有DNSサフィックスやDNS検索サフィックス一覧を確認する。逆にFQDNでも失敗する場合は、対象レコード、DNSサーバー応答、ネットワーク経路を確認する。",
+        "NXDOMAINは名前/レコードが存在しないという否定応答、SERVFAILはサーバー側処理や上流問い合わせ等の失敗、REFUSEDはポリシー等による拒否、タイムアウトは応答が戻らない状態であり、同じ原因として扱わない。",
+        "クライアントが複数DNSサーバーを設定している場合、全サーバーが同じように応答するとは限らない。各サーバーへ直接問い合わせて応答差を記録する。",
+        "Hostsファイルに該当エントリがある場合、DNSサーバーへの問い合わせ結果と実際のアプリ挙動が異なる場合がある。Hostsを変更する前に内容を保存する。",
+        "Test-NetConnection -Port 53はTCP接続確認であり、UDP DNS問い合わせの成否を直接判定しない。UDP 53の問題は実際のDNSクエリ/応答をパケットで確認する。",
+        "DNSサーバーの権威応答、再帰解決、フォワーダー、条件付きフォワーダー、ルートヒント、ゾーン転送は別の機能である。失敗している名前がどのゾーンに属し、どのサーバーが権威を持つかを先に確認する。",
+        "DNS ServerのAuditログとAnalyticalログは用途が異なる。Analytical/Debugログを有効化する場合は、性能・ディスク容量・ログ上書きに注意し、必要な時間だけ採取する。",
+        "DNSSEC検証失敗、動的更新失敗、AD DSのSRVレコード/DC Locator問題は、それぞれ専用診断資料（DNSSEC、動的更新、AD/DC探索）へ分岐する。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/networking/dns/troubleshoot/troubleshoot-dns-client",
+        "https://learn.microsoft.com/ja-jp/windows-server/networking/dns/troubleshoot/troubleshoot-dns-server",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues",
+        "https://learn.microsoft.com/ja-jp/powershell/module/dnsclient/resolve-dnsname",
+        "https://learn.microsoft.com/ja-jp/windows-server/networking/dns/dns-logging-and-diagnostics"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "診断の基本構成とコマンド仕様はMicrosoft公式資料に基づく。UDP/TCPの実経路、DNS応答、ゾーン状態、端末構成は環境依存であり、対象環境の実機ログ・パケットでの検証は未実施。",
+      "matchedKeywords": [
+        "DNS",
+        "名前解決",
+        "Resolve-DnsName",
+        "nslookup",
+        "ipconfig /all",
+        "DNS suffix",
+        "Hosts",
+        "DNS cache",
+        "NXDOMAIN",
+        "SERVFAIL",
+        "REFUSED",
+        "UDP 53",
+        "TCP 53",
+        "DNS forwarder",
+        "Root Hints",
+        "conditional forwarder",
+        "DNS Server Analytical",
+        "DNS Client",
+        "SRV record",
+        "DNS troubleshooting"
       ]
     }
   ]
