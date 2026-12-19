@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 347,
+  "recordCount": 348,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -1542,7 +1542,10 @@
       "sourceTitle": "Microsoft Learn - 4768(S, F): A Kerberos authentication ticket (TGT) was requested",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768",
-        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-authentication-service"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-authentication-service",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -1553,8 +1556,18 @@
         "Security",
         "監査ポリシー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式Event XMLでProvider/Channel/ID/Domain Controller限定を確認。Server 2016以降の2025-01-14以降の更新によるイベントVersion変更、RC4監査フィールドの適用条件も公式資料に記載。実機ログ検証は未実施。"
+      "steps": [
+        "DC Securityログで4768を抽出し、Account Name/Domain、Client Address、Pre-Authentication Type、Ticket Encryption Type、Result Codeを保存する。",
+        "Result Code 0x0はTGT発行成功。失敗時は0x6（ユーザーなし）、0x7（サーバー名なし）、0x8（重複プリンシパル）、0xE（暗号化方式非対応）等を確認する。",
+        "同一ユーザー・送信元IP・DCでの失敗頻度を集計し、単発の入力ミスと大量試行を区別する。",
+        "4771が同時刻に出ている場合はFailure Code、Pre-Authentication Type、Client Addressを比較する。",
+        "4769と照合し、TGT取得段階かサービスチケット取得段階か切り分ける。",
+        "w32tm /query /status と w32tm /monitor でDC・クライアント間の時刻差を確認する。",
+        "Ticket Encryption Type、MSDS-SupportedEncryptionTypes、Available Keys、DC OS/更新レベルを照合しAES/RC4不一致を特定する。",
+        "4768はDC上で生成され、監査ポリシー・OS更新レベルで記録条件やXMLフィールドが異なる。2025年1月以降の拡張イベント形式も考慮する。"
+      ],
+      "supportingSourceNote": "Microsoft公式Event XMLでProvider/Channel/ID/Domain Controller限定を確認。Server 2016以降の2025-01-14以降の更新によるイベントVersion変更、RC4監査フィールドの適用条件も公式資料に記載。実機ログ検証は未実施。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-4769",
@@ -1592,7 +1605,10 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769",
         "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-        "https://learn.microsoft.com/ja-jp/windows-server/security/kerberos/detect-remediate-rc4-kerberos"
+        "https://learn.microsoft.com/ja-jp/windows-server/security/kerberos/detect-remediate-rc4-kerberos",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -1603,8 +1619,18 @@
         "Security",
         "監査ポリシー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式Event XMLでProvider/Channel/ID/Domain Controller限定を確認。Server 2016以降の2025-01-14以降の更新によるイベントVersion変更、RC4監査フィールドの適用条件も公式資料に記載。実機ログ検証は未実施。"
+      "steps": [
+        "DC Securityログで4769を抽出し、Account Name、Service Name/SPN、Client Address、Ticket Encryption Type、Failure Codeを保存する。",
+        "Failure Code 0x0は成功。0x7（サーバー名不明）、0x8（重複プリンシパル）、0xE（暗号化方式非対応）等を確認する。",
+        "サービス名からSPNを特定し、setspn -Q <SPN>で登録先を検索、setspn -Xで重複を調査する。",
+        "KDC_ERR_S_PRINCIPAL_UNKNOWNならSPN未登録・誤登録、KDC_ERR_PRINCIPAL_NOT_UNIQUEなら複数アカウント登録を疑う。",
+        "Ticket Encryption TypeとMSDS-SupportedEncryptionTypes、Available Keysを照合し、RC4/AES鍵の不一致を確認する。",
+        "4768・4771・Kerberos/System 4・KDC警告と照合し、認証のどの段階で失敗したか切り分ける。",
+        "設定修正後のサービスアカウント鍵更新・チケット再取得は、サービス影響を評価して計画する。",
+        "4769は大量発生し得る。Failure Code 0x20等の期限切れチケットは通常動作の場合があるため、頻度・対象サービスで判断する。"
+      ],
+      "supportingSourceNote": "Microsoft公式Event XMLでProvider/Channel/ID/Domain Controller限定を確認。Server 2016以降の2025-01-14以降の更新によるイベントVersion変更、RC4監査フィールドの適用条件も公式資料に記載。実機ログ検証は未実施。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-4770",
@@ -1690,7 +1716,10 @@
       "sourceTitle": "Microsoft Learn - 4771(F): Kerberos pre-authentication failed",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771",
-        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-authentication-service"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-authentication-service",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -1701,8 +1730,18 @@
         "Security",
         "監査ポリシー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式Event XMLでProvider/Channel/IDとDC限定を確認。StatusやPreAuthTypeの詳細は公式個別イベント定義に基づく。実機ログ確認は未実施。"
+      "steps": [
+        "DC Securityログの4771からAccount Name、Client Address、Failure Code、Pre-Authentication Typeを保存する。",
+        "Failure Code 0x18は事前認証情報不一致の代表例。アカウントロック・パスワード変更直後・保存資格情報・サービス実行アカウントを確認する。",
+        "暗号化関連コードの場合はクライアント・アカウント・DCの暗号化方式と利用可能な鍵を照合する。",
+        "同一送信元IPから多数アカウントか、単一アカウントへの多数送信元かを集計する。",
+        "4768の失敗・成功イベントと照合し、Pre-authentication TypeやClient Addressを比較する。",
+        "w32tm /query /statusで時刻同期を確認する。",
+        "サービス・タスク・資格情報マネージャー等に古いパスワードが残っていないか確認する。",
+        "Audit Kerberos Authentication Serviceの監査設定とSecurityログ保持・転送状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft公式Event XMLでProvider/Channel/IDとDC限定を確認。StatusやPreAuthTypeの詳細は公式個別イベント定義に基づく。実機ログ確認は未実施。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-4772",
@@ -1739,7 +1778,10 @@
       "sourceTitle": "Microsoft Learn - Audit Kerberos Authentication Service",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-authentication-service",
-        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -1750,11 +1792,20 @@
         "Security",
         "監査ポリシー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式Audit Kerberos Authentication Service資料に4772(F)が掲載。Provider名とChannelは個別Event XML未照合のため候補として扱う。実機ログ検証は未実施。",
+      "steps": [
+        "DC Securityログで4772を抽出し、Account Name、Client Address、Failure Code等を保存する。",
+        "同じアカウント・送信元・時間帯の4768/4771を検索し、TGT要求のどの段階で失敗したか確認する。",
+        "Failure Codeを記録し、ユーザー不存在、資格情報不一致、アカウント状態、暗号化方式、時刻差などに分類する。",
+        "DC間で結果が異なる場合は複製状態・アカウント属性・パスワード変更反映をrepadmin /replsummary等で確認する。",
+        "クライアントのDNS・DC Locator・時刻同期・ネットワーク到達性を確認する。",
+        "大量失敗の送信元・特定ユーザー端末・サービス・タスクの保存資格情報を調査する。",
+        "監査ポリシーとログ保持・転送状態を確認し、必要な期間のイベントを保全する。"
+      ],
+      "supportingSourceNote": "Microsoft公式Audit Kerberos Authentication Service資料に4772(F)が掲載。Provider名とChannelは個別Event XML未照合のため候補として扱う。実機ログ検証は未実施。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
       "eventProviderCandidates": [
         "Microsoft-Windows-Security-Auditing"
-      ]
+      ],
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-4776",
@@ -4943,7 +4994,9 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -4957,8 +5010,17 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "Kerberos認証の一般的な調査方針を記録した候補。Event ID 4の個別定義は未検証であり、確定的な説明として扱わない。"
+      "steps": [
+        "SystemログのProvider Kerberos、Event ID 4の本文とStatus/Failure code、対象SPN、サーバー名を保存する。",
+        "KRB_AP_ERR_MODIFIEDの場合、SPN重複・誤登録・サービスアカウント鍵不一致を調べる。",
+        "setspn -Q <SPN>とsetspn -XでSPNの登録先・重複を確認し、実際のサービス実行アカウントと照合する。",
+        "クライアント・対象サーバー・DCの時刻をw32tm /query /statusで確認し、許容値を超える差がないか調べる。",
+        "4768/4769/4771、KDC、Netlogonイベントと照合し、チケット発行・使用の流れを確認する。",
+        "暗号化方式の不一致が示される場合はアカウント属性・OSバージョン・AES/RC4鍵の利用可能性を確認する。",
+        "Event ID 4は本文中のエラー文字列で分類する。KRB_AP_ERR_MODIFIEDと他のKerberosエラーを混同しない。"
+      ],
+      "supportingSourceNote": "Kerberos認証の一般的な調査方針を記録した候補。Event ID 4の個別定義は未検証であり、確定的な説明として扱わない。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-14",
@@ -5045,7 +5107,10 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kdc-event-16-27-des-encryption-disabled",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kdc-event-16-27-des-encryption-disabled"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kdc-event-16-27-des-encryption-disabled",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -5059,8 +5124,17 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "steps": [
+        "KDC Systemログのイベント本文、対象アカウント、サービス、エラーコードを保存する。",
+        "KDCの暗号化タイプ設定と対象アカウントのmsDS-SupportedEncryptionTypesを確認する。",
+        "Available Keys、パスワード変更時期、AES鍵が生成されているかを確認する。",
+        "4768/4769のTicket Encryption Type、MSDS-SupportedEncryptionTypes、Available Keysフィールドと照合する。",
+        "Windows Serverのバージョンと累積更新を確認し、RC4既定動作の変更・関連更新の適用状況を確認する。",
+        "古いアプリ・OSがRC4に依存していないか特定し、安易にドメイン全体の暗号化ポリシーを弱めない。",
+        "必要ならサービスアカウント鍵更新・パスワードリセットを変更管理下で計画し、依存サービスへの影響を評価する。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-27",
@@ -5096,7 +5170,10 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kdc-event-16-27-des-encryption-disabled",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kdc-event-16-27-des-encryption-disabled"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kdc-event-16-27-des-encryption-disabled",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -5110,8 +5187,17 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "steps": [
+        "KDC Event ID 27の本文、対象アカウント、要求された暗号化方式、利用可能な鍵情報を保存する。",
+        "対象アカウントのmsDS-SupportedEncryptionTypesとAvailable Keysを確認する。",
+        "サービスアカウント・コンピューターアカウントのパスワード変更時期とAES鍵生成状況を確認する。",
+        "4768/4769のTicket Encryption TypeとAccount/Service Informationを照合する。",
+        "クライアント・サービス・DCのOSバージョン、更新レベル、暗号化ポリシーを比較する。",
+        "RC4のみを要求する古いアプリか、AES鍵が存在しないアカウントかを切り分ける。",
+        "一時回避でドメイン全体の弱い暗号化を有効化せず、サービス更新・鍵再生成・個別アカウント修正を優先する。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-4000",
@@ -20507,6 +20593,67 @@
         "gpresult /hで適用結果を保存し、問題がユーザー単位・コンピューター単位・特定DCに限定されるか比較する。"
       ],
       "supportingSourceNote": "Microsoft Learnの公式資料に基づく要約。Provider・Channel・EventDataのOS世代差異は実機XMLで未検証。Event IDだけで原因を断定せず、本文・Status/Error code・Activity ID・関連イベントを照合する。"
+    },
+    {
+      "id": "DRAFT-EVENT-AUTHDNS-21",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Kerberos-Key-Distribution-Center"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft公式KDC設定資料に示されたKDC Systemイベント。OSビルド・PKINIT構成別の実機XML確認は未実施。",
+      "eventIds": [
+        "21"
+      ],
+      "code": "Event ID 21",
+      "title": "KDC - Event ID 21 PKINIT証明書ベースKerberos認証の警告",
+      "description": "KDCがPKINITを用いた証明書ベース認証処理で警告を記録した。具体的な原因はイベント本文・Status・証明書情報で判断する。",
+      "cause": "DC証明書・クライアント証明書・証明書チェーン・CRL到達性・PKINIT設定等。",
+      "solution": "イベント本文と対象DC・証明書情報を保存し、4768/4771と証明書状態を照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 21"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Kerberos KDC / PKINIT",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "KDC",
+        "Kerberos",
+        "PKINIT",
+        "証明書",
+        "スマートカード",
+        "4768",
+        "4771"
+      ],
+      "steps": [
+        "KDC Systemログの21全文・Status・対象DC・証明書情報を保存する。",
+        "PKINIT/スマートカード認証が発生した時刻と利用ユーザー・クライアントを特定する。",
+        "DC証明書の有効期限、EKU、秘密鍵、チェーン、CRL/OCSP到達性を確認する。",
+        "クライアント証明書の有効性・UPNマッピング・NTAuthストアを確認する。",
+        "同時刻の4768/4771と証明機関ログを照合する。",
+        "証明書テンプレート・DC証明書の自動登録・AD複製状態を確認する。",
+        "警告だけで認証失敗と断定せず、後続のTGT発行結果とイベント本文を確認する。"
+      ],
+      "supportingSourceNote": "KdcExtraLogLevelのPKINITエラー記録に関するMicrosoft公式資料を根拠にした候補。実際のEvent ID 21の発生条件と本文は対象環境で未確認。"
     }
   ],
   "updatedAt": "2026-12-19"
