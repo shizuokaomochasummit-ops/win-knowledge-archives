@@ -70,9 +70,9 @@
       ],
       "code": "Event ID 1014",
       "title": "DNS Client - Event ID 1014 DNS名前解決のタイムアウト",
-      "description": "DNS Clientが、指定された名前について構成済みDNSサーバーから時間内に応答を得られず、名前解決がタイムアウトしたことを示す警告。DNSサーバー自体への通信断だけでなく、特定の外部名への問い合わせが応答しない場合にも記録され得る。",
-      "cause": "DNSサーバーへの到達不能・応答遅延、誤ったDNSサーバー設定、ネットワーク経路やUDP/TCP 53の問題、DNSサーバー側の再帰・フォワーダー不備、閉域網からの外部名問い合わせなど。イベント単独では原因を特定できない。",
-      "solution": "イベント本文のFQDN、DNSサーバー、時刻を確認し、Resolve-DnsName -Name $Fqdn -Server $DnsServerIPで再現性を確認する。Get-DnsClientServerAddressで設定先を確認し、内部名と外部名を分けて調査する。閉域網で外部名だけが失敗し、内部名前解決と業務に影響がない場合は環境のDNS設計に照らして判断し、警告だけを理由に外部DNSやフォワーダーを追加しない。",
+      "description": "DNS Clientが、指定された名前について構成済みDNSサーバーから時間内に応答を得られず、名前解決がタイムアウトしたことを示す警告。イベントは問い合わせた名前と時刻を示す手掛かりであり、DNSサーバー自体への通信断を単独で証明するものではない。",
+      "cause": "DNSサーバーへの到達不能・応答遅延、誤ったDNSサーバー設定、ネットワーク経路やUDP/TCP 53の問題、DNSサーバー側の再帰・フォワーダー不備、閉域網からの外部名問い合わせなど。特定のFQDNだけ失敗する場合と複数名が失敗する場合を分ける。",
+      "solution": "イベント本文のFQDN、問い合わせ先DNS、時刻を記録し、Resolve-DnsName -Name <FQDN> -Server <DNS-IP> と nslookup <FQDN> <DNS-IP> で再現性を確認する。Get-DnsClientServerAddressとipconfig /allで設定を確認し、内部名・外部名、複数DNSサーバー、UDP/TCPの通信を比較する。閉域網で外部名だけ失敗し内部業務に影響がない場合は設計仕様に照らして判断し、警告だけを理由に外部DNSを追加しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -93,6 +93,7 @@
       "sourceTitle": "DNS Client event 1014",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/answers/questions/1640092/dns-client-event-1014",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/troubleshoot/troubleshoot-dns-client",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/ldap-session-takes-longer-target-host-names"
       ],
       "reliability": "unassessed",
@@ -107,7 +108,7 @@
         "FQDN"
       ],
       "steps": [],
-      "supportingSourceNote": "Microsoft Q&AのMicrosoft External Staff回答は、閉域網で外部FQDNを問い合わせ、DNSフォワーダーがない場合の1014を説明。LearnのLDAP名解決遅延記事にもDNS Client 1014の実例がある。閉域網での一例をすべての1014に一般化しない。Provider/チャネル/XMLは対象端末で未確認。",
+      "supportingSourceNote": "Microsoft LearnのDNSクライアント診断手順とMicrosoft Q&AのMicrosoft External Staff回答を参照。閉域網で外部FQDNを問い合わせ、DNSフォワーダーがない場合の事例は一例であり、すべての1014に一般化しない。Provider/チャネル/XMLは対象端末で未確認。",
       "eventCategory": "DNS名前解決",
       "eventLevel": "警告"
     },
