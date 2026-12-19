@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 249,
+  "recordCount": 262,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -14581,6 +14581,189 @@
         "バックアップを確保し、対象Writerやエージェントの製品手順に沿って復旧する。シャドウコピー削除・VSSサービス再起動・ホスト再起動は影響範囲を確認してから実施し、バックアップを再テストする。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 8229をホスト側、12293をゲスト側のVSS writer error例として記載。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-HYPERV-VMMS-18012",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Hyper-V-VMMS"
+      ],
+      "eventLog": "Microsoft-Windows-Hyper-V-VMMS-Admin",
+      "eventProviderScope": "Microsoft Q&Aの投稿に含まれる実イベントXMLでProviderとChannelを確認。単一投稿の環境例であり、Windows Server各バージョンの全イベント定義としては未検証。",
+      "eventIds": [
+        "18012"
+      ],
+      "code": "Event ID 18012",
+      "title": "Hyper-V VMMS - Event ID 18012 チェックポイント操作失敗",
+      "description": "Microsoft Q&Aに掲載されたWindows Server 2022 Hyper-VホストのイベントXML例では、VMのチェックポイント操作が失敗したことを記録。単独で根本原因を示すものではなく、同時刻のVMMSイベントやエラー本文と合わせて判断する。",
+      "cause": "投稿例ではチェックポイント処理の失敗またはキャンセルを記録。関連するVMMSイベント、ファイルロック、バックアップ/VSS処理の競合などを調査する。",
+      "solution": "同時刻のVMMS/AdminイベントとイベントXMLを保存し、VM名・VM ID・エラーコードを照合する。チェックポイント一覧とVHD/AVHDXの親子関係、空き容量、バックアップ処理、ファイルロックを確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 18012"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server 2022（投稿例）"
+      ],
+      "manufacturer": "",
+      "product": "Hyper-V Virtual Machine Management Service",
+      "sourceType": "web_unclassified",
+      "sourceLabel": "非公式投稿例（Microsoft Q&A）",
+      "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/2247894/hyper-v-checkpoint-problems",
+      "sourceTitle": "Hyper-V Checkpoint Problems - Microsoft Q&A",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/answers/questions/2247894/hyper-v-checkpoint-problems",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/virtualization/hyper-v-snapshots-checkpoints-differencing-disks"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Hyper-V",
+        "VMMS",
+        "checkpoint",
+        "チェックポイント",
+        "AVHDX",
+        "VHDX",
+        "merge",
+        "disk merge",
+        "0x80070020"
+      ],
+      "steps": [
+        "Microsoft-Windows-Hyper-V-VMMS-Adminログで該当イベントを開き、Provider、Channel、VM名、VM ID、イベントXMLを保存する。",
+        "同時刻の18012・18014・19100など関連イベントと、Hyper-V-Worker、VSS、バックアップ製品のログを時系列で照合する。",
+        "VMのチェックポイント一覧とGet-VMHardDiskDrive/Get-VHDでAVHDX/VHDXのPath・ParentPathを確認し、欠落・不整合がないか調べる。",
+        "19100で0x80070020がある場合は、Resource MonitorやSysinternals Handle等でファイルを保持するプロセスを特定する。空き容量、バックアップ処理、ウイルス対策除外設定も確認する。",
+        "修復前にVMファイル一式をバックアップする。VM停止や計画停止を確保し、親子関係を確認してからHyper-V ManagerのEdit DiskまたはMerge-VHDで子から親へ順に処理する。AVHDXを直接削除しない。"
+      ],
+      "supportingSourceNote": "Event ID・Provider・Channel・本文はMicrosoft Q&Aの単一投稿に含まれる実イベントXMLに基づく。Microsoft公式トラブルシューティング資料はAVHDXチェーン破損、ファイルロック、空き容量不足、バックアップ競合の調査方法を補足する。IDの一般的な意味・OS横断の適用範囲は未確認。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-HYPERV-VMMS-18014",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Hyper-V-VMMS"
+      ],
+      "eventLog": "Microsoft-Windows-Hyper-V-VMMS-Admin",
+      "eventProviderScope": "Microsoft Q&Aの投稿に含まれる実イベントXMLでProviderとChannelを確認。単一投稿の環境例であり、Windows Server各バージョンの全イベント定義としては未検証。",
+      "eventIds": [
+        "18014"
+      ],
+      "code": "Event ID 18014",
+      "title": "Hyper-V VMMS - Event ID 18014 チェックポイント操作キャンセル",
+      "description": "Microsoft Q&Aに掲載されたWindows Server 2022 Hyper-VホストのイベントXML例では、VMのチェックポイント操作がキャンセルされたことを記録。オブジェクト使用中などの同時発生エラー、バックアップ処理との競合を時系列で確認する。",
+      "cause": "投稿例ではチェックポイント処理の失敗またはキャンセルを記録。関連するVMMSイベント、ファイルロック、バックアップ/VSS処理の競合などを調査する。",
+      "solution": "同時刻のVMMS/AdminイベントとイベントXMLを保存し、VM名・VM ID・エラーコードを照合する。チェックポイント一覧とVHD/AVHDXの親子関係、空き容量、バックアップ処理、ファイルロックを確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 18014"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server 2022（投稿例）"
+      ],
+      "manufacturer": "",
+      "product": "Hyper-V Virtual Machine Management Service",
+      "sourceType": "web_unclassified",
+      "sourceLabel": "非公式投稿例（Microsoft Q&A）",
+      "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/2247894/hyper-v-checkpoint-problems",
+      "sourceTitle": "Hyper-V Checkpoint Problems - Microsoft Q&A",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/answers/questions/2247894/hyper-v-checkpoint-problems",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/virtualization/hyper-v-snapshots-checkpoints-differencing-disks"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Hyper-V",
+        "VMMS",
+        "checkpoint",
+        "チェックポイント",
+        "AVHDX",
+        "VHDX",
+        "merge",
+        "disk merge",
+        "0x80070020"
+      ],
+      "steps": [
+        "Microsoft-Windows-Hyper-V-VMMS-Adminログで該当イベントを開き、Provider、Channel、VM名、VM ID、イベントXMLを保存する。",
+        "同時刻の18012・18014・19100など関連イベントと、Hyper-V-Worker、VSS、バックアップ製品のログを時系列で照合する。",
+        "VMのチェックポイント一覧とGet-VMHardDiskDrive/Get-VHDでAVHDX/VHDXのPath・ParentPathを確認し、欠落・不整合がないか調べる。",
+        "19100で0x80070020がある場合は、Resource MonitorやSysinternals Handle等でファイルを保持するプロセスを特定する。空き容量、バックアップ処理、ウイルス対策除外設定も確認する。",
+        "修復前にVMファイル一式をバックアップする。VM停止や計画停止を確保し、親子関係を確認してからHyper-V ManagerのEdit DiskまたはMerge-VHDで子から親へ順に処理する。AVHDXを直接削除しない。"
+      ],
+      "supportingSourceNote": "Event ID・Provider・Channel・本文はMicrosoft Q&Aの単一投稿に含まれる実イベントXMLに基づく。Microsoft公式トラブルシューティング資料はAVHDXチェーン破損、ファイルロック、空き容量不足、バックアップ競合の調査方法を補足する。IDの一般的な意味・OS横断の適用範囲は未確認。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-HYPERV-VMMS-19100",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Hyper-V-VMMS"
+      ],
+      "eventLog": "Microsoft-Windows-Hyper-V-VMMS-Admin",
+      "eventProviderScope": "Microsoft Q&Aの投稿に含まれる実イベントXMLでProviderとChannelを確認。単一投稿の環境例であり、Windows Server各バージョンの全イベント定義としては未検証。",
+      "eventIds": [
+        "19100"
+      ],
+      "code": "Event ID 19100",
+      "title": "Hyper-V VMMS - Event ID 19100 バックグラウンドディスクマージ失敗",
+      "description": "Microsoft Q&Aに掲載されたイベントXML例では、バックグラウンドディスクマージが失敗し、別プロセスがファイルを使用中というエラーとHRESULT 0x80070020が記録されている。AVHDX/VHDXファイルのロックを調査する。",
+      "cause": "投稿例では0x80070020（別プロセスがファイルを使用中）。バックアップエージェント、VSS処理、ウイルス対策、他のHyper-Vプロセス等によるAVHDX/VHDXのファイルロックが候補。",
+      "solution": "同時刻のVMMS/AdminイベントとイベントXMLを保存し、VM名・VM ID・エラーコードを照合する。チェックポイント一覧とVHD/AVHDXの親子関係、空き容量、バックアップ処理、ファイルロックを確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 19100"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server 2022（投稿例）"
+      ],
+      "manufacturer": "",
+      "product": "Hyper-V Virtual Machine Management Service",
+      "sourceType": "web_unclassified",
+      "sourceLabel": "非公式投稿例（Microsoft Q&A）",
+      "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/2247894/hyper-v-checkpoint-problems",
+      "sourceTitle": "Hyper-V Checkpoint Problems - Microsoft Q&A",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/answers/questions/2247894/hyper-v-checkpoint-problems",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/virtualization/hyper-v-snapshots-checkpoints-differencing-disks"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Hyper-V",
+        "VMMS",
+        "checkpoint",
+        "チェックポイント",
+        "AVHDX",
+        "VHDX",
+        "merge",
+        "disk merge",
+        "0x80070020"
+      ],
+      "steps": [
+        "Microsoft-Windows-Hyper-V-VMMS-Adminログで該当イベントを開き、Provider、Channel、VM名、VM ID、イベントXMLを保存する。",
+        "同時刻の18012・18014・19100など関連イベントと、Hyper-V-Worker、VSS、バックアップ製品のログを時系列で照合する。",
+        "VMのチェックポイント一覧とGet-VMHardDiskDrive/Get-VHDでAVHDX/VHDXのPath・ParentPathを確認し、欠落・不整合がないか調べる。",
+        "19100で0x80070020がある場合は、Resource MonitorやSysinternals Handle等でファイルを保持するプロセスを特定する。空き容量、バックアップ処理、ウイルス対策除外設定も確認する。",
+        "修復前にVMファイル一式をバックアップする。VM停止や計画停止を確保し、親子関係を確認してからHyper-V ManagerのEdit DiskまたはMerge-VHDで子から親へ順に処理する。AVHDXを直接削除しない。"
+      ],
+      "supportingSourceNote": "Event ID・Provider・Channel・本文はMicrosoft Q&Aの単一投稿に含まれる実イベントXMLに基づく。Microsoft公式トラブルシューティング資料はAVHDXチェーン破損、ファイルロック、空き容量不足、バックアップ競合の調査方法を補足する。IDの一般的な意味・OS横断の適用範囲は未確認。",
       "updatedAt": "2026-12-19"
     }
   ]
