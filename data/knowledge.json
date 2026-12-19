@@ -4815,16 +4815,23 @@
       "type": "stopcode",
       "title": "DRIVER_VERIFIER_DMA_VIOLATION",
       "code": "0x000000E6",
-      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
-      "cause": "Driver VerifierのDMA検証で違反が検出された状態です。パラメーター1が違反種別を示し、DMAバッファーの範囲外アクセス、二重解放、未マップ領域のフラッシュ、IOMMUによるDMA違反など多くの種類があります。Driver Verifierを有効にしていない場合にも発生し得るため、設定状態を確認します。",
-      "solution": "パラメーター1をMicrosoft公式資料の違反一覧と照合し、デバッガーの追加メッセージとダンプから対象ドライバーを特定します。Driver Verifierを意図せず有効にした場合は無効化を検討し、対象ドライバーを更新・削除します。起動できない場合はセーフモードや回復環境からVerifier設定を解除します。",
-      "steps": "パラメーター1～4とデバッガーの違反メッセージを記録する\nパラメーター1の値をMicrosoft公式資料のDMA違反一覧と照合する\nDriver Verifierの有効状態と対象ドライバーを確認する\nWinDbgの !analyze -v で違反を起こしたドライバーを調べる\nVerifierを意図せず有効にした場合は解除し、対象ドライバーを更新または切り戻す",
+      "description": "DRIVER_VERIFIER_DMA_VIOLATION（0xE6）は、Driver VerifierのDMA検証で違反が検出されたことを示すBug Checkです。パラメーター1が違反の種類を示し、デバッガーには追加の説明が表示される場合があります。Microsoft資料では、Driver Verifierを明示的に有効にしていない環境でもE6が発生し得るとされています。",
+      "cause": "DMAを使用するドライバーまたはデバイスの処理で、DMAバッファーやマップレジスタの扱い、DMAマッピング解除、IOMMUによるアクセス制御などに違反が検出された可能性があります。具体的な原因はパラメーター1とデバッガーメッセージで異なります。Kernel DMA Protection環境では、レガシーPCIデバイスのDMA動作に関連する既知事例もMicrosoftから報告されています。",
+      "solution": "まずダンプをWinDbgで開いて「!analyze -v」を実行し、パラメーター1とデバッガーの違反メッセージをMicrosoft公式の0xE6一覧と照合します。Driver Verifierの有効状態・監視対象を確認し、対象ドライバーの更新またはロールバックを検討します。Driver Verifierを使用していないのに発生する場合は、DMA VerificationやKernel DMA Protection、BIOS/UEFI設定、デバイスの互換性も確認します。BIOSでDMA保護を無効化する回避策は特定の既知事例に限られ、一般的な対処として安易に実施しないでください。",
+      "steps": [
+        "WinDbgでダンプを開き「!analyze -v」を実行する。",
+        "Bug Check 0xE6のパラメーター1を記録し、Microsoft公式の0xE6資料で該当する違反内容を確認する。",
+        "デバッガーに表示された違反メッセージ、スタックトレース、対象ドライバー名を確認する。",
+        "Driver Verifierの設定と監視対象を確認する。意図せず有効にした場合は、回復手段を確保したうえで解除を検討する。",
+        "ネットワーク・ストレージ・USB・PCIeなどDMAを利用するデバイスのドライバー、ファームウェア、BIOS/UEFIをメーカー公式情報で確認する。",
+        "Kernel DMA Protection関連の既知事例に一致する場合のみ、該当するMicrosoft資料の適用条件と回避策を確認する。"
+      ],
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe6--driver-verifier-dma-violation",
-      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xe6--driver-verifier-dma-violation",
+      "sourceTitle": "Microsoft Learn: Bug Check 0xE6 / DMA Verification / 0xE6の既知事例",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
@@ -4835,7 +4842,16 @@
         "停止コード",
         "0X000000E6",
         "DRIVER_VERIFIER_DMA_VIOLATION",
-        "0x000000E6"
+        "0x000000E6",
+        "DMA",
+        "DMA Verification",
+        "Driver Verifier",
+        "IOMMU",
+        "Kernel DMA Protection",
+        "DMAr",
+        "0xE6",
+        "!analyze -v",
+        "WinDbg"
       ],
       "occurrenceCodes": [],
       "eventIds": [],
@@ -4853,8 +4869,21 @@
         "DRIVER_VERIFIER_DMA_VIOLATION",
         "0x000000E6"
       ],
-      "updatedAt": "2026-12-16",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料、DMA Verification資料、およびWindows Client/Serverの既知事例を照合。個々の端末での原因ドライバー特定とOS別の発生条件確認は未実施。",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xe6--driver-verifier-dma-violation",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/devtest/dma-verification",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/stop-error-0xe6-wireless-device-driver-dmar",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/stop-code-driver-verifier-dma-violation"
+      ],
+      "microsoftDetail": {
+        "cause": "0xE6はDriver Verifier DMA Verification違反を表す。パラメーター1が違反種別を識別し、デバッガーが詳細メッセージを表示する。Driver Verifierが有効でない場合にもE6の主要コードが発生し得る。",
+        "parameterDetails": "パラメーター1が最重要で、違反の種類を識別する。パラメーター2～4の意味はパラメーター1のサブタイプごとに異なるため、汎用的に固定解釈せず、個別の公式一覧とデバッガーメッセージを参照する。",
+        "parameterSource": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xe6--driver-verifier-dma-violation",
+        "resolution": "Microsoft公式資料は、意図せずDriver Verifierを使用している場合は無効化を検討し、原因ドライバーの削除を検討するよう説明。DMA Verification資料ではDMAを直接使用するドライバーやミニポートの検証用途を説明。",
+        "notes": "別の既知事例として、Windows Clientの特定条件下で無線ドライバーの有効/無効切替を繰り返すと発生する問題（KB4576784）と、Kernel DMA Protection環境でのレガシーPCI機器に関するWindows Server事例がある。これらは特定条件の事例であり、0xE6全般の原因と混同しない。"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-000000F0",
