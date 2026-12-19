@@ -1,0 +1,107 @@
+{
+  "generatedAt": "2026-12-19",
+  "status": "unreviewed",
+  "count": 3,
+  "notice": "GPUメーカー別の切り分けメモ。ドライバー更新はPCメーカー/OEM版を優先し、機種・GPU・Windows版に適合するパッケージを選ぶ。イベントIDをメーカー共通の固定仕様とみなさない。",
+  "records": [
+    {
+      "id": "DRAFT-GPU-VENDOR-INTEL-TDR",
+      "type": "diagnostic_guide",
+      "category": "GPU・ディスプレイ",
+      "manufacturer": "Intel",
+      "title": "Intel Graphics：TDR／Display driver stopped responding の切り分け",
+      "description": "画面が一瞬暗転して復帰するTDRはWindowsがGPU/表示ドライバーの応答停止を検出して回復した状態。Intel公式資料はドライバー更新を案内し、PCメーカー独自ドライバーが必要な機種ではOEM版を優先するよう注意している。",
+      "steps": [
+        "イベントビューアーのWindowsログ→システムでDisplay 4101、同時刻のWHEA・Kernel-Power等を確認する。",
+        "デバイスマネージャーで内蔵GPUの正確な製品名、ドライバー提供元・バージョンを記録する。",
+        "ノートPC・メーカー製PCでは先にPCメーカーの対応ドライバーとBIOSを確認する。",
+        "OEM版で改善しない場合に限り、Intel Driver & Support Assistant等の汎用ドライバー適用可否を確認する。",
+        "更新直後に発生した場合は、デバイスマネージャーのロールバックまたはOEM提供の既知正常版を検討する。"
+      ],
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "Intel公式サポート",
+      "sourceUrls": [
+        "https://www.intel.com/content/www/us/en/support/articles/000022448/graphics-drivers.html"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Intel Graphics",
+        "TDR",
+        "Display 4101",
+        "内蔵GPU",
+        "ドライバー更新",
+        "OEMドライバー"
+      ]
+    },
+    {
+      "id": "DRAFT-GPU-VENDOR-AMD-TIMEOUT",
+      "type": "diagnostic_guide",
+      "category": "GPU・ディスプレイ",
+      "manufacturer": "AMD",
+      "title": "AMD Radeon：Driver Timeout／TDR の切り分け",
+      "description": "AMD公式の安定性トラブルシューティングは、既知のグラフィックスドライバー問題に対するFactory Resetを伴うクリーンインストール、AMD Cleanup Utility、リリースノートの既知問題確認、問題がない以前のドライバーへのロールバックを案内している。特定ゲーム・機能・GPU世代に限る既知問題があるため、全環境に同じ対処を適用しない。",
+      "steps": [
+        "イベントビューアーのDisplay 4101、BugCheck 1001、WHEA、Kernel-Powerを時刻で照合する。",
+        "AMD Softwareのバージョン、GPU型番、Windowsビルド、発生するゲーム・動画・オーバーレイ・HAGS設定を記録する。",
+        "AMD公式リリースノートでGPU世代・ゲーム・機能に該当する既知問題と修正を確認する。",
+        "必要な場合にAMD Cleanup UtilityまたはインストーラーのFactory Resetを使い、適合するドライバーをクリーンインストールする。",
+        "更新後に悪化した場合は、AMD公式が案内する既知正常版へのロールバックを検討する。オーバークロックや温度・電源も別途確認する。"
+      ],
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "AMD公式サポート",
+      "sourceUrls": [
+        "https://www.amd.com/en/resources/support-articles/faqs/TS-Tips.html",
+        "https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-26-10-2.html"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "AMD Radeon",
+        "Driver Timeout",
+        "TDR",
+        "AMD Cleanup Utility",
+        "Factory Reset",
+        "ドライバー ロールバック",
+        "既知問題"
+      ]
+    },
+    {
+      "id": "DRAFT-GPU-VENDOR-NVIDIA-TDR",
+      "type": "diagnostic_guide",
+      "category": "GPU・ディスプレイ",
+      "manufacturer": "NVIDIA",
+      "title": "NVIDIA GeForce：nvlddmkm／TDR の切り分け",
+      "description": "NVIDIA環境ではイベント本文やダンプにnvlddmkm.sys等が現れる場合があるが、モジュール名だけでGPU故障やNVIDIAドライバー単独の原因と断定しない。NVIDIA公式ドライバーページでGPU製品・OS・ドライバー種別（DCH/Standard）を正しく選択する。NVIDIAサポートフォーラムのスタッフ回答ではクリーンインストールや問題発生前のドライバーへのロールバック、フリーズ時のダンプ取得を案内する例がある。",
+      "steps": [
+        "イベントビューアーのDisplay 4101とイベント本文、BugCheck 0x116のダンプ内IMAGE_NAME/MODULE_NAMEを確認する。",
+        "GPU型番はデバイスマネージャーまたはNVIDIAコントロールパネルのシステム情報で確認する。",
+        "NVIDIA公式ドライバーページでWindows版、GPU製品、DCH/Standardを一致させる。既存のDriver Typeも確認する。",
+        "問題がドライバー更新後に始まった場合は、既知正常版へのロールバックを比較する。クリーンインストールは変更前のバージョンと設定を記録してから実施する。",
+        "ゲーム・動画・複数モニター・オーバーレイ等の再現条件を分離し、温度・電源・オーバークロックも確認する。"
+      ],
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "NVIDIA公式ドライバー情報＋NVIDIAスタッフ回答例",
+      "sourceUrls": [
+        "https://www.nvidia.com/en-us/geforce/drivers/results/",
+        "https://www.nvidia.com/en-us/geforce/forums/game-ready-drivers/13/590992/geforce-grd-61714-feedback-thread-released-92226/3626301/"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "NVIDIA GeForce",
+        "nvlddmkm",
+        "TDR",
+        "Display 4101",
+        "0x116",
+        "DCH",
+        "Standard",
+        "クリーンインストール",
+        "ロールバック"
+      ]
+    }
+  ]
+}
