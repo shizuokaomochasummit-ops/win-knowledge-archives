@@ -1615,9 +1615,9 @@
       ],
       "code": "Event ID 4776",
       "title": "Account Logon - Event ID 4776 ドメインコントローラーがアカウント資格情報を検証した",
-      "description": "NTLM資格情報検証の監査イベント。",
-      "cause": "監査イベントのため、記録されたこと自体が障害を意味するとは限らない。監査ポリシー、対象サーバー、操作内容により発生条件が異なる。",
-      "solution": "イベント詳細/XMLでアカウント・対象オブジェクト・要求内容・結果を確認し、同時刻の関連ログおよび変更作業記録と照合する。必要なイベントが記録されない場合は該当する高度な監査ポリシーと監査対象のSACLを確認する。",
+      "description": "NTLM認証を使用して資格情報検証が行われるたびに生成される監査イベント。資格情報の権威元コンピューターに記録され、ドメインアカウントでは通常ドメインコントローラー、ローカルアカウントではローカル資格情報を保持する端末に記録される。成功・失敗の両方があり、宛先コンピューター名ではなく認証元のSource Workstationが記録される。",
+      "cause": "NTLM資格情報検証が行われたことを示す。FailureイベントでError Codeが0x0以外の場合は検証失敗。誤パスワード、アカウント状態、古い保存資格情報、サービス・タスクなどが候補。イベントには宛先サーバー名が含まれないため、これだけで接続先を特定しない。",
+      "solution": "TargetUserName/Logon Account、Workstation/Source Workstation、Package Name、Error Codeを確認する。ドメインアカウントではDC上の4776を認証元端末名の起点にし、端末側の4625、サーバー側のログオンイベント、同時刻の4740と照合する。宛先サーバー情報は別ログやネットワーク記録で補う。成功イベントも大量発生するため、件数だけで攻撃・障害と断定しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -1635,6 +1635,7 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn - Advanced Audit Policy Configuration",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4776",
         "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
       ],
       "reliability": "unassessed",
@@ -1647,7 +1648,7 @@
         "監査ポリシー"
       ],
       "steps": [],
-      "supportingSourceNote": "イベント概要はMicrosoft公式資料に基づく。Provider・ログの実機確認、OSバージョン別の差異、監査ポリシー有効化条件は未検証。重要度は公式資料に明記されていないため設定していない。"
+      "supportingSourceNote": "Microsoft Learn Event 4776公式仕様に基づく。NTLM資格情報検証時に権威元コンピューターで生成され、Source Workstationを含むが宛先コンピューター情報は含まれない。"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-4777",
@@ -4997,9 +4998,9 @@
       ],
       "code": "Event ID 4015",
       "title": "DNS - Event ID 4015 Active Directoryから重大なエラーが返された",
-      "description": "DNS Server役割を実行するDCでActive Directory由来の重大エラーが発生した。Event IDだけでは原因を特定できず、拡張エラーコード（例：00002095、0000051B、ADMIN_LIMIT_EXCEEDED）を読み分ける必要がある。",
-      "cause": "00002095はRODCから書き込み可能DCへの接続問題、0000051BはADオブジェクトのアクセス権限問題、ADMIN_LIMIT_EXCEEDEDは降格済みDC由来の孤立DNSレコード等が関連する。",
-      "solution": "イベントXMLのProvider・Log Nameと拡張エラーコードを記録し、RODC接続、ADオブジェクトACL、孤立DNSレコードのシナリオ別に調査する。",
+      "description": "DNS Server役割を実行するDCで、Active Directory由来の重大エラーが発生したことを示す。Event IDだけでは原因を特定できず、イベント本文の拡張エラーコードを読み分ける必要がある。",
+      "cause": "Microsoft資料では、00002095はDNSを実行するRODCが書き込み可能DCへ接続できないケース、0000051BはADオブジェクトのアクセス許可問題、ADMIN_LIMIT_EXCEEDEDは降格済みDC由来の孤立エントリが多いケースが示されている。ほかのエラーコードもあるため、この3種類だけに限定しない。",
+      "solution": "イベントのProvider・Log Name・拡張エラーコード・発生頻度を記録する。00002095ならRODCから書き込み可能DCへの接続とDNSを確認、0000051Bなら対象ADオブジェクトのアクセス許可を調査、ADMIN_LIMIT_EXCEEDEDならDNSアプリケーションディレクトリパーティション内の孤立レコードと降格済みDCを調査する。エラーコードを確認せずDNSサービス再起動だけで対処しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -5033,7 +5034,7 @@
         "ログオン認証"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "supportingSourceNote": "Microsoft Learnの4015専用資料に記載された複数の原因シナリオに基づく。原因判定はイベント本文の拡張エラーコードを優先する。"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-4016",
@@ -8241,9 +8242,9 @@
       ],
       "code": "Event ID 4013",
       "title": "DNS Server - Event ID 4013 Active Directoryの起動・初期同期完了を待機",
-      "description": "AD統合DNSを使用するドメインコントローラーで、DNS ServerがActive DirectoryへのアクセスまたはAD DSの初期同期完了を待機している状態。起動後に繰り返し記録される場合がある。",
-      "cause": "AD DSの起動・初期同期未完了、DC間レプリケーションやDNS名前解決の問題、起動時のDC到達性不足など。4013が出たというだけでDNS設定不良と断定しない。",
-      "solution": "イベントの本文・エラーコード・継続時間を確認。AD DSの起動状態、Directory Serviceログ、DNS名前解決、repadmin /showrepl、dcdiag /test:dnsを確認する。仮想DCの初期同期中は正常な待機イベントの場合があるため、同期完了後も継続するか区別する。",
+      "description": "AD統合DNSゾーンをホストするDCで、DNS ServerサービスがAD DSの起動または初期同期完了を待っている状態を示す。初期同期が終わるまでDNSゾーンを読み込めず、初期同期中は一定間隔で繰り返し記録されることがある。",
+      "cause": "AD DSが起動中、初期レプリケーション未完了、他DCへのDNS名前解決やネットワーク接続に問題があるなど。仮想化DCの起動・クローン処理では、初期同期待ちとして一時的に記録される場合がある。",
+      "solution": "イベント本文が「AD DSの初期同期待ち」か「ADを開けない」かを確認し、発生回数と継続時間を記録する。Directory Serviceログ、repadmin /showrepl、dcdiag /test:dns、DC間のDNS解決を確認する。仮想DCでは初期同期完了後にイベントが止まるか確認し、単発・起動直後だけなら直ちにDNSサービス再起動やレジストリ変更を行わない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8278,7 +8279,7 @@
         "ドメインコントローラー"
       ],
       "steps": [],
-      "supportingSourceNote": "Microsoft公式資料のイベント例ではEvent Source DNS。仮想化DCの資料ではDNS-Server-Service表記もあるため、Provider/ChannelはイベントXMLで個別確認が必要。実機ログ検証は未実施。"
+      "supportingSourceNote": "Microsoft Learnの4013専用トラブルシューティングと仮想化DC資料に基づく。4013にはAD DS初期同期待ち等の状態があり、イベント本文と継続時間で判断する。"
     },
     {
       "id": "DRAFT-EVENT-DNS-2501",
