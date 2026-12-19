@@ -550,6 +550,16 @@
     return new Set(values.map(value => String(value || "").trim().toLowerCase()).filter(Boolean));
   }
 
+  function eventLogSet(item) {
+    const values = [
+      item.eventLog,
+      item.logName,
+      item.channel,
+      item.eventChannel
+    ];
+    return new Set(values.map(value => String(value || "").trim().toLowerCase()).filter(Boolean));
+  }
+
   function eventModelIdentifiers(item) {
     const raw = [item.model, item.models].filter(Boolean).map(toSearchText).join(" ");
     const matches = [
@@ -569,6 +579,12 @@
     const providersB = eventProviderSet(b);
     if (providersA.size && providersB.size &&
         ![...providersA].some(value => providersB.has(value))) return false;
+
+    // 同じProviderでもSystem / Security / Operationalなどログが異なる場合は別記録にする。
+    const logsA = eventLogSet(a);
+    const logsB = eventLogSet(b);
+    if (logsA.size && logsB.size &&
+        ![...logsA].some(value => logsB.has(value))) return false;
 
     const scopeA = eventRecordScope(a);
     const scopeB = eventRecordScope(b);
@@ -1894,9 +1910,11 @@
       const registeredKnowledge = data.knowledge.filter(x => x.type !== "command");
       const integratedDrafts = [...draftData.knowledge, ...networkDiagnosticRecords, ...networkEventRecords, ...dedicatedEventRecords];
       const allIds = integratedDrafts.map(x => x.id);
-      if (new Set(allIds).size !== allIds.length ||
-          registeredKnowledge.some(x => allIds.includes(x.id))) {
-        throw new Error("統合データ内に重複IDがあります。保存を中止しました。");
+      // 未確認データ内の内部ID重複は不正として停止する。
+      // 登録済みデータとの同一IDは許可し、allItems()側で同一内容を統合する。
+      // Event IDはProvider・ログ名・OS・メーカー・機種が異なる場合に別記録として保持する。
+      if (new Set(allIds).size !== allIds.length) {
+        throw new Error("未確認データ内に重複IDがあります。保存を中止しました。");
       }
       const totalItems = registeredKnowledge.length + integratedDrafts.length;
       showImportProgress(
