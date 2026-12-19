@@ -17136,7 +17136,10 @@
         "管理者権限でvssadmin list writersを実行し、System WriterまたはSqlServerWriterの状態とエラーを確認する。",
         "Event ID 513ではCAPI2のOnIdentity失敗とアクセス拒否、517ではSystem Writerが見つからない原因を調べる。",
         "Event ID 521では同時刻のVSS Writerイベントを確認する。SQL環境ではSQLWRITER 24583、SQLVDI 1、SQL ServerのNative Errorと対象インスタンス名を照合する。",
-        "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。"
+        "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。",
+        "イベント本文のOnIdentity失敗対象とHRESULTを確認し、System Writerが参照するファイル・コンポーネントへのアクセス拒否かを切り分ける。",
+        "Cryptographic Servicesの状態、同時刻のCBS/コンポーネントストア関連イベント、最近のセキュリティ製品・権限変更を確認する。",
+        "ACLを変更する場合はイベントに記録された対象だけを調査し、システム全体の既定ACLを一括変更しない。"
       ],
       "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。",
       "updatedAt": "2026-12-19"
@@ -17197,7 +17200,10 @@
         "vssadmin list writersでSystem Writerを含むWriter状態を確認し、517と同時刻のCAPI2 513などのエラーを照合する。",
         "バックアップ先がローカルディスクならDisk/Ntfs/Systemログの129（デバイスリセット）、153（I/O再試行）、157（ディスク取り外し）、55（ファイルシステム破損）、98（Full CHKDSK要求）などを確認する。",
         "ネットワーク共有やNASが保存先なら、名前解決・ネットワーク到達性・SMB接続・バックアップ実行アカウントの共有/NTFS権限・保存先容量を確認する。ローカル保存先ならDisk ManagementでOnline/Healthy状態と空き容量を確認する。",
-        "重要データのバックアップを確保してから、原因に対応する。ファイルシステム修復やディスクオフライン化は停止時間とデータ保護を確保して実施し、保存先の再初期化・再フォーマットは安易に行わない。最後にバックアップを再実行し復元可能性も確認する。"
+        "重要データのバックアップを確保してから、原因に対応する。ファイルシステム修復やディスクオフライン化は停止時間とデータ保護を確保して実施し、保存先の再初期化・再フォーマットは安易に行わない。最後にバックアップを再実行し復元可能性も確認する。",
+        "wbadmin get versionsで既存のバックアップ世代を確認し、バックアップ先の接続・容量・アクセス可能性を検証する。",
+        "System WriterがStableでない場合は、イベント本文・Writer状態・CAPI2 513を基にSystem Writerの対象ファイルと権限を調べる。",
+        "復旧後はシステム状態バックアップを再実行し、完了ログと復元に必要なバックアップ世代が保持されていることを確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。 Microsoft Learnのデータ破損/ディスクエラーガイダンスは、Disk 129/153/157、Ntfs 55、98をストレージ/ファイルシステム障害の調査対象として列挙。これらはEvent ID 517と同じ原因を意味するものではなく、同時刻の関連証拠として照合する。",
       "updatedAt": "2026-12-19"
@@ -17258,7 +17264,10 @@
         "同時刻のVSS Writerイベントとvssadmin list writersを確認し、Failed状態のWriter名・Writer ID・HRESULTを特定する。521だけでSQL Writerが原因と決めつけない。",
         "SQL Server環境では最初に記録されたSQLVDI Provider Event ID 1のInstance名を確認する。続いてSQLWRITER Event ID 24583のHRESULT、SQLSTATE、Native Error、対象データベース名をSQL Server ERRORLOGと照合する。",
         "SQL以外のWriterが失敗している場合は、該当アプリケーションのログ・サービス・Writer固有の要件を調査する。バックアップ先の容量やDisk/Ntfsログも同時刻で照合する。",
-        "根本原因を修正してからバックアップを再実行する。SQL Serverサービス停止による切り分けは、依存アプリケーションと業務影響を確認し、承認された保守時間内でのみ実施する。"
+        "根本原因を修正してからバックアップを再実行する。SQL Serverサービス停止による切り分けは、依存アプリケーションと業務影響を確認し、承認された保守時間内でのみ実施する。",
+        "wbadmin get statusとWindowsServerBackup/Operationalログで失敗したジョブ、対象ボリューム、開始・終了時刻を確認する。",
+        "バックアップ先のI/O・空き容量・アクセス権と、VSS Provider/Writerの状態を別々に確認し、結果イベント521だけから原因を断定しない。",
+        "原因修正後に小規模な対象でVSSバックアップを検証し、その後に本番バックアップと復元確認を行う。"
       ],
       "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。 Microsoft Learnの事例では0x800423F4によるVSS処理失敗時、最初に記録されたSQLVDIエラーから問題のSQL Serverインスタンスを特定し、SQLWRITER Event ID 24583等と時系列で調査する。521はバックアップ全体の失敗を示す結果イベントであり、根本原因はWriter側のイベントを確認する。 Microsoft Learn KB 2615182（SQL Server VSS Writerが原因でWindows Server Backupが失敗）は0x800423F4、Backup Event ID 521、SQLVDI Event ID 1、SQLWRITER Event ID 24583のログ例を示す。問題のSQLインスタンスは通常、最初に記録されたSQLVDIエラーに名前が記載され、SQLWRITERイベントはデータベース名やNative Errorを示す。521は結果イベントであり、Writerの特定は前後のログから行う。",
       "updatedAt": "2026-12-19"
@@ -17318,7 +17327,10 @@
         "管理者権限でvssadmin list writersを実行し、System WriterまたはSqlServerWriterの状態とエラーを確認する。",
         "Event ID 513ではCAPI2のOnIdentity失敗とアクセス拒否、517ではSystem Writerが見つからない原因を調べる。",
         "Event ID 521では同時刻のVSS Writerイベントを確認する。SQL環境ではSQLWRITER 24583、SQLVDI 1、SQL ServerのNative Errorと対象インスタンス名を照合する。",
-        "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。"
+        "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。",
+        "イベント本文からSQL Serverインスタンス名、データベース名、SQLSTATE、Native Error、HRESULTを抽出する。",
+        "該当インスタンスのSQL Server ERRORLOGとWindows Applicationログを同時刻で照合し、BACKUP DATABASEの失敗理由を確認する。",
+        "SQLWriterサービスの再起動やSQL Server停止は、対象インスタンスと依存アプリケーションへの影響を評価した保守時間内に限定する。"
       ],
       "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。",
       "updatedAt": "2026-12-19"
@@ -17378,7 +17390,10 @@
         "管理者権限でvssadmin list writersを実行し、System WriterまたはSqlServerWriterの状態とエラーを確認する。",
         "Event ID 513ではCAPI2のOnIdentity失敗とアクセス拒否、517ではSystem Writerが見つからない原因を調べる。",
         "Event ID 521では同時刻のVSS Writerイベントを確認する。SQL環境ではSQLWRITER 24583、SQLVDI 1、SQL ServerのNative Errorと対象インスタンス名を照合する。",
-        "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。"
+        "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。",
+        "イベント本文のTriggerAbort、Instance名、VDIセッション情報を記録し、直前に発生したSQLWRITER 24583やVSSエラーを探す。",
+        "対象SQL ServerインスタンスのERRORLOGでバックアップ開始・中断・Native Errorを確認し、バックアップ製品側ログのジョブIDと照合する。",
+        "SQLVDI Event ID 1だけでSQLサービス障害と断定せず、先行イベントとバックアップ製品の要求元を特定してから復旧する。"
       ],
       "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。",
       "updatedAt": "2026-12-19"
@@ -17503,7 +17518,10 @@
         "VSS関連イベント12292やService Control Manager 7023など、同時刻の関連イベントを時系列で照合する。",
         "Software Shadow Copy Provider（swprv）のサービス状態と、HKLM\\SYSTEM\\CurrentControlSet\\services\\swprv\\Parameters の ServiceDll値が %Systemroot%\\System32\\swprv.dll であるかを確認する。",
         "レジストリやサービス設定を変更する前にバックアップを取得し、対象OS・製品バージョンに合ったMicrosoft/製品ベンダーの手順と照合する。",
-        "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。"
+        "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。",
+        "イベント本文のサービス名と終了コードを確認し、swprv以外のサービスならそのサービス固有の障害として切り分ける。",
+        "swprvの場合はVSS 11/12292、バックアップ失敗の有無、Provider一覧を確認し、サービス単独の終了かVSS全体の障害かを判定する。",
+        "サービス設定やServiceDllを修正する場合はOSバージョンに対応したMicrosoft公式手順を使用し、旧OS向け修正を現行OSへ流用しない。"
       ],
       "supportingSourceNote": "Microsoft LearnのVSS/Windows Server Backup障害事例に記載されたログ例。12292と7023は同時発生する場合があり、相関して調査する。 Microsoft KB 968776のWindows Server 2008/R2事例ではVSS Event ID 12292と11、swprv ProviderのServiceDll異常が関連する。旧OS固有の関連情報として扱う。",
       "updatedAt": "2026-12-19",
