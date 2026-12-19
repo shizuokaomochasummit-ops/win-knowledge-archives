@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19",
-  "count": 1,
+  "count": 4,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -178,6 +178,144 @@
       "verificationStatus": "documented",
       "reviewStatus": "未確認",
       "note": "Microsoft公式資料に基づく診断手順の要約。ネットワーク変更やトレース取得は管理者権限・作業許可・影響確認の上で実行する。VPNではクライアントRasClient、サーバーNPS/RRAS、CAPI2、IKE/IPsecのログを同一時刻で照合する。トレースやログの外部共有前に個人情報・接続情報を確認する。"
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-WIFI-002",
+      "type": "troubleshooting_reference",
+      "category": "Wi-Fi・無線LAN",
+      "title": "Wi-Fiアダプター消失・接続失敗・切断・ローミング不良の診断",
+      "summary": "症状と接続ステージを分け、WLAN AutoConfig Operationalログとnetsh wlanレポートを基準に調査。ドライバーやプロファイルを削除・リセットする前に状態を保存する。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "ベースライン収集",
+          "command": "netsh wlan show drivers\nnetsh wlan show interfaces\nnetsh wlan show networks mode=bssid\nnetsh wlan show profiles\nnetsh wlan show wlanreport",
+          "purpose": "アダプター・ドライバー、接続状態、BSSID、信号強度、チャネル、プロファイル、最近のセッションと切断理由を記録。"
+        },
+        {
+          "step": 2,
+          "title": "サービスとログ確認",
+          "command": "Get-Service WlanSvc\nGet-WinEvent -LogName 'Microsoft-Windows-WLAN-AutoConfig/Operational' -MaxEvents 100",
+          "purpose": "WLAN AutoConfigサービスと接続・認証・切断時のOperationalログを確認。"
+        },
+        {
+          "step": 3,
+          "title": "障害段階を切り分け",
+          "command": "netsh wlan show interfaces",
+          "purpose": "無線OFF、スキャン、Association、Authentication、接続後のIP/DNS問題を分ける。"
+        },
+        {
+          "step": 4,
+          "title": "ETW取得（必要時）",
+          "command": "New-Item -ItemType Directory -Force C:\\Temp\nnetsh trace start wireless_dbg capture=yes overwrite=yes maxsize=4096 tracefile=C:\\Temp\\wireless.etl\nrem 問題を再現\nnetsh trace stop",
+          "purpose": "短時間の再現トレースを取得。新規サポート案件ではTSS NET_WLANシナリオを優先。"
+        },
+        {
+          "step": 5,
+          "title": "メーカー・更新履歴を比較",
+          "command": "Get-NetAdapter | Format-List Name,InterfaceDescription,DriverInformation,Status,LinkSpeed",
+          "purpose": "OEM推奨ドライバー、無線アダプター型番、Windows更新、BIOS/ファームウェア、スリープ復帰との関連を確認。"
+        }
+      ],
+      "analysisPoints": [
+        "WlanSvc停止時はWi-Fiコントロールが非表示になる場合がある。",
+        "802.1X/EAP環境ではNPS 6272/6273、証明書の有効期限・チェーン・失効確認を照合。",
+        "切断時刻、SSID、BSSID/AP、信号状態、ローミング前後を記録しAP/コントローラ側ログと照合。",
+        "netsh traceやwlanreportにはSSID、BSSID、端末情報等が含まれるため共有前に確認。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式（Learn）",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認"
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-WIRED-003",
+      "type": "troubleshooting_reference",
+      "category": "有線LAN・802.1X",
+      "title": "有線LANのリンク断・認証失敗・ネットワーク未接続の診断",
+      "summary": "物理リンク、NICドライバー、802.1X認証、DHCP、DNS、ルーティングを順に分ける。Wired AutoConfig OperationalログをNPSログと照合する。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "NICとリンク状態",
+          "command": "Get-NetAdapter | Format-Table -Auto Name,InterfaceDescription,Status,LinkSpeed,MacAddress\nGet-NetAdapterAdvancedProperty -Name '*'",
+          "purpose": "NICの状態、速度、MAC、詳細プロパティを確認。ケーブル、スイッチポート、VLANも比較。"
+        },
+        {
+          "step": 2,
+          "title": "IP設定とDHCP",
+          "command": "ipconfig /all\nipconfig /release\nipconfig /renew",
+          "purpose": "IP、ゲートウェイ、DNS、DHCPサーバー、リースを確認。release/renewは影響を理解した上で実施。"
+        },
+        {
+          "step": 3,
+          "title": "802.1Xログ",
+          "command": "Get-WinEvent -LogName 'Microsoft-Windows-Wired-AutoConfig/Operational' -MaxEvents 100",
+          "purpose": "有線802.1Xの認証状態を確認し、NPS Security 6272/6273とReason Codeを照合。"
+        },
+        {
+          "step": 4,
+          "title": "通信経路確認",
+          "command": "Test-NetConnection <gateway> -Port 443\nroute print\nResolve-DnsName <hostname>",
+          "purpose": "ゲートウェイ到達性、経路、DNS名前解決を切り分け。宛先は実環境に置き換える。"
+        },
+        {
+          "step": 5,
+          "title": "ドライバーと省電力",
+          "command": "Get-NetAdapterPowerManagement -Name '*'",
+          "purpose": "NICの省電力設定、Wake関連、OEMドライバー、スリープ復帰後のリンク再確立を確認。"
+        }
+      ],
+      "analysisPoints": [
+        "リンクダウンと802.1X拒否は別レイヤーとして切り分ける。",
+        "別ポート・別ケーブル・別VLANを比較し、スイッチ側ログと時刻を合わせる。",
+        "NPS 6273のReason Code、証明書期限・EKU・SAN・信頼チェーンを確認。",
+        "NIC詳細プロパティは一度に一項目変更し、変更前の値を記録。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式（Learn）",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting",
+        "https://learn.microsoft.com/en-us/windows-server/networking/technologies/nps/nps-top"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認"
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-VENDOR-004",
+      "type": "troubleshooting_reference",
+      "category": "メーカー別ネットワークドライバー",
+      "title": "Intel・Realtek・Broadcom等のNIC/Wi-Fiドライバー障害のメーカー別切り分け",
+      "summary": "ドライバー名やイベント番号だけでメーカー故障と断定せず、Hardware ID、ドライバーバージョン、OSビルド、OEMカスタマイズ、発生契機を記録する。",
+      "workflow": [
+        "Get-NetAdapterとデバイスマネージャーからアダプター名、Hardware IDs、ドライバー提供元・バージョン・日付を記録する。",
+        "Wi-Fiはnetsh wlan show drivers/show interfaces/show wlanreport、EthernetはGet-NetAdapterとSystemログを採取する。",
+        "イベントソースNetwtw*、e1*、rt*等はドライバー系列や世代で名前が異なるため、イベント本文・Hardware ID・ドライバー版をセットで記録する。",
+        "PCメーカーの機種別サポートページでBIOS、チップセット、LAN/WLANドライバーの推奨版を確認する。",
+        "汎用メーカー版へ更新する前にOEM版との差分とロールバック手段を確保する。",
+        "更新後の問題はWindows Update履歴・ドライバー更新日・スリープ復帰・VPN/セキュリティソフト導入時期と照合する。"
+      ],
+      "analysisPoints": [
+        "Intel Netwtw*の末尾番号はドライバー系列で変化するため、文字列だけを固定Event IDや全製品共通Providerとして扱わない。",
+        "Realtek/Broadcom等もProvider名・Event ID・メッセージ・ドライバー版の組合せで記録する。",
+        "接続済みで通信不可なら802.1X、DHCP、DNS、VPN、ルート、ファイアウォールも確認する。",
+        "OEM専用カスタマイズがある場合、汎用最新版が必ずしも最適とは限らない。"
+      ],
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式情報の確認手順（Intel等およびPC OEM）",
+      "sourceUrls": [
+        "https://www.intel.com/content/www/us/en/support/detect.html",
+        "https://www.intel.com/content/www/us/en/support/products/"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認"
     }
   ]
 }
