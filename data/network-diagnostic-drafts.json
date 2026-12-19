@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19T01:50:00.000Z",
-  "count": 20,
+  "count": 21,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -2713,6 +2713,225 @@
         "更新プログラムのダウンロード失敗",
         "更新停滞",
         "BITS転送"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-WINDOWS-UPDATE-ERRORS-021",
+      "type": "troubleshooting_reference",
+      "category": "Windows Updateエラーコード",
+      "title": "Windows Updateの代表的エラーコード早見表（通信・プロキシ・WSUS・サービス・適用）",
+      "summary": "Windows Updateのエラーコードを発生段階・コンポーネント別に分類した参照記録。コードは原因候補を絞る手掛かりであり、同一コードでも環境・更新元・ログ内容によって対処が異なる。",
+      "errorCodes": [
+        {
+          "code": "0x8024401B",
+          "symbol": "WU_E_PT_HTTP_STATUS_PROXY_AUTH_REQ",
+          "group": "通信・プロキシ",
+          "meaning": "プロキシ認証が要求された（HTTP 407相当）。",
+          "check": "WinHTTPプロキシ、サービス実行コンテキスト、プロキシ認証方式、プロキシログを確認。"
+        },
+        {
+          "code": "0x8024402F",
+          "group": "通信・更新メタデータ",
+          "meaning": "更新サーバーとの通信時に予期しないエラーが発生したケース。",
+          "check": "WSUS/Microsoft Updateへの経路、プロキシ、ファイアウォール、HTTP応答、WindowsUpdate.logを確認。"
+        },
+        {
+          "code": "0x80072EFD",
+          "group": "通信・接続",
+          "meaning": "サーバーとの接続を確立できない等のタイムアウト系エラー。",
+          "check": "DNS、TCP接続、プロキシ、ファイアウォール、宛先URLへの到達性をトレースで確認。"
+        },
+        {
+          "code": "0x80072EFE",
+          "group": "通信・接続",
+          "meaning": "サーバーとの接続が異常終了したケース。",
+          "check": "ネットワーク切断、プロキシ/ファイアウォールによる切断、TLS/HTTPトレースを確認。"
+        },
+        {
+          "code": "0x80D02002",
+          "group": "通信・ダウンロード",
+          "meaning": "Windows Updateのダウンロード処理でタイムアウトが発生したケース。",
+          "check": "ダウンロード元への通信、帯域制御、プロキシ、DO/BITSログを確認。"
+        },
+        {
+          "code": "0x8024A10A",
+          "symbol": "USO_E_SERVICE_SHUTTING_DOWN",
+          "group": "Update Orchestrator・サービス",
+          "meaning": "Windows Updateサービスがシャットダウン中であることを示す。長時間アイドル後に発生する場合がある。",
+          "check": "端末のスリープ/アイドル、接続維持、USOログ、再試行時の挙動を確認。"
+        },
+        {
+          "code": "0x8024002E",
+          "symbol": "WU_E_WU_DISABLED",
+          "group": "サービス・ポリシー",
+          "meaning": "Windows Update Clientが無効化されている。",
+          "check": "サービス構成、グループポリシー、MDM、WSUS/組織管理ポリシーを確認。"
+        },
+        {
+          "code": "0x80240020",
+          "symbol": "WU_E_NO_INTERACTIVE_USER",
+          "group": "ユーザー・対話セッション",
+          "meaning": "対話ユーザーがサインインしていないため操作を完了できないケース。",
+          "check": "更新の種類、サインイン状態、再起動要求、適用タイミングを確認。"
+        },
+        {
+          "code": "0x80240022",
+          "symbol": "WU_E_ALL_UPDATES_FAILED",
+          "group": "更新処理・複数更新",
+          "meaning": "すべての更新処理が失敗した。単一の原因を示すコードではない。",
+          "check": "CBS.log、WindowsUpdate.log、保護ソフトの隔離/ロック、失敗した個別更新を調べる。"
+        },
+        {
+          "code": "0x80242014",
+          "symbol": "WU_E_UH_POSTREBOOTSTILLPENDING",
+          "group": "インストール・再起動",
+          "meaning": "再起動後の更新処理がまだ進行中である。",
+          "check": "再起動後の処理完了、CBS.log、保留中の再起動状態を確認。"
+        },
+        {
+          "code": "0x8007000D",
+          "symbol": "ERROR_INVALID_DATA",
+          "group": "ダウンロード・データ",
+          "meaning": "無効なデータがダウンロードされた、またはデータ破損が発生した。",
+          "check": "更新の再ダウンロード、BITS/DOログ、ディスク状態、CBS.logを確認。"
+        },
+        {
+          "code": "0x80070020",
+          "symbol": "ERROR_SHARING_VIOLATION",
+          "group": "ファイルロック",
+          "meaning": "別プロセスが使用中のためファイルへアクセスできない。",
+          "check": "CBS.logで対象ファイルを特定し、ウイルス対策/バックアップ等によるロックの有無を確認。"
+        },
+        {
+          "code": "0x80070422",
+          "group": "サービス",
+          "meaning": "必要なサービスが無効化されている場合に発生する代表的エラー。",
+          "check": "エラー発生時のサービス名をイベントログ・CBS.logで特定し、ポリシーと起動種類を確認。"
+        },
+        {
+          "code": "0x800f081f",
+          "symbol": "CBS_E_SOURCE_MISSING",
+          "group": "コンポーネントストア・修復ソース",
+          "meaning": "修復に必要なソースファイルが見つからない。",
+          "check": "OSビルド/言語/エディションに合う修復ソース、FoD/言語パック、DISMログを確認。"
+        },
+        {
+          "code": "0x800f0906",
+          "symbol": "CBS_E_DOWNLOAD_FAILURE",
+          "group": "修復コンテンツのダウンロード",
+          "meaning": "Features on Demandまたはコンポーネント修復コンテンツのダウンロードに失敗した。",
+          "check": "修復ソースの構成、WSUSポリシー、Microsoft Updateへの到達性、プロキシを確認。"
+        },
+        {
+          "code": "0x80240001",
+          "symbol": "WU_E_NO_SERVICE",
+          "group": "Windows Update Agent",
+          "meaning": "Windows Update Agentがサービスを提供できなかった。",
+          "check": "Windows Update Agent、サービス状態、WindowsUpdateClient/Operationalログを確認。"
+        },
+        {
+          "code": "0x80240009",
+          "symbol": "WU_E_OPERATIONINPROGRESS",
+          "group": "競合・同時実行",
+          "meaning": "競合する別の更新操作が進行中。",
+          "check": "更新の同時実行、管理ツールによるスキャン/インストール、USOログを確認。"
+        },
+        {
+          "code": "0x8024D00C",
+          "symbol": "WU_E_SETUP_REBOOT_TO_FIX",
+          "group": "エージェント更新・再起動",
+          "meaning": "Windows Update Agentの更新にシステム再起動が必要。",
+          "check": "保留中の再起動と更新エージェントのセットアップ状態を確認。"
+        }
+      ],
+      "workflow": [
+        {
+          "step": 1,
+          "title": "コードを正規化して記録",
+          "commands": [
+            "画面表示の16進コードを先頭0xを含めて記録",
+            "発生時刻、KB番号、更新タイトル、OSビルド、管理方式を記録"
+          ],
+          "purpose": "似たコードや桁違いを避け、同一事象をログで追跡できるようにする。"
+        },
+        {
+          "step": 2,
+          "title": "イベントログとWindowsUpdate.logを照合",
+          "commands": [
+            "Get-WinEvent -LogName 'Microsoft-Windows-WindowsUpdateClient/Operational' -MaxEvents 300",
+            "Get-WindowsUpdateLog -LogPath \"$env:USERPROFILE\\\\Desktop\\\\WindowsUpdate.log\""
+          ],
+          "purpose": "画面のコードと、更新処理のどの段階で失敗したかを照合する。"
+        },
+        {
+          "step": 3,
+          "title": "通信系コードはプロキシ・DNS・TLSを調査",
+          "commands": [
+            "netsh winhttp show proxy",
+            "Resolve-DnsName <更新先FQDN>",
+            "Test-NetConnection <更新先FQDN> -Port 443"
+          ],
+          "purpose": "HTTP 407、名前解決失敗、タイムアウト、接続切断を区別する。"
+        },
+        {
+          "step": 4,
+          "title": "ダウンロード系はBITS/DOログを確認",
+          "commands": [
+            "Get-BitsTransfer -AllUsers",
+            "Get-DeliveryOptimizationStatus",
+            "Get-DeliveryOptimizationLog -Flush"
+          ],
+          "purpose": "転送ジョブ・取得元・再試行・DOの通信状態を調べる。"
+        },
+        {
+          "step": 5,
+          "title": "インストール系はCBS/Servicingログを確認",
+          "commands": [
+            "Get-Content \"$env:windir\\\\Logs\\\\CBS\\\\CBS.log\" -Tail 300",
+            "DISM /Online /Cleanup-Image /ScanHealth"
+          ],
+          "purpose": "通信エラーとコンポーネントストア/適用エラーを分離する。修復操作は別途変更承認を確認する。"
+        }
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows/deployment/update/windows-update-error-reference",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/deployment/common-windows-update-errors",
+        "https://learn.microsoft.com/ja-jp/windows/deployment/update/windows-update-logs",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/installing-updates-features-roles/troubleshoot-windows-server-update-guidance"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "コード定義はMicrosoft公式のエラーリファレンスおよびトラブルシューティング資料に基づく。すべてのコードがネットワーク障害を意味するわけではない。発生段階とログを優先し、コードだけで原因を確定しない。Windows Client/Server、WSUS/Intune等の構成差に注意する。",
+      "matchedKeywords": [
+        "Windows Update error code",
+        "0x8024401B",
+        "0x8024402F",
+        "0x80072EFD",
+        "0x80072EFE",
+        "0x80D02002",
+        "0x8024A10A",
+        "0x8024002E",
+        "0x80240020",
+        "0x80240022",
+        "0x80242014",
+        "0x8007000D",
+        "0x80070020",
+        "0x80070422",
+        "0x800f081f",
+        "0x800f0906",
+        "BITS",
+        "Delivery Optimization",
+        "WSUS",
+        "WindowsUpdateClient",
+        "CBS.log",
+        "HTTP 407",
+        "プロキシ認証",
+        "更新失敗",
+        "ダウンロード失敗",
+        "インストール失敗"
       ]
     }
   ]
