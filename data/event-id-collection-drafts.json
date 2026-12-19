@@ -14357,8 +14357,8 @@
       ],
       "code": "Event ID 12289",
       "title": "VSS - Event ID 12289 バックアップ・シャドウコピー作成/削除失敗",
-      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗し、VSSライターがエラーを出す状況で確認対象となるイベント。孤立・破損したVSSスナップショット、ReFSスナップショット非対応、システムリソース不足、バックアップツール互換性などが候補。 Microsoftの別事例ではHRESULT 0x80042409が、Hyper-V VSS Writerを含む古いバックアップ/復元セッション状態の後始末時に記録される。単発の発生は現在実行中のバックアップ失敗を示すとは限らず、イベントだけで障害と断定しない。",
-      "cause": "VSSスナップショットの孤立・破損、ReFSスナップショット非対応、システムリソース不足、バックアップエージェントの互換性・競合など。 HRESULT 0x80042409の場合、古いWriterセッション状態が残り、VSSが後続のバックアップ/復元処理で回収・整理している可能性がある。",
+      "description": "ReFSボリュームのバックアップやシャドウコピー作成・削除が失敗し、VSSライターがエラーを出す状況で確認対象となるイベント。孤立・破損したVSSスナップショット、ReFSスナップショット非対応、システムリソース不足、バックアップツール互換性などが候補。 Microsoftの別事例ではHRESULT 0x80042409が、Hyper-V VSS Writerを含む古いバックアップ/復元セッション状態の後始末時に記録される。単発の発生は現在実行中のバックアップ失敗を示すとは限らず、イベントだけで障害と断定しない。 Microsoft KB 2967756はWindowsクライアント/Server共通の制限として、64TB超のボリュームでVSSを有効化したり、64TB超のスナップショットを作成したりする操作をサポートしないと説明する。該当時は0x80042306（provider error）およびEvent ID 12289 / 0x80070057（parameter incorrect）が発生し得る。容量制限に該当する場合はWriter故障と誤診しない。",
+      "cause": "VSSスナップショットの孤立・破損、ReFSスナップショット非対応、システムリソース不足、バックアップエージェントの互換性・競合など。 HRESULT 0x80042409の場合、古いWriterセッション状態が残り、VSSが後続のバックアップ/復元処理で回収・整理している可能性がある。 Windowsクライアントを含む既知制限：ボリュームまたはシャドウコピーが64TBを超える場合、VSSのサポート範囲外となり、0x80042306とEvent ID 12289 / 0x80070057が記録されることがある。",
       "solution": "イベント本文のHRESULT、Writer名/Writer ID、対象ボリューム、Requester/Backup製品、発生時刻を記録し、vssadmin list writers・vssadmin list shadowsで状態を確認する。原因を特定せずにシャドウコピーや保存領域を削除しない。 HRESULT 0x80042409では、同時刻のバックアップ/復元ジョブが実際に失敗したか、Writer状態とバックアップ製品ログに異常が継続しているかを確認する。単発でジョブ成功・Writer正常なら、イベント単独を理由にスナップショット削除やサービス再起動を行わない。再現が続く場合はバックアップ製品がVSSセッション終了処理を適切に行っているかベンダーに確認する。",
       "status": "要確認",
       "resolution": "",
@@ -14379,7 +14379,9 @@
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-refs-volumes",
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/virtualization/hyper-v-virtual-machine-backup-checkpoint-storage",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-12289-vss-backup-restore"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-12289-vss-backup-restore",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/usability-limit-volume-shadow-copy-service",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/usability-limit-volume-shadow-copy-service"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -14395,13 +14397,14 @@
         "checkpoint"
       ],
       "steps": [
-        "ApplicationログのイベントXMLからHRESULT、Operation（PreRestore等）、Writer Name/ID、Old snapshot set、Old state/Old failureを記録する。",
-        "バックアップ製品またはHyper-Vのバックアップ/復元ジョブ履歴を同時刻で照合し、実際のジョブが成功したか失敗したかを確認する。",
-        "vssadmin list writersでWriterの状態を確認し、Failed/Retryable errorが継続していないか調べる。",
-        "0x80042409が単発で、ジョブ成功かつWriterがStableなら、古いセッション状態の回収ログの可能性を考慮し、イベント単独で障害扱いしない。",
-        "同じエラーが継続しバックアップ/復元も失敗する場合は、バックアップ製品のログとVSSセッション終了処理を確認し、製品ベンダーの手順に従って対処する。シャドウコピー削除やVSS再起動は原因確認後に行う。"
+        "ApplicationログのVSS Event ID 12289を開き、イベントXML、Operation、Context、Provider ID、HRESULT、対象ボリュームを記録する。",
+        "対象ボリュームの容量とスナップショット容量を確認する。64TBを超える場合はMicrosoft KB 2967756のVSSサポート制限に該当しないか確認する。該当時は0x80042306や0x80070057をWriter障害と即断せず、64TB超の操作を避ける。",
+        "64TB以下の場合は、0x80042409ならPreRestore等のOperationと古いWriterセッション状態を確認し、実際のバックアップ/復元ジョブ結果とWriter状態を照合する。",
+        "ReFS環境ではReFSスナップショットのサポート状況、OS・バックアップエージェントの互換性、孤立したスナップショット、リソース不足を確認する。",
+        "SystemログのVolsnap、Disk、Ntfs、StorPort等を同時刻で照合し、I/O遅延・タイムアウトがないか確認する。Windows 11のコミュニティ事例にある0x80070079やVolsnap 67は参考候補であり、環境のイベントXMLで裏付ける。",
+        "原因を特定してからバックアップ製品の手順で対処し、シャドウコピーの一括削除やVSSサービス再起動をイベント単独で実施しない。"
       ],
-      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft Learn KB 978773はHRESULT 0x80042409について、古いVSS Writerセッション状態のガベージコレクション時に記録されることがあり、単発なら現在のバックアップ/復元処理とは無関係な場合があると説明。再現時はバックアップアプリケーションのVSSセッション後始末を確認する。",
+      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft Learn KB 978773はHRESULT 0x80042409について、古いVSS Writerセッション状態のガベージコレクション時に記録されることがあり、単発なら現在のバックアップ/復元処理とは無関係な場合があると説明。再現時はバックアップアプリケーションのVSSセッション後始末を確認する。 Microsoft KB 2967756はWindowsクライアント/Serverの両方で64TB超のVSS操作が非サポートであること、0x80042306およびEvent ID 12289 / 0x80070057の例を示す。Windows 11の0x80070079 + Volsnap 67はMicrosoft Q&A事例のため、未検証の参考情報に留める。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -15228,8 +15231,8 @@
       ],
       "code": "Event ID 12292",
       "title": "VSS - Event ID 12292 Shadow Copy Providerの作成失敗",
-      "description": "VSSがShadow Copy ProviderのCOMクラスを作成できず、シャドウコピー処理に失敗。Microsoftの事例ではSoftware Shadow Copy Provider（swprv）のServiceDll設定不備が原因。",
-      "cause": "swprvサービスのServiceDll値が欠落・誤設定、Provider COMクラスの登録/起動異常など。例示事例では0x80080005および0x8004230F。",
+      "description": "VSSがShadow Copy ProviderのCOMクラスを作成できず、シャドウコピー処理に失敗。Microsoftの事例ではSoftware Shadow Copy Provider（swprv）のServiceDll設定不備が原因。 Microsoft KB 968776の事例ではWindows Server 2008/R2でEvent ID 12292およびVSS Event ID 11と0x8004230Fが発生し、Microsoft Software Shadow Copy Provider（swprv）のServiceDllレジストリ値欠落/不正が原因となる場合がある。これは旧OS向けの事例であり、現行Windowsに同じレジストリ修正を適用しない。",
+      "cause": "swprvサービスのServiceDll値が欠落・誤設定、Provider COMクラスの登録/起動異常など。例示事例では0x80080005および0x8004230F。 旧Windows Server 2008/R2の既知事例：swprvのParameters\\ServiceDllが欠落または不正で、Provider起動に失敗する。現行OSに一般化しない。",
       "solution": "同時刻のVSS、Service Control Manager、Windows Server Backupイベントを時系列で照合し、サービス名、Writer名、HRESULT/Win32エラー、COM CLSID、ServiceDll、実行アカウントを記録する。",
       "status": "要確認",
       "resolution": "",
@@ -15248,7 +15251,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11",
       "sourceTitle": "Microsoft Learn - VSS backup troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -15265,13 +15269,13 @@
         "backup"
       ],
       "steps": [
-        "該当ログでイベントXMLを保存し、Provider、Channel、サービス名/Writer名、エラーコード、HRESULT、CLSIDを記録する。",
-        "VSS関連イベント12292やService Control Manager 7023など、同時刻の関連イベントを時系列で照合する。",
-        "Software Shadow Copy Provider（swprv）のサービス状態と、HKLM\\SYSTEM\\CurrentControlSet\\services\\swprv\\Parameters の ServiceDll値が %Systemroot%\\System32\\swprv.dll であるかを確認する。",
-        "レジストリやサービス設定を変更する前にバックアップを取得し、対象OS・製品バージョンに合ったMicrosoft/製品ベンダーの手順と照合する。",
-        "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。"
+        "ApplicationログのVSS Event ID 12292とEvent ID 11を確認し、HRESULT（例：0x8004230F）、Provider ID、Operation、発生時刻を記録する。",
+        "同時刻のSystemログでService Control Manager Event ID 7023など、Microsoft Software Shadow Copy Provider（swprv）の起動・終了エラーがないか照合する。",
+        "Windows Server 2008/R2の該当事例ではswprvのParameters\\ServiceDllが%Systemroot%\\System32\\swprv.dllを指すか確認する。これは旧OS向け情報であり、現行Windowsに同じレジストリ変更を適用しない。",
+        "現行Windowsではサービス状態、Provider登録、OS整合性、バックアップ製品との互換性を対象OSの公式手順で確認する。DLL再登録やレジストリ修正を一括実行しない。",
+        "修正後はProviderが起動することと、VSSスナップショット作成/削除が成功することを確認する。"
       ],
-      "supportingSourceNote": "Microsoft LearnのVSS/Windows Server Backup障害事例に記載されたログ例。12292と7023は同時発生する場合があり、相関して調査する。",
+      "supportingSourceNote": "Microsoft LearnのVSS/Windows Server Backup障害事例に記載されたログ例。12292と7023は同時発生する場合があり、相関して調査する。 Microsoft KB 968776はWindows Server 2008/R2のEvent ID 12292・11、0x8004230Fとswprv ServiceDllの事例を説明する。対象OSが旧版であるため、現行クライアント/Serverへの修正手順の流用は避ける。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -15308,7 +15312,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11",
       "sourceTitle": "Microsoft Learn - VSS backup troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -15331,8 +15336,11 @@
         "レジストリやサービス設定を変更する前にバックアップを取得し、対象OS・製品バージョンに合ったMicrosoft/製品ベンダーの手順と照合する。",
         "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。"
       ],
-      "supportingSourceNote": "Microsoft LearnのVSS/Windows Server Backup障害事例に記載されたログ例。12292と7023は同時発生する場合があり、相関して調査する。",
-      "updatedAt": "2026-12-19"
+      "supportingSourceNote": "Microsoft LearnのVSS/Windows Server Backup障害事例に記載されたログ例。12292と7023は同時発生する場合があり、相関して調査する。 Microsoft KB 968776のWindows Server 2008/R2事例ではVSS Event ID 12292と11、swprv ProviderのServiceDll異常が関連する。旧OS固有の関連情報として扱う。",
+      "updatedAt": "2026-12-19",
+      "relatedEventIds": [
+        "Event ID 12292"
+      ]
     },
     {
       "id": "DRAFT-EVENT-VSS-8213",
@@ -15620,7 +15628,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11",
       "sourceTitle": "Backup fails with VSS event ID 12292 and 11 on Windows Server",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/backup-fails-event-12292-11"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -15642,8 +15651,11 @@
         "Microsoft資料の対象OSに該当する場合、HKLM\\SYSTEM\\CurrentControlSet\\services\\swprv\\ParametersのServiceDllが%Systemroot%\\System32\\swprv.dllを指すか確認する。レジストリ変更前にバックアップし、OSバージョンに合った手順を使用する。",
         "修正後にVSS ProviderとWriterの状態を確認し、バックアップ先ボリュームへのシャドウコピー作成を再テストする。"
       ],
-      "supportingSourceNote": "Microsoft LearnはEvent ID 11（VSS/SW_PROV）、12292（VSS）、7023（Service Control Manager）を同一障害事例で掲載。ServiceDll不備はWindows Server 2008/2008 R2向けの記載であり、現行OSへ機械的に適用しない。",
-      "updatedAt": "2026-12-19"
+      "supportingSourceNote": "Microsoft LearnはEvent ID 11（VSS/SW_PROV）、12292（VSS）、7023（Service Control Manager）を同一障害事例で掲載。ServiceDll不備はWindows Server 2008/2008 R2向けの記載であり、現行OSへ機械的に適用しない。 Microsoft KB 968776のWindows Server 2008/R2事例ではVSS Event ID 12292と11、swprv ProviderのServiceDll異常が関連する。旧OS固有の関連情報として扱う。",
+      "updatedAt": "2026-12-19",
+      "relatedEventIds": [
+        "Event ID 12292"
+      ]
     }
   ]
 }
