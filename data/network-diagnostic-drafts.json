@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19",
-  "count": 6,
+  "count": 7,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -593,6 +593,153 @@
         "Event ID 544",
         "署名",
         "鍵ロールオーバー"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-DNS-CLIENT-007",
+      "type": "troubleshooting_reference",
+      "category": "DNSクライアント・名前解決・DNS Client 1014",
+      "title": "Windows DNSクライアントの名前解決失敗・Event ID 1014の切り分け",
+      "summary": "名前解決の問題は、端末のIP/DNS設定、クライアントキャッシュ、問い合わせ対象名、構成済みDNSサーバーへの到達性、DNSサーバーの権威/再帰/フォワーダー動作に分けて調べる。DNS Client Event ID 1014は指定名への問い合わせがタイムアウトしたことを示す警告であり、DNSサーバー全体の停止を単独で意味しない。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "イベントの対象名と発生時刻を記録",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-DNS-Client'; Id=1014} -MaxEvents 30 | Format-List TimeCreated,Id,LevelDisplayName,Message",
+            "wevtutil qe System /q:\"*[System[Provider[@Name='Microsoft-Windows-DNS-Client'] and (EventID=1014)]]\" /f:xml /c:10"
+          ],
+          "purpose": "FQDN、時刻、実行ユーザー、イベントXMLを保存する。単発か継続か、特定アプリ/サービスの起動時だけか、複数端末で同時発生かを記録する。"
+        },
+        {
+          "step": 2,
+          "title": "IP構成とDNSサーバー設定",
+          "commands": [
+            "ipconfig /all",
+            "Get-DnsClientServerAddress",
+            "Get-DnsClient | Format-Table InterfaceAlias,ConnectionSpecificSuffix,RegisterThisConnectionsAddress"
+          ],
+          "purpose": "有効なNIC、IP/ゲートウェイ、DNSサーバーの順序、接続固有DNSサフィックス、VPN/仮想NICを確認する。不要な古いDNSサーバーや、VPN接続時の意図しないDNS優先順位に注意する。"
+        },
+        {
+          "step": 3,
+          "title": "内部名・外部名・短縮名の比較",
+          "commands": [
+            "nslookup <内部FQDN>",
+            "nslookup <内部FQDN末尾ドット付き>",
+            "nslookup <外部FQDN>",
+            "nslookup <短縮ホスト名>",
+            "ipconfig /displaydns"
+          ],
+          "purpose": "内部名、外部名、短縮名で結果を比較する。FQDN末尾のドットを付けた問い合わせと短縮名の差からDNSサフィックス検索の問題を切り分ける。displaydnsでキャッシュ済み応答や否定キャッシュを確認する。"
+        },
+        {
+          "step": 4,
+          "title": "DNSサーバーを個別指定して比較",
+          "commands": [
+            "Resolve-DnsName -Name <FQDN> -Server <DNS-IP-1>",
+            "Resolve-DnsName -Name <FQDN> -Server <DNS-IP-2>",
+            "nslookup <FQDN> <DNS-IP-1>",
+            "Test-NetConnection <DNS-IP> -Port 53"
+          ],
+          "purpose": "既定DNSを経由せず各DNSサーバーへ直接問い合わせる。サーバーごとの応答差、タイムアウト、SERVFAIL、REFUSED、NXDOMAINを記録する。Test-NetConnectionのTCP 53成功だけではUDP 53の名前解決成功を保証しない。"
+        },
+        {
+          "step": 5,
+          "title": "DNSキャッシュと否定応答の確認",
+          "commands": [
+            "ipconfig /displaydns",
+            "ipconfig /flushdns",
+            "Clear-DnsClientCache",
+            "Resolve-DnsName -Name <FQDN> -Server <DNS-IP> -DnsOnly"
+          ],
+          "purpose": "否定キャッシュや古いキャッシュの影響を確認する。キャッシュ消去前後で結果を比較する。ipconfig /flushdns/Clear-DnsClientCacheは端末のDNSクライアントキャッシュを消去する操作であり、DNSサーバー側キャッシュは消去しない。"
+        },
+        {
+          "step": 6,
+          "title": "DNSサーバー側の権威・再帰・フォワーダー確認",
+          "commands": [
+            "nslookup -type=SOA <ゾーン名> <DNS-IP>",
+            "nslookup <外部FQDN> <DNS-IP>",
+            "Get-DnsServerForwarder -ComputerName <DNSサーバー>",
+            "Get-Service -Name DNS"
+          ],
+          "purpose": "内部ゾーンの権威応答と外部名の再帰解決を分ける。フォワーダー、ルートヒント、DNSサービス状態、ゾーンの一時停止、サーバー負荷を確認する。フォワーダーがない閉域網では外部名だけ失敗する設計もあり得る。"
+        },
+        {
+          "step": 7,
+          "title": "ネットワーク経路とパケット取得",
+          "commands": [
+            "route print",
+            "Test-NetConnection <DNS-IP> -Port 53",
+            "netsh trace start capture=yes tracefile=C:\\\\Temp\\\\dns-client.etl",
+            "nslookup <FQDN> <DNS-IP>",
+            "netsh trace stop"
+          ],
+          "purpose": "VPN、ルーティング、ファイアウォール、UDP/TCP 53の応答を確認する。問題再現時にクライアントとDNSサーバー双方で取得できれば、問い合わせが届いているか、応答が戻っているかを比較する。"
+        },
+        {
+          "step": 8,
+          "title": "アプリケーション固有の名前解決経路",
+          "commands": [
+            "Resolve-DnsName -Name <FQDN> -DnsOnly",
+            "Resolve-DnsName -Name <FQDN> -LlmnrOnly",
+            "Resolve-DnsName -Name <FQDN> -NetbiosFallback"
+          ],
+          "purpose": "アプリケーションがDNS以外にHosts、LLMNR、NetBIOS等を利用している可能性を切り分ける。DNSのみの結果と通常の名前解決結果を比較する。不要な名前解決プロトコルの有効化を安易に勧めない。"
+        },
+        {
+          "step": 9,
+          "title": "影響判定と再発監視",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-DNS-Client'; Id=1014} -MaxEvents 100",
+            "Resolve-DnsName -Name <業務FQDN> -Server <DNS-IP>"
+          ],
+          "purpose": "イベント対象名が業務に必要か、アプリケーション影響があるか、同じDNS/ネットワーク障害と時間相関があるかを確認する。単発の外部名タイムアウトだけでDNS設定変更や外部DNS追加を行わない。"
+        }
+      ],
+      "interpretation": [
+        "Event ID 1014は、イベント本文に示された名前の解決要求がタイムアウトしたことを示す。DNSサーバーへの全通信断を証明するものではない。",
+        "内部FQDNは成功し外部FQDNだけ失敗する場合、閉域網のフォワーダー/ルートヒント/外向き通信制限、または意図したネットワーク分離設計を確認する。",
+        "FQDNは成功し短縮名だけ失敗する場合、接続固有DNSサフィックスやサフィックス検索リストを確認する。",
+        "特定DNSサーバーだけ失敗する場合、そのサーバーのサービス、権威ゾーン、再帰、フォワーダー、ファイアウォール、負荷を確認する。",
+        "nslookupはWindows DNSクライアントキャッシュを経由しない問い合わせを行うため、通常のアプリケーション名解決と結果が異なる場合はキャッシュやHosts等の影響を考慮する。",
+        "ipconfig /flushdnsはクライアントキャッシュのみを消去する。DNS Serverのキャッシュを消去する操作と混同しない。",
+        "TCP 53の疎通確認だけでUDP 53の正常性を判断しない。DNS応答サイズやゾーン転送などではTCPも利用される。",
+        "Microsoft Q&Aには閉域網で外部FQDNへの問い合わせがタイムアウトした1014事例があるが、これは全ての1014の一般原因ではない。",
+        "DNS Client 1014のProvider/チャネルは一般的な候補を示している。OSビルドや実機のイベントXMLでProvider、イベント本文、追加フィールドを確認する。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/networking/dns/troubleshoot/troubleshoot-dns-client",
+        "https://learn.microsoft.com/ja-jp/windows-server/networking/dns/troubleshoot/troubleshoot-dns-server",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/troubleshoot/troubleshoot-dns-data-collection",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig",
+        "https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname",
+        "https://learn.microsoft.com/en-us/powershell/module/dnsclient/clear-dnsclientcache",
+        "https://learn.microsoft.com/en-us/answers/questions/1640092/dns-client-event-1014"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft Learn公式DNSクライアント/サーバー診断資料を中心に作成。DnsServer/DnsClient PowerShellモジュールの有無と権限は環境依存。ネットワークトレースには内部FQDN/IP等が含まれる可能性があるため、共有前に確認する。Test-NetConnection -Port 53はTCP確認でありUDP DNSの完全な代替ではない。Q&Aの閉域網1014事例は一例として扱う。",
+      "matchedKeywords": [
+        "DNS Client",
+        "Event ID 1014",
+        "DNS timeout",
+        "名前解決失敗",
+        "NXDOMAIN",
+        "SERVFAIL",
+        "REFUSED",
+        "DNS suffix",
+        "negative cache",
+        "ipconfig /flushdns",
+        "Resolve-DnsName",
+        "nslookup",
+        "UDP 53",
+        "TCP 53",
+        "DNS forwarder"
       ]
     }
   ]
