@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 303,
+  "recordCount": 305,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -17467,6 +17467,135 @@
         "切断やスリープ復帰後の問題を伴う場合は、ドライバー更新・ロールバック、電源管理設定、メーカー製無線ユーティリティとの競合を切り分ける。"
       ],
       "supportingSourceNote": "Microsoft Q&AのイベントXML例はProvider Microsoft-Windows-WLAN-AutoConfig、System、Event ID 10002、EventData.ExtensibleModulePathを掲載。Microsoft LearnのWireless network connectivity troubleshootingは、無線アダプター、WLAN AutoConfigサービス、Operationalログ、ドライバー・ファームウェア・BIOS変更の確認を案内する。イベントID 10002自体の詳細仕様はQ&A例に基づくため未確認扱い。"
+    },
+    {
+      "id": "DRAFT-EVENT-WLAN-11004",
+      "type": "eventid",
+      "knowledgeLevel": "detailed",
+      "eventProviders": [
+        "Microsoft-Windows-WLAN-AutoConfig"
+      ],
+      "eventLog": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+      "eventProviderScope": "Microsoft-Windows-WLAN-AutoConfig / Operational / Event ID 11004（MsmSecurity）。Microsoft Q&AのXML実例でProvider・Channel・Task・EventDataを確認。Microsoft公式WLANトラブルシューティングはOperationalログで接続・認証状態を時系列に調べる方法を案内。イベント自体の詳細な仕様定義はQ&A実例に基づくため未確認。",
+      "eventIds": [
+        "11004"
+      ],
+      "code": "Event ID 11004",
+      "title": "WLAN-AutoConfig - Event ID 11004 ワイヤレスセキュリティ処理の停止",
+      "description": "WLAN AutoConfigのOperationalログ（MsmSecurity）に記録される情報イベント。無線接続のセキュリティ処理が停止したことを示す。切断・再接続の途中で通常の状態遷移として記録される場合があり、単独では認証失敗やWi-Fi障害を意味しない。イベント本文のSecurity Hint、Adapter、SSID、直後の11010・11005・8001・8003などと時系列で判断する。",
+      "cause": "無線接続セッションの終了、再接続・ローミング、Wi-Fi Direct/Hosted Networkの停止、認証方式の再試行などに伴うセキュリティ処理の停止が候補。Security HintにPSK mismatch suspected等が含まれるケースもあるが、11004自体は原因コードではない。実際に接続が切れたか、11005で再認証が成功したか、8003の切断理由を確認する。",
+      "solution": "11004のAdapter・SSID・Security Hint・時刻を記録し、同じ接続試行の11010（セキュリティ開始）、11005（セキュリティ成功）、11006（失敗）、8001（接続成功）、8003（切断）と照合する。11004の直後に11005と8001があり接続が維持されていれば、正常な再認証・状態遷移の可能性がある。11006や8003が続く場合は、OperationalログのReason/Reason Code、認証方式、証明書、PSK、AP側ログ、ドライバーを調べる。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 11004"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [],
+      "manufacturer": "",
+      "product": "WLAN AutoConfig / MSM security",
+      "sourceType": "microsoft_community_example_with_official_troubleshooting_context",
+      "sourceLabel": "Microsoft公式トラブルシューティング＋Microsoft Q&A実機例",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/answers/questions/3196559/question-3196559",
+      "sourceTitle": "Microsoft Q&A - Wireless security stopped (Event ID 11004)",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/answers/questions/3196559/question-3196559",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "WLAN-AutoConfig",
+        "Microsoft-Windows-WLAN-AutoConfig",
+        "Event ID 11004",
+        "MsmSecurity",
+        "Wireless security stopped",
+        "Security Hint",
+        "SSID",
+        "PSK mismatch suspected",
+        "Wi-Fi",
+        "無線LAN",
+        "再認証",
+        "切断"
+      ],
+      "steps": [
+        "イベントビューアー→アプリケーションとサービスログ→Microsoft→Windows→WLAN-AutoConfig→OperationalでEvent ID 11004を確認する。",
+        "Adapter、SSID、Security Hint、Interface GUID、発生時刻を記録する。MACアドレスやSSIDなどの識別情報を共有する場合は必要に応じてマスキングする。",
+        "同じ接続試行の11010（開始）、11005（成功）、11006（失敗）、8001（接続成功）、8003（切断）を時系列で並べる。",
+        "11005と8001が続き接続が維持されている場合は、11004単独を障害と判断しない。",
+        "11006や8003が続く場合はReason/Reason Code、Security Hint、証明書・PSK・802.1X設定、AP側ログを確認する。",
+        "問題が継続する場合は無線LANアダプターのドライバー、ファームウェア、Windows更新履歴をメーカー公式情報と照合する。"
+      ],
+      "supportingSourceNote": "Microsoft Q&Aの実例ではOperationalログ、Task MsmSecurity、Event ID 11004、Wireless security stoppedおよびSecurity Hintが示される。別のQ&A例では11004の後に11010・11005が記録され、Wi-Fiが切断されない場合も報告されている。Microsoft LearnはWLAN-AutoConfig/Operationalログを接続・認証問題の調査に使うよう案内。したがって11004単独で障害確定しない。"
+    },
+    {
+      "id": "DRAFT-EVENT-WLAN-11005",
+      "type": "eventid",
+      "knowledgeLevel": "detailed",
+      "eventProviders": [
+        "Microsoft-Windows-WLAN-AutoConfig"
+      ],
+      "eventLog": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+      "eventProviderScope": "Microsoft-Windows-WLAN-AutoConfig / Operational / Event ID 11005（MsmSecurity）。Microsoft Q&AのXML実例でProvider・Channel・Task・EventDataを確認。Microsoft公式WLAN/802.1XトラブルシューティングはOperationalログを使った認証・接続状態の確認を案内。",
+      "eventIds": [
+        "11005"
+      ],
+      "code": "Event ID 11005",
+      "title": "WLAN-AutoConfig - Event ID 11005 ワイヤレスセキュリティ処理の成功",
+      "description": "WLAN AutoConfigのOperationalログ（MsmSecurity）に記録される情報イベント。無線ネットワークのセキュリティ処理・認証が成功したことを示す。通常は11010（セキュリティ開始）に続いて記録され、8001（WLAN接続成功）や20020（Hosted Networkのクライアント認証成功）などと組み合わせて接続状態を確認する。11005単独はインターネット疎通まで保証しない。",
+      "cause": "無線接続に必要なセキュリティ処理が成功したため記録される。WPA2/WPA3-Personalや802.1Xなど、認証方式・接続形態に応じた処理の成功を示すが、IPアドレス取得、DHCP、DNS、インターネット到達性までを示すものではない。",
+      "solution": "11005のAdapter・SSID・Authentication・Encryption・時刻を確認し、直後の8001で接続成功しているか確認する。接続済みでもインターネットに到達できない場合は、Wi-Fi認証ではなくDHCP・IP構成・ルート・DNS・プロキシ・ファイアウォールを別に調査する。接続直後に切断する場合は8003とReason、11004/11006、アクセスポイント側ログを照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 11005"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [],
+      "manufacturer": "",
+      "product": "WLAN AutoConfig / MSM security",
+      "sourceType": "microsoft_community_example_with_official_troubleshooting_context",
+      "sourceLabel": "Microsoft公式トラブルシューティング＋Microsoft Q&A実機例",
+      "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/4212250/microsoft-wi-fi-direct-virtual-adapter-keeps-turni",
+      "sourceTitle": "Microsoft Q&A - Wi-Fi Direct events including Event ID 11005",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/answers/questions/4212250/microsoft-wi-fi-direct-virtual-adapter-keeps-turni",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/wireless-network-connectivity-issues-troubleshooting",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/802-1x-authentication-issues-troubleshooting"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "WLAN-AutoConfig",
+        "Microsoft-Windows-WLAN-AutoConfig",
+        "Event ID 11005",
+        "MsmSecurity",
+        "Wireless security succeeded",
+        "Authentication",
+        "Encryption",
+        "Wi-Fi Direct",
+        "WPA2",
+        "802.1X",
+        "無線LAN認証"
+      ],
+      "steps": [
+        "イベントビューアー→アプリケーションとサービスログ→Microsoft→Windows→WLAN-AutoConfig→OperationalでEvent ID 11005を確認する。",
+        "Adapter、SSID、Authentication、Encryption、Interface GUID、時刻を記録する。",
+        "同じ接続試行の11010（セキュリティ開始）、8001（WLAN接続成功）、20020（Hosted Networkクライアント認証成功）を確認する。",
+        "11005と8001が記録されていれば無線認証・接続処理は成功した可能性が高いが、インターネット疎通は別途確認する。",
+        "Wi-Fi接続済みなのに通信できない場合はipconfig /all、DHCP、デフォルトゲートウェイ、DNS、プロキシ、ファイアウォールを調べる。",
+        "直後に切断する場合は11004・11006・8003の理由、ローミング、AP/コントローラー側ログ、ドライバーを照合する。"
+      ],
+      "supportingSourceNote": "Microsoft Q&AのWi-Fi Directイベント例では11010（Wireless security started）の後に11005（Wireless security succeeded）が記録され、20020などとともにHosted Networkの認証成功を示す。別の接続ログ例でも11005と8001が並ぶ。Microsoft LearnはWLAN Operationalログを接続・認証の調査に使用し、接続済みだが通信できない場合はIP/DHCP/DNS等を切り分けるよう案内。Event ID 11005の個別仕様ページは未確認のため、実例ベースの未確認候補とする。"
     }
   ],
   "updatedAt": "2026-12-19"
