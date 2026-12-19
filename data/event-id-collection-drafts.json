@@ -14958,9 +14958,9 @@
       ],
       "code": "Event ID 517",
       "title": "Windows Server Backup - Event ID 517 システム状態バックアップ失敗",
-      "description": "Windows Server Backupのシステム状態バックアップが失敗したことを記録する。Microsoftの事例ではSystem Writerがバックアップに見つからないエラーコードを伴う。",
-      "cause": "System Writerの未登録/失敗、VSS Writerの異常、Cryptographic Servicesのアクセス拒否など。",
-      "solution": "該当イベントのXMLとエラーコードを保存し、同じ時刻のVSS、SQLWriter、SQLVDI、Windows Server Backup、CAPI2イベントを時系列で確認する。vssadmin list writersでWriter状態を確認し、失敗したWriter/SQL Serverインスタンスを特定する。",
+      "description": "Windows Server Backupのシステム状態バックアップが失敗したことを記録する。Microsoftの事例ではSystem Writerがバックアップに見つからないエラーコードを伴う。 バックアップ先またはバックアップ対象ボリューム自体のI/O・ファイルシステム障害が同時発生していないかも確認する。Microsoftはディスク/ファイルシステム障害の関連イベントとしてDisk 129・153・157、Ntfs 55、認識されたボリュームのFull CHKDSK要求98などを挙げている。",
+      "cause": "System Writerの未登録/失敗、VSS Writerの異常、Cryptographic Servicesのアクセス拒否など。 System Writerの不在に加え、バックアップ対象/保存先ボリュームのI/Oリセット・再試行・予期しない取り外し・ファイルシステム破損がバックアップを妨げる場合がある。517だけで保存先障害と断定せず、同時刻のSystemログとバックアップログを照合する。",
+      "solution": "該当イベントのXMLとエラーコードを保存し、同じ時刻のVSS、SQLWriter、SQLVDI、Windows Server Backup、CAPI2イベントを時系列で確認する。vssadmin list writersでWriter状態を確認し、失敗したWriter/SQL Serverインスタンスを特定する。 バックアップ先がローカルディスクならDisk/Ntfs/Systemログの129・153・157・55・98などを同時刻で確認し、ネットワーク共有なら共有への到達性・資格情報・アクセス権とSMBクライアント側ログを確認する。対象ボリュームの健全性を確認する前にバックアップ先を初期化・再フォーマットしない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -14978,7 +14978,8 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/system-writer-not-found-in-backup",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/system-writer-not-found-in-backup"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/system-writer-not-found-in-backup",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -14995,13 +14996,13 @@
         "snapshot"
       ],
       "steps": [
-        "Applicationログで該当ProviderとEvent IDを確認し、イベントXML、HRESULT、バックアップ時刻、対象ボリュームを保存する。",
-        "管理者権限でvssadmin list writersを実行し、System WriterまたはSqlServerWriterの状態とエラーを確認する。",
-        "Event ID 513ではCAPI2のOnIdentity失敗とアクセス拒否、517ではSystem Writerが見つからない原因を調べる。",
-        "Event ID 521では同時刻のVSS Writerイベントを確認する。SQL環境ではSQLWRITER 24583、SQLVDI 1、SQL ServerのNative Errorと対象インスタンス名を照合する。",
-        "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。"
+        "ApplicationログのMicrosoft-Windows-Backup 517を開き、エラーコード、失敗した対象ボリューム、バックアップ開始時刻を記録する。C:\\Windows\\Logs\\WindowsServerBackup配下の該当ログも確認する。",
+        "vssadmin list writersでSystem Writerを含むWriter状態を確認し、517と同時刻のCAPI2 513などのエラーを照合する。",
+        "バックアップ先がローカルディスクならDisk/Ntfs/Systemログの129（デバイスリセット）、153（I/O再試行）、157（ディスク取り外し）、55（ファイルシステム破損）、98（Full CHKDSK要求）などを確認する。",
+        "ネットワーク共有やNASが保存先なら、名前解決・ネットワーク到達性・SMB接続・バックアップ実行アカウントの共有/NTFS権限・保存先容量を確認する。ローカル保存先ならDisk ManagementでOnline/Healthy状態と空き容量を確認する。",
+        "重要データのバックアップを確保してから、原因に対応する。ファイルシステム修復やディスクオフライン化は停止時間とデータ保護を確保して実施し、保存先の再初期化・再フォーマットは安易に行わない。最後にバックアップを再実行し復元可能性も確認する。"
       ],
-      "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。",
+      "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。 Microsoft Learnのデータ破損/ディスクエラーガイダンスは、Disk 129/153/157、Ntfs 55、98をストレージ/ファイルシステム障害の調査対象として列挙。これらはEvent ID 517と同じ原因を意味するものではなく、同時刻の関連証拠として照合する。",
       "updatedAt": "2026-12-19"
     },
     {
