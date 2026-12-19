@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 281,
+  "recordCount": 282,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -15984,6 +15984,72 @@
         "失敗が確認できた場合は、同時刻のVSS/Volsnap/Disk/Ntfsイベント、HRESULT、復元対象、OSビルドを収集して原因を切り分ける。"
       ],
       "supportingSourceNote": "Microsoft Q&Aの利用者回答にEvent ID 8199の成功/失敗の相反する説明があり、8196/8197/8198との対応も回答間で不一致。Microsoft公式資料はGet-ComputerRestorePoint -LastStatusで最新の復元操作状態を確認する方法を提供するが、これらのEvent IDの意味は公式に裏付けられていない。誤診防止のためunverifiedのまま保持。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-WER-WINSETUPDIAG-1001",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Windows Error Reporting"
+      ],
+      "eventLog": "Application",
+      "eventProviderScope": "Windows Error ReportingのApplicationログ。イベント名WinSetupDiag02をイベントデータで確認する。Event ID 1001は他のProviderでも使われるためProvider/イベント名を必ず照合。",
+      "eventIds": [
+        "1001"
+      ],
+      "code": "Event ID 1001",
+      "title": "Windows Error Reporting - Event ID 1001（WinSetupDiag02）Windows Setupアップグレード結果",
+      "description": "Windows 10/11のWindows SetupによるOSアップグレード失敗時、Windows Error ReportingがApplicationログに情報イベント1001 / WinSetupDiag02を記録する。イベントデータP5にResult Error Code、P6にExtend Error Codeが含まれる。Event ID 1001だけではSetupDiag02と断定できず、イベント名・Provider・P1～P10を確認する。",
+      "cause": "アップグレード処理の失敗・キャンセル・ブロックなど。P1はSetup Scenario、P2はSetup Mode、P4はInstall Result、P5/P6はResult Error Code/Extend Error Code。例として0xC1900101は結果コード、0x20017は拡張コードの例であり、個別環境の原因はSetupDiagとPanther/Rollbackログで解析する。",
+      "solution": "ApplicationログでProvider Windows Error Reporting、Event ID 1001、イベント名WinSetupDiag02を確認し、P1～P10を保存する。SetupDiagを最新バージョンで実行し、SetupDiagResults.xmlを確認する。$Windows.~BT\\Sources\\Panther、$Windows.~BT\\Sources\\Rollback、Windows\\Panther等のsetupact.log/setuperr.logを収集し、最後の致命的エラーと関連するドライバー・アプリ・更新処理を調べる。Event ID 1001のみで原因を決めない。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 1001",
+        "WinSetupDiag02",
+        "0xC1900101"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows 10",
+        "Windows 11"
+      ],
+      "server": [],
+      "manufacturer": "",
+      "product": "Windows Setup / Windows Error Reporting",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/deployment/upgrade/windows-error-reporting",
+      "sourceTitle": "Windows Error Reporting - Windows upgrade errors",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/deployment/upgrade/windows-error-reporting",
+        "https://learn.microsoft.com/en-us/windows/deployment/upgrade/setupdiag",
+        "https://learn.microsoft.com/en-us/windows/deployment/upgrade/log-files",
+        "https://learn.microsoft.com/en-us/windows/deployment/update/windows-update-logs"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Windows Error Reporting",
+        "WinSetupDiag02",
+        "Event ID 1001",
+        "Windows Setup",
+        "upgrade",
+        "rollback",
+        "0xC1900101",
+        "SetupDiag"
+      ],
+      "steps": [
+        "イベントビューアーのWindowsログ > ApplicationでEvent ID 1001を探し、ProviderがWindows Error Reporting、イベント名がWinSetupDiag02であることを確認する。他Providerの1001と混同しない。",
+        "イベントXMLのP1～P10を保存する。P1=Setup Scenario、P2=Setup Mode、P4=Install Result、P5=Result Error Code、P6=Extend Error Code、P7/P9=Source/New OS buildを確認する。",
+        "管理者権限で最新のSetupDiagを実行し、SetupDiagResults.xmlまたはSetupDiagResults.logを確認する。複数失敗がある場合、最後の失敗が致命的エラーであることが多い点に注意する。",
+        "アップグレード段階に応じて$Windows.~BT\\Sources\\Panther、$Windows.~BT\\Sources\\Rollback、Windows\\Panther、Windows\\Panther\\NewOSのログを収集する。setupact.logを起点にsetuperr.log、setupapi.dev.log、CompatData*.xml等を照合する。",
+        "0xC1900101などの結果コードは原因そのものとは限らない。Rollbackログ、ドライバー導入ログ、SetupDiagの一致ルールを確認して原因コンポーネントを特定する。",
+        "更新ダウンロード/インストール段階の問題ではC:\\Windows\\Logs\\WindowsUpdateやC:\\ProgramData\\USOShared\\LogsのETLも確認し、Windows Setupのロールバックログと区別する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのWindows Error Reporting記事は、Windows Setup失敗時にApplicationログのWindows Error Reporting Event ID 1001 / WinSetupDiag02が記録され、P5/P6に結果コード/拡張コードが入ると説明。Microsoft LearnのSetupDiag記事はWindows 10/11対応、SetupDiagResults.xml、ログの場所、複数失敗時の最後の失敗の重要性を説明。Log files記事はPanther/Rollbackログの用途を示す。",
       "updatedAt": "2026-12-19"
     }
   ]
