@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19T01:30:37.272Z",
-  "count": 17,
+  "count": 18,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -2183,6 +2183,167 @@
         "UDP 67",
         "UDP 68",
         "ipconfig /renew"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-WINDOWS-FIREWALL-WFP-018",
+      "type": "troubleshooting_reference",
+      "category": "Windowsファイアウォール・WFP・通信ポート診断",
+      "title": "Windows Defenderファイアウォールによる通信遮断・ポート接続失敗の診断",
+      "summary": "通信失敗をアプリ待受状態、経路/ポート到達性、Windows Defenderファイアウォールのプロファイル/規則、WFP監査、第三者製セキュリティ製品に分けて切り分ける。5157/5152等の監査イベントは送信元・宛先・ポート・アプリ・フィルター情報を照合し、無差別なファイアウォール無効化を避ける。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "通信要件と失敗条件を記録",
+          "commands": [
+            "接続元/接続先IP、FQDN、プロトコル（TCP/UDP）、宛先ポート、方向、発生時刻を記録",
+            "同じ接続を別端末・別ネットワークから比較"
+          ],
+          "purpose": "どの端末からどのサービスへの通信が失敗するかを固定する。ping成功/失敗だけではTCP/UDPアプリ通信の可否を判断しない。"
+        },
+        {
+          "step": 2,
+          "title": "接続先サービスが実際に待ち受けているか確認",
+          "commands": [
+            "Get-NetTCPConnection -State Listen | Sort-Object LocalPort",
+            "Get-NetUDPEndpoint | Sort-Object LocalPort",
+            "Get-NetTCPConnection -LocalPort <port> -State Listen"
+          ],
+          "purpose": "接続先で対象アプリ/サービスが起動し、正しいIP/ポートで待ち受けているか確認。待ち受けがなければファイアウォール規則を追加しても接続は成立しない。UDPはTCPのような接続状態を持たないため、アプリログやパケットで確認する。"
+        },
+        {
+          "step": 3,
+          "title": "経路・TCPポート到達性を確認",
+          "commands": [
+            "Test-NetConnection <接続先FQDNまたはIP> -Port <TCPポート> -InformationLevel Detailed",
+            "tracert <接続先IP>",
+            "必要に応じて pktmon / Wireshark 等で通信を採取"
+          ],
+          "purpose": "DNS解決、接続先IP、送信元インターフェイス、ルート、TCP接続可否を確認。Test-NetConnection -PortはTCP確認であり、UDPポートの疎通確認にはならない。"
+        },
+        {
+          "step": 4,
+          "title": "適用中のファイアウォールプロファイルと規則を確認",
+          "commands": [
+            "Get-NetFirewallProfile -PolicyStore ActiveStore | Format-List Name,Enabled,DefaultInboundAction,DefaultOutboundAction,LogAllowed,LogBlocked,LogFileName",
+            "Get-NetFirewallRule -PolicyStore ActiveStore -Enabled True | Select-Object DisplayName,Direction,Action,Profile,PolicyStoreSourceType"
+          ],
+          "purpose": "Domain/Private/Publicのうち実際に適用中のプロファイル、受信/送信既定動作、GPO等から配布された規則を確認。ローカル規則のマージが無効化されている場合や、GPO/MDM管理下ではローカル変更が反映されないことがある。"
+        },
+        {
+          "step": 5,
+          "title": "規則をアプリ・ポート・アドレス条件まで展開",
+          "commands": [
+            "Get-NetFirewallRule -PolicyStore ActiveStore -Enabled True | Get-NetFirewallPortFilter",
+            "Get-NetFirewallRule -PolicyStore ActiveStore -Enabled True | Get-NetFirewallAddressFilter",
+            "Get-NetFirewallRule -PolicyStore ActiveStore -Enabled True | Get-NetFirewallApplicationFilter",
+            "Get-NetFirewallRule -PolicyStore ActiveStore -Enabled True | Get-NetFirewallServiceFilter"
+          ],
+          "purpose": "規則名だけで判断せず、方向、Action、Profile、Protocol、LocalPort/RemotePort、LocalAddress/RemoteAddress、Program/Serviceを確認。似た名前の許可規則があっても、プロファイルや条件が一致しなければ適用されない。"
+        },
+        {
+          "step": 6,
+          "title": "Windows Firewallのドロップログを一時的に有効化",
+          "commands": [
+            "Set-NetFirewallProfile -Profile Domain,Private,Public -LogBlocked True",
+            "Get-NetFirewallProfile | Select-Object Name,LogBlocked,LogFileName,LogMaxSizeKilobytes"
+          ],
+          "purpose": "必要なプロファイルだけを選んでブロックログを有効化し、再現時刻のログを確認する。既定のログパスは通常 %systemroot%\\system32\\LogFiles\\Firewall\\pfirewall.log。ログ容量・保存期間・機密IP情報に注意し、調査後は元の設定へ戻す。"
+        },
+        {
+          "step": 7,
+          "title": "WFP監査イベント5157/5152で遮断箇所を特定",
+          "commands": [
+            "auditpol /get /subcategory:\"Filtering Platform Connection\"",
+            "auditpol /get /subcategory:\"Filtering Platform Packet Drop\"",
+            "auditpol /set /subcategory:\"Filtering Platform Connection\" /failure:enable",
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=5157} -MaxEvents 100"
+          ],
+          "purpose": "5157はWFPによる接続ブロック、5152はパケットドロップ。まず5157の失敗監査を必要な端末で短時間有効化する。5152はパケット単位で大量発生する可能性があるため、必要時のみ短時間有効化する。イベントのApplication、Direction、Source/Destination Address、Port、Protocol、Filter Run-Time ID等を記録する。"
+        },
+        {
+          "step": 8,
+          "title": "Filter Run-Time IDからフィルターの由来を追跡",
+          "commands": [
+            "netsh wfp show filters",
+            "netsh wfp show state",
+            "Get-NetFirewallRule -Name <イベントに記録されたFilter Originまたは規則名>"
+          ],
+          "purpose": "WFPフィルター情報を採取して該当ID/Filter Originを調べる。Windows 11/Windows Server 2022以降では5157/5152にFilter OriginやInterface Indexが含まれる場合がある。Filter Run-Time IDは再起動やポリシー変更等で変わることがあるため、単独で恒久的な規則識別子として扱わない。"
+        },
+        {
+          "step": 9,
+          "title": "GPO・MDM・第三者製品・IPsecの競合を確認",
+          "commands": [
+            "gpresult /h <出力HTMLファイル>",
+            "Get-NetFirewallProfile -PolicyStore ActiveStore",
+            "Windows セキュリティ、EDR、VPN、IPsec、サードパーティ製ファイアウォールの管理ログを確認"
+          ],
+          "purpose": "ドメインGPO、Intune/MDM、EDR、VPNクライアント、IPsecポリシー、WFPを利用する他社製品が規則やフィルターを追加していないか確認する。Windows Firewallの画面だけで全WFP遮断原因を網羅できるとは限らない。"
+        },
+        {
+          "step": 10,
+          "title": "原因規則だけを修正し、通信と監査を再確認",
+          "commands": [
+            "変更前のプロファイル/規則/監査設定を保存",
+            "管理者・セキュリティ担当の承認を得て対象規則だけを修正",
+            "Test-NetConnection <接続先> -Port <TCPポート>",
+            "再現時刻のpfirewall.log、5157/5152、アプリログを比較"
+          ],
+          "purpose": "送信元/宛先/アプリ/ポート/プロファイルを必要最小限に絞る。全プロファイルのファイアウォール無効化や広範囲のAny許可は行わない。調査用監査・ログ設定は元の値へ戻す。"
+        }
+      ],
+      "interpretation": [
+        "Windows Defender Firewallはプロファイル（Domain/Private/Public）ごとに設定が異なる。ネットワークの分類が想定と違うと、期待した規則が適用されない場合がある。",
+        "受信/送信の既定動作、規則の方向、Action、Profile、Protocol、ポート、アドレス、Program/Service条件を一緒に確認する。許可規則が存在するだけでは、その通信が許可されるとは限らない。",
+        "Test-NetConnection -PortはTCP接続の確認であり、UDPの到達性を証明しない。UDPアプリは送受信パケット、アプリケーションログ、相手側の応答で確認する。",
+        "接続先アプリが待ち受けていない、サービス停止、誤ったバインドIP、経路/ACL/ルーター遮断、DNS誤解決でも接続失敗になる。ファイアウォールだけに原因を限定しない。",
+        "SecurityログのEvent ID 5157はWindows Filtering Platformが接続をブロックした記録、5152はパケットをブロックした記録。5152はパケット単位でイベント量が非常に多くなる場合がある。",
+        "5157/5152のFilter Run-Time IDやFilter Originを利用してWFPフィルターの由来を追跡できる。Windows 11/Windows Server 2022以降ではFilter Origin/Interface Indexが記録される場合があるが、OSバージョンやイベント形式を確認する。",
+        "Filter Run-Time IDは動的な識別子で、同じ規則でも変化することがある。イベント時点のFilter Origin、規則名、アプリ、方向、インターフェイス、ポートと併せて判断する。",
+        "5156はWFPが接続を許可した監査イベントだが、監査成功を有効にするとイベント量が非常に多くなる場合がある。通常の障害調査ではまず失敗監査5157を優先する。",
+        "Windows Firewallの規則以外にも、WFPを利用するEDR、VPN、IPsec、サードパーティ製品が通信をフィルターする場合がある。",
+        "ファイアウォール全体の無効化はセキュリティリスクを生み、原因の切り分けにも不適切。必要な通信だけを最小範囲で許可し、調査用ログ/監査は終了後に元へ戻す。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows/security/operating-system-security/network-security/windows-firewall/filter-origin-documentation",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5157",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-filtering-platform-connection",
+        "https://learn.microsoft.com/ja-jp/windows/security/threat-protection/auditing/audit-filtering-platform-packet-drop",
+        "https://learn.microsoft.com/en-us/windows/win32/fwp/auditing-and-logging",
+        "https://learn.microsoft.com/en-us/powershell/module/netsecurity/get-netfirewallprofile",
+        "https://learn.microsoft.com/en-us/powershell/module/netsecurity/get-netfirewallrule"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "WFP監査5157/5152とFilter Originの説明はMicrosoft公式資料に基づく。コマンド実行結果、適用規則、GPO/MDM/EDRの影響は環境依存。実機通信・ログでの再現検証は未実施。監査やログを有効化する前に既存設定を記録し、調査後に復元する。",
+      "matchedKeywords": [
+        "Windows Defender Firewall",
+        "Windows Firewall",
+        "WFP",
+        "Windows Filtering Platform",
+        "Event ID 5157",
+        "Event ID 5152",
+        "Event ID 5156",
+        "Filter Run-Time ID",
+        "Filter Origin",
+        "Interface Index",
+        "pfirewall.log",
+        "auditpol",
+        "Get-NetFirewallProfile",
+        "Get-NetFirewallRule",
+        "Test-NetConnection",
+        "TCP port",
+        "UDP",
+        "GPO",
+        "Intune",
+        "EDR",
+        "IPsec",
+        "通信遮断",
+        "ポート接続失敗"
       ]
     }
   ]
