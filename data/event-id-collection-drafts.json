@@ -6789,9 +6789,9 @@
       ],
       "code": "Event ID 55",
       "title": "NTFS - Event ID 55 ファイルシステム構造の破損",
-      "description": "NTFSがボリューム上のファイルシステム構造を破損または使用不能と検出したイベント。",
-      "cause": "不良セクター、ストレージI/O要求の未完了、ディスク・コントローラー・接続経路の問題など。",
-      "solution": "データ保全を優先し、バックアップ状態を確認。fsutil dirty queryでボリューム状態を確認し、メンテナンス時間を確保してchkdsk /f等を検討。ディスク・RAID/HBAドライバー・ファームウェア・フィルタードライバーも調査する。",
+      "description": "Ntfs ProviderのSystemログに記録され、NTFSがボリューム上のファイルシステム構造を破損または使用不能と検出したことを示す。Microsoft Learnは不良セクターやストレージI/O要求の未完了を代表的な背景として挙げている。",
+      "cause": "ディスクの不良セクター、ファイルシステムが発行したI/O要求の未完了、ストレージコントローラー・ケーブル・SAN経路の障害、ストレージドライバーやフィルタードライバーの問題など。Event ID 55単独でNTFSソフトウェアの不具合やディスク故障を断定しない。",
+      "solution": "まず対象ボリューム・イベント本文・時刻を特定し、重要データのバックアップとストレージ装置の健全性を確認する。fsutil dirty queryでdirty状態を確認し、メンテナンス時間を確保してchkdsk /f等を計画する。/rは不良セクター検査を伴い長時間かかるため、容量・稼働要件・バックアップを踏まえて選択する。Disk 7/51/153、Storport 129、98/157等の関連イベントを照合し、再発時はディスク・ケーブル・HBA/RAID・SAN・ドライバー・ファームウェアを調べる。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -6812,30 +6812,40 @@
       "sourceTitle": "データの破損とディスク エラーのトラブルシューティングに関するガイダンス",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
-        "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/chkdsk"
+        "https://learn.microsoft.com/ja-jp/services-hub/microsoft-engage-center/health/remediation-steps-ad/investigate-a-serious-error-in-the-disk-subsystem",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "ストレージ",
-        "ディスク",
-        "NTFS",
-        "Storport",
-        "I/Oタイムアウト",
+        "Ntfs",
+        "System",
+        "Event ID 55",
+        "NTFS破損",
+        "ファイルシステム構造",
+        "不良セクター",
+        "ストレージI/O",
+        "chkdsk",
+        "fsutil dirty query",
+        "Event ID 98",
+        "Event ID 129",
+        "Event ID 153",
+        "Event ID 157",
         "SAN",
         "HBA",
-        "Event ID",
-        "55"
+        "RAID"
       ],
       "steps": [
-        "対象ボリュームとイベント時刻、メッセージ全文を記録する",
-        "同時刻のDisk 7/51/153、Storport 129、ReFS/Storage Spacesイベントを確認する",
-        "fsutil dirty queryでボリューム状態を確認する",
-        "データをバックアップし、メンテナンス時間を確保してからchkdsk /f等の修復を計画する",
-        "修復後も再発する場合はディスク、ケーブル、コントローラー、ファームウェア、SANを診断する"
+        "Ntfs Provider / System / Event ID 55を確認し、対象ボリューム、イベント本文、時刻を記録する",
+        "重要データのバックアップ状態を確認し、ストレージ装置・接続経路の健全性を先に確認する",
+        "fsutil dirty query <VolumePath>: でボリュームのdirty状態を確認する",
+        "Disk 7/51/153、Storport 129、Ntfs 98/140、Disk 157など同時刻のイベントを照合する",
+        "メンテナンス時間を確保してchkdsk /f等を計画する。/rは不良セクター検査を含み時間がかかるため、バックアップと稼働条件を確認して選択する",
+        "再発する場合はディスク健康状態、ケーブル、HBA/RAIDコントローラー、SAN/MPIO、ストレージドライバー、ファームウェア、フィルタードライバーを調査する",
+        "修復後もイベントが続く場合は、ハードウェア障害や経路障害を疑い、バックアップからの復旧・部品交換も含めて判断する"
       ],
-      "supportingSourceNote": "Microsoft Learnのデータ破損・ディスクエラーのガイダンスはEvent ID 55をファイルシステム構造の破損として記載し、バックアップとボリューム修復・ストレージ診断を案内。",
+      "supportingSourceNote": "Microsoft LearnはEvent ID 55をファイルシステム構造の破損として説明し、不良セクターやストレージI/O未完了を原因候補に挙げる。同じガイダンスは129/153/157等のストレージイベントも扱う。chkdsk前にデータ保全とストレージ健全性を確認する。",
       "updatedAt": "2026-12-19"
     },
     {
