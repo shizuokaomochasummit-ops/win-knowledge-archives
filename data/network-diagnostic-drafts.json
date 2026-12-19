@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19",
-  "count": 8,
+  "count": 9,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -905,6 +905,167 @@
         "Sites and Services",
         "_ldap._tcp",
         "_kerberos._tcp"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-KERBEROS-009",
+      "type": "troubleshooting_reference",
+      "category": "Kerberos・KDC・SPN・時刻同期・チケット",
+      "title": "Windows Kerberos認証失敗・SPN重複・KDC到達不能・時刻ずれの診断",
+      "summary": "Kerberos認証失敗をDNS/DC Locator、KDC到達性、時刻同期、SPN登録、暗号化方式、チケットキャッシュ、アカウント状態に分けて調査する。4768/4769/4771/4776等は発生した認証経路とイベント本文を確認し、KerberosとNTLMを混同しない。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "失敗状況の記録",
+          "commands": [
+            "whoami /all",
+            "echo %LOGONSERVER%",
+            "klist",
+            "ipconfig /all"
+          ],
+          "purpose": "ユーザー/サービスアカウント、対象サーバー、SPN、時刻、ログオン先DC、ネットワーク経路を記録。"
+        },
+        {
+          "step": 2,
+          "title": "DC LocatorとKDC探索",
+          "commands": [
+            "nltest /dsgetdc:<DNSドメイン名> /KDC /force",
+            "nslookup -type=SRV _kerberos._tcp.dc._msdcs.<DNSドメイン名>",
+            "nslookup -type=SRV _kerberos._udp.<DNSドメイン名>"
+          ],
+          "purpose": "KDC SRVと選択されたDC/サイトを確認し、SRVターゲットのA/AAAAも検証。"
+        },
+        {
+          "step": 3,
+          "title": "時刻同期",
+          "commands": [
+            "w32tm /query /status",
+            "w32tm /query /source",
+            "w32tm /monitor",
+            "Get-Date -Format o"
+          ],
+          "purpose": "クライアント、サーバー、DC、PDC Emulatorの時刻と同期元を比較。許容差を広げず、ドメイン時刻階層を調査。"
+        },
+        {
+          "step": 4,
+          "title": "SPN重複・所有者",
+          "commands": [
+            "setspn -Q <サービス/ホスト名>",
+            "setspn -X",
+            "setspn -L <アカウント名>",
+            "setspn -Q */<サーバーFQDN>"
+          ],
+          "purpose": "要求SPNが正しいアカウントに一意に登録されているか、短縮名/FQDNやポート付きSPNの要否を確認。"
+        },
+        {
+          "step": 5,
+          "title": "チケット確認",
+          "commands": [
+            "klist",
+            "klist tgt",
+            "klist sessions",
+            "klist get <SPN>"
+          ],
+          "purpose": "TGT/TGSの発行元KDC、対象SPN、暗号化方式、有効期限、取得エラーを確認。klist purgeは再認証影響を確認してから実施。"
+        },
+        {
+          "step": 6,
+          "title": "イベントログ",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4768,4769,4771,4776} -MaxEvents 100"
+          ],
+          "purpose": "DC上の4768(TGT)、4769(TGS)、4771(Kerberos事前認証失敗)、4776(NTLM資格情報検証)を区別し、Status/Failure Code、Client Address、Account Name、Service Nameを確認。監査設定により記録されない場合がある。"
+        },
+        {
+          "step": 7,
+          "title": "アカウント・暗号化方式",
+          "commands": [
+            "Get-ADUser <ユーザー名> -Properties Enabled,LockedOut,PasswordExpired,msDS-SupportedEncryptionTypes",
+            "Get-ADComputer <コンピューター名> -Properties msDS-SupportedEncryptionTypes",
+            "Get-ADServiceAccount <サービスアカウント名> -Properties msDS-SupportedEncryptionTypes"
+          ],
+          "purpose": "有効/ロック状態、パスワード期限、AES対応、暗号化方式とドメインポリシーを確認。RC4等への安易なダウングレードは避ける。"
+        },
+        {
+          "step": 8,
+          "title": "サービス実行アカウントとSPN",
+          "commands": [
+            "sc.exe qc <サービス名>",
+            "Get-CimInstance Win32_Service -Filter \"Name='<サービス名>'\" | Select-Object Name,StartName,State",
+            "setspn -L <サービス実行アカウント>"
+          ],
+          "purpose": "サービスが実際に使うアカウントとSPN所有者を照合。IIS等はアプリケーションプールIDやカーネルモード認証も確認。"
+        },
+        {
+          "step": 9,
+          "title": "委任・ダブルホップ",
+          "commands": [
+            "klist",
+            "setspn -L <サービスアカウント>",
+            "Get-ADUser <サービスアカウント> -Properties TrustedForDelegation,TrustedToAuthForDelegation,msDS-AllowedToDelegateTo"
+          ],
+          "purpose": "二段階アクセス時のみ失敗する場合に委任、制約付き委任、リソースベース制約付き委任、SPNを確認。無制約委任を安易に有効化しない。"
+        },
+        {
+          "step": 10,
+          "title": "通信確認と再現",
+          "commands": [
+            "Test-NetConnection <KDC-FQDN> -Port 88",
+            "Test-NetConnection <DC-FQDN> -Port 389",
+            "Test-NetConnection <DC-FQDN> -Port 445",
+            "Resolve-DnsName <DC-FQDN>"
+          ],
+          "purpose": "TCP 88/LDAP/SMBと名前解決を確認。KerberosはUDP 88も使用し得るためTCP検査のみで正常と判断しない。"
+        }
+      ],
+      "interpretation": [
+        "4768はTGT要求、4769はサービスチケット要求、4771はKerberos事前認証失敗、4776はNTLM資格情報検証であり、4776をKerberosイベントとして扱わない。",
+        "4771のFailure Code 0x18は事前認証情報不一致の典型例だが、イベント本文とアカウント状態を確認し、パスワード誤りだけと決めつけない。",
+        "特定サービスだけ失敗する場合は4769のService Name/Failure Code、SPN、サービスアカウント、暗号化方式、委任を確認。",
+        "SPN重複や誤ったアカウントへの登録はサービスチケット復号失敗につながる可能性がある。",
+        "時刻差はクライアント、サーバー、DCの時刻階層で確認し、許容差拡大や時刻同期無効化を安易に行わない。",
+        "DNS SRVが返ってもKDCポート到達性と認証成功は別に検証する。",
+        "Kerberos暗号化方式の不一致はイベント本文、OS更新、アカウント属性、ドメインポリシーを確認し、弱い暗号への回帰を安易に行わない。",
+        "klist purgeは現在のログオンセッションに影響し、サービスやバッチ処理の再認証が必要になる場合がある。",
+        "イベントは監査設定や認証経路により記録の有無が異なる。イベントがないことだけで要求がなかったと断定しない。",
+        "委任問題はダブルホップ等の限定経路で発生し得る。無制約委任を避け、必要な制約付き方式を設計する。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/setspn",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/klist",
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4776",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/how-to-configure-kerberos-constrained-delegation"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に基づく診断手順。Securityログには権限と監査ポリシーが必要。Get-AD*はActiveDirectoryモジュールが必要。klist purge、SPN/暗号化/委任設定変更は認証に影響するため承認の下で実施。イベントフィールドやエラーコードはOS/監査構成により異なるため実機XMLを確認。",
+      "matchedKeywords": [
+        "Kerberos",
+        "KDC",
+        "SPN",
+        "duplicate SPN",
+        "time skew",
+        "4768",
+        "4769",
+        "4771",
+        "4776",
+        "TGT",
+        "TGS",
+        "klist",
+        "setspn",
+        "AES",
+        "RC4",
+        "delegation",
+        "double hop",
+        "NTP"
       ]
     }
   ]
