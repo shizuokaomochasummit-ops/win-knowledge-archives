@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19",
-  "count": 9,
+  "count": 10,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -1066,6 +1066,174 @@
         "delegation",
         "double hop",
         "NTP"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-KERBEROS-CODES-LDAP-010",
+      "type": "troubleshooting_reference",
+      "category": "Kerberosエラーコード・LDAP認証/Bind・接続障害",
+      "title": "KerberosエラーコードとLDAP認証・Bind・TLS接続失敗の個別切り分け",
+      "summary": "KerberosプロトコルエラーとWindowsイベント、LDAP Bind/接続エラーを区別して診断する。想定内のKDC応答を障害と誤認せず、要求したSPN、KDC応答コード、チケット復号、LDAP結果コード、TLS/証明書、署名/チャネルバインディング、DC到達性を順番に確認する。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "Kerberosエラー文字列と要求SPNを採取",
+          "commands": [
+            "klist",
+            "klist tgt",
+            "setspn -Q <要求されたSPN>",
+            "setspn -X"
+          ],
+          "purpose": "クライアント・対象サーバー・DCのどこでエラーが発生したかを区別し、トレースからKDC応答コード、要求SPN、DC名/IP、サービス名を採取。イベントID 4だけで原因を確定しない。"
+        },
+        {
+          "step": 2,
+          "title": "想定内応答と実障害を分類",
+          "commands": [
+            "KDC_ERR_PREAUTH_REQUIRED",
+            "KDC_ERR_S_BADOPTION",
+            "KDC_ERR_S_PRINCIPAL_UNKNOWN",
+            "KDC_ERR_PRINCIPAL_NOT_UNIQUE",
+            "KDC_ERR_ETYPE_NOTSUPP",
+            "KRB_AP_ERR_MODIFIED",
+            "KRB_AP_ERR_SKEW"
+          ],
+          "purpose": "PREAUTH_REQUIREDは初回AS要求への通常応答であり、通常は障害扱いしない。S_BADOPTIONも委任等を調査中でなければ通常は無視できる。未知/重複SPN、暗号化方式不一致、チケット復号失敗、時刻差は別々の経路で調査する。"
+        },
+        {
+          "step": 3,
+          "title": "未知SPN・重複SPN",
+          "commands": [
+            "setspn -Q <SPN>",
+            "setspn -X",
+            "setspn -L <サービスアカウント>",
+            "setspn -Q */<FQDN>"
+          ],
+          "purpose": "KDC_ERR_S_PRINCIPAL_UNKNOWNは要求SPNがAD DSで見つからないケース、KDC_ERR_PRINCIPAL_NOT_UNIQUEは複数アカウントに存在するケースを中心に確認。サービス実行アカウントとSPN所有アカウントを一致させる。"
+        },
+        {
+          "step": 4,
+          "title": "KRB_AP_ERR_MODIFIED・復号失敗",
+          "commands": [
+            "setspn -Q <要求SPN>",
+            "setspn -X",
+            "Resolve-DnsName <サービスFQDN>",
+            "klist"
+          ],
+          "purpose": "SPN誤登録/重複、サービスが使用するアカウントとチケットの暗号鍵不一致、誤ったDNS名前解決、複数ノード間のアカウント/パスワード不整合などを調査。単一原因と決めつけない。"
+        },
+        {
+          "step": 5,
+          "title": "暗号化方式・時刻エラー",
+          "commands": [
+            "w32tm /query /status",
+            "w32tm /monitor",
+            "klist",
+            "Get-ADUser <アカウント> -Properties msDS-SupportedEncryptionTypes"
+          ],
+          "purpose": "KDC_ERR_ETYPE_NOTSUPPは関係するクライアント/サービス/KDCの暗号化方式を比較。KRB_AP_ERR_SKEWはクライアント・対象サーバー・DCの時刻差を確認。弱い暗号方式への安易な回帰や許容時刻差の拡大を避ける。"
+        },
+        {
+          "step": 6,
+          "title": "Kerberosイベント詳細ログ",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Kerberos'} -MaxEvents 100",
+            "Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-Kerberos-Key-Distribution-Center'} -MaxEvents 100",
+            "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4768,4769,4771} -MaxEvents 100"
+          ],
+          "purpose": "SystemのKerberos/KDCイベント、DC SecurityログのTGT/TGS/事前認証イベントを時刻で照合。詳細Kerberosログは既定で無効であり、有効化すると性能影響と大量ログが生じるため必要時のみ短時間使用。"
+        },
+        {
+          "step": 7,
+          "title": "LDAPサーバー到達性とBind方式",
+          "commands": [
+            "Test-NetConnection <DC-FQDN> -Port 389",
+            "Test-NetConnection <DC-FQDN> -Port 636",
+            "Test-NetConnection <GC-FQDN> -Port 3268",
+            "Test-NetConnection <GC-FQDN> -Port 3269",
+            "ldp.exe"
+          ],
+          "purpose": "LDAP/LDAPS/GCのTCP到達性を確認し、Ldp.exeで接続先、Bind方式、Bind結果を記録。TCPポートが開いているだけではLDAP Bindや検索の成功を保証しない。"
+        },
+        {
+          "step": 8,
+          "title": "LDAP結果コード・認証方式・権限",
+          "commands": [
+            "ldp.exe",
+            "whoami /all",
+            "Get-WinEvent -LogName 'Directory Service' -MaxEvents 100"
+          ],
+          "purpose": "LDAP resultCode、diagnosticMessage、matchedDN、対象DN、Bind方式(Simple/SASL/Kerberos/NTLM)、検索ベースDN、ACLを確認。invalidCredentials、strongerAuthRequired、insufficientAccessRights等を同一原因とみなさない。"
+        },
+        {
+          "step": 9,
+          "title": "LDAPS証明書・TLS・署名/チャネルバインディング",
+          "commands": [
+            "certlm.msc",
+            "ldp.exe"
+          ],
+          "purpose": "LDAPSではDC証明書の有効期限、秘密鍵、Server Authentication EKU、SAN/CNと接続名、信頼チェーン、CRL/OCSP到達性、TLSバージョンを確認。LDAP署名/チャネルバインディング要件による拒否と証明書エラーを区別する。"
+        },
+        {
+          "step": 10,
+          "title": "パケット/トレースと最終照合",
+          "commands": [
+            "netsh trace start capture=yes scenario=NetConnection tracefile=C:\\Windows\\Temp\\auth-ldap.etl",
+            "netsh trace stop"
+          ],
+          "purpose": "短時間の承認済み再現でDNS、Kerberos、LDAP、TLSの順序と応答を採取。ETL/パケットにはユーザー名、ドメイン名、内部IP等が含まれ得るため保護し、共有前に機微情報を確認。"
+        }
+      ],
+      "interpretation": [
+        "KDC_ERR_PREAUTH_REQUIREDはクライアントの初回AS要求に対しKDCが必要な事前認証情報を示す通常の応答。詳細ログに出ても単独で障害と判定しない。",
+        "KDC_ERR_S_BADOPTIONは要求オプション/委任フラグをKDCが処理できない場合の応答。クライアントが別オプションで再要求することがあるため、委任問題の調査時以外は単独で障害と判定しない。",
+        "KDC_ERR_S_PRINCIPAL_UNKNOWNは要求SPNをKDCが認識できないケース。サービスアカウント、サービス実行アカウント、要求SPNの誤り/登録漏れを調べる。",
+        "KDC_ERR_PRINCIPAL_NOT_UNIQUEは同一SPNが複数アカウントに関連付けられているケース。SPNはフォレスト内で一意でなければならない。",
+        "KRB_AP_ERR_MODIFIEDはクライアントがサービスチケットを復号できないことを示すが、SPN誤登録、重複、DNS誤解決、アカウント鍵不一致など複数原因がある。イベントID 4とトレースを合わせて判断。",
+        "KRB_AP_ERR_SKEWはクライアントと対象サーバー等の時刻不整合を示す。w32tmで同期元と時刻階層を確認し、許容差を広げて回避しない。",
+        "KDC_ERR_ETYPE_NOTSUPPは認証に関係するコンポーネント間で暗号化方式が合わない可能性。イベントとアカウント属性を確認し、RC4/DES等への安易なダウングレードをしない。",
+        "LDAP invalidCredentialsは資格情報/Bind情報の拒否を示すが、ユーザー入力誤りだけとは限らない。アカウント状態、Bind DN/UPN、認証方式、DCを確認。",
+        "LDAP strongerAuthRequiredはサーバー側がより強い認証保護を要求している場合がある。Simple Bindの平文利用を避け、TLS保護された接続や適切なSASL方式を検討。",
+        "LDAP insufficientAccessRightsは認証成功後の操作権限不足を示す。Bind失敗と区別し、対象オブジェクト/属性のACLと委任範囲を確認。",
+        "LDAP resultCode 49などは診断メッセージやAD固有サブコードで詳細が異なる。単一の番号だけでパスワード誤り等と断定しない。",
+        "LDAPSのTCP 636疎通成功だけではTLSハンドシェイク/証明書検証/LDAP Bind成功を保証しない。証明書のSAN、EKU、チェーン、期限、接続FQDNを確認。",
+        "LDAP署名とチャネルバインディングは別の保護機構。イベント・DCポリシー・クライアント実装を確認し、要件を無効化して回避しない。",
+        "詳細Kerberosイベントログは既定で無効であり、性能に影響し大量のログを生成する。必要時のみ短時間有効化し、調査後に戻す。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/enable-kerberos-event-logging",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/windows-security/kerberos-error-kdc-err-s-principal-unknown-or-not-unique",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/setspn",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/klist",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に基づく切り分け手順。PREAUTH_REQUIRED等の通常応答を障害扱いしない。詳細Kerberosログの有効化は性能/ログ量に影響。LDAP結果コードはAD固有diagnosticMessageも確認。LDAPS証明書・LDAP署名/チャネルバインディングの設定変更は認証互換性とセキュリティに影響するため、安易に要件を無効化しない。トレースには機微情報が含まれ得る。",
+      "matchedKeywords": [
+        "KDC_ERR_PREAUTH_REQUIRED",
+        "KDC_ERR_S_BADOPTION",
+        "KDC_ERR_S_PRINCIPAL_UNKNOWN",
+        "KDC_ERR_PRINCIPAL_NOT_UNIQUE",
+        "KRB_AP_ERR_MODIFIED",
+        "KRB_AP_ERR_SKEW",
+        "KDC_ERR_ETYPE_NOTSUPP",
+        "LDAP Bind",
+        "LDAP resultCode",
+        "invalidCredentials",
+        "strongerAuthRequired",
+        "insufficientAccessRights",
+        "LDAPS",
+        "LDAP signing",
+        "channel binding",
+        "Event ID 4",
+        "SPN"
       ]
     }
   ]
