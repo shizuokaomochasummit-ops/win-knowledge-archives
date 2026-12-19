@@ -299,6 +299,7 @@
   <div class="status" id="status">
     保存済みデータを読み込み中...
   </div>
+  <div id="localDataStatus" class="status" style="padding:10px;margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;line-height:1.7;">端末内データを確認しています...</div>
 
 </section>
 
@@ -515,6 +516,19 @@
         reject(request.error);
       };
     });
+  }
+
+  function renderLocalDataStatus(meta = null) {
+    const updatedAt = meta && meta.lastUpdatedAt ? new Date(meta.lastUpdatedAt) : null;
+    const validDate = updatedAt && !Number.isNaN(updatedAt.getTime());
+    const updatedLabel = validDate
+      ? updatedAt.toLocaleString("ja-JP", { year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" })
+      : "記録なし（まだナレッジ更新が成功していません）";
+    $("localDataStatus").textContent =
+      "【このiPhoneに保存されているデータ】\\n" +
+      "登録済み：" + knowledge.length.toLocaleString("ja-JP") + "件 ／ 未確認：" + drafts.length.toLocaleString("ja-JP") + "件 ／ コマンド：" + commands.length.toLocaleString("ja-JP") + "件\\n" +
+      "最終更新成功日時：" + updatedLabel + "\\n" +
+      "※件数は端末内の保存データを表示しています。更新に失敗した場合、最終更新日時は変わりません。";
   }
 
   function eventRecordScope(item) {
@@ -1888,14 +1902,17 @@
         data.knowledge.length.toLocaleString("ja-JP") + "件／未確認 " +
         integratedDrafts.length.toLocaleString("ja-JP") + "件）・端末へ保存中";
 
+      const savedAt = new Date().toISOString();
       await saveLocalBatch([
         { key: "knowledge", items: registeredKnowledge },
-        { key: "drafts", items: integratedDrafts }
+        { key: "drafts", items: integratedDrafts },
+        { key: "syncMeta", items: { lastUpdatedAt: savedAt, registeredCount: registeredKnowledge.length, draftCount: integratedDrafts.length } }
       ]);
 
       knowledge = registeredKnowledge;
       drafts = integratedDrafts;
       updateCounts();
+      renderLocalDataStatus({ lastUpdatedAt: savedAt });
 
       $("updateStatus").textContent =
         `更新完了：合計 ${totalItems.toLocaleString("ja-JP")}件を端末に保存しました。`;
@@ -1928,10 +1945,11 @@
     }
 
     try {
-      const [savedKnowledge, savedDrafts, savedCommands] = await Promise.all([
+      const [savedKnowledge, savedDrafts, savedCommands, savedSyncMeta] = await Promise.all([
         readLocal("knowledge"),
         readLocal("drafts"),
-        readLocal("commands")
+        readLocal("commands"),
+        readLocal("syncMeta")
       ]);
 
       // 旧バージョンのknowledge保存領域に残るコマンドを新しい領域へ移行する。
@@ -1966,6 +1984,7 @@
       }
 
       updateCounts();
+      renderLocalDataStatus(savedSyncMeta);
 
       // 初回起動など、端末にナレッジデータがない場合だけ取得する。
       // 保存済みデータがある場合はオフライン利用を優先して自動通信しない。
