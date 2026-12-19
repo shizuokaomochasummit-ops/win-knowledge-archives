@@ -4159,9 +4159,9 @@
       ],
       "code": "Event ID 2213",
       "title": "DFSR - Event ID 2213 ダーティシャットダウン後に複製が一時停止",
-      "description": "DFSRデータベースのダーティシャットダウンを検出し、ボリューム上の複製を一時停止した。",
-      "cause": "サービス停止時に保留中の変更をデータベースへコミットできなかった可能性。",
-      "solution": "イベント本文のボリュームと指示を確認し、バックアップ後、イベントに記載された方法でResumeReplicationを実施する。安易にDFSRデータベースを削除しない。",
+      "description": "DFSRデータベースのダーティシャットダウンを検出し、ボリューム上の複製を一時停止した。 Microsoft公式資料の補足：DFSRサービスが異常終了・強制終了・電源断などでESEデータベースの未コミット変更を処理できず、ダーティシャットダウン後の保護動作として複製を停止する。Windows Server 2012以降ではこの動作が既定で見られる。",
+      "cause": "サービス停止時に保留中の変更をデータベースへコミットできなかった可能性。 UPSのない環境での停電・強制再起動、サービス停止猶予内にデータベース処理が完了しない高負荷サーバーも要因候補。",
+      "solution": "イベント本文のボリュームと指示を確認し、バックアップ後、イベントに記載された方法でResumeReplicationを実施する。安易にDFSRデータベースを削除しない。 復旧前に、対象ボリューム上の複製フォルダーをバックアップする。イベント本文に記載されたVolumeGuidとコマンドを確認し、該当ボリュームに対してDfsrVolumeConfig.ResumeReplicationを実行する。復旧後は2214の記録、SYSVOL共有、DFSR状態（state 4=Normal）を確認する。DFSRデータベースを手動削除しない。SYSVOLの権限あり同期・権限なし同期を安易に開始しない（誤操作はデータ損失の恐れ）。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4179,7 +4179,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-id-2213",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-id-2213"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-id-2213",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -4191,10 +4192,18 @@
         "SYSVOL",
         "NETLOGON共有",
         "DFSR",
-        "セキュアチャネル"
+        "セキュアチャネル",
+        "Dirty Shutdown",
+        "ESE database",
+        "ResumeReplication",
+        "DfsrVolumeConfig",
+        "VolumeGuid",
+        "Event ID 2214",
+        "SYSVOL state 4",
+        "data loss"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。"
+      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn DFSR 2213 and missing SYSVOL/Netlogon shares guidance: back up replicated folders before ResumeReplication; use event's volume GUID; avoid deleting DFSR database and avoid unnecessary SYSVOL authoritative/non-authoritative reinitialization due to data-loss risk."
     },
     {
       "id": "DRAFT-EVENT-DCOPS-2214",
