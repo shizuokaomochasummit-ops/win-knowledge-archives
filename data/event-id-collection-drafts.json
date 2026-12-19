@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 272,
+  "recordCount": 275,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -15361,6 +15361,186 @@
         "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。"
       ],
       "supportingSourceNote": "MicrosoftのSBS 2011/SharePoint Services Writerの旧事例に基づく。全Writerに共通する固定的な権限変更を推奨するものではない。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-VSS-34",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "VSS"
+      ],
+      "eventLog": "Application",
+      "eventProviderScope": "Microsoft LearnのWindows Server 2008のイベントログ例でProvider VSS/Log Applicationを確認。Event ID 13はKernel-General等の同一IDとは別イベントとしてProviderで区別する。対象OSの世代差に注意。",
+      "eventIds": [
+        "34"
+      ],
+      "code": "Event ID 34",
+      "title": "VSS - Event ID 34 VSSイベントクラス未登録",
+      "description": "VSSイベントクラスが登録されていないため、VSS Writerがイベントを受信できない状態を示す。MicrosoftのWindows Server 2008の事例ではVSS Event ID 8193や13と併発し、vssadmin list writersにWriterが表示されない。",
+      "cause": "Eventcls.dllの登録パスまたはTypeLibレジストリ値の型・内容の不整合、アプリケーションのインストール/アンインストールによるCOM登録不整合など。",
+      "solution": "イベントXMLのHRESULT、CLSID、イベント本文を保存し、同時刻のVSS 34/22/13/8193を相関確認する。vssadmin list writersでWriter一覧が取得できるか確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 34"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server 2008（Microsoft事例）"
+      ],
+      "manufacturer": "",
+      "product": "Volume Shadow Copy Service",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list",
+      "sourceTitle": "No VSS writers are listed when you run vssadmin list writers",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "VSS",
+        "VSSEvent",
+        "Eventcls.dll",
+        "COM",
+        "TypeLib",
+        "vssadmin list writers",
+        "Windows Server Backup",
+        "0x80040154",
+        "0x80070057"
+      ],
+      "steps": [
+        "ApplicationログでProvider VSSのイベントXMLを保存し、Event ID、HRESULT、CLSID、イベント本文を確認する。",
+        "vssadmin list writersを管理者権限で実行し、Writerが一覧に表示されるか、Windows Server Backupスナップインが正常に開くか確認する。",
+        "同時刻のVSS Event ID 34・22・13・8193を時系列で確認し、Eventcls.dll/VSSEvent COMクラス登録の問題か切り分ける。",
+        "Microsoft資料の対象OSに該当する場合、Event System配下のTypeLib値の型がREG_EXPAND_SZで、値が%systemroot%\\system32\\EVENTCLS.DLLを指すか確認する。レジストリ変更前に必ずバックアップを取得し、対象OSの手順を確認する。",
+        "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-VSS-22",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "VSS"
+      ],
+      "eventLog": "Application",
+      "eventProviderScope": "Microsoft LearnのWindows Server 2008のイベントログ例でProvider VSS/Log Applicationを確認。Event ID 13はKernel-General等の同一IDとは別イベントとしてProviderで区別する。対象OSの世代差に注意。",
+      "eventIds": [
+        "22"
+      ],
+      "code": "Event ID 22",
+      "title": "VSS - Event ID 22 VSS必須コンポーネント未登録",
+      "description": "VSSが必要なコンポーネントをCOM経由で生成できず、VSSEventクラスが未登録（0x80040154）と報告する事例。Microsoftの資料ではVSS Event ID 8193と併発し、Windows Server Backupのスナップインも失敗する。",
+      "cause": "VSSEvent COMクラス/Eventcls.dllの登録不備。",
+      "solution": "イベントXMLのHRESULT、CLSID、イベント本文を保存し、同時刻のVSS 34/22/13/8193を相関確認する。vssadmin list writersでWriter一覧が取得できるか確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 22"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server 2008（Microsoft事例）"
+      ],
+      "manufacturer": "",
+      "product": "Volume Shadow Copy Service",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list-writers",
+      "sourceTitle": "No VSS writers are listed when you run vssadmin list writers",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list-writers"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "VSS",
+        "VSSEvent",
+        "Eventcls.dll",
+        "COM",
+        "TypeLib",
+        "vssadmin list writers",
+        "Windows Server Backup",
+        "0x80040154",
+        "0x80070057"
+      ],
+      "steps": [
+        "ApplicationログでProvider VSSのイベントXMLを保存し、Event ID、HRESULT、CLSID、イベント本文を確認する。",
+        "vssadmin list writersを管理者権限で実行し、Writerが一覧に表示されるか、Windows Server Backupスナップインが正常に開くか確認する。",
+        "同時刻のVSS Event ID 34・22・13・8193を時系列で確認し、Eventcls.dll/VSSEvent COMクラス登録の問題か切り分ける。",
+        "Microsoft資料の対象OSに該当する場合、Event System配下のTypeLib値の型がREG_EXPAND_SZで、値が%systemroot%\\system32\\EVENTCLS.DLLを指すか確認する。レジストリ変更前に必ずバックアップを取得し、対象OSの手順を確認する。",
+        "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-VSS-13",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "VSS"
+      ],
+      "eventLog": "Application",
+      "eventProviderScope": "Microsoft LearnのWindows Server 2008のイベントログ例でProvider VSS/Log Applicationを確認。Event ID 13はKernel-General等の同一IDとは別イベントとしてProviderで区別する。対象OSの世代差に注意。",
+      "eventIds": [
+        "13"
+      ],
+      "code": "Event ID 13",
+      "title": "VSS - Event ID 13 VSSEvent COM Server起動失敗",
+      "description": "VSSEvent COM Serverを起動できないことを示すVSS情報イベント。MicrosoftのWindows Server 2008の事例では0x80070057とともに記録され、VSS Event ID 34・8193と併発する。",
+      "cause": "VSSEvent COMクラスやEventcls.dllの登録情報、TypeLib値のパス/型の不整合など。",
+      "solution": "イベントXMLのHRESULT、CLSID、イベント本文を保存し、同時刻のVSS 34/22/13/8193を相関確認する。vssadmin list writersでWriter一覧が取得できるか確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 13"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server 2008（Microsoft事例）"
+      ],
+      "manufacturer": "",
+      "product": "Volume Shadow Copy Service",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list",
+      "sourceTitle": "No VSS writers are listed when you run vssadmin list writers",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "VSS",
+        "VSSEvent",
+        "Eventcls.dll",
+        "COM",
+        "TypeLib",
+        "vssadmin list writers",
+        "Windows Server Backup",
+        "0x80040154",
+        "0x80070057"
+      ],
+      "steps": [
+        "ApplicationログでProvider VSSのイベントXMLを保存し、Event ID、HRESULT、CLSID、イベント本文を確認する。",
+        "vssadmin list writersを管理者権限で実行し、Writerが一覧に表示されるか、Windows Server Backupスナップインが正常に開くか確認する。",
+        "同時刻のVSS Event ID 34・22・13・8193を時系列で確認し、Eventcls.dll/VSSEvent COMクラス登録の問題か切り分ける。",
+        "Microsoft資料の対象OSに該当する場合、Event System配下のTypeLib値の型がREG_EXPAND_SZで、値が%systemroot%\\system32\\EVENTCLS.DLLを指すか確認する。レジストリ変更前に必ずバックアップを取得し、対象OSの手順を確認する。",
+        "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。",
       "updatedAt": "2026-12-19"
     }
   ]
