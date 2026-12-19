@@ -6823,9 +6823,9 @@
       ],
       "code": "Event ID 129",
       "title": "ストレージ - Event ID 129 Storportのデバイスリセット",
-      "description": "Systemログのストレージ関連イベント。Storport.sysがディスクへのI/O要求をタイムアウトした際に記録され、デバイス（例：\\Device\\RaidPortN）へのリセット発行を示す。イベント本文には関連するストレージアダプター/HBAドライバー名が含まれる場合がある。",
-      "cause": "LUNやストレージ装置の応答停止、SANルーター・スイッチ・ケーブル等の経路障害、HBA/RAIDコントローラー、過負荷、ドライバー/ファームウェア問題など。129はStorport側のディスク要求タイムアウトであり、153のミニポート側タイムアウトと区別する。",
-      "solution": "イベント本文のRaidPort番号、アダプター/HBA、対象ディスク/LUNを特定する。同時刻の153・11・55・98・5120等、ストレージ装置とSANログ、MPIO経路、iSCSIネットワーク、コントローラー負荷を確認する。ストレージ経路の安定性とLUN応答を確認し、タイムアウト値はベンダー指示なしにレジストリ変更しない。",
+      "description": "ストレージI/O要求がタイムアウトし、Storportがデバイスまたはポートのリセットを発行したことを示す。イベントのSourceは環境のミニポートドライバー名になる場合があり、Providerを一律にStorportと決めつけない。",
+      "cause": "高負荷、応答しないLUN、HBA/RAID/SAN経路、ケーブル・スイッチ、ミニポートドライバーやファームウェアなど。",
+      "solution": "発生時刻・RaidPort・対象ディスク/LUNを特定し、ストレージ経路と負荷を調査する。タイムアウト値をレジストリで変更せず、必要ならストレージベンダーの指示を得る。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -6846,7 +6846,8 @@
       "sourceTitle": "データの破損とディスク エラーのトラブルシューティングに関するガイダンス",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -6862,8 +6863,15 @@
         "Event ID",
         "129"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnがEvent IDと障害の意味・切り分けを明記。Provider名、チャネル、イベントXMLは実機で未検証。IDのみで物理ディスク故障や原因を断定しない。"
+      "steps": [
+        "イベント本文からRaidPort、デバイス名、時刻、直前直後のイベントを記録する。",
+        "同時刻のDisk 153、51、140、157やアプリケーションI/Oエラーを確認する。",
+        "PerfMonでディスク遅延・キュー長・スループットを確認し、負荷集中を調べる。",
+        "SAN/iSCSI/FC、HBA、ケーブル、スイッチ、MPIOパス、LUN応答を確認する。",
+        "ストレージ/HBAドライバーとファームウェアのサポート状況を確認し、タイムアウト値変更はベンダー指示なしに行わない。"
+      ],
+      "supportingSourceNote": "Microsoft Learnでは129はStorport.sysがディスクへの要求をタイムアウトした際のイベントとして説明される。153とは発生層が異なる。実機ではSource名がミニポートドライバー名となる場合があるためProviderを固定しない。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-153",
@@ -6879,9 +6887,9 @@
       ],
       "code": "Event ID 153",
       "title": "Disk - Event ID 153 ストレージI/O要求の再試行",
-      "description": "SystemログのDiskイベント。Storportミニポートドライバー（HBA/アダプタードライバー）がI/O要求をタイムアウトした場合に記録され、論理ブロックアドレスへのI/O操作が再試行されたことを示す。153はミニポート側の要求タイムアウトであり、Storport.sysがディスク要求をタイムアウトした129とは発生層が異なる。",
-      "cause": "ストレージサブシステムの過負荷、コントローラー/HBA応答遅延、iSCSIやMPIOの経路問題、SAN装置やディスクの応答遅延など。イベントに別のエラーが併記されない場合もある。",
-      "solution": "イベント本文のDisk番号・論理ブロックアドレス・時刻を記録し、同時刻の129・11・55・98・5120等と照合する。パフォーマンスカウンターで負荷分布を確認し、コントローラー容量・スロットリング・iSCSIネットワーク・MPIOパス数と経路を調査する。必要に応じてストレージ/HBAベンダーのドライバー・ファームウェア情報を確認する。",
+      "description": "ストレージI/O操作が再試行されたことを示す。Microsoft資料では、Storportミニポートドライバーが要求をタイムアウトした場合に記録される。",
+      "cause": "ストレージサブシステムの過負荷、コントローラー帯域不足、iSCSIネットワーク障害、MPIOパス不足・不良、ドライバーやファームウェア問題。",
+      "solution": "負荷分散、コントローラー容量、iSCSIネットワーク、MPIO構成を確認する。153は129と似るが、タイムアウトを検出した層が異なる。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -6902,7 +6910,8 @@
       "sourceTitle": "データの破損とディスク エラーのトラブルシューティングに関するガイダンス",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -6918,8 +6927,15 @@
         "Event ID",
         "153"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnがEvent IDと障害の意味・切り分けを明記。Provider名、チャネル、イベントXMLは実機で未検証。IDのみで物理ディスク故障や原因を断定しない。"
+      "steps": [
+        "イベント本文のLBA、Disk番号、時刻を記録する。",
+        "同時刻の129、51、140、157を照合する。",
+        "PerfMonで物理ディスクとコントローラーの負荷・遅延を確認する。",
+        "iSCSI NIC/ケーブル/スイッチ、MPIOパス、HBA構成と負荷分散を確認する。",
+        "ストレージ/HBAベンダーのドライバー・ファームウェア推奨版を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnは153をミニポート側の要求タイムアウト、129をStorport側のディスク要求タイムアウトとして区別する。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-157",
@@ -6935,9 +6951,9 @@
       ],
       "code": "Event ID 157",
       "title": "Disk - Event ID 157 ディスクの予期しない取り外し",
-      "description": "Diskイベント。Classpnp.sysがPnPマネージャーから、非リムーバブルディスクの予期しない取り外し要求を受けたことを示す。単にUSBディスクを安全に取り外した場合と同一視しない。",
-      "cause": "システムとディスク間の通信断。SANファブリック障害、SCSIバス問題、ディスク障害、電源・ケーブル・コントローラーの問題、稼働中の取り外し等が候補。",
-      "solution": "イベントのDisk番号を物理/仮想ディスク、LUN、デバイスインスタンスに対応付ける。発生時刻のSAN/SCSI/コントローラー/ディスクログ、ケーブル・電源、MPIO経路、仮想化ホスト側イベントを確認する。ボリュームが消失した場合は書き込みを増やさず、バックアップと冗長経路を先に確認する。",
+      "description": "DiskプロバイダーのSystemログに記録される「Disk n has been surprise removed」イベント。OSがディスクの予期しない切断・消失を検出したことを示す。",
+      "cause": "SANファブリックやSCSIバスの通信断、ディスク故障、稼働中の取り外し、過剰I/O負荷、仮想マシン側のディスク接続問題など。",
+      "solution": "対象ディスク番号と接続経路を特定し、ストレージ通信・ハードウェア・仮想化基盤を調査する。再接続後もデータ整合性を確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -6957,7 +6973,8 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
       "sourceTitle": "データの破損とディスク エラーのトラブルシューティングに関するガイダンス",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -6973,8 +6990,15 @@
         "Event ID",
         "157"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnがEvent IDと障害の意味・切り分けを明記。Provider名、チャネル、イベントXMLは実機で未検証。IDのみで物理ディスク故障や原因を断定しない。"
+      "steps": [
+        "SystemログでSource=Disk、Event ID 157の本文とディスク番号を記録する。",
+        "diskpart list disk、Get-Disk等で現在の認識状態とディスク番号の対応を確認する。",
+        "129、153、51など同時刻のI/Oイベントを確認する。",
+        "SAN/SCSI/iSCSI経路、仮想ディスク接続、電源・ケーブル・コントローラーを確認する。",
+        "ディスク再認識後、ファイルシステムとアプリケーションのデータ整合性を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのAzure VM資料では157のSystemログSourceはdisk、原因例としてSAN/SCSI通信断、ディスク故障、過剰I/O等を挙げる。環境依存のため物理・仮想双方の接続経路を確認する。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-UMDF-10110",
@@ -12771,6 +12795,145 @@
         "DFSR"
       ],
       "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-STORAGE-51",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Disk"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft LearnのEvent ID 51資料はDiskソースのSystemログイベント例とデータセクションのデコード方法を説明。イベント本文のデバイス識別子は環境ごとに異なる。",
+      "eventIds": [
+        "51"
+      ],
+      "code": "Event ID 51",
+      "title": "Disk - Event ID 51 ページング操作中のI/Oエラー",
+      "description": "DiskプロバイダーのSystemログに記録される、ページング操作中にデバイスI/Oエラーが検出されたことを示すイベント。",
+      "cause": "ディスク・コントローラー・SAN経路の一時的または継続的なI/O障害、デバイス応答遅延、ドライバー問題など。",
+      "solution": "イベントのデータセクションと対象デバイスを確認し、物理ストレージとI/O経路を調査する。単発か継続か、データ破損を伴うかを区別する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 51"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows storage / NTFS / Storport",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+      "sourceTitle": "Microsoft Learn: Storage and MPIO troubleshooting",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "ストレージ",
+        "ディスク",
+        "NTFS",
+        "Storport",
+        "I/Oタイムアウト",
+        "SAN",
+        "HBA",
+        "Event ID",
+        "129",
+        "Disk",
+        "Storage",
+        "MPIO",
+        "51"
+      ],
+      "steps": [
+        "イベント本文のHarddisk番号、DR番号、時刻を記録する。",
+        "イベントデータセクションを保存し、Microsoft資料の手順で必要なフィールドをデコードする。",
+        "同時刻の129、153、7、55、98、140等を確認する。",
+        "ディスク・コントローラー・SAN/iSCSI/MPIOの経路とドライバーを確認する。",
+        "バックアップの健全性を確認し、継続する場合はストレージベンダーと調査する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのEvent ID 51資料はDiskソースのSystemログイベント例とデータセクションのデコード方法を説明。イベント本文のデバイス識別子は環境ごとに異なる。",
+      "updatedAt": "2026-12-19",
+      "provider": [
+        "Disk"
+      ]
+    },
+    {
+      "id": "DRAFT-EVENT-STORAGE-140",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Disk"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft LearnのMPIOトラブルシューティング資料はEvent ID 140をストレージ関連イベントとして列挙するが、Provider/Channelは資料内で固定されないため、登録時はイベントXMLでの確認が必要。",
+      "eventIds": [
+        "140"
+      ],
+      "code": "Event ID 140",
+      "title": "ストレージ - Event ID 140 デバイスが存在しない・到達不能",
+      "description": "MPIO/ストレージトラブルシューティングで確認対象となるEvent ID 140。Microsoft資料では「Device specified does not exist」として列挙される。実際のSource/ProviderとログはイベントXMLで確認する。",
+      "cause": "MPIOパス切断、デバイス消失、ストレージフェイルオーバー、HBA/SAN/iSCSI経路やDSMの問題など。",
+      "solution": "イベントXMLでSource/Providerと対象デバイスを特定し、MPIOのパス状態、ストレージ構成、ドライバー/ファームウェアを確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 140"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows storage / NTFS / Storport",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+      "sourceTitle": "Microsoft Learn: Storage and MPIO troubleshooting",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "ストレージ",
+        "ディスク",
+        "NTFS",
+        "Storport",
+        "I/Oタイムアウト",
+        "SAN",
+        "HBA",
+        "Event ID",
+        "129",
+        "Disk",
+        "Storage",
+        "MPIO",
+        "140"
+      ],
+      "steps": [
+        "イベントXMLからProvider、Log、デバイス識別子、時刻を記録する。",
+        "mpiocplのDiscover Multi-Paths、Get-MPIOAvailableHW、Get-MPIOSetting等でMPIO構成を確認する。",
+        "129、153、46、158等の関連イベントを時系列で照合する。",
+        "HBA、SANスイッチ、iSCSIネットワーク、DSM、ストレージファームウェアを確認する。",
+        "片系パス障害か全パス障害かを切り分け、ベンダーの推奨構成に合わせる。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのMPIOトラブルシューティング資料はEvent ID 140をストレージ関連イベントとして列挙するが、Provider/Channelは資料内で固定されないため、登録時はイベントXMLでの確認が必要。",
+      "updatedAt": "2026-12-19",
+      "provider": [
+        "Disk"
+      ]
     }
   ]
 }
