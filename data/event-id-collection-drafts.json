@@ -13507,9 +13507,9 @@
       ],
       "code": "Event ID 5120",
       "title": "Failover Clustering - Event ID 5120 Cluster Shared Volumeの一時停止",
-      "description": "Cluster Shared Volume（CSV）がエラーにより一時停止し、ボリュームへのI/Oがパス再確立まで一時的にキューイングされたことを示す。",
-      "cause": "STATUS_IO_TIMEOUT、STATUS_CONNECTION_DISCONNECTED、STATUS_BAD_NETWORK_PATH、ストレージパス断、MPIO・コントローラー・CSVネットワーク障害など。",
-      "solution": "イベント本文のNTSTATUSを記録し、CSV所有ノード、SMB/CSVネットワーク、物理ストレージ経路を確認する。",
+      "description": "Microsoft-Windows-FailoverClustering ProviderのSystemログに記録される。Cluster Shared Volume（CSV）がSTATUS_IO_TIMEOUT（0xC00000B5）やSTATUS_CONNECTION_DISCONNECTED（0xC000020C）等により一時停止し、ボリュームへのI/Oがパス再確立までキューイングされたことを示す。イベント後にデバッグ用ライブダンプが生成される場合があり、負荷の高い大容量メモリノードではダンプ生成中の一時停止がクラスターメンバーシップ喪失（Event ID 1135）につながる場合がある。",
+      "cause": "CSVへのストレージI/Oタイムアウト、ストレージパス切断、SMB/クラスターネットワークの接続断、HBA・SAN・iSCSI・MPIO経路の障害や過負荷等が候補。NTSTATUSを確認し、コードに応じてストレージ経路とネットワーク経路を分けて調査する。5120だけでCSVディスク故障と断定しない。",
+      "solution": "CSV名、NTSTATUS、所有ノード、発生時刻を記録し、同時刻のEvent ID 5142、1135、129、140、153、Disk/MPIOイベントとClusterログを照合する。全ノードでストレージ・ネットワーク経路を確認し、バックアップと復旧性を確保してから変更する。ライブダンプ生成がある場合はダンプとログを保全し、影響ノードを安易に再起動しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -13529,7 +13529,8 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/troubleshooting-storage-spaces",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-5120-5142-access-clusterstorage-folder",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/windows-server/storage/storage-spaces/troubleshooting-storage-spaces"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -13542,16 +13543,29 @@
         "ストレージ",
         "ネットワーク",
         "Event ID",
-        "5120"
+        "5120",
+        "STATUS_IO_TIMEOUT",
+        "0xC00000B5",
+        "STATUS_CONNECTION_DISCONNECTED",
+        "0xC000020C",
+        "Event ID 1135",
+        "Event ID 5142",
+        "ライブダンプ",
+        "CSV redirected I/O",
+        "SMB",
+        "MPIO"
       ],
       "steps": [
-        "イベント本文のCSV名、NTSTATUS、所有ノード、時刻を記録する。",
-        "全ノードで5120・5142・1135およびDisk 51/129/153/157、MPIOイベントを照合する。",
-        "Get-ClusterSharedVolumeStateでCSV状態を確認し、Get-PhysicalDisk/Get-VirtualDiskまたはMPIO管理ツールでストレージ健全性を確認する。",
-        "CSV redirected I/O経路、SMB、クラスターネットワーク、NIC、スイッチ、MTU、HBA/SAN/iSCSI経路を調査する。",
-        "ライブダンプ生成やノード離脱が併発する場合があるため、ダンプ・Clusterログを保全し、安易な再起動やディスク初期化を避ける。"
+        "SystemログでProvider Microsoft-Windows-FailoverClustering、Event ID 5120を確認し、CSV名、エラーコード（NTSTATUS）、所有ノード、時刻を記録する。",
+        "STATUS_IO_TIMEOUT（0xC00000B5）かSTATUS_CONNECTION_DISCONNECTED（0xC000020C）か等、本文の状態コードを正確に記録する。",
+        "同時刻のEvent ID 5142、1135、Disk 51/129/153/157、MPIO関連イベントを全ノードで照合する。",
+        "Failover Cluster ManagerとGet-ClusterSharedVolumeState等でCSV状態・所有ノード・Redirected I/O状態を確認する。",
+        "ストレージ側ではLUN応答、HBA、SANスイッチ、ケーブル、iSCSI/FC、MPIOパス、コントローラーファームウェアを確認する。",
+        "ネットワーク側ではCSV/SMB用NIC、スイッチ、経路、MTU、NICドライバー、パケット損失・遅延を確認する。",
+        "5120発生時にライブダンプが作られる場合がある。ダンプとClusterログを保全し、ダンプ生成中のノード停止や1135発生も確認する。",
+        "バックアップとクラスタ復旧手順を確認し、ストレージ・ネットワークの変更はメンテナンス時間とベンダー推奨手順に従って実施する。"
       ],
-      "supportingSourceNote": "Microsoft Learnは5120をCSV一時停止として説明し、STATUS_IO_TIMEOUTやSTATUS_CONNECTION_DISCONNECTEDの例を掲載。5120時にライブダンプが生成され、状況によって1135が続く場合がある。",
+      "supportingSourceNote": "Microsoft Learnは5120のCSV一時停止例としてSTATUS_IO_TIMEOUT (c00000b5) とSTATUS_CONNECTION_DISCONNECTED (c000020c)を掲載。イベントに伴いライブダンプが生成され、負荷の高いノードでは1135によるクラスターメンバーシップ離脱が起こる可能性を説明。MPIO資料では129/153/140等のストレージイベントを併せて調査するよう案内。",
       "updatedAt": "2026-12-19"
     },
     {
