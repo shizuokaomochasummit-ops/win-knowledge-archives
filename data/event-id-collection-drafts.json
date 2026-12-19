@@ -4973,13 +4973,16 @@
         "nslookupおよびnltest /dsgetdc:<domain>でDNSとDC Locatorを確認する。",
         "TCP/IP到達性、RPC Endpoint Mapper、動的RPCポート、ファイアウォールを確認する。",
         "repadmin /replsummaryとrepadmin /showreplでAD DSレプリケーションを確認する。",
-        "後続のDFSR 1206で構成情報取得が成功したか確認し、SYSVOL用途では4612/4614/4604と共有状態も確認する。"
+        "後続のDFSR 1206で構成情報取得が成功したか確認し、SYSVOL用途では4612/4614/4604と共有状態も確認する。",
+        "DFSRのサービス状態とDFS Replicationログの1202前後を確認し、同時刻のNetlogon・DNS Client・Directory Serviceのエラーと照合する。",
+        "ドメインコントローラー上でdcdiag /test:dnsを実行し、DNS登録・DC検索に問題がないか確認する。",
+        "復旧後はDFSR 1206など構成取得成功の記録と、対象複製グループのバックログ解消を確認する。"
       ],
       "supportingSourceNote": "Microsoft MS-DFSRH仕様では1202はDCへの接続失敗・構成情報取得不能を示し、TCP/IP、ファイアウォール、AD DS、DNSが原因候補。イベント本文にDC名とポーリング間隔が含まれる。Microsoft Learnの昇格後DCトラブルシューティングにも発生例がある。旧Windows Server 2008 R2の最初のDCで一時発生し1206で正常化する例は、OS世代・初期構築条件を限定して扱う。実機XML・OSビルド別確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-2213",
@@ -5045,13 +5048,16 @@
         "SystemログのDisk、Ntfs、StorPortを確認する。",
         "DB回復完了とボリューム正常性を確認する。",
         "公式手順に従ってResumeReplicationを実行する。",
-        "2214、複製状態、バックログを確認する。"
+        "2214、複製状態、バックログを確認する。",
+        "対象ボリュームの空き容量、ファイルシステム、ストレージ装置のエラーを確認し、追加の強制再起動を避ける。",
+        "ResumeReplication前に対象ボリューム上の複製フォルダーをバックアップし、競合解決によるデータ損失リスクを評価する。",
+        "SYSVOLの場合はDC台数と他DCの共有状態を確認し、必要な場合だけMicrosoft公式の権威/非権威同期手順を選択する。"
       ],
       "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn DFSR 2213 and missing SYSVOL/Netlogon shares guidance: back up replicated folders before ResumeReplication; use event's volume GUID; avoid deleting DFSR database and avoid unnecessary SYSVOL authoritative/non-authoritative reinitialization due to data-loss risk.",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-2214",
@@ -5117,13 +5123,16 @@
         "2104、2004、4012、2213等が続いていないか確認する。",
         "複製グループとフォルダーの状態を確認する。",
         "dfsrdiag backlogで未複製ファイルを確認する。",
-        "SYSVOLの場合はSYSVOL/NETLOGON共有とGPO適用状態を確認する。"
+        "SYSVOLの場合はSYSVOL/NETLOGON共有とGPO適用状態を確認する。",
+        "イベント本文のボリュームと対象サーバーが、2213または2212で回復を開始した対象と一致するか確認する。",
+        "Get-Service DFSRおよびdfsrdiag replicationstateでサービス稼働と現在の複製処理を確認する。",
+        "複製元・複製先のファイル内容とdfsrdiag backlogを比較し、回復完了後も残る遅延や競合を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSR SYSVOL復旧資料では、2213状態でResumeReplication後に2214が記録される場合を説明している。2214は対象メンバーのダーティシャットダウン回復完了であり、ドメイン全体の正常性を保証するものではない。OSビルド別イベントXML確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4012",
@@ -5190,13 +5199,16 @@
         "DFSR、ネットワーク、DNS、RPC、時刻同期を確認する。",
         "他メンバーと比較し正しい最新データを保持するメンバーを特定する。",
         "SYSVOLか一般複製フォルダーか区別して復旧手順を選ぶ。",
-        "バックアップ後に再同期しバックログを確認する。"
+        "バックアップ後に再同期しバックログを確認する。",
+        "管理者権限でwmic /namespace:\\\\root\\\\microsoftdfs path DfsrMachineConfig get MaxOfflineTimeInDaysを実行し、設定値を記録する。",
+        "複製グループごとの最終成功時刻とオフライン期間を調べ、対象フォルダーが保護停止条件に達した経緯を確認する。",
+        "DCが3台以上か、健全な複製元が存在するかを整理し、SYSVOLではDC構成に応じたMicrosoft公式復旧手順を選ぶ。"
       ],
       "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料に基づく。4012はコンテンツ鮮度保護による停止を示す。復旧順序はDC台数・トポロジー・健全な複製元で異なる。実環境のデータ正当性を確認せず権威同期を実行しない。イベントXML・OSビルド別の実機確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4602",
@@ -5265,13 +5277,16 @@
         "他のDCで4614が継続していないか、非権威同期側で4604が記録されたか確認する。",
         "repadmin /replsummaryとrepadmin /showreplでADレプリケーションを確認する。",
         "SYSVOLとNETLOGON共有、SYSVOL内のPolicies/Scriptsを確認する。",
-        "権威メンバーを誤って選んでいないか、他DCのデータとバックアップを照合する。"
+        "権威メンバーを誤って選んでいないか、他DCのデータとバックアップを照合する。",
+        "イベント本文とSYSVOL Subscriptionの設定を照合し、権威メンバーに指定したDCが意図したサーバーか確認する。",
+        "権威メンバーのSYSVOL内容をバックアップと比較し、古い内容や欠落したGPOがないか確認する。",
+        "他DCの4614/4604の推移を追い、全体の初期同期が完了するまでSYSVOL/NETLOGON共有とGPO配布を監視する。"
       ],
       "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料では、2台構成の特定条件で2213からResumeReplicationした後に4602が記録される手順を説明している。4602の意味は復旧コンテキストに依存するため、最新のSYSVOL内容と対象DCを必ず確認する。実機XML・OSビルド別確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4604",
@@ -5339,13 +5354,16 @@
         "SYSVOLおよびNETLOGON共有が公開されているか確認する。",
         "net shareで共有を確認し、SYSVOL配下のPoliciesとScriptsを確認する。",
         "repadmin /replsummaryでADレプリケーション状態を確認する。",
-        "dcdiag /test:advertisingとdcdiag /test:sysvolcheckでDCの広告・SYSVOL状態を確認する。"
+        "dcdiag /test:advertisingとdcdiag /test:sysvolcheckでDCの広告・SYSVOL状態を確認する。",
+        "イベント本文のDC名・複製フォルダーがSYSVOLであることを確認し、同時刻のDFSRエラーが残っていないか調べる。",
+        "SYSVOL配下のPoliciesとScriptsが期待する内容であるか、健全なDCと比較する。",
+        "クライアントから共有パスへアクセスできることと、gpupdate /force後のグループポリシー適用結果を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料では4614と4604を初期同期待機・完了の組として扱う。4604は対象DCのSYSVOL初期化完了を示すが、全DCの正常性を意味しない。実機XML・OSビルド別確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4612",
@@ -5407,13 +5425,16 @@
         "パートナーDCで4602または4604が記録され、SYSVOL/NETLOGON共有が正常か確認する。",
         "両DCのDFSRログで4612、4614、5002、5008、1202等を時系列で確認する。",
         "DNS名前解決、RPC、ファイアウォール、AD DSレプリケーションを確認する。",
-        "正しいSYSVOLデータの保持DCを特定し、バックアップ後に公式の権威/非権威同期手順を選択する。"
+        "正しいSYSVOLデータの保持DCを特定し、バックアップ後に公式の権威/非権威同期手順を選択する。",
+        "パートナー側でDFSRサービスが起動し、SYSVOL複製フォルダーが正常状態であるか確認する。",
+        "パートナー側にも4612/4614が記録されている場合は、両方が待機状態になった原因と健全な複製元の有無を調べる。",
+        "dfsrdiag polladで構成ポーリングを促す前に、AD DSレプリケーションとSYSVOL Subscriptionの構成が正しいか確認する。"
       ],
       "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4614",
@@ -5483,13 +5504,16 @@
         "パートナー側でSYSVOL/NETLOGON共有と4602/4604を確認する。",
         "両DCのDFSRログで5002、5008、1202、4012等を確認する。",
         "DNS、RPC、ファイアウォール、ADレプリケーションを確認する。",
-        "初期同期完了後に4604が記録され、共有が公開されることを確認する。"
+        "初期同期完了後に4604が記録され、共有が公開されることを確認する。",
+        "dfsrdiag replicationstateで現在の複製処理を確認し、dfsrdiag backlogでパートナー間の未複製ファイル数を調べる。",
+        "dfsrdiag polladを実行して構成ポーリングを促し、イベントの変化と初期同期の進行を確認する。",
+        "待機が解消しない場合は、SYSVOL Subscription、パートナーの健全性、共有違反、AD DSレプリケーションを再確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料および昇格後DCのアドバタイズ失敗資料に基づく。4614は初期同期待機の状態を示し、4604が完了確認の重要な対イベント。発生直後だけで異常と断定しない。実機XML・OSビルド別確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-5008",
@@ -5557,13 +5581,16 @@
         "相手ホストのDNS正引き・逆引き、疎通、サーバー稼働状態を確認する。",
         "両端でDFS Replicationサービスの状態と関連イベントを確認する。",
         "RPC Endpoint Mapper、動的RPCポート、ファイアウォール規則を確認する。",
-        "SYSVOLの場合は相手側の4602/4604、共有状態、4612/4614の有無を照合する。"
+        "SYSVOLの場合は相手側の4602/4604、共有状態、4612/4614の有無を照合する。",
+        "イベントのエラーコードを確認し、1722の場合はRPC Endpoint Mapperへの到達性と動的RPCポートの通信を重点確認する。",
+        "両端のWindows Defender Firewallおよびネットワーク機器でDFSR/RPC通信が遮断されていないか確認する。",
+        "通信復旧後は5008の再発停止、DFSR接続状態、dfsrdiag backlogの減少を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSR 5008イベント説明とMS-DFSRH仕様に基づく。5008はパートナー通信失敗で、ホスト到達不能または相手DFSRサービス停止等が例示される。エラー番号・相手情報はイベント本文ごとに確認する。実機XML・OSビルド別確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-4",
