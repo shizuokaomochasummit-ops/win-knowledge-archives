@@ -10636,17 +10636,20 @@
         "Event ID 5002"
       ],
       "steps": [
-        "相手FQDN/IP、複製グループ、フォルダーGUID、エラーコードを記録する。",
-        "DNS解決と双方向到達性を確認する。",
-        "両端でDFSRサービスと関連イベントを確認する。",
-        "RPCとファイアウォールを公式要件に沿って確認する。",
-        "5014/5004の時刻を照合する。"
+        "DFSR 5002の接続先・エラーコード・本文・時刻を記録する。",
+        "同じ接続の5014・5004と相手側ログを照合する。",
+        "DNS解決・RPC/DFSR通信・ネットワーク到達性を確認する。",
+        "Windows FirewallやネットワークFWの通信遮断を調べる。",
+        "dfsrdiag replicationstateとbacklogで影響範囲を確認する。",
+        "DFSRサービス・AD複製・接続オブジェクトを確認する。",
+        "通信修正後に両端ログとバックログ解消を監視する。",
+        "5002は接続障害であり、ネットワーク等の原因を分けて特定する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSRイベント仕様・トラブルシューティング資料に基づく。イベント本文・エラーコード・OSビルド別XMLの実機確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-5014",
@@ -10704,17 +10707,20 @@
         "Event ID 5014"
       ],
       "steps": [
-        "相手名、複製グループ、フォルダーGUID、エラーコードを記録する。",
-        "5002、5004とSystemログを確認する。",
-        "両端でDNS、RPC、ファイアウォール、DFSRサービスを確認する。",
-        "通信復旧後に5004が記録されるか確認する。",
-        "dfsrdiag backlog等で未複製ファイルを確認する。"
+        "DFSR 5014のパートナー・エラーコード・停止期間・本文を記録する。",
+        "イベント本文から一時停止理由と再試行情報を確認する。",
+        "同じ接続の5002・5004と相手側ログを照合する。",
+        "DNS・RPC・FW・ネットワーク断・サーバー停止を確認する。",
+        "dfsrdiag replicationstateとbacklogで滞留量を調べる。",
+        "AD複製・DFSR接続トポロジ・サービス状態を確認する。",
+        "原因修正後に5004とバックログ減少を確認する。",
+        "5014は一時停止の記録であり、復旧イベントと合わせて評価する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSRイベント仕様・トラブルシューティング資料に基づく。イベント本文・エラーコード・OSビルド別XMLの実機確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-5004",
@@ -10772,17 +10778,20 @@
         "Event ID 5004"
       ],
       "steps": [
-        "相手名、複製グループ、フォルダーGUID、時刻を記録する。",
-        "5002/5014が解消したか確認する。",
-        "dfsrdiag backlogで複製待ちファイルを確認する。",
-        "DFSRログに新たなエラーがないか確認する。",
-        "SYSVOLの場合はSYSVOL/NETLOGON共有とGPO適用状態を確認する."
+        "DFSR 5004の接続先・時刻・本文を確認する。",
+        "直前の5002/5014が同じパートナーの障害か照合する。",
+        "dfsrdiag replicationstateで複製進行を確認する。",
+        "dfsrdiag backlogで複製先ごとの滞留ファイル数を確認する。",
+        "相手側DFSRログ・DNS・RPC接続も確認する。",
+        "後続5002/5014/2213が再発していないか監視する。",
+        "必要なら複製フォルダーとSYSVOL共有状態を確認する。",
+        "5004は通信再確立の記録であり、バックログ解消まで確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのDFSRイベント仕様・トラブルシューティング資料に基づく。イベント本文・エラーコード・OSビルド別XMLの実機確認は未実施。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-2212",
@@ -11276,8 +11285,18 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのAudit Other Logon/Logoff Eventsに掲載された監査イベント一覧に基づく。OSビルド別のイベントXML確認は未実施。"
+      "steps": [
+        "SecurityログでProvider・Event ID 4800・時刻・Computerを確認する。",
+        "SubjectUserSid・SubjectUserName・SubjectDomainName・SubjectLogonIdを記録する。",
+        "対象端末の対話型・RDPセッションと利用者を照合する。",
+        "同時刻の4801・4624・4634・4778・4779を照合する。",
+        "自動ロックポリシー・スクリーンセーバー・電源設定を確認する。",
+        "不審な時間帯なら利用者・端末管理・EDR記録を保全する。",
+        "Audit Other Logon/Logoff Eventsの監査設定とログ保持を確認する。",
+        "4800はワークステーションロックの記録で、単独で不正操作を意味しない。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのAudit Other Logon/Logoff Eventsに掲載された監査イベント一覧に基づく。OSビルド別のイベントXML確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4801",
@@ -11329,8 +11348,18 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのAudit Other Logon/Logoff Eventsに掲載された監査イベント一覧に基づく。OSビルド別のイベントXML確認は未実施。"
+      "steps": [
+        "Securityログの4801とイベントXMLから端末・時刻を記録する。",
+        "Subject SID・名前・ドメイン・LogonIdを確認する。",
+        "直前の4800と照合してロック継続時間を調べる。",
+        "4624・4634・4778・4779等でセッション種別を確認する。",
+        "端末利用者・物理アクセス・リモートアクセス記録を照合する。",
+        "不審な解除ならEDR・認証ログ・端末監査を保全する。",
+        "Audit Other Logon/Logoff Eventsの監査設定とログ保持を確認する。",
+        "4801はロック解除の記録であり、単独で不正アクセスと判断しない。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのAudit Other Logon/Logoff Eventsに掲載された監査イベント一覧に基づく。OSビルド別のイベントXML確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4722",
@@ -11509,8 +11538,18 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "4725のSubjectとTarget AccountのSID・名前・ドメインを記録する。",
+        "SubjectLogonIdと時刻から実行者・端末を特定する。",
+        "対象がユーザーかコンピューターか、記録DCを確認する。",
+        "変更申請・退職・異動・アカウント棚卸しと照合する。",
+        "4722・4720・4726・4738・4672等の前後イベントを確認する。",
+        "意図しない無効化なら実行者権限・管理ツール・スクリプト履歴を調べる。",
+        "Audit User Account Managementの成功監査とログ保持を確認する。",
+        "4725はアカウント無効化であり、削除4726とは区別する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4726",
@@ -11563,8 +11602,18 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "4726のSubject・Target AccountのSID・名前・ドメインを記録する。",
+        "SubjectLogonIdから削除実行者・端末を特定する。",
+        "対象アカウントの種別・OU・重要グループ・サービス依存を確認する。",
+        "変更申請・退職処理・ライフサイクル記録と照合する。",
+        "4725・4738・4720や後続認証失敗・サービス障害を確認する。",
+        "誤削除ならAD Recycle Binやバックアップからの復元可否を評価する。",
+        "Audit User Account Managementと複数DCのSecurityログを確認する。",
+        "4726はアカウント削除であり、無効化4725とは区別する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4728",
@@ -12118,8 +12167,18 @@
         "Security Group Management",
         "Active Directory"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。"
+      "steps": [
+        "4731のSubjectと新規グループのSID・名前・ドメインを記録する。",
+        "SubjectLogonIdから作成者と操作セッションを特定する。",
+        "Group Scope・Group Type・SAM Account Name等のXMLを確認する。",
+        "グループ用途・OU・所有者・命名規則を確認する。",
+        "4732・4735・4727・4754等でメンバーや関連変更を追跡する。",
+        "特権・アクセス許可に使われていないか調べる。",
+        "Audit Security Group Managementの成功監査を確認する。",
+        "4731はセキュリティ有効なローカルグループ作成の記録。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4734",
@@ -12232,8 +12291,18 @@
         "Security Group Management",
         "Active Directory"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。"
+      "steps": [
+        "4735のSubjectとTarget GroupのSID・名前・ドメインを記録する。",
+        "SubjectLogonIdから変更実行者・端末を特定する。",
+        "SamAccountName・SidHistory等のXML項目を確認する。",
+        "4735だけで変更属性の全容が分からない場合はAD監査と照合する。",
+        "4732・4733・4764・4781等で関連変更を追跡する。",
+        "変更申請と照合し、特権グループへの影響を評価する。",
+        "Audit Security Group Managementの成功監査とログ保持を確認する。",
+        "4735はローカルセキュリティグループ変更で、種別変更4764と区別する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4737",
@@ -12284,8 +12353,18 @@
         "Security Group Management",
         "Active Directory"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。"
+      "steps": [
+        "4737のSubjectとTarget GroupのSID・名前・ドメインを記録する。",
+        "SubjectLogonIdから変更実行者と端末を特定する。",
+        "SamAccountName・SidHistory等のXML項目を確認する。",
+        "イベントだけで変更属性が不明ならAD監査・変更履歴と照合する。",
+        "4728・4729・4730・4764・4781等を確認する。",
+        "特権や重要アクセスに関わるグループなら権限差分を調べる。",
+        "Audit Security Group Managementの成功監査を確認する。",
+        "4737はグローバルグループ変更で、ローカル4735とは区別する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4738",
@@ -12838,8 +12917,18 @@
         "SACL",
         "audit policy"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのAudit Policy Changeと個別イベント仕様を参照。イベントごとの生成条件・フィールド・OS対応差は原文XMLと実機で追加確認が必要。"
+      "steps": [
+        "Securityログの4817とイベントXMLを確認する。",
+        "Subject・Object Name・Object Type・Accesses等を記録する。",
+        "監査対象オブジェクトのSACL変更と実行者権限を確認する。",
+        "4670・4663等の同時刻イベントを照合する。",
+        "対象が重要ファイル・レジストリ・ディレクトリか特定する。",
+        "変更申請・GPO・構成管理ツール・管理者操作履歴と照合する。",
+        "Audit Policy Changeの監査設定とログ保持を確認する。",
+        "4817は監査設定変更であり、アクセス許可変更と混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのAudit Policy Changeと個別イベント仕様を参照。イベントごとの生成条件・フィールド・OS対応差は原文XMLと実機で追加確認が必要。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUDIT-POLICY-4902",
