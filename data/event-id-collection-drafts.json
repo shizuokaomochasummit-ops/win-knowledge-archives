@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 349,
+  "recordCount": 350,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -5960,7 +5960,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -5974,8 +5975,17 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "SecurityログでEvent ID 4720を検索し、記録した端末またはDC、時刻、イベントXMLを保存する。",
+        "Subject欄の実行者（アカウント名・SID・Logon ID）とNew Account欄の作成対象を区別する。",
+        "Target Account Name、Target Domain、Target SIDを記録し、作成されたアカウントがユーザー・サービス用途のどちらか確認する。",
+        "Account Expires、User Account Control、属性変更情報などイベントに含まれるフィールドを確認し、初期状態を記録する。",
+        "ドメインアカウントなら作成を処理したDCとAD複製状態を確認し、必要に応じて他DCへの反映を確認する。",
+        "変更申請・人事入退社・自動プロビジョニング記録と照合し、実行者・作成時刻・対象OUが承認済みか確認する。",
+        "作成直後の4722、4728/4732、4738、4624等を検索し、有効化・グループ追加・初回ログオンの流れを確認する。",
+        "Audit User Account Managementの監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの監査イベント定義・監査ポリシー資料に基づく詳細化下書き。実機のイベントXML、OSバージョン、監査ポリシーに応じた最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4724",
@@ -6044,8 +6054,8 @@
       ],
       "code": "Event ID 4740",
       "title": "Security - Event ID 4740 ユーザーアカウントロックアウト",
-      "description": "ユーザーアカウントがロックアウトされるたびに生成される。ドメインユーザーの場合はDCで記録されることが多いが、Microsoft資料ではユーザーアカウントのイベントはDC・メンバーサーバー・ワークステーションで生成され得る。",
-      "cause": "パスワード誤入力の反復、古い資格情報を保持したサービス・タスク・アプリ・端末、接続済みドライブやモバイル端末の古い資格情報など。",
+      "description": "Microsoft-Windows-Security-Auditing / Security のユーザーアカウントロックアウトイベント。対象アカウントがロックアウトされたときに記録される。ドメインアカウントでは認証情報を管理するDC側の記録を中心に調査する。Caller Computer Nameはロックアウトの原因となった要求元コンピューターの手掛かりであり、IPアドレスそのものではない。",
+      "cause": "パスワード誤入力の反復、古い資格情報を保持したサービス・タスク・アプリ・端末、接続済みドライブやモバイル端末の古い資格情報など。ロックアウトポリシーと認証要求元を合わせて確認する。",
       "solution": "TargetUserName / TargetSidで対象を特定し、Caller Computer Nameを起点に送信元を調査。4625、4771、4776などの認証失敗イベントを時刻・アカウント・送信元で照合する。Caller Computer NameはIPアドレスではなくコンピューター名として記録される点に注意。",
       "status": "要確認",
       "resolution": "",
@@ -6064,10 +6074,10 @@
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4740",
-      "sourceTitle": "Microsoft Learn - 4740(S): A user account was locked out",
+      "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4740",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -6081,8 +6091,17 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式Event XMLでProvider/Channel/IDを確認。イベント発生範囲とCaller Computer Name等のフィールド説明も個別イベント定義に基づく。"
+      "steps": [
+        "DCのSecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4740を検索し、発生時刻・対象DC・イベントXMLを保存する。",
+        "TargetUserName、TargetDomainName、TargetSidからロックされたアカウントを特定する。",
+        "CallerComputerNameを確認し、端末名を資産台帳・DHCP・DNS等と照合して要求元候補を特定する。",
+        "同一アカウントの4625、4771、4776をDCおよび接続先端末で時刻順に検索し、失敗コード・送信元・Logon Typeを比較する。",
+        "要求元端末でサービス、タスクスケジューラ、IISアプリケーションプール、Windowsサービス、接続済みドライブ、資格情報マネージャー、モバイル端末の古いパスワードを確認する。",
+        "複数DCで記録時刻に差がある場合は時刻同期と複製状態を確認し、どのDCが認証要求を処理したかを特定する。",
+        "4740の後に4767（ロック解除）と4624（ログオン成功）が発生しているか確認し、再ロックの有無も追跡する。",
+        "Audit User Account Managementの監査設定とDCのSecurityログ保持・転送状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの監査イベント定義・監査ポリシー資料に基づく詳細化下書き。実機のイベントXML、OSバージョン、監査ポリシーに応じた最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4767",
@@ -6120,7 +6139,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -6134,8 +6154,16 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "ドメインコントローラーのSecurityログで4767を抽出し、時刻・イベントXML・記録したDCを保存する。",
+        "Subject欄でロック解除を実行したアカウントを特定する。",
+        "Target Account欄の対象ユーザー名・SID・ドメインを確認する。",
+        "直前の4740を検索し、ロックアウト理由・Caller Computer Name・対象アカウントが一致するか確認する。",
+        "解除後の4624/4625/4771/4776を照合し、正常ログオンしたか、再度失敗・ロックアウトしたか確認する。",
+        "解除操作がヘルプデスク申請や本人確認手順に基づくものか確認し、実行者・時刻・対象の記録を残す。",
+        "Audit User Account Managementの監査設定とDCのSecurityログ保持状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの監査イベント定義・監査ポリシー資料に基づく詳細化下書き。実機のイベントXML、OSバージョン、監査ポリシーに応じた最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4778",
@@ -10212,8 +10240,17 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "Securityログの4722を抽出し、記録した端末/DC・時刻・イベントXMLを保存する。",
+        "Subject欄から有効化操作を実行したアカウントとLogon IDを特定する。",
+        "Target Account欄のアカウント名・SID・ドメインを確認し、対象アカウントを特定する。",
+        "ドメインアカウントかローカルアカウントかを確認し、ドメインなら処理したDCと複製状態を調べる。",
+        "変更申請・アカウント管理記録と照合し、無効化されていた理由と再有効化の承認を確認する。",
+        "4720・4725・4726・4738・4767および4624/4625を時系列で照合し、作成・無効化・有効化後のログオンを追跡する。",
+        "特権グループ所属やパスワード状態を確認し、意図しない有効化ならアカウントの利用を制限して調査する。",
+        "Audit User Account Managementの監査設定とログ保持状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの監査イベント定義・監査ポリシー資料に基づく詳細化下書き。実機のイベントXML、OSバージョン、監査ポリシーに応じた最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4723",
@@ -10428,8 +10465,17 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "DCのSecurityログで4728を抽出し、時刻・イベントXML・記録したDCを保存する。",
+        "Subject欄でメンバー追加を実行したアカウントとLogon IDを特定する。",
+        "Member欄の追加対象アカウント名・SIDを確認する。SIDが解決できない場合も値を保全して調査する。",
+        "Target Group欄から追加先グローバルグループ名・SIDを特定し、Domain Admins等の特権グループか確認する。",
+        "変更前後のグループメンバー一覧を取得し、追加対象・実行者・承認記録と照合する。",
+        "同時刻の4729、4738、4756、4624、4672等を検索し、追加・削除・ログオン・特権利用の関連を確認する。",
+        "追加されたアカウントのログオン履歴とグループ権限の利用状況を確認し、未承認なら承認済み手順で権限を戻す。",
+        "Audit Security Group Managementの監査設定とDCのSecurityログ保持を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの監査イベント定義・監査ポリシー資料に基づく詳細化下書き。実機のイベントXML、OSバージョン、監査ポリシーに応じた最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4729",
@@ -10536,8 +10582,17 @@
         "Security Group Management",
         "Computer Account Management"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシーと監視対象イベント一覧でイベントIDと操作内容を確認。詳細フィールド・OSごとの生成条件は未確認。"
+      "steps": [
+        "対象端末またはDCのSecurityログで4732を抽出し、時刻・イベントXML・Computer名を保存する。",
+        "Subject欄からグループ変更を実行したアカウントとLogon IDを特定する。",
+        "Member欄の追加対象アカウント/SIDを確認する。",
+        "Target Group欄のグループ名/SIDを確認し、端末ローカルのAdministrators等か、DC上のドメインローカルグループかを識別する。",
+        "対象コンピューターで現在のグループメンバーを確認し、変更申請・構成管理記録と照合する。",
+        "同時刻の4733（削除）、4728/4756（他スコープのグループ追加）、4624、4672、4688を照合する。",
+        "未承認の追加なら、影響範囲と依存サービスを確認したうえで承認済み手順でメンバーを戻し、追加操作の実行者を調査する。",
+        "Audit Security Group Managementの監査設定と対象端末/DCのログ保持状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの監査イベント定義・監査ポリシー資料に基づく詳細化下書き。実機のイベントXML、OSバージョン、監査ポリシーに応じた最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4733",
@@ -11048,10 +11103,11 @@
       "product": "Windows Security Auditing",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -11064,8 +11120,17 @@
         "Security Group Management",
         "Active Directory"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に掲載されたイベント定義に基づく。個別XMLフィールドとOSビルド別生成条件は未確認。"
+      "steps": [
+        "DCまたは対象端末のSecurityログから4738を抽出し、イベントXMLと時刻を保存する。",
+        "Subject欄の変更実行者とTarget Account欄の変更対象を区別する。",
+        "変更前後の属性フィールドを比較し、値が変更された項目だけを特定する。",
+        "Password Last Set、Account Expires、User Account Control、ログオン関連属性等、イベントに含まれる情報を確認する。",
+        "同時刻の4720/4722/4725/4726/4767やAD DS変更監査5136があれば照合する。",
+        "変更申請・ID管理システム・管理スクリプトの実行記録と照合し、変更者と変更内容の妥当性を確認する。",
+        "不審な変更なら対象アカウントのログオン4624/4625、グループ所属4728/4732、特権ログオン4672を追跡する。",
+        "Audit User Account Managementの監査設定とログ保持状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの監査イベント定義・監査ポリシー資料に基づく詳細化下書き。実機のイベントXML、OSバージョン、監査ポリシーに応じた最終確認が必要。"
     },
     {
       "id": "DRAFT-EVENT-ACCOUNT-4754",
@@ -20744,6 +20809,69 @@
         "Audit Special Logonの監査設定とSecurityログ保持・転送状態を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの4672イベント定義に基づく下書き。SYSTEM等でも通常発生するため、主体とPrivilegeListの文脈を必ず確認する。"
+    },
+    {
+      "id": "DRAFT-EVENT-ACCOUNT-4727",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server",
+      "eventIds": [
+        "4727"
+      ],
+      "code": "Event ID 4727",
+      "title": "Security - Event ID 4727 セキュリティ有効なグローバルグループが作成された",
+      "description": "Microsoft-Windows-Security-Auditing / Security の監査イベント。セキュリティ有効なドメイングローバルグループが作成されたことを示す。",
+      "cause": "承認されたグループ作成・AD管理作業、または未承認のアクセス制御基盤変更。",
+      "solution": "Subject、Target Group名/SID、作成先ドメイン・OU、時刻を確認し、グループ作成申請と照合する。作成後の4728/4729等のメンバー変更も追跡する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4728"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4728",
+        "Security-Auditing",
+        "Account Management",
+        "Active Directory",
+        "Security Group Management",
+        "Computer Account Management"
+      ],
+      "steps": [
+        "DCのSecurityログで4727を抽出し、時刻・イベントXML・記録したDCを保存する。",
+        "Subject欄からグループ作成を実行したアカウントとLogon IDを特定する。",
+        "Target Group欄のグループ名・SID・ドメインを確認し、セキュリティ有効なグローバルグループであることを確認する。",
+        "グループの説明・スコープ・作成先OU・所有者など、AD上の現在属性を取得して記録する。",
+        "グループ作成申請・変更管理記録と照合し、目的・所有者・利用システムが妥当か確認する。",
+        "作成後の4728/4729等を検索し、誰がメンバーを追加・削除したか確認する。",
+        "不審なグループなら、そのメンバーとACL・アクセス許可への利用状況を確認し、承認済み手順で影響を封じ込める。",
+        "Audit Security Group Managementの監査設定とDCのSecurityログ保持状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのAudit Security Group Managementイベント一覧に基づく候補。実機イベントXMLで詳細フィールドを確認する。"
     }
   ],
   "updatedAt": "2026-12-20"
