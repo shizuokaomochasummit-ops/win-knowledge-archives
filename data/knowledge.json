@@ -27460,11 +27460,16 @@
       "type": "stopcode",
       "title": "WINLOGON_FATAL_ERROR",
       "code": "0xC000021A",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「WINLOGON_FATAL_ERROR」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0xC000021A」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
-      "windows": "",
-      "server": "",
+      "description": "WINLOGON_FATAL_ERROR（0xC000021A）は、WinlogonまたはClient Server Runtime Process（CSRSS）など、Windowsの動作に不可欠なユーザーモードサブシステムが予期せず終了した場合に発生するBug Checkです。Microsoftの資料ではSTATUS_SYSTEM_PROCESS_TERMINATEDとしても説明されています。重要なログオン・セッション管理プロセスが継続できず、Windowsが安全に動作できないと判断して停止します。",
+      "cause": "Winlogon（winlogon.exe）またはCSRSS（csrss.exe）などの重要なユーザーモードサブシステムが致命的な状態になり、終了・異常終了した可能性があります。システムファイルの不整合・破損、バックアップ復元時に使用中のシステムファイルが正しく復元されなかったケース、更新プログラム適用失敗、直前に導入・更新したサードパーティ製アプリケーション、ユーザーモードドライバー、システムサービスなどが原因候補です。Parameter 1は問題を識別する文字列、Parameter 2はエラーコードです。",
+      "solution": "直前にインストール・更新したアプリケーション、ユーザーモードドライバー、システムサービスを確認し、発生時期と一致するものをセーフモードまたはWindows回復環境から無効化・アンインストールして切り分けます。バックアップ復元や更新直後なら、復元ソフトの互換性、更新履歴、システムファイルの不整合を調べます。WinREからスタートアップ修復やシステムの復元を検討し、起動できる場合はDISMとSFCでWindowsイメージ・システムファイルを確認します。Microsoftは実際のエラーがユーザーモードプロセスで発生するため、カーネルデバッガーだけでは有用な情報が得られない場合があると説明しています。",
+      "windows": [
+        "Windows client",
+        "Windows Server"
+      ],
+      "server": [
+        "Windows Server"
+      ],
       "manufacturer": "",
       "keywords": [
         "0xC000021A",
@@ -27474,18 +27479,45 @@
         "Stop Code",
         "ブルースクリーン"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc000021a--winlogin-fatal-error",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc000021a--winlogin-fatal-error",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/windows-stop-error-system-process-terminated",
+        "https://learn.microsoft.com/en-us/windows/client-management/troubleshoot-stop-errors"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "knowledgeLevel": "detailed",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
-      "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "reliability": "official_microsoft_documentation",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft LearnのBug Check個別資料でパラメーター・原因・対処を確認。Azure VM向けMicrosoft公式手順でSTATUS_SYSTEM_PROCESS_TERMINATEDの原因候補と復旧手順を補足。",
+      "steps": "1. ブルースクリーンの停止コード0xC000021AとParameter 1・2を記録し、発生直前のWindows Update、バックアップ復元、アプリ・ドライバー・サービスの導入/更新を確認する。\n2. Windows回復環境（WinRE）からスタートアップ修復を実行する。直前の更新後に発生した場合は、更新プログラムのアンインストールまたはシステムの復元を検討する。\n3. セーフモードで起動できる場合は、発生直前に導入・更新したサードパーティ製アプリケーション、ユーザーモードドライバー、システムサービスを一つずつ無効化またはアンインストールして切り分ける。\n4. 起動できる環境で管理者コマンドプロンプトからDISM /Online /Cleanup-Image /RestoreHealthを実行し、その後sfc /scannowでシステムファイルを検査・修復する。WinREから実行する場合はオフラインWindowsのドライブ文字を確認し、オンライン用コマンドをそのまま実行しない。\n5. バックアップから復元した直後なら、バックアップ/復元ソフトの更新版・互換性情報を確認し、システムファイルの不整合を疑う。\n6. イベントビューアーのSystemログで、ブルースクリーンと同じ時刻の重大エラーを確認し、原因プロセス・サービス・ドライバーの手掛かりを探す。\n7. Azure VMで発生している場合は、OSディスクのスナップショットを先に取得し、MicrosoftのVM専用復旧手順に従う。\n8. カーネルダンプ解析だけに依存せず、ユーザーモードプロセスの異常終了、更新履歴、アプリケーション・サービスの変更を中心に調査する。",
+      "sourceTitle": "Microsoft Learn - Bug Check 0xC000021A WINLOGON_FATAL_ERROR",
+      "matchedKeywords": [
+        "0xC000021A",
+        "C000021A",
+        "WINLOGON_FATAL_ERROR",
+        "STATUS_SYSTEM_PROCESS_TERMINATED",
+        "Winlogon",
+        "winlogon.exe",
+        "CSRSS",
+        "csrss.exe",
+        "ユーザーモード",
+        "システムファイル不整合",
+        "ブルースクリーン",
+        "Bug Check",
+        "Stop Code",
+        "Windows Recovery Environment",
+        "WinRE",
+        "SFC",
+        "DISM"
+      ],
+      "occurrenceCodes": [
+        "0xC000021A"
+      ],
+      "microsoftDetail": "Microsoft Learnは0xC000021AをWINLOGON_FATAL_ERRORとし、Winlogon/CSRSS等のユーザーモードサブシステム障害を説明。Azure VM資料はSTATUS_SYSTEM_PROCESS_TERMINATEDとして、システムファイル不整合、更新失敗、バックアップ復元、互換性のないサードパーティソフトを例示。"
     },
     {
       "id": "SC-INDEX-C0000221",
