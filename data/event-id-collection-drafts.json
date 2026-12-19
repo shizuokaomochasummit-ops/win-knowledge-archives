@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 221,
+  "recordCount": 224,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -11817,15 +11817,15 @@
         "Microsoft-Windows-WindowsUpdateClient"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Windows client and Windows Server",
+      "eventProviderScope": "ProviderをMicrosoft-Windows-WindowsUpdateClientとして識別。Operationalチャネルを利用する場合はSystemチャネルのイベントと混同せず、実機のログ名を記録する。",
       "eventIds": [
         "19"
       ],
       "code": "Event ID 19",
       "title": "Windows Update - Event ID 19 更新プログラムのインストールが成功した",
-      "description": "Microsoft-Windows-WindowsUpdateClientが更新プログラムのインストール成功を記録するイベント。SystemログまたはWindowsUpdateClient/Operationalログで確認できる場合がある。WHEA-LoggerのEvent ID 19とはProviderが異なる別イベント。",
-      "cause": "更新プログラムのインストールが正常に完了したことを示す情報イベント。",
-      "solution": "イベント本文からKB番号・更新タイトル・時刻を取得し、OSビルドや再起動履歴と照合する。失敗・保留が疑われる場合は同時刻のWindowsUpdateClient 20、CBSログ、Update Orchestratorログを確認する。",
+      "description": "Microsoft-Windows-WindowsUpdateClient の Event ID 19 は、更新プログラムのインストール成功を記録する。Microsoft Learnの再起動調査資料でも、WindowsUpdateClientの19をインストール成功として掲載。Systemログ上の同Providerイベントとして確認する。",
+      "cause": "更新プログラムのインストールが正常に完了したことを示す情報イベント。障害を示すイベントではないが、再起動や不具合発生との時間関係を調べる手掛かりになる。",
+      "solution": "イベント本文の更新タイトル・KB番号・時刻を記録し、同時刻前後のWindowsUpdateClient 20（失敗）、21（再起動要求等の関連イベントは環境のマニフェストで確認）、Kernel-Power 41、User32 1074などと照合する。Event IDだけでなくProviderとログ名も必ず確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -11841,16 +11841,17 @@
         "Windows Server"
       ],
       "manufacturer": "",
-      "product": "Windows Security Auditing",
+      "product": "Windows Update",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
-      "sourceTitle": "Microsoft Learn",
+      "sourceTitle": "Microsoft Learn: Troubleshoot unexpected reboots / Windows Event Log in PowerShell",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
+        "https://devblogs.microsoft.com/powershell/windows-event-log-in-powershell-part-ii/"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -11859,10 +11860,20 @@
         "Windows Update",
         "KB",
         "HRESULT",
-        "CBS.log"
+        "CBS.log",
+        "Microsoft-Windows-WindowsUpdateClient",
+        "System",
+        "WindowsUpdate.log",
+        "updateTitle"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのWindows Update障害解析資料を参照。WindowsUpdateClientのEvent ID 19/20の詳細なOSビルド別フィールド・チャネル差は追加確認が必要。Event ID 19はProviderが異なるWHEA-Loggerの19と別レコード。"
+      "steps": [
+        "イベントのProviderが Microsoft-Windows-WindowsUpdateClient であることを確認する。",
+        "SystemログのEvent ID 19を開き、更新タイトル・KB番号・時刻を記録する。",
+        "同時刻前後のEvent ID 20や再起動関連イベントと照合する。",
+        "必要に応じてWindowsUpdateClient/Operationalログ、WindowsUpdate.log、CBS.logを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnはEvent ID 19 / WindowsUpdateClientをInstallation Successfulとして掲載。Microsoft PowerShell Teamの資料はProviderのSystemチャネルとEvent ID 19のupdateTitle等のイベントテンプレートを説明。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-WINDOWSUPDATE-20",
@@ -11872,15 +11883,15 @@
         "Microsoft-Windows-WindowsUpdateClient"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Windows client and Windows Server",
+      "eventProviderScope": "ProviderをMicrosoft-Windows-WindowsUpdateClientとして識別。Operationalチャネルを利用する場合はSystemチャネルのイベントと混同せず、実機のログ名を記録する。",
       "eventIds": [
         "20"
       ],
       "code": "Event ID 20",
       "title": "Windows Update - Event ID 20 更新プログラムのインストールに失敗した",
-      "description": "Microsoft-Windows-WindowsUpdateClientが更新プログラムのインストール失敗を記録するイベント。エラーコードと対象KB/更新タイトルが診断の起点となる。",
-      "cause": "更新プログラムの適用処理失敗。コンポーネントストア、サービス、ディスク容量、ドライバー処理、再起動保留、更新ファイル取得など複数の要因がある。",
-      "solution": "イベント本文のHRESULT/エラーコード、KB番号、更新タイトル、時刻を記録する。CBS.log、WindowsUpdate.log（Get-WindowsUpdateLogでETLから生成）、UpdateSessionOrchestrationログを同時刻で確認し、失敗フェーズを特定する。エラーコードに応じて個別のMicrosoft手順を適用する。",
+      "description": "Microsoft-Windows-WindowsUpdateClient の Event ID 20 は、更新プログラムのインストール失敗を記録する。Microsoft Learnのトラブルシューティング資料には、Systemログ、Provider、Event ID 20、エラーコード、更新タイトルを含む実例が掲載されている。",
+      "cause": "更新プログラムの適用処理が失敗した状態。エラーコードと更新タイトルによって原因は異なり、更新ドライバー処理、コンポーネントストア、サービス、ディスク容量、再起動保留、取得データなどが調査対象になる。Event ID 20だけで原因を断定しない。",
+      "solution": "イベント本文のHRESULT/エラーコード、KB番号、更新タイトル、時刻を記録する。Microsoft Learnの該当エラーコード別手順を確認し、CBS.log、WindowsUpdate.log（ETLから生成）、UpdateSessionOrchestrationログを時刻で照合して失敗フェーズを特定する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -11896,17 +11907,17 @@
         "Windows Server"
       ],
       "manufacturer": "",
-      "product": "Windows Security Auditing",
+      "product": "Windows Update",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/installing-updates-features-roles/troubleshoot-windows-update-error-0x80070002",
-      "sourceTitle": "Microsoft Learn",
+      "sourceTitle": "Microsoft Learn: Troubleshoot Windows Update Error 0x80070002 / Windows Update log files",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/installing-updates-features-roles/troubleshoot-windows-update-error-0x80070002",
         "https://learn.microsoft.com/en-us/windows/deployment/update/windows-update-logs"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -11915,10 +11926,186 @@
         "Windows Update",
         "KB",
         "HRESULT",
-        "CBS.log"
+        "CBS.log",
+        "Microsoft-Windows-WindowsUpdateClient",
+        "System",
+        "WindowsUpdate.log",
+        "updateTitle"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのWindows Update障害解析資料を参照。WindowsUpdateClientのEvent ID 19/20の詳細なOSビルド別フィールド・チャネル差は追加確認が必要。Event ID 19はProviderが異なるWHEA-Loggerの19と別レコード。"
+      "steps": [
+        "Providerが Microsoft-Windows-WindowsUpdateClient、Event IDが20であることを確認する。",
+        "errorCode、updateTitle、updateGuid、updateRevisionNumberを記録する。",
+        "同時刻のCBS.logで失敗した処理やINF/ドライバー名を確認する。",
+        "WindowsUpdate.logとUpdateSessionOrchestrationログを照合する。",
+        "エラーコードに対応するMicrosoft公式手順を適用し、原因未確定の段階で一律の修復コマンドを実行しない。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのWindows Server更新トラブルシューティング記事にSystemログ・Microsoft-Windows-WindowsUpdateClient・Event ID 20・errorCode・updateTitleの具体例がある。Windows Updateログ資料はWindowsUpdate.logとUpdateSessionOrchestration ETLの用途を説明。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-WINDOWSUPDATE-23",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-WindowsUpdateClient"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft PowerShell TeamのProviderイベント一覧に掲載。現在のWindowsビルド別・チャネル別の実機確認は未実施。",
+      "eventIds": [
+        "23"
+      ],
+      "code": "Event ID 23",
+      "title": "Windows Update - Event ID 23 更新プログラムのアンインストールが成功した",
+      "description": "Microsoft-Windows-WindowsUpdateClientのEvent ID 23は、更新プログラムのアンインストール成功を示す。Microsoft PowerShell TeamのProviderイベント一覧に「Uninstallation Successful」として掲載されている。",
+      "cause": "更新プログラムのアンインストール処理が正常に完了したことを示す情報イベント。",
+      "solution": "イベント本文の更新タイトル・時刻を確認し、ロールバックや保守作業の記録、同時刻の更新失敗・再起動イベントと照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 23"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Update",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://devblogs.microsoft.com/powershell/windows-event-log-in-powershell-part-ii/",
+      "sourceTitle": "Windows Event Log in PowerShell - Part II",
+      "sourceUrls": [
+        "https://devblogs.microsoft.com/powershell/windows-event-log-in-powershell-part-ii/"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "23",
+        "Microsoft-Windows-WindowsUpdateClient",
+        "Windows Update",
+        "更新プログラム"
+      ],
+      "steps": [
+        "ProviderがMicrosoft-Windows-WindowsUpdateClientであることを確認する。",
+        "Event ID 23の更新タイトルと時刻を記録する。",
+        "直前の更新インストール、アンインストール要求、再起動イベントと照合する。"
+      ],
+      "supportingSourceNote": "Microsoft PowerShell Teamの資料でEvent ID 23をUninstallation Successfulとして記載。イベントテンプレートやOSビルド別の差異は未確認。"
+    },
+    {
+      "id": "DRAFT-EVENT-WINDOWSUPDATE-36",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-WindowsUpdateClient"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft PowerShell TeamのProviderイベント一覧に掲載。現在のWindowsビルド別・チャネル別の実機確認は未実施。",
+      "eventIds": [
+        "36"
+      ],
+      "code": "Event ID 36",
+      "title": "Windows Update - Event ID 36 Windows Update Client Coreコンポーネント更新",
+      "description": "Microsoft-Windows-WindowsUpdateClientのEvent ID 36は、Windows Update Client Coreコンポーネントのバージョン更新を記録する。Microsoft PowerShell TeamのProviderイベント一覧に掲載されている。",
+      "cause": "Windows Update Client Coreコンポーネントが旧バージョンから新バージョンへ更新されたことを示す情報イベント。",
+      "solution": "イベント本文の旧・新バージョンと時刻を記録し、Windows Updateの更新履歴や再起動履歴と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 36"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Update",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://devblogs.microsoft.com/powershell/windows-event-log-in-powershell-part-ii/",
+      "sourceTitle": "Windows Event Log in PowerShell - Part II",
+      "sourceUrls": [
+        "https://devblogs.microsoft.com/powershell/windows-event-log-in-powershell-part-ii/"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "36",
+        "Microsoft-Windows-WindowsUpdateClient",
+        "Windows Update",
+        "更新プログラム"
+      ],
+      "steps": [
+        "ProviderがMicrosoft-Windows-WindowsUpdateClientであることを確認する。",
+        "Event ID 36の旧バージョン・新バージョンと時刻を記録する。",
+        "更新履歴や同時刻のWindowsUpdateClientイベントと照合する。"
+      ],
+      "supportingSourceNote": "Microsoft PowerShell Teamの資料でEvent ID 36の説明文を確認。現在のWindows各バージョンでの発生条件・チャネル・イベントテンプレートは未確認。"
+    },
+    {
+      "id": "DRAFT-EVENT-WINDOWSUPDATE-37",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-WindowsUpdateClient"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft PowerShell TeamのProviderイベント一覧に掲載。現在のWindowsビルド別・チャネル別の実機確認は未実施。",
+      "eventIds": [
+        "37"
+      ],
+      "code": "Event ID 37",
+      "title": "Windows Update - Event ID 37 Windows Update Client Auxiliaryコンポーネント更新",
+      "description": "Microsoft-Windows-WindowsUpdateClientのEvent ID 37は、Windows Update Client Auxiliaryコンポーネントのバージョン更新を記録する。Microsoft PowerShell TeamのProviderイベント一覧に掲載されている。",
+      "cause": "Windows Update Client Auxiliaryコンポーネントが旧バージョンから新バージョンへ更新されたことを示す情報イベント。",
+      "solution": "イベント本文の旧・新バージョンと時刻を記録し、Windows Updateの更新履歴や再起動履歴と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 37"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Update",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://devblogs.microsoft.com/powershell/windows-event-log-in-powershell-part-ii/",
+      "sourceTitle": "Windows Event Log in PowerShell - Part II",
+      "sourceUrls": [
+        "https://devblogs.microsoft.com/powershell/windows-event-log-in-powershell-part-ii/"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "37",
+        "Microsoft-Windows-WindowsUpdateClient",
+        "Windows Update",
+        "更新プログラム"
+      ],
+      "steps": [
+        "ProviderがMicrosoft-Windows-WindowsUpdateClientであることを確認する。",
+        "Event ID 37の旧バージョン・新バージョンと時刻を記録する。",
+        "更新履歴や同時刻のWindowsUpdateClientイベントと照合する。"
+      ],
+      "supportingSourceNote": "Microsoft PowerShell Teamの資料でEvent ID 37の説明文を確認。現在のWindows各バージョンでの発生条件・チャネル・イベントテンプレートは未確認。"
     }
   ]
 }
