@@ -6748,7 +6748,7 @@
         "Ntfs"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Microsoft Learnのストレージ障害ガイダンスに記載されたEvent ID 55。Provider名は資料中で明示されない/環境差がある場合があるため候補値として扱い、実機XMLで確認する。",
+      "eventProviderScope": "Systemログ、Provider Ntfs、Event ID 55。ファイルシステム構造が破損または使用不能と検出された場合のイベント。",
       "eventIds": [
         "55"
       ],
@@ -6794,13 +6794,13 @@
         "55"
       ],
       "steps": [
-        "イベント本文から対象ボリュームとデバイスパスを特定し、発生時刻を記録する。",
-        "同時刻のDisk 7/51/129/153/157、Ntfs 50/98/140などを確認する。",
-        "バックアップの取得状態を確認し、重要データを先に保全する。",
-        "fsutil dirty query <VolumePath>: と chkdsk <VolumePath>: /scan で状態を確認する。",
-        "修復が必要ならメンテナンス時間を確保し、Microsoft手順に沿ってchkdsk /f /r等を実施。併せてディスク、RAID/HBA、SAN、フィルタードライバーを調査する。"
+        "対象ボリュームとイベント時刻、メッセージ全文を記録する",
+        "同時刻のDisk 7/51/153、Storport 129、ReFS/Storage Spacesイベントを確認する",
+        "fsutil dirty queryでボリューム状態を確認する",
+        "データをバックアップし、メンテナンス時間を確保してからchkdsk /f等の修復を計画する",
+        "修復後も再発する場合はディスク、ケーブル、コントローラー、ファームウェア、SANを診断する"
       ],
-      "supportingSourceNote": "Microsoft LearnはEvent ID 55をファイルシステム構造の破損、98をフルCHKDSKのためボリュームをオフラインにする必要がある状態として説明。原因候補は不良セクターやI/O要求未完了。chkdsk /scanで変更なしのスキャンを行い、修復はバックアップと停止時間を確保して実施する。Provider/ChannelはこのレコードではNtfs/Systemとして保持するが、実環境ではイベントXMLで照合する。",
+      "supportingSourceNote": "Microsoft Learnのデータ破損・ディスクエラーのガイダンスはEvent ID 55をファイルシステム構造の破損として記載し、バックアップとボリューム修復・ストレージ診断を案内。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -6938,7 +6938,7 @@
         "Disk"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Microsoft Learnのストレージ障害ガイダンスに記載されたEvent ID 153。Provider名は資料中で明示されない/環境差がある場合があるため候補値として扱い、実機XMLで確認する。",
+      "eventProviderScope": "Systemログ、Provider Disk、Event ID 153。Storport miniport driverがI/O要求をタイムアウトし、要求を再試行したことを示す。",
       "eventIds": [
         "153"
       ],
@@ -6970,8 +6970,8 @@
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "ストレージ",
@@ -6985,13 +6985,13 @@
         "153"
       ],
       "steps": [
-        "イベント本文のLBA、Disk番号、時刻を記録する。",
-        "同時刻の129、51、140、157を照合する。",
-        "PerfMonで物理ディスクとコントローラーの負荷・遅延を確認する。",
-        "iSCSI NIC/ケーブル/スイッチ、MPIOパス、HBA構成と負荷分散を確認する。",
-        "ストレージ/HBAベンダーのドライバー・ファームウェア推奨版を確認する。"
+        "イベントのDisk番号、論理ブロックアドレス、時刻を記録する",
+        "同時刻のStorport 129、Disk 51/7、Ntfs 55を照合する",
+        "パフォーマンスカウンター等でストレージ負荷・キュー・遅延を調べる",
+        "HBA、RAID/SAN、ケーブル、ドライバー、ファームウェアとパス冗長性を確認する",
+        "重要データをバックアップし、再発頻度とI/O遅延を監視する"
       ],
-      "supportingSourceNote": "Microsoft Learnは153をミニポート側の要求タイムアウト、129をStorport側のディスク要求タイムアウトとして区別する。",
+      "supportingSourceNote": "Microsoft LearnはEvent ID 153をStorport miniport driver側の要求タイムアウト・再試行として説明し、Event ID 129とは発生レイヤーが異なると明記。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -12861,7 +12861,7 @@
         "Disk"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Microsoft LearnのEvent ID 51資料はDiskソースのSystemログイベント例とデータセクションのデコード方法を説明。イベント本文のデバイス識別子は環境ごとに異なる。",
+      "eventProviderScope": "Systemログ、Provider Disk、Event ID 51。物理ディスクへのページングI/O中にエラーが検出されたイベント。イベントデータのデコードはMicrosoft KB 244780を参照。",
       "eventIds": [
         "51"
       ],
@@ -12911,13 +12911,13 @@
         "51"
       ],
       "steps": [
-        "イベント本文のHarddisk番号、DR番号、時刻を記録する。",
-        "イベントデータセクションを保存し、Microsoft資料の手順で必要なフィールドをデコードする。",
-        "同時刻の129、153、7、55、98、140等を確認する。",
-        "ディスク・コントローラー・SAN/iSCSI/MPIOの経路とドライバーを確認する。",
-        "バックアップの健全性を確認し、継続する場合はストレージベンダーと調査する。"
+        "イベントのDeviceObject、ページング操作、時刻を記録する",
+        "同時刻のDisk 7/153、Storport 129、Ntfs 55/98を照合する",
+        "ケーブル、HBA/RAID/SAN、ファームウェア、ドライバー、電源断履歴を確認する",
+        "SMART/ベンダー診断とストレージ側ログで物理障害を評価する",
+        "重要データを先にバックアップし、原因を特定せずにchkdskや初期化を繰り返さない"
       ],
-      "supportingSourceNote": "Microsoft LearnのEvent ID 51資料はDiskソースのSystemログイベント例とデータセクションのデコード方法を説明。イベント本文のデバイス識別子は環境ごとに異なる。",
+      "supportingSourceNote": "Microsoft Learn KB 244780はSystemログのDisk Event ID 51とページング操作中のI/Oエラー例、イベントデータのデコードを説明。",
       "updatedAt": "2026-12-19",
       "provider": [
         "Disk"
@@ -14350,7 +14350,7 @@
         "VSS"
       ],
       "eventLog": "Application（実機イベントXMLで確認）",
-      "eventProviderScope": "Microsoft LearnはVSS・バックアップ・シャドウコピー障害のイベントとしてIDを列挙。VSSソースとApplicationログの実機イベントXMLでProvider/Channelを確認する。",
+      "eventProviderScope": "Applicationログ、Provider VSS、Event ID 12289。バックアップ/復元中のVSSエラー。HRESULT、Operation、Context、Writer、Provider、バックアップ製品を必ず併記する。同じEvent IDでもHRESULTにより意味・対処が異なる。",
       "eventIds": [
         "12289"
       ],
@@ -14401,16 +14401,13 @@
         "checkpoint"
       ],
       "steps": [
-        "ApplicationログのVSS Event ID 12289を開き、イベントXML、Operation、Context、Provider ID、HRESULT、対象ボリュームを記録する。",
-        "対象ボリュームの容量とスナップショット容量を確認する。64TBを超える場合はMicrosoft KB 2967756のVSSサポート制限に該当しないか確認する。該当時は0x80042306や0x80070057をWriter障害と即断せず、64TB超の操作を避ける。",
-        "64TB以下の場合は、0x80042409ならPreRestore等のOperationと古いWriterセッション状態を確認し、実際のバックアップ/復元ジョブ結果とWriter状態を照合する。",
-        "ReFS環境ではReFSスナップショットのサポート状況、OS・バックアップエージェントの互換性、孤立したスナップショット、リソース不足を確認する。",
-        "SystemログのVolsnap、Disk、Ntfs、StorPort等を同時刻で照合し、I/O遅延・タイムアウトがないか確認する。Windows 11のコミュニティ事例にある0x80070079やVolsnap 67は参考候補であり、環境のイベントXMLで裏付ける。",
-        "Windows 11のMicrosoft Q&A事例では同時刻にVolsnap Event ID 30も記録されている。SystemログでVolsnap 30が実際に存在する場合は、67とともにイベントXML・NTSTATUS・VolumeNameを保存する。ID 30だけでVSS障害原因を断定せず、実機のProvider/本文を確認する。",
-        "0x80070079の場合はSystemログのVolsnap Event ID 67/30を同時刻で確認し、イベントXMLのNTSTATUS、VolumeName、DeviceNameを保存する。VSS 12289のEndPrepareSnapshotsと対になっている場合は、WriterだけでなくSystem Provider/VolsnapとストレージI/O経路を調査する。",
-        "原因を特定してからバックアップ製品の手順で対処し、シャドウコピーの一括削除やVSSサービス再起動をイベント単独で実施しない。"
+        "イベント本文からhr、Operation、Context、Writer/Provider名を記録する",
+        "0x80042409の古いWriter session state cleanupが散発するだけなら、Microsoft KB 978773に従い現在のバックアップ失敗と無関係な場合があるため、単独で障害扱いしない",
+        "バックアップ自体が失敗する場合はvssadmin list writersでWriter状態を確認する",
+        "ReFSボリュームではOS・ReFS・バックアップ製品の互換性、孤立スナップショット、リソース不足を確認する",
+        "同時刻のVolsnap、Disk、Ntfs、バックアップ製品ログを照合し、HRESULT別に対処する"
       ],
-      "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft Learn KB 978773はHRESULT 0x80042409について、古いVSS Writerセッション状態のガベージコレクション時に記録されることがあり、単発なら現在のバックアップ/復元処理とは無関係な場合があると説明。再現時はバックアップアプリケーションのVSSセッション後始末を確認する。 Microsoft KB 2967756はWindowsクライアント/Serverの両方で64TB超のVSS操作が非サポートであること、0x80042306およびEvent ID 12289 / 0x80070057の例を示す。Windows 11の0x80070079 + Volsnap 67はMicrosoft Q&A事例のため、未検証の参考情報に留める。 Microsoft Q&AのWindows 11事例ではVSS 12289（0x80070079、EndPrepareSnapshots）とVolsnap 67（NTSTATUS c00000b5）、別事例ではVolsnap 30も併発。コミュニティ報告であり公式仕様ではないため、イベントXMLを取得して個別確認する。 Microsoft LearnのVSS概要はWindows 10/11を適用対象としており、本レコードはWindowsクライアントにも適用する。ただしReFSや64TB制限等の各条件はOS/ファイルシステム別に確認する。",
+      "supportingSourceNote": "Microsoft Learn KB 978773はVSS Event ID 12289 / 0x80042409の古いWriter session state cleanupイベントが散発する場合、アクティブなバックアップ/復元セッションとは無関係として無視できると説明。ReFSトラブルシューティング資料は12289をバックアップ/VSS問題の調査入口として掲載。",
       "updatedAt": "2026-12-19"
     },
     {
