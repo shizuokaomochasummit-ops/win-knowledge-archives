@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 313,
+  "recordCount": 317,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -18246,6 +18246,266 @@
         "Event ID 4159"
       ],
       "supportingSourceNote": "富士通公式ガイドのWindowsドライバログ一覧に基づく。2021年版のため、VROC世代・ドライバー・PRIMERGY機種による差があり得る。"
+    },
+    {
+      "id": "DRAFT-EVENT-FUJITSU-VROC-4099",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "eventProviders": [
+        "iaStorE",
+        "iaStorB",
+        "iaVROC"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "富士通公式Intel VROC Software User GuideのWindowsドライバログ一覧。iaStorE=Intel VROC SATA RAID Controller、iaStorB=Intel VROC sSATA RAID Controller、iaVROC=Intel VROC Volume Management Device NVMe RAID Controller。実機のProvider名とログ名はイベントXMLで確認する。",
+      "eventIds": [
+        "4099"
+      ],
+      "code": "Event ID 4099",
+      "title": "Intel VROC - Event ID 4099 Read PatrolがRAIDメンバーのBad Blockを検出",
+      "description": "Read PatrolがRAID Volumeのメンバーディスク上の指定LBAでBad Blockを検出したことを示す警告。",
+      "cause": "物理ドライブ上の読み取り不能または媒体エラーが検出された可能性。冗長性のある正常状態のVolumeでは修復が試行される場合があるが、Volume状態・RAIDレベル・Read Patrolの条件で結果が異なる。",
+      "solution": "Volumeとメンバーディスクの状態、対象LBAを確認し、4100/4101等の後続イベントと照合する。読み取り不能ファイルや冗長性低下があればバックアップを確保し、保守窓口に相談する。",
+      "steps": [
+        "イベントXMLでProvider、Event ID 4099、RAID Volume名、LBA、メンバーディスク、時刻を保存する。",
+        "ServerView RAID Manager等でRAID VolumeがNormal/Degraded/Failedのどれか、メンバーディスクの状態を確認する。",
+        "同じ時刻帯の4100（修復成功）・4101（修復失敗）・4103（SMART予測）・4147/4148（Volume状態）を照合する。",
+        "対象ディスクのSMART情報、メーカー診断、同一ディスクの過去のBad Block発生履歴を確認する。",
+        "読めないファイルやI/Oエラーがある場合はバックアップを確認し、追加のRAID操作を独断で行わず保守窓口へ相談する。"
+      ],
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4099"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows"
+      ],
+      "server": [
+        "Windows Server（富士通PRIMERGY Intel VROC構成）"
+      ],
+      "manufacturer": "富士通",
+      "product": "PRIMERGY / Intel VROC",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "富士通公式",
+      "sourceUrl": "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40",
+      "sourceTitle": "Intel VROC Software User Guide（日本語）",
+      "sourceUrls": [
+        "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "eventLevel": "warning",
+      "eventLevels": [
+        "warning"
+      ],
+      "matchedKeywords": [
+        "Intel VROC",
+        "PRIMERGY",
+        "Read Patrol",
+        "Bad Block",
+        "SMART",
+        "RAID Volume",
+        "Event ID 4099"
+      ],
+      "supportingSourceNote": "富士通公式ガイドのWindowsドライバログ一覧に基づく。Severityはガイド記載のWindowsドライバログ側のレベル。VROC世代・機種・ドライバーによる差があり得るため、実機のイベントXMLで確認する。"
+    },
+    {
+      "id": "DRAFT-EVENT-FUJITSU-VROC-4100",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "eventProviders": [
+        "iaStorE",
+        "iaStorB",
+        "iaVROC"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "富士通公式Intel VROC Software User GuideのWindowsドライバログ一覧。iaStorE=Intel VROC SATA RAID Controller、iaStorB=Intel VROC sSATA RAID Controller、iaVROC=Intel VROC Volume Management Device NVMe RAID Controller。実機のProvider名とログ名はイベントXMLで確認する。",
+      "eventIds": [
+        "4100"
+      ],
+      "code": "Event ID 4100",
+      "title": "Intel VROC - Event ID 4100 Read PatrolによるBad Block修復成功",
+      "description": "Read PatrolがRAID Volume上のBad Blockを検出し、修復したことを示す情報イベント。",
+      "cause": "Read PatrolによるBad Block検出後、冗長データ等を利用した修復処理が成功した記録。単独ではVolume全体の正常性や他のディスクの健全性を保証しない。",
+      "solution": "イベントの対象Volumeとメンバーディスクを確認し、Volume状態がNormalに戻っているか、同じLBAやディスクで再発していないか確認する。",
+      "steps": [
+        "イベントXMLでProvider、Event ID 4100、RAID Volume名、時刻を記録する。",
+        "ServerView RAID Manager等でVolume状態、メンバーディスク、冗長性を確認する。",
+        "直前の4099と対象LBA・メンバーディスクを照合し、同じ箇所の修復か確認する。",
+        "同一ディスクの4103（SMART予測）、4110（Disk Failed）、4147/4148（Volume Degraded/Failed）の有無を確認する。",
+        "修復成功だけで物理ディスクの健全性を断定せず、バックアップと再発状況を確認する。"
+      ],
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4100"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows"
+      ],
+      "server": [
+        "Windows Server（富士通PRIMERGY Intel VROC構成）"
+      ],
+      "manufacturer": "富士通",
+      "product": "PRIMERGY / Intel VROC",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "富士通公式",
+      "sourceUrl": "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40",
+      "sourceTitle": "Intel VROC Software User Guide（日本語）",
+      "sourceUrls": [
+        "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "eventLevel": "information",
+      "eventLevels": [
+        "information"
+      ],
+      "matchedKeywords": [
+        "Intel VROC",
+        "PRIMERGY",
+        "Read Patrol",
+        "Bad Block",
+        "SMART",
+        "RAID Volume",
+        "Event ID 4100"
+      ],
+      "supportingSourceNote": "富士通公式ガイドのWindowsドライバログ一覧に基づく。Severityはガイド記載のWindowsドライバログ側のレベル。VROC世代・機種・ドライバーによる差があり得るため、実機のイベントXMLで確認する。"
+    },
+    {
+      "id": "DRAFT-EVENT-FUJITSU-VROC-4101",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "eventProviders": [
+        "iaStorE",
+        "iaStorB",
+        "iaVROC"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "富士通公式Intel VROC Software User GuideのWindowsドライバログ一覧。iaStorE=Intel VROC SATA RAID Controller、iaStorB=Intel VROC sSATA RAID Controller、iaVROC=Intel VROC Volume Management Device NVMe RAID Controller。実機のProvider名とログ名はイベントXMLで確認する。",
+      "eventIds": [
+        "4101"
+      ],
+      "code": "Event ID 4101",
+      "title": "Intel VROC - Event ID 4101 Read PatrolのBad Block修復失敗",
+      "description": "Read PatrolがRAID Volume上で検出したBad Blockの修復に失敗したことを示すエラー。",
+      "cause": "Bad Blockをミラーまたはパリティ等から回復できなかった可能性がある。対象ファイルの読み取り不能やデータ破損につながる可能性がある。",
+      "solution": "読み取り不能ファイルがあればバックアップから復元する。Volume・ディスク状態と対象LBAを保存し、富士通保守窓口へ相談する。",
+      "steps": [
+        "イベントXMLでProvider、Event ID 4101、RAID Volume、時刻、関連する4099のLBAとメンバーディスクを記録する。",
+        "ServerView RAID Manager等でVolumeの状態、冗長性、全メンバーディスクの状態を確認する。",
+        "同時刻の4099/4100/4103/4110/4147/4148/4157/4159を照合する。",
+        "読み取り不能ファイルやアプリケーションエラーを確認し、バックアップの健全性と復元可能時点を確認する。",
+        "イベントログとRAID管理画面の情報を保存し、富士通保守窓口へ相談する。初期化・再構築を独断で実行しない。"
+      ],
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4101"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows"
+      ],
+      "server": [
+        "Windows Server（富士通PRIMERGY Intel VROC構成）"
+      ],
+      "manufacturer": "富士通",
+      "product": "PRIMERGY / Intel VROC",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "富士通公式",
+      "sourceUrl": "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40",
+      "sourceTitle": "Intel VROC Software User Guide（日本語）",
+      "sourceUrls": [
+        "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "eventLevel": "error",
+      "eventLevels": [
+        "error"
+      ],
+      "matchedKeywords": [
+        "Intel VROC",
+        "PRIMERGY",
+        "Read Patrol",
+        "Bad Block",
+        "SMART",
+        "RAID Volume",
+        "Event ID 4101"
+      ],
+      "supportingSourceNote": "富士通公式ガイドのWindowsドライバログ一覧に基づく。Severityはガイド記載のWindowsドライバログ側のレベル。VROC世代・機種・ドライバーによる差があり得るため、実機のイベントXMLで確認する。"
+    },
+    {
+      "id": "DRAFT-EVENT-FUJITSU-VROC-4103",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "eventProviders": [
+        "iaStorE",
+        "iaStorB",
+        "iaVROC"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "富士通公式Intel VROC Software User GuideのWindowsドライバログ一覧。iaStorE=Intel VROC SATA RAID Controller、iaStorB=Intel VROC sSATA RAID Controller、iaVROC=Intel VROC Volume Management Device NVMe RAID Controller。実機のProvider名とログ名はイベントXMLで確認する。",
+      "eventIds": [
+        "4103"
+      ],
+      "code": "Event ID 4103",
+      "title": "Intel VROC - Event ID 4103 物理ドライブのSMART故障予測",
+      "description": "物理ドライブでSMART故障予測イベントが発生したことを示すエラー。",
+      "cause": "ドライブの自己診断・SMART監視により故障予測状態が検出された可能性がある。直ちに停止するとは限らないが、継続利用はデータ損失リスクを高める。",
+      "solution": "対象物理ドライブを特定し、バックアップを確保したうえで、富士通の保守手順に従い予防交換を検討する。",
+      "steps": [
+        "イベントXMLでProvider、Event ID 4103、対象Disk番号・ドライブ識別子、時刻を記録する。",
+        "ServerView RAID Manager等で該当ドライブの状態、シリアル番号、スロット位置、RAIDメンバー状態を確認する。",
+        "同時刻の4110（Disk Failed）、4147/4148（Volume Degraded/Failed）、4155/4156（I/O失敗・タイムアウト）、Windows Diskイベントを照合する。",
+        "可能な限り速やかにバックアップの取得・整合性確認を行い、重要データの保全を優先する。",
+        "富士通保守窓口にログ・機種・VROC版・ドライブ情報を提示し、予防交換とRAID再構築の手順を確認する。"
+      ],
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4103"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows"
+      ],
+      "server": [
+        "Windows Server（富士通PRIMERGY Intel VROC構成）"
+      ],
+      "manufacturer": "富士通",
+      "product": "PRIMERGY / Intel VROC",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "富士通公式",
+      "sourceUrl": "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40",
+      "sourceTitle": "Intel VROC Software User Guide（日本語）",
+      "sourceUrls": [
+        "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "eventLevel": "error",
+      "eventLevels": [
+        "error"
+      ],
+      "matchedKeywords": [
+        "Intel VROC",
+        "PRIMERGY",
+        "Read Patrol",
+        "Bad Block",
+        "SMART",
+        "RAID Volume",
+        "Event ID 4103"
+      ],
+      "supportingSourceNote": "富士通公式ガイドのWindowsドライバログ一覧に基づく。Severityはガイド記載のWindowsドライバログ側のレベル。VROC世代・機種・ドライバーによる差があり得るため、実機のイベントXMLで確認する。"
     }
   ],
   "updatedAt": "2026-12-19"
