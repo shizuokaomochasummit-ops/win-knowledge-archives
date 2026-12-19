@@ -7430,15 +7430,15 @@
         "Display"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Microsoft Q&Aの実機XML例でProvider Display・Systemチャネル・Event ID 4101を確認。Microsoft LearnのWDDM TDR資料はドライバー回復時のログ記録を説明する。",
+      "eventProviderScope": "Microsoft Learn公式WDDM TDR資料で応答停止検出・GPUリセット・回復とイベント記録の仕組みを確認。Provider Display / System / Event ID 4101の具体的なXML構造はMicrosoft Q&A掲載実機例で補完。Windowsビルド・GPUベンダー別の実機検証は未実施。",
       "eventIds": [
         "4101"
       ],
       "code": "Event ID 4101",
       "title": "Display - Event ID 4101 ディスプレイドライバーが応答を停止して回復",
-      "description": "WindowsのTimeout Detection and Recovery（TDR）により、応答しなくなったディスプレイドライバーがリセット・回復したことを示す。実例ではnvlddmkmやamdkmdapなどのドライバー名がイベント本文に記録される。",
-      "cause": "GPUドライバーの停止、GPU負荷・アプリケーションとの相互作用、GPU/VRAM・電源・温度・ファームウェアなど複数の可能性がある。4101だけでGPU故障とは断定できない。",
-      "solution": "イベント本文のドライバー名と時刻を確認し、信頼性モニター、BugCheck 1001、WHEA-Logger、Kernel-Power 41、アプリケーションログと照合する。GPUメーカーとPCメーカーの対応ドライバー・BIOSを確認し、発生するアプリ・負荷・外部ディスプレイ接続条件を切り分ける。MicrosoftのTDR資料に従い、TDR回復と完全なシステム停止を区別する。",
+      "description": "WindowsのTimeout Detection and Recovery（TDR）により、応答しなくなったディスプレイドライバーがリセットされ、デスクトップが回復したことを示すイベント。Microsoft LearnはTDR回復時にイベントビューアーへ記録される動作を説明している。実機XML例ではProvider Display、Systemログ、Event ID 4101、ドライバー名（nvlddmkm / amdkmdap等）が確認できる。",
+      "cause": "GPUドライバーの応答停止。GPU負荷やアプリケーションとの相互作用、ドライバー不具合、GPU/VRAM・電源・温度・ファームウェアの問題などが調査対象。Event ID 4101だけでGPU故障や特定ベンダーの責任とは断定できない。",
+      "solution": "イベントXMLのProvider・Channel・EventDataからドライバー名と発生時刻を記録する。同時刻の信頼性モニター、LiveKernelEvent、BugCheck 1001、WHEA-Logger、Kernel-Power 41、アプリケーションログを照合する。GPUメーカーおよびPCメーカーの対応ドライバーを確認し、更新後に発生した場合は直前版へのロールバックも検討する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -7462,7 +7462,7 @@
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x116---video-tdr-failure",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x117---video-tdr-timeout-detected"
       ],
-      "reliability": "unassessed",
+      "reliability": "official_mechanism_with_community_event_xml_example",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
@@ -7476,8 +7476,15 @@
         "ディスプレイドライバー",
         "画面が暗転"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learn公式資料はWDDMのTDR検出・GPUリセット・回復とBug Check 0x116/0x117の意味を説明。Event ID 4101のProvider Display/Systemの具体例はMicrosoft Q&A掲載XML例に基づく。4101だけでGPU故障と断定しない。"
+      "steps": [
+        "イベントビューアー→Windowsログ→システムでProvider Display、Event ID 4101を確認する。",
+        "イベントの詳細/XMLからドライバー名（例：nvlddmkm、amdkmdap）と時刻を記録する。",
+        "同時刻の信頼性モニター、LiveKernelEvent、BugCheck 1001、WHEA-Logger、Kernel-Power 41を照合する。",
+        "発生直前に更新したGPUドライバー、Windows更新、ゲーム・描画アプリ、外部ディスプレイ接続などの変更を確認する。",
+        "GPU/PCメーカー公式ドライバーへの更新、または直前版へのロールバックを試し、オーバークロックを解除して再発条件を確認する。",
+        "繰り返す場合は温度・電源・GPU/VRAMの安定性を確認し、メーカー診断を実施する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式資料はTDRの検出・GPUリセット・回復を説明。Event ID 4101 / Provider Display / Systemの具体的なXML例はMicrosoft Q&Aに基づくため、レコード全体は未確認扱い。"
     },
     {
       "id": "DRAFT-EVENT-KERNELPNP-CONFIG-401",
@@ -17057,5 +17064,6 @@
       ],
       "supportingSourceNote": "Microsoft Learn KB 933757はWindows 7 SP1およびWindows Server 2012 R2の事例として、SystemログにEvent ID 7000または7026が記録され、デバイスが未接続なのにドライバーサービスが有効な場合があると説明する。対象OSを限定した既知事例として扱い、他のOSで同じ原因と断定しない。"
     }
-  ]
+  ],
+  "updatedAt": "2026-12-19"
 }
