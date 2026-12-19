@@ -6925,9 +6925,9 @@
       ],
       "code": "Event ID 129",
       "title": "ストレージ - Event ID 129 Storportのデバイスリセット",
-      "description": "ストレージI/O要求がタイムアウトし、Storportがデバイスまたはポートのリセットを発行したことを示す。イベントのSourceは環境のミニポートドライバー名になる場合があり、Providerを一律にStorportと決めつけない。",
-      "cause": "高負荷、応答しないLUN、HBA/RAID/SAN経路、ケーブル・スイッチ、ミニポートドライバーやファームウェアなど。",
-      "solution": "発生時刻・RaidPort・対象ディスク/LUNを特定し、ストレージ経路と負荷を調査する。タイムアウト値をレジストリで変更せず、必要ならストレージベンダーの指示を得る。",
+      "description": "Storport.sysがディスクへのI/O要求をタイムアウトし、対象デバイス／RaidPortへのリセットを発行したことを示す。Systemログに記録される。表示されるSource/Providerはストレージミニポートドライバー等、環境により異なるため実機イベントXMLで識別する。",
+      "cause": "ストレージサブシステムの過負荷やI/Oタイムアウト、応答しないLUN、SANルーター／スイッチ／ケーブル等の経路障害、HBA・RAID・NVMe・SATAコントローラー、ミニポートドライバーやファームウェアの問題など。Event ID 153はStorport miniport側が要求をタイムアウトした場合として区別する。",
+      "solution": "RaidPort・デバイス・LUNと発生時刻を特定し、Event ID 153、Disk 51/55/157、Ntfs 55等と照合します。PerfMonで遅延・キュー長・負荷を確認し、SAN/iSCSI/FC、MPIOパス、HBA、ケーブル、ファームウェアを調べます。レジストリのディスクタイムアウト値はストレージベンダーの指示なしに変更しません。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -6958,16 +6958,23 @@
         "RaidPort",
         "device reset",
         "I/O timeout",
-        "Disk 153",
+        "Event ID 153",
         "HBA",
-        "SAN"
+        "SAN",
+        "LUN",
+        "MPIO",
+        "iSCSI",
+        "FC",
+        "ストレージタイムアウト"
       ],
       "steps": [
-        "イベント本文からRaidPort、デバイス名、時刻、直前直後のイベントを記録する。",
-        "同時刻のDisk 153、51、140、157やアプリケーションI/Oエラーを確認する。",
-        "PerfMonでディスク遅延・キュー長・スループットを確認し、負荷集中を調べる。",
-        "SAN/iSCSI/FC、HBA、ケーブル、スイッチ、MPIOパス、LUN応答を確認する。",
-        "ストレージ/HBAドライバーとファームウェアのサポート状況を確認し、タイムアウト値変更はベンダー指示なしに行わない。"
+        "イベントXMLでProvider/Source、Systemログ、Event ID 129、RaidPort名、時刻を記録する。Provider名をStorport固定と決めつけない。",
+        "同じ時刻のEvent ID 153（ミニポート側タイムアウト）、Disk 51/157、Ntfs 55、WHEA等を確認する。",
+        "PerfMonでPhysical DiskのAvg. Disk sec/Read・Write、Current Disk Queue Length、IO量を確認し、負荷集中や遅延を調べる。",
+        "対象LUNが応答しているか、SAN/iSCSI/FCネットワーク、ケーブル、スイッチ、HBA、RAID/NVMe/SATAコントローラー、MPIOパスを確認する。",
+        "ストレージ・HBAドライバーとファームウェアの対応状況をメーカー資料で確認し、変更前に構成とログを保存する。",
+        "タイムアウト値やレジストリを安易に変更しない。必要な調整はストレージベンダーの具体的な指示とメンテナンス計画に従う。",
+        "サーバー環境では影響ノード・クラスタ・アプリケーション停止時間を確認し、バックアップと復旧計画を用意して切り分ける。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 129をStorport.sysがディスクへの要求をタイムアウトした際のイベントとして説明。Event ID 153はStorport miniport側のタイムアウトとして区別される。実際のSource/Provider名はミニポートやコントローラーにより異なるため、固定文字列ではなくイベントXMLで確認する。",
       "updatedAt": "2026-12-19"
