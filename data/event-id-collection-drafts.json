@@ -1362,15 +1362,15 @@
         "Microsoft-Windows-Security-Auditing"
       ],
       "eventLog": "Security",
-      "eventProviderScope": "Microsoft公式監査ポリシー資料に掲載された監査イベント。Provider名・ログ名は標準的なSecurity監査イベントとして登録した暫定値で、実機照合は未実施。",
+      "eventProviderScope": "Microsoft公式Event XMLにProvider Microsoft-Windows-Security-Auditing、Channel Security、EventID 4768、DCのみで生成と明記。Windows Server 2016以降は2025-01-14以降の累積更新でイベントVersion/フィールドが更新。",
       "eventIds": [
         "4768"
       ],
       "code": "Event ID 4768",
       "title": "Kerberos - Event ID 4768 Kerberos認証チケット（TGT）が要求された",
-      "description": "Kerberos Authentication ServiceによるTGT要求の監査イベント。",
-      "cause": "監査イベントのため、記録されたこと自体が障害を意味するとは限らない。監査ポリシー、対象サーバー、操作内容により発生条件が異なる。",
-      "solution": "イベント詳細/XMLでアカウント・対象オブジェクト・要求内容・結果を確認し、同時刻の関連ログおよび変更作業記録と照合する。必要なイベントが記録されない場合は該当する高度な監査ポリシーと監査対象のSACLを確認する。",
+      "description": "ドメインコントローラーのKDCがKerberos TGTを発行するたびに生成。Status/Result Codeが0x0以外なら失敗。0x10・0x18では本イベントでなく4771が生成される。",
+      "cause": "認証要求そのものを記録する監査イベント。失敗時はStatus/Result Code、アカウント、接続元IP、暗号化方式を確認。2025年1月以降の更新適用Serverでは新しいフィールドも確認する。",
+      "solution": "イベントXMLのStatus、TargetUserName、IpAddress、TicketEncryptionType、MSDS-SupportedEncryptionTypes等を確認。監査設定とDC上の発生条件を確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -1385,10 +1385,12 @@
       "product": "Kerberos",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-      "sourceTitle": "Microsoft Learn - Advanced Audit Policy Configuration",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768",
+      "sourceTitle": "Microsoft Learn - 4768(S, F): A Kerberos authentication ticket (TGT) was requested",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/security/kerberos/detect-remediate-rc4-kerberos"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -1400,7 +1402,7 @@
         "監査ポリシー"
       ],
       "steps": [],
-      "supportingSourceNote": "イベント概要はMicrosoft公式資料に基づく。Provider・ログの実機確認、OSバージョン別の差異、監査ポリシー有効化条件は未検証。重要度は公式資料に明記されていないため設定していない。"
+      "supportingSourceNote": "Microsoft公式Event XMLでProvider/Channel/ID/Domain Controller限定を確認。Server 2016以降の2025-01-14以降の更新によるイベントVersion変更、RC4監査フィールドの適用条件も公式資料に記載。実機ログ検証は未実施。"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-4769",
@@ -1410,15 +1412,15 @@
         "Microsoft-Windows-Security-Auditing"
       ],
       "eventLog": "Security",
-      "eventProviderScope": "Microsoft公式監査ポリシー資料に掲載された監査イベント。Provider名・ログ名は標準的なSecurity監査イベントとして登録した暫定値で、実機照合は未実施。",
+      "eventProviderScope": "Microsoft公式Event XMLにProvider Microsoft-Windows-Security-Auditing、Channel Security、EventID 4769、DCのみで生成と明記。Windows Server 2016以降は2025-01-14以降の累積更新でイベントVersion/フィールドが更新。",
       "eventIds": [
         "4769"
       ],
       "code": "Event ID 4769",
       "title": "Kerberos - Event ID 4769 Kerberosサービスチケットが要求された",
-      "description": "Kerberos Service Ticket Operationsによるサービスチケット要求の監査イベント。",
-      "cause": "監査イベントのため、記録されたこと自体が障害を意味するとは限らない。監査ポリシー、対象サーバー、操作内容により発生条件が異なる。",
-      "solution": "イベント詳細/XMLでアカウント・対象オブジェクト・要求内容・結果を確認し、同時刻の関連ログおよび変更作業記録と照合する。必要なイベントが記録されない場合は該当する高度な監査ポリシーと監査対象のSACLを確認する。",
+      "description": "ドメインコントローラーのKDCがKerberos TGS（サービスチケット）要求を受けるたびに生成。Failure Codeが0x0以外なら失敗。Failure Code 0x20はサービスチケット期限切れに関する情報イベントとして多数発生する場合がある。",
+      "cause": "Kerberosサービスへのアクセス時に生成される監査イベント。失敗時はFailure Code、サービス名、アカウント、接続元、暗号化方式を確認する。",
+      "solution": "イベントXMLのServiceName、TargetUserName、IpAddress、TicketEncryptionType、FailureCode、MSDS-SupportedEncryptionTypes等を確認。2025年1月以降の更新適用Serverでは追加フィールドを確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -1433,10 +1435,12 @@
       "product": "Kerberos",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-      "sourceTitle": "Microsoft Learn - Advanced Audit Policy Configuration",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769",
+      "sourceTitle": "Microsoft Learn - 4769(S, F): A Kerberos service ticket was requested",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/security/kerberos/detect-remediate-rc4-kerberos"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -1448,7 +1452,7 @@
         "監査ポリシー"
       ],
       "steps": [],
-      "supportingSourceNote": "イベント概要はMicrosoft公式資料に基づく。Provider・ログの実機確認、OSバージョン別の差異、監査ポリシー有効化条件は未検証。重要度は公式資料に明記されていないため設定していない。"
+      "supportingSourceNote": "Microsoft公式Event XMLでProvider/Channel/ID/Domain Controller限定を確認。Server 2016以降の2025-01-14以降の更新によるイベントVersion変更、RC4監査フィールドの適用条件も公式資料に記載。実機ログ検証は未実施。"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-4770",
@@ -8072,6 +8076,57 @@
       ],
       "steps": [],
       "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。"
+    },
+    {
+      "id": "DRAFT-EVENT-MS-AUDIT-4773",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Microsoft公式監査ポリシー資料でKerberos Service Ticket Operationsの失敗イベントとして記載。Provider/ChannelのイベントXML確認は未実施。",
+      "eventIds": [
+        "4773"
+      ],
+      "code": "Event ID 4773",
+      "title": "Kerberos - Event ID 4773 Kerberosサービスチケット要求失敗",
+      "description": "Kerberosサービスチケット要求が失敗したことを示す監査イベント。Kerberos Service Ticket Operations監査カテゴリに属する。",
+      "cause": "サービスチケット要求の失敗。詳細な理由はイベント内のFailure Code、要求先サービス、アカウント、DCの状態等によって異なる。",
+      "solution": "SecurityログのEvent 4773を開き、Failure Code、Service Name、Account Name、Client Address等を確認。関連する4769やKDC・DNS・時刻同期のイベントと照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4773"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Kerberos",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-service-ticket-operations",
+      "sourceTitle": "Microsoft Learn - Audit Kerberos Service Ticket Operations",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-service-ticket-operations",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID 4773",
+        "Kerberos",
+        "TGS",
+        "Service Ticket",
+        "Security",
+        "監査ポリシー"
+      ],
+      "steps": [],
+      "supportingSourceNote": "Microsoft LearnのKerberos Service Ticket Operations監査カテゴリに4773(F)が明記。Event XMLでProvider/Channel/フィールドの確認は未実施。"
     }
   ]
 }
