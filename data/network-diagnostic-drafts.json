@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19T01:30:37.272Z",
-  "count": 18,
+  "count": 19,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -2344,6 +2344,162 @@
         "IPsec",
         "通信遮断",
         "ポート接続失敗"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-WINDOWS-PROXY-019",
+      "type": "troubleshooting_reference",
+      "category": "プロキシ・WinHTTP・PAC/WPAD・Web通信診断",
+      "title": "Windowsのプロキシ設定・WinHTTP・PAC/WPAD・認証プロキシによる通信障害の診断",
+      "summary": "ブラウザー等のWinINET系設定とサービス/Windows Update等が利用するWinHTTP設定を分け、手動プロキシ、PAC/WPAD、自動構成、除外リスト、407認証、TLS検査、名前解決・到達性を比較して原因を特定する。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "障害が発生するアプリと実行コンテキストを特定",
+          "commands": [
+            "対象アプリ、実行ユーザー、Windowsサービス/タスクか、ブラウザーかを記録",
+            "同じURLをブラウザー、PowerShell、対象サービス等で比較",
+            "失敗URL、HTTPステータス、時刻、接続先FQDN、利用ネットワーク/VPNを記録"
+          ],
+          "purpose": "ブラウザーだけか、Windowsサービス/Windows Update/PowerShell等も失敗するかを分ける。ユーザー単位のプロキシ設定とWinHTTPのシステム側設定が異なる場合がある。"
+        },
+        {
+          "step": 2,
+          "title": "WinHTTPプロキシ設定を確認",
+          "commands": [
+            "netsh winhttp show proxy",
+            "netsh winhttp show advproxy"
+          ],
+          "purpose": "WinHTTPが直接接続か、明示的プロキシか、自動検出/自動構成かを確認する。OSバージョンによってshow advproxyの利用可否や表示形式が異なる場合がある。"
+        },
+        {
+          "step": 3,
+          "title": "ユーザーのインターネット設定を確認",
+          "commands": [
+            "Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings' | Select-Object ProxyEnable,ProxyServer,ProxyOverride,AutoConfigURL,AutoDetect",
+            "設定 > ネットワークとインターネット > プロキシ"
+          ],
+          "purpose": "ユーザー単位の手動プロキシ、例外リスト、PAC URL、自動検出設定を記録する。レジストリ値はユーザーごとに異なるため、障害アプリの実行ユーザーで確認する。"
+        },
+        {
+          "step": 4,
+          "title": "WinHTTPとユーザー設定の差を比較",
+          "commands": [
+            "netsh winhttp show proxy",
+            "netsh winhttp import proxy source=ie"
+          ],
+          "purpose": "WinHTTP設定とユーザー側プロキシ設定の差を確認する。import proxyはWinHTTP設定を変更する操作なので、現在値を保存し、管理者・変更管理の承認を得たうえで必要な場合だけ実行する。インポート後は対象サービスの再起動要否も確認する。"
+        },
+        {
+          "step": 5,
+          "title": "PAC/WPAD自動構成を調査",
+          "commands": [
+            "PAC URLをブラウザーで取得できるか確認",
+            "PACファイル内のFindProxyForURLロジック、返却されるPROXY/DIRECTを確認",
+            "WPADを利用する場合はDNS/DHCPによるwpad検出と、wpadホストへのHTTP到達性を確認"
+          ],
+          "purpose": "PAC URLの取得失敗、PAC内の条件分岐、端末のDNSサフィックス/VLAN差、WPAD検出結果を確認する。PACが返すプロキシ名・ポートへ端末から到達できるかを別途確認する。PAC内容には内部ホスト名等が含まれる可能性があるため共有時は注意する。"
+        },
+        {
+          "step": 6,
+          "title": "プロキシ例外リスト・名前解決を確認",
+          "commands": [
+            "ProxyOverrideの値を確認",
+            "Resolve-DnsName <対象FQDN>",
+            "Resolve-DnsName <プロキシFQDN>"
+          ],
+          "purpose": "対象ホストが意図せずDIRECT扱いになっていないか、逆に内部ホストまでプロキシ経由になっていないか確認する。例外リストのワイルドカードやローカルアドレス扱いを確認する。"
+        },
+        {
+          "step": 7,
+          "title": "プロキシへのTCP接続とHTTP応答を確認",
+          "commands": [
+            "Test-NetConnection <ProxyHost> -Port <ProxyPort>",
+            "curl.exe -v -x http://<ProxyHost>:<ProxyPort> https://<TargetFQDN>/",
+            "Invoke-WebRequest -Uri https://<TargetFQDN>/ -Proxy http://<ProxyHost>:<ProxyPort>"
+          ],
+          "purpose": "まずプロキシホスト/ポートへ到達できるか確認し、その後CONNECT応答やHTTPステータスを確認する。認証情報をコマンドラインやログへ平文で書かない。PowerShellのInvoke-WebRequestはバージョンにより既定プロキシや認証動作が異なるため、明示指定したテスト結果と対象アプリの挙動を分ける。"
+        },
+        {
+          "step": 8,
+          "title": "HTTP 407・認証方式・実行アカウントを確認",
+          "commands": [
+            "curl.exe -v のHTTP/1.1 407 Proxy Authentication RequiredとProxy-Authenticateヘッダーを確認",
+            "プロキシ側ログでユーザー/端末/認証方式/拒否理由を確認",
+            "サービス実行アカウント、SYSTEM、ユーザーセッションの違いを比較"
+          ],
+          "purpose": "407はプロキシ認証要求を示す。Kerberos/NTLM/Basic等の許可方式、ドメイン参加状態、SPN、時刻、資格情報委任、サービスアカウントの認証条件を管理者と確認する。ブラウザーで成功してもSYSTEM等のサービスコンテキストで成功するとは限らない。"
+        },
+        {
+          "step": 9,
+          "title": "TLS検査・証明書・プロキシログを確認",
+          "commands": [
+            "curl.exe -v https://<TargetFQDN>/",
+            "対象プロセスの証明書チェーン、発行者、有効期限、SAN、信頼ストアを確認",
+            "プロキシ/SSL inspection製品のログでCONNECT拒否、URLカテゴリ、証明書検査、上流エラーを確認"
+          ],
+          "purpose": "TLSインスペクション時は端末が信頼するルート証明書、証明書チェーン、失効確認、TLSバージョン/暗号、SNIを確認する。証明書検証を無効化して回避しない。"
+        },
+        {
+          "step": 10,
+          "title": "変更前後を比較し、元設定とセキュリティを維持",
+          "commands": [
+            "変更前のnetsh winhttp show proxyとユーザー設定を保存",
+            "対象ユーザー/サービスの設定だけを変更",
+            "対象アプリの同じURL・認証条件で再試験",
+            "必要なら保存した元設定へ復元"
+          ],
+          "purpose": "netsh winhttp reset proxyで一律に直接接続へ戻す、PAC/WPADを無条件に無効化する、認証を迂回する等の一括変更を避ける。影響範囲と変更承認を確認する。"
+        }
+      ],
+      "interpretation": [
+        "WinHTTPとユーザーのインターネット設定は同一とは限らない。ブラウザーで成功しWindows Update、サービス、SYSTEM実行アプリで失敗する場合は、WinHTTPや実行コンテキストの違いを調べる。",
+        "netsh winhttp show proxyはWinHTTPのプロキシ設定を確認する。ユーザー側のProxyEnable、ProxyServer、ProxyOverride、AutoConfigURL、AutoDetectはユーザーごとに異なる。",
+        "netsh winhttp import proxy source=ieはWinHTTP設定を変更するコマンドであり、単なる表示コマンドではない。変更前の設定を保存し、必要性と影響を確認してから実施する。",
+        "PACはURLやホスト名に応じてPROXYまたはDIRECT等を返すスクリプトである。同じ端末でも宛先やPAC条件によって経路が変わるため、PAC取得成功だけで正常とは判断しない。",
+        "WPADは自動プロキシ検出の仕組みであり、DNS/DHCP、ネットワークセグメント、名前解決、wpad配布元の信頼性が関係する。意図しないWPAD応答を受けないよう、組織のセキュリティ設計に従う。",
+        "HTTP 407はプロキシ認証要求であり、接続先Webサーバーの401とは異なる。Proxy-Authenticateヘッダーとプロキシログで要求される認証方式を確認する。",
+        "サービスやSYSTEMは対話ユーザーと異なる資格情報・プロファイル・プロキシ設定で動作する場合がある。ユーザーのブラウザーが成功することは、サービス側の認証成功を保証しない。",
+        "Test-NetConnectionはTCP到達性を確認するもので、PAC評価、HTTP認証、CONNECT許可、TLS検査、Webアクセス許可までは検証しない。",
+        "プロキシを経由したTLS検査では、組織のルート証明書、証明書チェーン、期限、失効確認、対象アプリの証明書ストア/ピンニング等が影響する場合がある。証明書検証を無効化して回避しない。",
+        "プロキシ設定変更、直接接続への切替、PAC/WPAD無効化はセキュリティ境界や監査に影響する。原因と変更範囲を確認し、組織の承認された設定を維持する。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/win32/winhttp/winhttp-autoproxy-support",
+        "https://learn.microsoft.com/en-us/windows/win32/winhttp/option-flags",
+        "https://learn.microsoft.com/en-us/windows/win32/winhttp/winhttp-proxy-configuration",
+        "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/invoke-webrequest",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-winhttp"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "WinHTTP/PACの仕組みとWindowsコマンドの用途を中心にした診断資料。対象アプリが実際に利用するAPI/設定、PAC評価、認証方式、TLS検査は環境依存。実機・プロキシ製品ログによる検証は未実施。",
+      "matchedKeywords": [
+        "Windows Proxy",
+        "WinHTTP",
+        "WinINET",
+        "netsh winhttp",
+        "PAC",
+        "WPAD",
+        "AutoConfigURL",
+        "ProxyEnable",
+        "ProxyServer",
+        "ProxyOverride",
+        "HTTP 407",
+        "Proxy-Authenticate",
+        "CONNECT",
+        "proxy authentication",
+        "SYSTEM account",
+        "Windows service",
+        "TLS inspection",
+        "SSL inspection",
+        "proxy bypass",
+        "プロキシ設定",
+        "認証プロキシ",
+        "自動構成スクリプト"
       ]
     }
   ]
