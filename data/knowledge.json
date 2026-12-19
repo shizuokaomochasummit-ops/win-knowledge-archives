@@ -34916,18 +34916,18 @@
       "type": "stopcode",
       "title": "DRIVER_POWER_STATE_FAILURE",
       "code": "0x0000009F",
-      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
-      "cause": "デバイスドライバーが一貫性のない電源状態になった、または電源遷移要求を期限内に完了できなかった状態です。パラメーター1が違反種別を示し、値によって未完了の電源要求、ブロックされたIRP、PnP同期タイムアウトなど原因の見方が異なります。",
-      "solution": "WinDbgで !analyze -v を実行し、パラメーター1に応じて !irp、!devstack、!poaction などで停止しているデバイススタックを調べます。最近追加・更新したドライバーを切り分け、スリープ・休止・復帰に関係するBIOS/UEFIやデバイスファームウェアも確認します。",
-      "steps": "パラメーター1～4と発生した電源操作（スリープ・復帰・シャットダウン等）を記録する\nパラメーター1の値をMicrosoft公式資料の表と照合する\nWinDbgの !analyze -v で未完了IRPや対象デバイスを調べる\nデバイスマネージャーとSystemログで関連デバイス・ドライバーを確認する\n該当ドライバー・ファームウェアをメーカー公式情報に基づき更新または切り戻す",
+      "description": "DRIVER_POWER_STATE_FAILURE（0x0000009F）は、ドライバーが一貫性のない、または無効な電源状態になったことを示すBug Checkです。スリープ・休止・復帰・シャットダウンなどの電源遷移で、デバイスやドライバーが電源要求を完了できない場合があります。Parameter 1が違反の種類を示すため、0x9Fだけで特定のデバイス故障と判断せず、全パラメーターとダンプを確認します。",
+      "cause": "Parameter 1の値によって原因の分類が異なります。0x1は解放対象デバイスに未完了の電源要求が残る状態、0x2はシステム電源要求のIRP完了処理に関する不備、0x3はデバイススタックがIRPを長時間ブロック、0x4はPnPサブシステムとの同期を待つ電源遷移タイムアウト、0x5はDirected Power Transitionの未完了、0x6はDirected Power Transitionコールバックの失敗を示します。0x500も電源要求IRPの完了処理に関する違反です。Wi-Fi/Bluetooth、USB、ストレージ、GPU、チップセットなどが関係することはありますが、原因デバイスはParameter 1とダンプ解析で特定します。",
+      "solution": "ダンプをWinDbgで開き「!analyze -v」を実行してParameter 1～4、KiBugCheckDriver、スタックを確認します。Parameter 1が0x3ならArg3のTRIAGE_9F_POWER構造体やブロックされたIRPを調べ、0x4ならArg4のTRIAGE_9F_PNP構造体とPnPロック保持スレッドを調べます。デバイスマネージャーとSystemログで同時刻のデバイス・ドライバーエラーを確認し、直前に追加・更新したドライバーやサービスを切り分けます。スリープ・休止・復帰に関連する場合は、メーカー公式のドライバー、ACPI/BIOS、ファームウェア更新情報も確認します。電源節約機能の一時的な変更は切り分け目的に限定し、結果を確認後に元へ戻します。",
+      "steps": "1. 停止コードとParameter 1～4、発生直前のスリープ・休止・復帰・シャットダウン操作を記録する。\n2. WinDbgでダンプを開き「!analyze -v」を実行し、KiBugCheckDriver、スタック、Parameter 1の違反種別を確認する。\n3. Parameter 1が0x3の場合は、Arg3のTRIAGE_9F_POWER構造体とArg4のブロックされたIRPを調査する。\n4. Parameter 1が0x4の場合は、Arg4のTRIAGE_9F_PNP構造体、PnPロックを保持するスレッド、未完了PnP IRPを調べる。\n5. デバイスマネージャーの警告、ドライバーのイベント、Systemログの同時刻の重大エラーを確認する。\n6. 最近追加・更新したデバイスドライバーやシステムサービスを特定し、メーカー公式の更新版または問題発生前の版で切り分ける。\n7. スリープ・休止・復帰時に再現する場合は、電源管理設定、USB/無線LAN/ストレージ等のデバイス、ACPI/BIOS・ファームウェアを確認する。\n8. ハードウェアを追加した直後なら互換性とメーカー診断を確認する。電源節約機能の一時変更は原因切り分けに限定する。",
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
-      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
+      "sourceTitle": "Microsoft Learn - Bug Check 0x9F DRIVER_POWER_STATE_FAILURE",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Stop Code",
@@ -34954,8 +34954,8 @@
         "DRIVER_POWER_STATE_FAILURE",
         "0x0000009F"
       ],
-      "updatedAt": "2026-12-18",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft Learn公式のBug Check 0x9F個別資料でParameter 1の違反種別とWinDbg解析手順を照合。Windows Server公式停止エラーガイダンスも参照。個別端末の原因デバイス特定は未実施。",
       "microsoftDetail": {
         "parameterDetails": [
           "パラメーター1：違反の種類を示します。0x1=未完了の電源要求を残したデバイスオブジェクトの解放、0x2=電源IRP処理に関する違反、0x3=デバイスオブジェクトがIRPを長時間ブロック、0x4=PnP同期待ちのタイムアウト、0x5=Directed Power Transitionのタイムアウト、0x6=Directed Power Transitionコールバックの失敗、0x500=0x2に関連する電源IRP処理違反。",
@@ -34964,7 +34964,12 @@
         ],
         "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
         "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。環境・バージョン依存の値は注記済み。二次確認待ち"
-      }
+      },
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-stop-errors-guidance",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-000000D1",
