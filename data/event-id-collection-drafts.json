@@ -5643,13 +5643,14 @@
         "ログオン認証"
       ],
       "steps": [
-        "SystemログのProvider Kerberos、Event ID 4の本文とStatus/Failure code、対象SPN、サーバー名を保存する。",
-        "KRB_AP_ERR_MODIFIEDの場合、SPN重複・誤登録・サービスアカウント鍵不一致を調べる。",
-        "setspn -Q <SPN>とsetspn -XでSPNの登録先・重複を確認し、実際のサービス実行アカウントと照合する。",
-        "クライアント・対象サーバー・DCの時刻をw32tm /query /statusで確認し、許容値を超える差がないか調べる。",
-        "4768/4769/4771、KDC、Netlogonイベントと照合し、チケット発行・使用の流れを確認する。",
-        "暗号化方式の不一致が示される場合はアカウント属性・OSバージョン・AES/RC4鍵の利用可能性を確認する。",
-        "Event ID 4は本文中のエラー文字列で分類する。KRB_AP_ERR_MODIFIEDと他のKerberosエラーを混同しない。"
+        "イベントのProvider・ログ名・エラー文字列を確認し、KERB_AP_ERR_SKEWとKERB_AP_ERR_MODIFIED等を区別する。",
+        "認証クライアント、対象サーバー、ドメインコントローラーの3箇所で同時刻のKerberos・KDC・LSA・Netlogonイベントを確認する。",
+        "w32tm /query /statusとw32tm /query /sourceで各コンピューターの時刻同期元・最終同期時刻を比較する。",
+        "時刻ずれが疑われる場合はドメイン階層、PDCエミュレーター、NTP到達性を確認し、安易に時計を手動変更しない。",
+        "KERB_AP_ERR_MODIFIEDの場合は対象サービスのSPNをsetspn -Q <SPN>で検索し、重複・誤登録を確認する。",
+        "サービスアカウントとコンピューターアカウントのSPN所有者、実際にサービスを実行するアカウントを照合する。",
+        "クライアントと対象サーバーでklist ticketsを実行し、対象サービスのチケット・期限・暗号化方式を確認する。",
+        "修正後にチケットを更新して認証を再試行し、関連イベントとネットワークトレースで再発有無を確認する。"
       ],
       "supportingSourceNote": "Kerberos認証の一般的な調査方針を記録した候補。Event ID 4の個別定義は未検証であり、確定的な説明として扱わない。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
       "updatedAt": "2026-12-20"
@@ -5767,13 +5768,14 @@
         "ログオン認証"
       ],
       "steps": [
-        "KDC Systemログのイベント本文、対象アカウント、サービス、エラーコードを保存する。",
-        "KDCの暗号化タイプ設定と対象アカウントのmsDS-SupportedEncryptionTypesを確認する。",
-        "Available Keys、パスワード変更時期、AES鍵が生成されているかを確認する。",
-        "4768/4769のTicket Encryption Type、MSDS-SupportedEncryptionTypes、Available Keysフィールドと照合する。",
-        "Windows Serverのバージョンと累積更新を確認し、RC4既定動作の変更・関連更新の適用状況を確認する。",
-        "古いアプリ・OSがRC4に依存していないか特定し、安易にドメイン全体の暗号化ポリシーを弱めない。",
-        "必要ならサービスアカウント鍵更新・パスワードリセットを変更管理下で計画し、依存サービスへの影響を評価する。"
+        "イベントのProviderがMicrosoft-Windows-Kerberos-Key-Distribution-CenterであることとEvent ID 16を確認する。",
+        "イベント本文から対象サービス・アカウント・欠落キーID・要求された暗号化方式・利用可能な方式を記録する。",
+        "対象ユーザーまたはコンピューターアカウントのmsDS-SupportedEncryptionTypesと暗号化方式設定を確認する。",
+        "サービスや信頼関係がDESのみを要求していないか、古いアプリケーションや機器の設定を確認する。",
+        "DESは旧式で安全性が低いため、安易に再有効化せず、AES等の強い方式に対応できるかベンダーへ確認する。",
+        "アカウントのパスワード変更・リセットで必要なKerberos鍵を再生成できる条件か、サービス停止影響を含めて確認する。",
+        "変更前後でKDC・Kerberosログ、サービス認証結果、klist ticketsの暗号化方式を比較する。",
+        "Microsoft資料の適用範囲は旧OS世代を含むため、現在のOS・ドメイン機能レベル・更新状態に照らして判断する。"
       ],
       "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
       "updatedAt": "2026-12-20"
@@ -5830,13 +5832,14 @@
         "ログオン認証"
       ],
       "steps": [
-        "KDC Event ID 27の本文、対象アカウント、要求された暗号化方式、利用可能な鍵情報を保存する。",
-        "対象アカウントのmsDS-SupportedEncryptionTypesとAvailable Keysを確認する。",
-        "サービスアカウント・コンピューターアカウントのパスワード変更時期とAES鍵生成状況を確認する。",
-        "4768/4769のTicket Encryption TypeとAccount/Service Informationを照合する。",
-        "クライアント・サービス・DCのOSバージョン、更新レベル、暗号化ポリシーを比較する。",
-        "RC4のみを要求する古いアプリか、AES鍵が存在しないアカウントかを切り分ける。",
-        "一時回避でドメイン全体の弱い暗号化を有効化せず、サービス更新・鍵再生成・個別アカウント修正を優先する。"
+        "Provider Microsoft-Windows-Kerberos-Key-Distribution-Center、Event ID 27を確認し、イベント本文を保存する。",
+        "対象サービス名・アカウント・要求されたetype・アカウント側の利用可能etypeを記録する。",
+        "対象アカウントとサービスがサポートするKerberos暗号化方式を確認する。",
+        "DESのみを要求する旧式サービス・アカウント・信頼関係が残っていないか調べる。",
+        "DES無効化に伴う事象か、Windows Server 2003等の旧DCとの互換性事象かをイベント本文とOS世代で区別する。",
+        "DESを安易に有効化せず、AES対応・アカウント設定・サービス側の更新を優先して検討する。",
+        "対象アカウントの鍵再生成が必要な場合はパスワード変更の影響を評価し、サービス停止計画を立てる。",
+        "修正後にチケット発行・サービスアクセスを再試行し、KDCイベントとklist ticketsで結果を確認する。"
       ],
       "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。 Microsoft LearnのKerberos認証トラブルシューティング、監査イベント、KDC暗号化方式資料を参照して調査手順を拡充。イベント本文・OS更新レベル・監査設定の差異は実機XMLで最終確認する。",
       "updatedAt": "2026-12-20"
@@ -6075,13 +6078,14 @@
         "ログオン認証"
       ],
       "steps": [
-        "DNS Serverログの4015イベント全文、エラーコード、拡張エラー、発生間隔を保存する。",
-        "00002095ならRODCから書き込み可能DCへの接続、0000051BならADオブジェクト権限を重点確認する。",
-        "ADMIN_LIMIT_EXCEEDEDなら降格済みDC由来の孤立DNSオブジェクトが過剰に残っていないか調査する。",
-        "DNSサーバーが参照するDCとDNS名前解決、LDAP/RPC通信、AD DSの状態を確認する。",
-        "repadmin /replsummary、dcdiag /test:dns、Directory Serviceログを照合する。",
-        "エラーコードに対応したMicrosoft個別シナリオの手順を選び、対象オブジェクト・権限・RODC構成を修正する。",
-        "再発する場合はTSSのNET_DNSsrvシナリオで4015待機トレースを採取する。"
+        "DNS ServerログのEvent ID 4015について、Provider・時刻・ゾーン名・イベント本文・エラーコードを記録する。",
+        "同時刻のDirectory Service、System、DNS Serverログを確認し、AD DSやDNSサービスの起動・応答状態を把握する。",
+        "dcdiag /test:dns /vを実行し、DNSサーバー構成・委任・登録・動的更新の結果を保存する。",
+        "DNSサーバーのNIC設定を確認し、ドメインメンバー/DCが意図した内部DNSサーバーを参照しているか確認する。",
+        "AD統合ゾーンの場合はDNSアプリケーションパーティションとAD DSレプリケーション状態を確認する。",
+        "repadmin /replsummaryとrepadmin /showreplでDC間レプリケーション失敗や遅延を確認する。",
+        "DNSサービスとAD DSの依存関係、起動順序、CPU・メモリ・ディスク負荷、バックアップ/復元作業の有無を調べる。",
+        "原因修正後にDNSサービスの状態・ゾーンロード・名前解決・DCレプリケーションを再確認し、イベント再発を監視する。"
       ],
       "supportingSourceNote": "Microsoft Learnの4015専用資料に記載された複数の原因シナリオに基づく。原因判定はイベント本文の拡張エラーコードを優先する。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
       "updatedAt": "2026-12-20"
@@ -6196,13 +6200,17 @@
         "ログオン認証"
       ],
       "steps": [
-        "イベント本文のTimeSourceを確認する",
-        "w32tm /query /sourceで現在の時刻ソースを確認する",
-        "w32tm /query /statusで最終同期時刻と同期状態を確認する",
-        "VM IC Time Synchronization Providerが選択されている場合はHyper-V側の時刻同期設定とドメイン階層の設計を照合する"
+        "SystemログでProvider Microsoft-Windows-Time-Service、Event ID 35のTimeSourceと時刻を記録する。",
+        "w32tm /query /sourceで現在の時刻ソースを確認し、イベント本文のTimeSourceと一致するか調べる。",
+        "w32tm /query /statusで同期状態、最終同期時刻、Stratumを確認する。",
+        "ドメイン環境ではPDCエミュレーターとドメイン時刻階層の設計を確認する。",
+        "Hyper-V仮想マシンの場合はVM IC Time Synchronization Providerが選択されているか確認する。",
+        "Event ID 37とKernel-General Event ID 1を同時刻で照合し、複数時刻プロバイダーによる時刻更新の競合を調べる。",
+        "nltest /dsgetdc:<ドメイン名> /timeserv /forceで時刻サーバー検出を確認し、UDP 123疎通を調べる。",
+        "意図した時刻ソースから同期しているかを修正後に再確認する。Event ID 35自体は情報イベントであり、単独で障害と判断しない。"
       ],
       "supportingSourceNote": "Microsoft LearnにSystemログ、Microsoft-Windows-Time-Service、Event ID 35の実例とTimeSourceが記載されている。情報イベントであり、単独では障害を意味しない。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-37",
@@ -6253,14 +6261,17 @@
         "ログオン認証"
       ],
       "steps": [
-        "イベント本文のTimeSourceとNTPサーバー名を確認する",
-        "w32tm /query /sourceで現在の同期元を確認する",
-        "w32tm /query /statusで同期状態・最終同期時刻を確認する",
-        "ドメイン環境ではPDCエミュレーターと上位時刻ソースへの同期経路を確認する",
-        "Event ID 35と同時刻に発生している場合は複数の時刻プロバイダーが競合していないか確認する"
+        "SystemログでProvider Microsoft-Windows-Time-Service、Event ID 37のTimeSourceと時刻を記録する。",
+        "w32tm /query /sourceで現在の同期元がイベント本文のNtpClient同期元と一致するか確認する。",
+        "w32tm /query /statusで最終同期時刻・同期状態・Stratumを確認する。",
+        "ドメイン環境ではPDCエミュレーターと上位NTPサーバーまでの同期経路を確認する。",
+        "Event ID 35と同時刻に発生している場合はVM IC Time Synchronization Provider等との競合を調べる。",
+        "nltest /dsgetdc:<ドメイン名> /timeserv /forceでDC Locatorによる時刻サーバー検出を確認する。",
+        "UDP 123の通信、DNS名前解決、ファイアウォール、NTPサーバーの応答を確認する。",
+        "Event ID 37は有効な時刻データ受信を示す情報イベントであり、同期元が設計どおりかを確認して判断する。"
       ],
       "supportingSourceNote": "Microsoft LearnはMicrosoft-Windows-Time-Service Event ID 37の実例としてNtpClientが有効な時刻データを受信したイベントXMLを掲載している。情報イベントであり単独で障害を意味しない。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-142",
@@ -8036,14 +8047,17 @@
         "98"
       ],
       "steps": [
-        "イベント本文のボリューム名・HarddiskVolume番号を確認する。",
-        "バックアップと対象ボリューム上のサービス停止影響を確認する。",
-        "可能ならchkdsk <VolumePath>: /scanでオンラインスキャンし、結果を保存する。",
-        "修復が必要ならメンテナンス時間を確保し、chkdsk /fまたはREPAIR-VOLUMEを実行する。対象ボリュームは修復中アクセスできない場合がある。",
-        "修復後にイベント再発、ディスクI/Oイベント、ストレージドライバー・ファームウェアを確認する。"
+        "SystemログでEvent ID 98のイベント本文・ボリューム名・時刻を記録し、実機XMLでProviderを確認する。",
+        "対象ボリュームのバックアップを確認し、稼働中サービス・共有・データベースへの停止影響を評価する。",
+        "chkdsk <VolumePath>: /scanでオンラインスキャンを実施し、結果とイベントログを保存する。",
+        "修復が必要と判定された場合は保守時間を確保し、対象ボリュームをオフラインにできるか確認する。",
+        "バックアップと復旧手順を再確認したうえで、chkdsk /fまたはRepair-Volumeを計画的に実行する。",
+        "同時刻のDisk 7/51/153/157、Storport 129、Ntfs 55等を確認し、下位ストレージ障害がないか調べる。",
+        "ディスクのSMART/RAID/SAN状態、コントローラー・HBAドライバーとファームウェアをメーカー手順で確認する。",
+        "修復後にファイルシステム・アプリケーション整合性を確認し、イベント再発とI/Oエラーを監視する。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 55をファイルシステム構造の破損、98をフルCHKDSKのためボリュームをオフラインにする必要がある状態として説明。原因候補は不良セクターやI/O要求未完了。chkdsk /scanで変更なしのスキャンを行い、修復はバックアップと停止時間を確保して実施する。Provider/ChannelはこのレコードではNtfs/Systemとして保持するが、実環境ではイベントXMLで照合する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-129",
@@ -8168,14 +8182,17 @@
         "153"
       ],
       "steps": [
-        "イベントのDisk番号、論理ブロックアドレス、時刻を記録する",
-        "同時刻のStorport 129、Disk 51/7、Ntfs 55を照合する",
-        "パフォーマンスカウンター等でストレージ負荷・キュー・遅延を調べる",
-        "HBA、RAID/SAN、ケーブル、ドライバー、ファームウェアとパス冗長性を確認する",
-        "重要データをバックアップし、再発頻度とI/O遅延を監視する"
+        "SystemログのDisk Event ID 153でディスク番号・LBA・時刻・イベント本文を記録する。",
+        "同時刻のStorport 129、Disk 51/7/157、Ntfs 55を照合し、I/Oタイムアウトや切断の連鎖を確認する。",
+        "PerfMon等でディスク遅延、キュー長、スループット、I/O負荷のピークを確認する。",
+        "仮想ディスク・SAN・iSCSI・MPIO構成を確認し、パス障害やネットワーク遅延がないか調べる。",
+        "RAID/HBA/ストレージコントローラーの状態、ケーブル、ポート、キャッシュ保護状態を確認する。",
+        "ストレージ装置とWindows側のドライバー・ファームウェア互換性をメーカー公式情報で確認する。",
+        "重要データのバックアップを確認し、障害頻度・影響ボリューム・発生負荷を記録する。",
+        "修正後に同じI/O負荷で再発しないか監視し、153だけで媒体故障と断定しない。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 153をStorport miniport driver側の要求タイムアウト・再試行として説明し、Event ID 129とは発生レイヤーが異なると明記。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-157",
@@ -8229,14 +8246,17 @@
         "ストレージ障害"
       ],
       "steps": [
-        "SystemログでSource=Disk、Event ID 157の本文とディスク番号を記録する。",
-        "diskpart list disk、Get-Disk等で現在の認識状態とディスク番号の対応を確認する。",
-        "129、153、51など同時刻のI/Oイベントを確認する。",
-        "SAN/SCSI/iSCSI経路、仮想ディスク接続、電源・ケーブル・コントローラーを確認する。",
-        "ディスク再認識後、ファイルシステムとアプリケーションのデータ整合性を確認する。"
+        "SystemログでSource Disk、Event ID 157の本文とディスク番号、時刻を記録する。",
+        "diskpart list disk、Get-Disk等で対象ディスクの現在の認識状態と番号の対応を確認する。",
+        "同時刻のDisk 129/153/51、Storport、MPIOイベントを照合する。",
+        "物理環境ではケーブル・電源・HBA・RAID/SAN経路を、仮想環境では仮想ディスクの接続・ホスト側ストレージ状態を確認する。",
+        "iSCSI/SANの場合はネットワーク経路、セッション、MPIOパス、ストレージ装置ログを確認する。",
+        "再接続や再スキャンを行う前に、対象ディスク上の書き込み・アプリケーション影響とデータ保全を確認する。",
+        "ディスクが再認識された場合はファイルシステム、ボリュームマウント、アプリケーションのデータ整合性を確認する。",
+        "原因修正後にDisk 157の再発とI/O遅延を監視し、イベントだけで物理ディスク故障と断定しない。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 157を「Disk n has been surprise removed」として掲載し、SAN fabric/SCSI bus問題、ディスク故障、稼働中の取り外し等を原因例として説明。Providerの実際の表示とディスク番号は対象マシンのイベントXMLで確認する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-UMDF-10110",
@@ -9194,8 +9214,18 @@
         "Directory Service",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント実例にProvider、Directory Serviceログ、Event ID 1925が記載されている。実機イベントXMLの検証は未実施。"
+      "steps": [
+        "Directory ServiceログのEvent ID 1925でエラーコード、ソースDC、宛先DC、ディレクトリパーティションを記録する。",
+        "repadmin /showreplでInbound Neighborsと直近の失敗理由を確認する。",
+        "ソースDCのGUIDベースCNAMEレコードとホストAレコードをDNSで検索する。",
+        "nslookupまたはResolve-DnsNameでソースDCのFQDN・GUID CNAMEが正しく解決されるか確認する。",
+        "dcdiag /test:dns /vでDNS登録・委任・動的更新の問題を確認する。",
+        "宛先DCからソースDCへのRPC・LDAP・Kerberos等のネットワーク到達性とファイアウォールを確認する。",
+        "repadmin /replsummaryで他のDC間にも同様の失敗があるか調べ、DNS問題と認証・接続問題を区別する。",
+        "DNS・ネットワーク修正後にrepadmin /syncall等を適切な範囲で実施し、repadmin /showreplで成功を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnのイベント実例にProvider、Directory Serviceログ、Event ID 1925が記載されている。実機イベントXMLの検証は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ADDS-2088",
@@ -9249,8 +9279,18 @@
         "Directory Service",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント例にProvider、Directory Serviceログ、対象Server世代が記載されている。実機イベントXMLの検証は未実施。"
+      "steps": [
+        "Directory ServiceログのEvent ID 2088でソースDC・宛先DC・DNSエラー本文・時刻を記録する。",
+        "2088は代替名で複製が成功した状態であり、1925等の完全失敗と区別する。",
+        "repadmin /showreplで成功したパートナーと直近の複製状態を確認する。",
+        "ソースDCのGUIDベースCNAMEとホストAレコードをDNSで検索する。",
+        "nslookupまたはResolve-DnsNameでGUID CNAME、FQDN、NetBIOS名の解決結果を比較する。",
+        "dcdiag /test:dns /vでDNS登録・委任・動的更新・DNSクライアント設定を確認する。",
+        "複数DCのDNSゾーン複製状態とDNSサーバー参照先を確認し、誤ったDNSサーバーや古いレコードを調べる。",
+        "DNS修正後に2088が解消し、GUIDベース名前解決で正常な複製が行われることを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnのイベント例にProvider、Directory Serviceログ、対象Server世代が記載されている。実機イベントXMLの検証は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ADDS-1093",
@@ -9490,8 +9530,18 @@
         "Directory Service",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。"
+      "steps": [
+        "Directory ServiceログのEvent ID 1388でソースDC・宛先DC・オブジェクトGUID・パーティションを記録する。",
+        "repadmin /showreplとイベント本文で、どの複製パートナーから残留オブジェクトが到着したか特定する。",
+        "repadmin /removelingeringobjects等の実行前に、フォレスト構成・複製トポロジ・対象DCの役割を確認する。",
+        "strict replication consistencyが無効だった背景と、対象DCが長期間切断されていた理由を調査する。",
+        "tombstone lifetimeと最終成功複製時刻を確認し、対象オブジェクトが残留オブジェクトに該当するか検証する。",
+        "Microsoft公式の1388/1988専用手順を確認し、通常の削除・強制複製で対処しない。",
+        "必要に応じてMicrosoftサポートの支援を得て、権威あるデータと対象オブジェクトを特定してから除去する。",
+        "残留オブジェクト除去後にrepadmin /showrepl、repadmin /replsummary、Directory Serviceログで健全性を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ADDS-1988",
@@ -9841,15 +9891,20 @@
         "Event ID 2501"
       ],
       "steps": [
-        "DNS ServerログのEvent ID 2501と発生時刻、ゾーン名、イベント本文を記録する。",
-        "同時刻のDNS ServerとDirectory Serviceログを確認する。",
-        "No-refresh interval、Refresh interval、scavenging period、レコードのタイムスタンプを確認する。"
+        "DNS ServerログのEvent ID 2501で時刻・ゾーン名・イベント本文と削除件数を記録する。",
+        "DNSゾーンのaging/scavenging設定と、DNSサーバー・ゾーン双方のscavenging有効状態を確認する。",
+        "削除対象となったDNSレコードとタイムスタンプ、所有者、動的/静的登録の別を確認する。",
+        "No-refresh interval、Refresh interval、scavenging periodの組み合わせを確認する。",
+        "AD統合ゾーンの場合はDNSレコード削除のAD DSレプリケーション状況を確認する。",
+        "誤削除が疑われる場合はDNSクライアントの再登録・DHCP更新・静的レコード復元の要否を評価する。",
+        "重要な静的レコードに不適切なタイムスタンプが設定されていないか確認し、必要なら運用設計を修正する。",
+        "次回scavenging後に必要レコードが保持され、古い不要レコードのみが削除されることを確認する。"
       ],
       "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。",
       "provider": [
         "DNS-Server-Service"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DNS-2502",
@@ -9902,15 +9957,20 @@
         "Event ID 2502"
       ],
       "steps": [
-        "DNS ServerログのEvent ID 2502と発生時刻、ゾーン名、イベント本文を記録する。",
-        "同時刻のDNS ServerとDirectory Serviceログを確認する。",
-        "No-refresh interval、Refresh interval、scavenging period、レコードのタイムスタンプを確認する。"
+        "DNS ServerログのEvent ID 2502で時刻・ゾーン名・イベント本文を確認する。",
+        "イベントがscavengingサイクル完了・削除対象なしを示す正常情報であることを確認する。",
+        "古いレコードが残っている問題がある場合のみ、対象レコードのタイムスタンプを確認する。",
+        "No-refresh interval、Refresh interval、scavenging periodの設定値を確認する。",
+        "DNSサーバーとゾーン双方でscavengingが有効か、実行対象サーバーが正しいか確認する。",
+        "AD統合ゾーンではレコード更新・削除のAD DSレプリケーション状態を確認する。",
+        "必要に応じて静的レコードのタイムスタンプ運用と動的更新の所有者設定を見直す。",
+        "2502単独で障害と判断せず、必要レコードの名前解決と次回scavenging結果を確認する。"
       ],
       "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。",
       "provider": [
         "DNS-Server-Service"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DNS-4515",
