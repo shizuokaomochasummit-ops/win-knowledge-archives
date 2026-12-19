@@ -471,15 +471,15 @@
         "Microsoft-Windows-Time-Service"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Microsoft Learnの該当トラブルシューティング資料に示されたProvider/ログを基準に登録。実機イベントXMLとOS別差異は未検証。",
+      "eventProviderScope": "Microsoft公式Event XML例でProvider Microsoft-Windows-Time-Service、Channel System、Event ID 35、Level Information、TimeSourceフィールドを確認。対象環境の実機ログ・OSビルド差は未検証。",
       "eventIds": [
         "35"
       ],
       "code": "Event ID 35",
-      "title": "Windows Time - Event ID 35 時刻同期元が選択された",
-      "description": "Windows Timeサービスがシステム時刻を指定された時刻ソースと同期していることを示す情報イベント。",
-      "cause": "単独では障害を意味しない。意図しないVM IC Time Synchronization Providerなどが選択されている場合は時刻同期経路の競合を疑う。",
-      "solution": "イベントのTimeSourceを確認し、w32tm /query /source と /status の結果、仮想化ホスト側の時刻同期設定と照合する。",
+      "title": "Windows Time - Event ID 35 時刻ソースが選択された",
+      "description": "Windows Time Serviceが現在のシステム時刻を選択された時刻ソースと同期していることを示す情報イベント。公式のEvent XML例ではTimeSourceフィールドに選択されたソース名が記録される。",
+      "cause": "通常は正常な状態通知。VM IC Time Synchronization Providerなど、想定外のソースが選択されている場合は、仮想化基盤とW32Timeの同期方式が意図どおりか確認する。",
+      "solution": "イベントのTimeSourceを確認し、w32tm /query /source、w32tm /query /status、w32tm /query /peersの結果と照合する。ドメイン参加端末は原則ドメイン階層（NT5DS）、フォレストルートのPDC Emulatorは適切な外部時刻ソースを使用しているか確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -494,22 +494,25 @@
       "product": "Windows Time",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising",
-      "sourceTitle": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising",
+      "sourceTitle": "Microsoft Learn - Event ID 142 (Event XML examples include 35 and 37)",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising",
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/how-the-windows-time-service-works",
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "Event ID",
-        "DNS",
-        "Kerberos",
-        "KDC",
+        "Windows Time",
+        "W32Time",
+        "NTP",
         "時刻同期",
-        "ドメインコントローラー",
-        "ログオン認証"
+        "TimeSource",
+        "NtpClient",
+        "UDP 123",
+        "w32tm"
       ],
       "steps": [],
       "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
@@ -522,15 +525,15 @@
         "Microsoft-Windows-Time-Service"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Microsoft Learnの該当トラブルシューティング資料に示されたProvider/ログを基準に登録。実機イベントXMLとOS別差異は未検証。",
+      "eventProviderScope": "Microsoft公式Event XML例でProvider Microsoft-Windows-Time-Service、Channel System、Event ID 37、Level Information、NtpClientの時刻ソース情報を確認。対象環境の実機ログ・OSビルド差は未検証。",
       "eventIds": [
         "37"
       ],
       "code": "Event ID 37",
       "title": "Windows Time - Event ID 37 NtpClientが有効な時刻データを受信",
-      "description": "NtpClientが指定された時刻ソースから有効な時刻データを受信したことを示す情報イベント。",
-      "cause": "通常は正常動作を示す。意図しない時刻ソースから同期している場合はドメイン時刻階層の設定を確認する。",
-      "solution": "イベントの時刻ソース名とw32tm /query /sourceを照合し、PDCエミュレーターを含むドメイン時刻階層を確認する。",
+      "description": "NtpClientが指定されたNTP時刻ソースから有効な時刻データを受信していることを示す情報イベント。公式Event XML例では時刻ソース名と接続情報が記録される。",
+      "cause": "通常は正常状態を示す。イベントに記録された時刻ソースが意図したドメイン階層またはNTPサーバーと異なる場合は、時刻同期設定を確認する。",
+      "solution": "イベント本文の時刻ソースを確認し、w32tm /query /source、w32tm /query /status、w32tm /query /peersと照合する。NTP通信はUDP 123を使用するため、外部NTP利用時は名前解決・経路・ファイアウォールも確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -545,22 +548,25 @@
       "product": "Windows Time",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising",
-      "sourceTitle": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising",
+      "sourceTitle": "Microsoft Learn - Event ID 142 (Event XML examples include 35 and 37)",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising",
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/how-the-windows-time-service-works",
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "Event ID",
-        "DNS",
-        "Kerberos",
-        "KDC",
+        "Windows Time",
+        "W32Time",
+        "NTP",
         "時刻同期",
-        "ドメインコントローラー",
-        "ログオン認証"
+        "TimeSource",
+        "NtpClient",
+        "UDP 123",
+        "w32tm"
       ],
       "steps": [],
       "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
@@ -573,15 +579,15 @@
         "Microsoft-Windows-Time-Service"
       ],
       "eventLog": "System",
-      "eventProviderScope": "Microsoft Learnの該当トラブルシューティング資料に示されたProvider/ログを基準に登録。実機イベントXMLとOS別差異は未検証。",
+      "eventProviderScope": "Microsoft公式トラブルシューティング資料にEvent ID 142とWindows Time Serviceの動作を記載。Provider Microsoft-Windows-Time-Service、Channel Systemは既存の資料例に基づく。実機ログ未検証。",
       "eventIds": [
         "142"
       ],
       "code": "Event ID 142",
       "title": "Windows Time - Event ID 142 タイムサービスが時刻ソースとしての広告を停止",
-      "description": "Windows Timeサービスが時刻ソースとしての広告を停止した。",
-      "cause": "時刻プロバイダーが動作していない、上位時刻ソースを検出できない、PDCエミュレーターの外部同期や仮想マシン時刻同期の競合など。",
-      "solution": "w32tm /query /source、nltest /dsgetdc:<ドメイン名> /timeserv /forceで時刻ソース検出を確認し、PDCの外部同期・サービス状態・UDP 123疎通を調査する。",
+      "description": "Windows Time Serviceが、他のコンピューターに時刻を提供する信頼できる時刻ソースとしての広告を停止したことを示す。Microsoft公式資料では、時刻ソースまたはStratumの状態変化と関連づけて説明されている。",
+      "cause": "利用可能な時刻ソースを失った、同期状態が信頼できる時刻提供条件を満たさない、上位ソースへの到達性や仮想化時刻同期設定に問題がある場合など。",
+      "solution": "w32tm /query /source、w32tm /query /status、w32tm /query /configuration /verboseを確認。ドメイン階層とPDC Emulatorの外部同期、UDP 123の通信、VM IC Time Synchronization Providerとの競合を調査する。安易にAnnounceFlags等のレジストリ値を変更しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -596,22 +602,25 @@
       "product": "Windows Time",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising",
-      "sourceTitle": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising",
+      "sourceTitle": "Microsoft Learn - Event ID 142: Time service stopped advertising",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/w32time-event-142-time-service-stopped-advertising",
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/how-the-windows-time-service-works",
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "Event ID",
-        "DNS",
-        "Kerberos",
-        "KDC",
+        "Windows Time",
+        "W32Time",
+        "NTP",
         "時刻同期",
-        "ドメインコントローラー",
-        "ログオン認証"
+        "TimeSource",
+        "NtpClient",
+        "UDP 123",
+        "w32tm"
       ],
       "steps": [],
       "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
