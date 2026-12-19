@@ -173,10 +173,10 @@
       "type": "stopcode",
       "title": "PAGE_FAULT_IN_NONPAGED_AREA",
       "code": "0x00000050",
-      "description": "Windowsが無効なシステムメモリアドレスを参照した場合などに発生する停止エラーです。",
-      "cause": "【想定される原因】Windowsが無効なメモリーアドレスを参照した可能性があります。候補には、ネットワーク/ストレージ/GPU/USBなどのドライバーの不具合や解放済みメモリーへの誤アクセス、RAMの故障・不安定動作、ウイルス対策・バックアップなどのフィルタードライバーとの競合、ストレージやファイルシステムの破損、デバイスによる不正なDMAアクセスなどがあります。ダンプの障害アドレスと関係モジュールが調査の手掛かりになります。",
-      "solution": "ダンプファイルで参照されたアドレスと関連モジュールを調査します。メモリやドライバーの状態も確認します。",
-      "steps": "1. 直近に導入したドライバーを確認\n2. メモリ診断を実行\n3. 増設メモリを取り外して変化を確認\n4. ストレージの状態を確認\n5. WinDbgで障害時のメモリアドレスを解析",
+      "description": "PAGE_FAULT_IN_NONPAGED_AREA（0x00000050）は、無効なシステムメモリーが参照されたことを示します。参照先が不正、または既に解放されたメモリーを指している場合があります。Parameter 1～4をダンプで確認し、アクセス種別・参照命令・ページフォルト種別を切り分けます。",
+      "cause": "【Microsoft公式定義】無効なシステムメモリー参照が発生した状態です。原因候補として、不具合のあるシステムサービス/ドライバー、ウイルス対策ソフト、破損したNTFSボリューム、追加・故障したハードウェア（RAM、L2キャッシュ、VRAM等）が挙げられています。【想定を含む】ドライバーの解放済みメモリー参照やメモリー破損も考えられますが、コードだけでRAM故障や特定ドライバーと断定しません。",
+      "solution": "ダンプをWinDbgで開き !analyze -v を実行し、Parameter 1の参照アドレス、Parameter 2のアクセス種別、Parameter 3の命令アドレス、Parameter 4のページフォルト種別を確認します。Parameter 2の値の意味はWindowsバージョン・CPUアーキテクチャで異なるため、Microsoft資料の該当表に従います。MODULE_NAME、FAULTING_MODULE、スタック、dx KiBugCheckDriverを照合し、同時刻のSystemログ・ドライバー更新・メモリー診断・ストレージ診断を調べます。",
+      "steps": "停止コード0x00000050、Parameter 1～4、WindowsのバージョンとCPUアーキテクチャ、発生時刻、直前の更新・機器変更を記録し、ダンプファイルを保全する。\nWinDbgでダンプを開き !analyze -v と .bugcheck を実行する。MODULE_NAME、FAULTING_MODULE、STACK_TEXT、KiBugCheckDriverの有無を確認する。\nParameter 1を無効参照されたメモリーアドレスとして確認し、!pte <Arg1> や !pool <Arg1> でページテーブル・プール情報を調べる。アドレスだけで原因を決めつけない。\nParameter 2でアクセス種別を確認する。読み取り/書き込み/実行の値はWindowsバージョンとx86/x64/Armで異なるため、Microsoft公式資料の該当アーキテクチャ表に照合する。\nParameter 3が非ゼロなら参照命令アドレスとして !address <Arg3>、ln <Arg3>、u <Arg3> を実行し、どのモジュールの命令がParameter 1へアクセスしたか調べる。\nParameter 4はページフォルト種別として解釈する。0x0（解放済みPTE）、0x2（有効なページテーブルエントリなし）、0x4（非正規仮想アドレス）、0xF（許可されないユーザーモードアドレス参照）等を確認し、OS版による差も考慮する。\n必要に応じて !analyze -v が示すトラップフレームへ .trap <address> で切り替え、kbでスタックを確認する。dx KiBugCheckDriver、lm t nも参照し、複数ダンプで共通するモジュール・呼び出し経路があるか比較する。\n同時刻のSystemログとドライバー/サービス更新履歴を照合する。RAMはWindowsメモリ診断やメーカー診断、NTFSはバックアップ確保後にchkdskの要否を判断し、追加したハードウェアやセキュリティソフトは影響を確認して個別に切り分ける。",
       "windows": "Windows 10 / Windows 11",
       "manufacturer": "",
       "keywords": [
@@ -187,10 +187,11 @@
         "ブルースクリーン"
       ],
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-20",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area"
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area"
       ],
       "microsoftDetail": {
         "cause": "無効なシステムメモリが参照された状態です。アドレスが不正、または解放済みメモリを指している場合があります。Microsoft資料では、不良ドライバーやシステムサービス、ウイルス対策ソフト、NTFSボリューム破損、RAMなどのハードウェア障害が原因候補として挙げられています。",
@@ -198,14 +199,13 @@
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
         "reviewStatus": "未確認",
         "parameterDetails": [
-          "パラメーター1：参照されたメモリアドレス。",
-          "パラメーター2：アクセス操作。WindowsのバージョンとCPUアーキテクチャにより読み取り・書き込み・実行の値の定義が異なります。該当OSの公式表を確認してください。",
-          "パラメーター3：不正なメモリ参照を行った命令アドレス（判明している場合）。",
-          "パラメーター4：ページフォールトの種類を示すサブタイプ。値の解釈はWindowsバージョンに依存します。",
-          "注意：P2/P4の値はOSバージョン・CPUアーキテクチャ依存です。値だけで原因を断定せず、該当バージョンの公式資料とダンプを確認してください。"
+          "Parameter 1：参照されたメモリーアドレス。",
+          "Parameter 2：アクセス種別。Windows 1507以降のx86/x64は0=読み取り、2=書き込み、10=実行。Armは0=読み取り、1=書き込み、8=実行。Windows 1507より前のx86/x64は0=読み取り、1=書き込み。必ず対象環境の定義を確認する。",
+          "Parameter 3：分かっている場合、メモリーを参照した命令のアドレス。",
+          "Parameter 4：ページフォルト種別。0x0=解放済みPTE、0x2=有効なアクティブPTEなし、0x3=旧バージョンでのwrong session、0x4=非正規仮想アドレス、0xF=許可されないユーザー仮想アドレス参照。0x3はWindows 10 RS4以降では通常0x2として表面化する。"
         ],
-        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
-        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照。OS・アーキテクチャ依存の解釈を注記。二次確認待ち"
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
+        "parameterReviewStatus": "Microsoft Learnの個別Bug Check 0x50資料に基づき、Parameter 2のアーキテクチャ差とParameter 4のサブタイプを記載。"
       },
       "reviewStatus": "確認済み",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
