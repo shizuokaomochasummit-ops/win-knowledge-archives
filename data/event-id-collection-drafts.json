@@ -18137,7 +18137,9 @@
         "管理者PowerShellでGet-ComputerRestorePointを実行し、復元ポイントのCreationTime、Description、SequenceNumberを確認する。",
         "直近のシステム復元操作の結果はGet-ComputerRestorePoint -LastStatusで確認する。Microsoft LearnがこのコマンドレットをWindows 10等のクライアントOS向けに説明している。",
         "復元操作後はRestore-Computerの結果、再起動後の状態、対象復元ポイントを照合する。イベントIDだけで成功・失敗を判定しない。",
-        "同時刻のVSS、Volsnap、Disk、Ntfsイベントを確認する場合も、Provider/ChannelとイベントXMLを照合し、同番号の別Providerイベントと混同しない。"
+        "同時刻のVSS、Volsnap、Disk、Ntfsイベントを確認する場合も、Provider/ChannelとイベントXMLを照合し、同番号の別Providerイベントと混同しない。",
+        "復元ポイントの作成前後でSystem Protectionの対象ドライブ設定と使用領域上限を確認し、設定変更の有無を記録する。",
+        "必要に応じて管理者権限でvssadmin list writersおよびvssadmin list shadowsを実行し、Writer状態と既存シャドウコピーを確認する。"
       ],
       "supportingSourceNote": "Event ID 8194の意味はMicrosoft公式Event IDリファレンスで確認できていない。Microsoft Q&Aの利用者投稿を候補情報として保持し、公式PowerShell資料で復元ポイント一覧と直近復元状態の確認方法を補強。イベント本文とGet-ComputerRestorePoint -LastStatusで実機検証する。",
       "updatedAt": "2026-12-19"
@@ -18200,7 +18202,9 @@
         "Microsoft Q&A内でも8199の成功/失敗の説明に矛盾があるため、Event ID 8199単独で復元失敗と判定しない。8196/8197/8198も固定的な意味として採用せず、イベント本文で判断する。",
         "管理者PowerShellでGet-ComputerRestorePoint -LastStatusを実行し、最新の復元操作の結果を確認する。Microsoft Learnはこの方法を公式に説明している。",
         "Get-ComputerRestorePointで復元ポイント一覧とSequenceNumber、CreationTimeを取得し、対象の復元ポイントと操作時刻を照合する。",
-        "失敗が確認できた場合は、同時刻のVSS/Volsnap/Disk/Ntfsイベント、HRESULT、復元対象、OSビルドを収集して原因を切り分ける。"
+        "失敗が確認できた場合は、同時刻のVSS/Volsnap/Disk/Ntfsイベント、HRESULT、復元対象、OSビルドを収集して原因を切り分ける。",
+        "システム保護の対象ドライブ、空き容量、復元ポイント保存領域の使用量を確認し、操作直前の設定変更を記録する。",
+        "復元処理の再試行前に重要データをバックアップし、イベント本文のHRESULTに対応する公式資料を確認してから変更を行う。"
       ],
       "supportingSourceNote": "Microsoft Q&Aの利用者回答にEvent ID 8199の成功/失敗の相反する説明があり、8196/8197/8198との対応も回答間で不一致。Microsoft公式資料はGet-ComputerRestorePoint -LastStatusで最新の復元操作状態を確認する方法を提供するが、これらのEvent IDの意味は公式に裏付けられていない。誤診防止のためunverifiedのまま保持。",
       "updatedAt": "2026-12-19"
@@ -18270,7 +18274,8 @@
         "最新のSetupDiagを管理者権限で実行し、SetupDiagResults.xmlまたはSetupDiagResults.logを確認する。Microsoftは複数の失敗が検出された場合、ログの最後の失敗が致命的エラーであることが多いと説明している。",
         "Downlevel段階は$Windows.~BT\\Sources\\Panther\\setupact.log、Rollback段階は$Windows.~BT\\Sources\\Rollback\\setupact.log、OOBE段階はPanther\\UnattendGCのsetupact.logを中心に確認する。",
         "setuperr.logはエラー一覧として参照するが、全ての行が致命的とは限らない。setupact.logの時系列、SetupDiagの一致ルール、CompatData*.xml、setupapi.dev.logと照合する。",
-        "更新とSetupの接続問題ではWindows\\Logs\\MoSetup\\BlueBox.logも確認する。更新ダウンロード段階のWindowsUpdate ETLログと、OS機能アップグレードのPanther/Rollbackログを区別する。"
+        "更新とSetupの接続問題ではWindows\\Logs\\MoSetup\\BlueBox.logも確認する。更新ダウンロード段階のWindowsUpdate ETLログと、OS機能アップグレードのPanther/Rollbackログを区別する。",
+        "イベントのP3/P8/P10等も含め全データ項目を保存し、イベント名WinSetupDiag02とProviderが一致することを確認する。"
       ],
       "supportingSourceNote": "Microsoft Learn Windows Error ReportingはWindows 10/11でWindows Setup失敗時のApplication/WER Event ID 1001、WinSetupDiag02、P1～P10の意味、P4の結果値、P5/P6のコード、ログ利用条件を説明。SetupDiagは最新バージョンの利用と複数失敗時の最後の失敗の重要性を説明。Windows upgrade log filesはDownlevel/Panther、Rollback、OOBEのログ場所と0xC1900101の調査にRollback setupact.logを使うことを説明。",
       "updatedAt": "2026-12-19"
@@ -21860,7 +21865,10 @@
         "RAID管理ツールで対象デバイス、スロット、シリアル番号、Volume状態を確認する。",
         "前後のドライブ故障・I/O・SMART・Bad Block・Volume状態イベントと時系列で照合する。",
         "バックアップ、RAID冗長性、ホットスペア、保守作業記録を確認する。",
-        "機種・VROC/RAID管理ソフトの版を記録し、メーカー保守手順に従って対処する。"
+        "機種・VROC/RAID管理ソフトの版を記録し、メーカー保守手順に従って対処する。",
+        "WindowsのKernel-Power、Power-Troubleshooter、User32等の電源遷移イベントと時刻を照合し、休止状態への移行が意図した操作か確認する。",
+        "休止状態移行後に問題が発生した場合は、復帰時刻、VROCドライバー版、ファームウェア版、BIOS/UEFI設定を記録し、メーカーの対応表と照合する。",
+        "このイベント単独は休止状態への移行通知であり、ドライブ故障やRAID劣化を示すものとして扱わない。"
       ],
       "status": "要確認",
       "resolution": "",
@@ -21921,7 +21929,10 @@
         "RAID管理ツールで対象デバイス、スロット、シリアル番号、Volume状態を確認する。",
         "前後のドライブ故障・I/O・SMART・Bad Block・Volume状態イベントと時系列で照合する。",
         "バックアップ、RAID冗長性、ホットスペア、保守作業記録を確認する。",
-        "機種・VROC/RAID管理ソフトの版を記録し、メーカー保守手順に従って対処する。"
+        "機種・VROC/RAID管理ソフトの版を記録し、メーカー保守手順に従って対処する。",
+        "WindowsのKernel-Power等の電源遷移イベントと時刻を照合し、スタンバイ移行の契機と電源ポリシーを確認する。",
+        "復帰後にストレージ異常がある場合は、VROCドライバー版、BIOS/UEFI版、ファームウェア版と発生条件を記録する。",
+        "このイベント単独はスタンバイ移行通知であり、RAID障害を示すものとして扱わない。"
       ],
       "status": "要確認",
       "resolution": "",
@@ -21982,7 +21993,10 @@
         "RAID管理ツールで対象デバイス、スロット、シリアル番号、Volume状態を確認する。",
         "前後のドライブ故障・I/O・SMART・Bad Block・Volume状態イベントと時系列で照合する。",
         "バックアップ、RAID冗長性、ホットスペア、保守作業記録を確認する。",
-        "機種・VROC/RAID管理ソフトの版を記録し、メーカー保守手順に従って対処する。"
+        "機種・VROC/RAID管理ソフトの版を記録し、メーカー保守手順に従って対処する。",
+        "直前の4150/4151等の電源遷移イベントと組み合わせ、スリープ・休止状態からの復帰時刻を確認する。",
+        "復帰後にI/O遅延やデバイス消失がある場合は、Disk、StorPort、iaStorE等の同時刻イベントとデバイス状態を保存する。",
+        "このイベント単独は復帰通知であり、ストレージ障害を示すものとして扱わない。"
       ],
       "status": "要確認",
       "resolution": "",
@@ -22043,7 +22057,10 @@
         "RAID管理ツールで対象デバイス、スロット、シリアル番号、Volume状態を確認する。",
         "前後のドライブ故障・I/O・SMART・Bad Block・Volume状態イベントと時系列で照合する。",
         "バックアップ、RAID冗長性、ホットスペア、保守作業記録を確認する。",
-        "機種・VROC/RAID管理ソフトの版を記録し、メーカー保守手順に従って対処する。"
+        "機種・VROC/RAID管理ソフトの版を記録し、メーカー保守手順に従って対処する。",
+        "Kernel-General、Kernel-Boot、Kernel-Power等の起動・電源イベントと時刻を照合し、完全シャットダウン・再起動・電源投入の別を確認する。",
+        "起動時にRAID Volumeが認識されない場合に限り、VROC管理画面のVolume状態、コントローラー認識、関連する警告・エラーイベントを確認する。",
+        "このイベント単独はプラットフォーム電源投入の情報通知であり、RAID異常を示すものとして扱わない。"
       ],
       "status": "要確認",
       "resolution": "",
@@ -22731,7 +22748,8 @@
         "クライアント証明書の有効性・UPNマッピング・NTAuthストアを確認する。",
         "同時刻の4768/4771と証明機関ログを照合する。",
         "証明書テンプレート・DC証明書の自動登録・AD複製状態を確認する。",
-        "警告だけで認証失敗と断定せず、後続のTGT発行結果とイベント本文を確認する。"
+        "警告だけで認証失敗と断定せず、後続のTGT発行結果とイベント本文を確認する。",
+        "対象ドメインコントローラーのOSバージョン、更新レベル、KDC証明書の発行元とテンプレートを記録し、他のDCとの構成差を比較する。"
       ],
       "supportingSourceNote": "KdcExtraLogLevelのPKINITエラー記録に関するMicrosoft公式資料を根拠にした候補。実際のEvent ID 21の発生条件と本文は対象環境で未確認。"
     },
