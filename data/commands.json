@@ -6203,6 +6203,270 @@
       ],
       "next": "ディスクが認識されない場合はBIOS/UEFI・ストレージ接続・メーカー診断を優先。BitLockerロック時は回復キーを確保。BCD修復や更新削除は、システム構成とバックアップを確認したうえで公式手順に沿って実施します。",
       "caution": "diskpartのclean、format、パーティション削除、bcdeditの変更、BitLocker保護の停止、初期化は起動不能やデータ消失につながる可能性があります。回復キーとバックアップを確認する前に実行しないでください。"
+    },
+    {
+      "id": "RECIPE-BSOD-001",
+      "category": "Stop Code・ブルースクリーン",
+      "title": "ブルースクリーンが発生する／Stop Codeの原因を調べる",
+      "symptoms": [
+        "ブルースクリーンで再起動する",
+        "同じStop Codeが繰り返される",
+        "更新やドライバー導入後に停止する",
+        "ダンプファイルが作成される"
+      ],
+      "scope": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "risk": "中（ダンプ・ログの保全を優先）",
+      "summary": "Stop Code、発生時刻、更新・ドライバー履歴、BugCheckイベント、メモリダンプを照合します。コードだけで原因を断定せず、再現条件と複数の証拠で絞り込みます。",
+      "steps": [
+        {
+          "title": "Stop Codeと発生条件を記録",
+          "command": "画面のStop Code、表示された原因ファイル、発生時刻を記録",
+          "purpose": "停止コードと発生条件を正確に残し、同じ障害の再発かを判断します。",
+          "interpretation": "起動時・スリープ復帰時・負荷時・特定デバイス接続時などの条件を記録します。"
+        },
+        {
+          "title": "BugCheckイベントを確認",
+          "command": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=1001; StartTime=(Get-Date).AddDays(-14)}",
+          "purpose": "Windows Error ReportingのBugCheck記録を確認します。",
+          "interpretation": "BugcheckCode、パラメーター、ダンプ保存先、発生時刻を確認し、画面のStop Codeと照合します。"
+        },
+        {
+          "title": "信頼性モニターを確認",
+          "command": "perfmon /rel",
+          "purpose": "障害発生前後のアプリケーション・Windows・ハードウェアエラーを時系列で確認します。",
+          "interpretation": "直前に導入されたドライバー、更新、アプリケーションとの時間的な関連を確認します。"
+        },
+        {
+          "title": "OS・BIOS・メモリ情報を記録",
+          "command": "msinfo32",
+          "purpose": "OSビルド、BIOSバージョン、システム情報を確認します。",
+          "interpretation": "メーカー機種、BIOS、OSビルドを記録し、メーカー既知問題や更新情報と照合します。"
+        },
+        {
+          "title": "ダンプファイルの有無を確認",
+          "command": "Get-ChildItem 'C:\\Windows\\Minidump' -ErrorAction SilentlyContinue; Get-Item 'C:\\Windows\\MEMORY.DMP' -ErrorAction SilentlyContinue",
+          "purpose": "解析に必要なダンプファイルが保存されているか確認します。",
+          "interpretation": "ファイルがない場合はダンプ設定、ページファイル、空き容量、突然の電源断などを確認します。"
+        }
+      ],
+      "next": "Stop CodeとBugCheck値を既存のStop Codeナレッジで検索し、OS・機種・ドライバー・KBを照合します。ダンプがあればWinDbg等で解析し、疑わしいドライバー名だけでなくスタックや再現条件も確認します。",
+      "caution": "ダンプにはメモリ上の機密情報が含まれる可能性があります。外部共有前に取り扱いルールを確認してください。根拠なくドライバー削除、BIOS更新、メモリ交換を行わず、重要データを保全してください。"
+    },
+    {
+      "id": "RECIPE-EVENT-001",
+      "category": "イベントログ・Event ID",
+      "title": "Event IDからWindows障害の原因を調べる",
+      "symptoms": [
+        "イベントビューアーに警告・エラーがある",
+        "特定のEvent IDが繰り返し記録される",
+        "障害発生時刻のログを抽出したい",
+        "サービス停止や予期しない再起動の原因を調べたい"
+      ],
+      "scope": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "risk": "低（読み取り・ログ抽出）",
+      "summary": "Event IDだけで判断せず、Provider、ログ名/チャネル、OS、イベント本文、発生時刻を組み合わせて記録し、同時刻の関連イベントを追います。",
+      "steps": [
+        {
+          "title": "直近のSystemエラー・警告を一覧化",
+          "command": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=1,2,3; StartTime=(Get-Date).AddDays(-2)} -MaxEvents 200",
+          "purpose": "Systemログの重大・エラー・警告を時間順に確認します。",
+          "interpretation": "Event IDに加えてProviderName、TimeCreated、Messageを記録します。"
+        },
+        {
+          "title": "対象Event IDをProviderと期間で絞る",
+          "command": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=イベントID; StartTime=(Get-Date).AddDays(-7)}",
+          "purpose": "指定Event IDの発生履歴を抽出します。",
+          "interpretation": "同じIDでもProviderやチャネルが異なれば意味が異なる場合があります。"
+        },
+        {
+          "title": "イベント詳細をXMLで確認",
+          "command": "(Get-WinEvent -FilterHashtable @{LogName='System'; Id=イベントID} -MaxEvents 1).ToXml()",
+          "purpose": "イベント本文のほか、EventDataやUserDataなど構造化情報を確認します。",
+          "interpretation": "画面表示で省略される値やパラメーターを確認し、イベント定義と照合します。"
+        },
+        {
+          "title": "障害時刻の前後ログを比較",
+          "command": "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddHours(-6)} -MaxEvents 500 | Sort-Object TimeCreated",
+          "purpose": "障害の直前に起きたサービス・ディスク・ネットワーク等のイベントを確認します。",
+          "interpretation": "最初に発生した異常と、その後に連鎖したエラーを区別します。"
+        },
+        {
+          "title": "Applicationログも確認",
+          "command": "Get-WinEvent -FilterHashtable @{LogName='Application'; Level=1,2,3; StartTime=(Get-Date).AddDays(-2)} -MaxEvents 200",
+          "purpose": "アプリケーション側の例外やサービス障害を確認します。",
+          "interpretation": "Systemログだけで原因が分からない場合、アプリケーション名・モジュール名・例外コードを照合します。"
+        }
+      ],
+      "next": "Event ID検索ではProvider、Channel、OS、イベント本文を必ず照合します。既存のEvent IDナレッジは同じIDでも別Provider・別用途なら別レコードとして扱います。",
+      "caution": "ログの消去やログサイズ変更は証跡を失う可能性があります。調査前に必要な.evtxをエクスポートし、個人情報・ホスト名等を含むログの共有範囲に注意してください。"
+    },
+    {
+      "id": "RECIPE-PERF-001",
+      "category": "パフォーマンス・フリーズ",
+      "title": "Windowsが重い／CPU・メモリ・ディスク使用率が高い",
+      "symptoms": [
+        "PCやサーバーの動作が遅い",
+        "CPU使用率が高止まりする",
+        "メモリ不足・ページングが発生する",
+        "ディスク応答が遅い",
+        "断続的にフリーズする"
+      ],
+      "scope": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "risk": "低（状態確認中心）",
+      "summary": "発生時刻と負荷対象を特定し、プロセス・メモリ・ディスク・パフォーマンスカウンターを順番に確認します。",
+      "steps": [
+        {
+          "title": "CPU使用率の高いプロセスを確認",
+          "command": "Get-Process | Sort-Object CPU -Descending | Select-Object -First 15 Name,Id,CPU,WorkingSet64",
+          "purpose": "CPU累積時間とメモリ使用量の大きいプロセスを確認します。",
+          "interpretation": "CPUは累積値のため、一定間隔で複数回取得して増加量を比較します。"
+        },
+        {
+          "title": "メモリ・コミット状況を確認",
+          "command": "Get-Counter '\\Memory\\Available MBytes','\\Memory\\% Committed Bytes In Use'",
+          "purpose": "利用可能メモリとコミット使用率を確認します。",
+          "interpretation": "空きメモリだけでなくコミット使用率、ページング、プロセス別メモリを合わせて確認します。"
+        },
+        {
+          "title": "ディスク応答とキューを確認",
+          "command": "Get-Counter '\\PhysicalDisk(_Total)\\Avg. Disk sec/Read','\\PhysicalDisk(_Total)\\Avg. Disk sec/Write','\\PhysicalDisk(_Total)\\Current Disk Queue Length'",
+          "purpose": "ディスク読み書き遅延とキューの傾向を確認します。",
+          "interpretation": "単発値ではなく継続的な傾向を確認し、ストレージ種別や負荷特性を考慮します。"
+        },
+        {
+          "title": "CPU・メモリ・ディスクのプロセス情報を採取",
+          "command": "Get-CimInstance Win32_Process | Select-Object Name,ProcessId,WorkingSetSize,PageFileUsage",
+          "purpose": "プロセスごとのメモリ・ページファイル使用量を一覧化します。",
+          "interpretation": "急増するプロセスや通常と異なるプロセスを特定し、アプリケーションログと照合します。"
+        },
+        {
+          "title": "リソース関連イベントを確認",
+          "command": "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-1)} -MaxEvents 300",
+          "purpose": "リソース枯渇、ディスク遅延、サービス停止等のイベントを確認します。",
+          "interpretation": "パフォーマンス採取時刻とイベント発生時刻を照合します。"
+        }
+      ],
+      "next": "CPUならプロセス・サービス・スケジュールタスク、メモリならリークやコミット、ディスクならストレージ・バックアップ・ウイルススキャン等のI/O要因を調べます。必要に応じてPerfMonのデータコレクターセットで継続採取します。",
+      "caution": "本番サーバーで高頻度のカウンター採取や負荷試験を行うと性能に影響します。プロセス強制終了やサービス停止は業務影響を確認し、採取データにユーザー情報が含まれないよう注意してください。"
+    },
+    {
+      "id": "RECIPE-USB-BT-AUDIO-001",
+      "category": "USB・Bluetooth・オーディオ",
+      "title": "USB機器・Bluetooth・スピーカーが認識されない",
+      "symptoms": [
+        "USB機器が認識されない",
+        "Bluetooth機器とペアリングできない",
+        "スピーカーから音が出ない",
+        "デバイスマネージャーにエラーがある"
+      ],
+      "scope": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server（一部機能・機器を除く）"
+      ],
+      "risk": "低（確認中心。ドライバー変更は影響確認）",
+      "summary": "デバイス認識、PnP状態、関連サービス、ドライバー、イベントログを確認します。USBポート・電源・機器側の問題も切り分けます。",
+      "steps": [
+        {
+          "title": "接続デバイス一覧を確認",
+          "command": "Get-PnpDevice -PresentOnly | Format-Table Class,FriendlyName,Status,InstanceId",
+          "purpose": "現在接続されているPnPデバイスと状態を確認します。",
+          "interpretation": "ErrorやUnknownのデバイス、VID/PID、InstanceIdを記録します。"
+        },
+        {
+          "title": "問題デバイスのプロパティを確認",
+          "command": "Get-PnpDeviceProperty -InstanceId 'デバイスInstanceId'",
+          "purpose": "デバイスの問題コード、ドライバー情報などのプロパティを確認します。",
+          "interpretation": "問題コードとデバイスマネージャー表示、メーカーの機種別情報を照合します。"
+        },
+        {
+          "title": "Bluetooth関連サービスを確認",
+          "command": "Get-Service bthserv",
+          "purpose": "Bluetooth Support Serviceの状態を確認します。",
+          "interpretation": "停止状態だけで障害と決めず、起動種類、依存関係、イベントログを確認します。"
+        },
+        {
+          "title": "オーディオサービスを確認",
+          "command": "Get-Service Audiosrv,AudioEndpointBuilder",
+          "purpose": "Windows AudioとAudio Endpoint Builderの状態を確認します。",
+          "interpretation": "サービス状態と既定の再生デバイス、ミュート、出力先を合わせて確認します。"
+        },
+        {
+          "title": "PnP・Bluetooth・オーディオ関連イベントを確認",
+          "command": "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-2)} -MaxEvents 300",
+          "purpose": "デバイス接続・ドライバー・サービス関連のイベントを確認します。",
+          "interpretation": "発生時刻とデバイス名、ドライバー名、問題コードを照合します。"
+        }
+      ],
+      "next": "特定ポートだけ失敗ならUSBポート・電源、複数端末で同じ機器が失敗なら機器側、特定端末だけならドライバー・OS更新・サービスを確認します。メーカー公式の機種別ドライバーと既知問題を優先します。",
+      "caution": "pnputilによるドライバー削除・強制再インストールは入力機器やネットワーク機器を使用不能にする場合があります。復旧用ドライバーと代替入力手段を確保してから実施してください。"
+    },
+    {
+      "id": "RECIPE-NAS-RAID-001",
+      "category": "NAS・RAID・HDD",
+      "title": "NASでRAID劣化・HDD異常・容量警告が発生した",
+      "symptoms": [
+        "RAIDがDegradedと表示される",
+        "HDD/SSDの警告LEDが点灯する",
+        "S.M.A.R.T.異常や不良セクター警告",
+        "ボリュームが読み取り専用になる",
+        "NASの容量不足・異常終了"
+      ],
+      "scope": [
+        "BUFFALO NAS",
+        "I-O DATA NAS",
+        "Synology NAS",
+        "QNAP NAS",
+        "ASUSTOR NAS"
+      ],
+      "risk": "高（データ消失リスク。メーカー手順とバックアップ優先）",
+      "summary": "NASの機種・ファームウェア・RAIDレベル・ディスク番号・アレイ状態を記録し、管理画面とメーカー診断情報で障害範囲を特定します。Windows側のコマンドだけでRAID状態を判断しません。",
+      "steps": [
+        {
+          "title": "NASの機種・状態・通知を記録",
+          "command": "NAS管理画面のシステム情報／ストレージ管理／通知ログを確認",
+          "purpose": "メーカー、型番、シリアル、ファームウェア、RAIDレベル、異常ディスク番号、発生時刻を記録します。",
+          "interpretation": "同じベイ番号でも機種により物理位置が異なります。画面表示と本体ラベル・ベイ番号を照合します。"
+        },
+        {
+          "title": "バックアップの有無と最終成功日時を確認",
+          "command": "NASのバックアップ／レプリケーション履歴を確認",
+          "purpose": "別媒体・別筐体・クラウド等に復元可能なコピーがあるか確認します。",
+          "interpretation": "同じNAS内のスナップショットだけを唯一のバックアップとみなさず、復元可能性を確認します。"
+        },
+        {
+          "title": "ディスク健全性・SMART情報を確認",
+          "command": "NAS管理画面のHDD/SSD健康状態・SMART情報を確認",
+          "purpose": "異常ディスク、温度、再割り当てセクター、保留セクター等の情報を確認します。",
+          "interpretation": "SMART正常でも故障を否定できません。I/Oエラーや切断履歴、RAIDログと併せて判断します。"
+        },
+        {
+          "title": "RAID・ストレージプールの状態を確認",
+          "command": "NAS管理画面のRAID／ストレージプール状態を確認",
+          "purpose": "Degraded、再同期中、Crash、Read-only等の状態と進捗を確認します。",
+          "interpretation": "残存冗長性、同時故障の危険、再同期の進行・停止を確認し、機種別公式手順と照合します。"
+        },
+        {
+          "title": "メーカーの機種別サポート情報を確認",
+          "command": "メーカー公式サポートで型番・ファームウェア・エラーコードを検索",
+          "purpose": "交換対象、対応HDD、ホットスワップ可否、復旧手順、既知の不具合を確認します。",
+          "interpretation": "同じメーカーでも機種・RAID方式・ファームウェアにより手順が異なるため、型番一致を確認します。"
+        }
+      ],
+      "next": "重要データのバックアップ状態を確認し、異常ディスクのベイ番号・シリアルを特定。交換・再同期はメーカーの該当機種手順とサポート指示に従います。Windowsから共有フォルダーへアクセスできる場合でも、NAS内部のRAID健全性は別途確認します。",
+      "caution": "初期化、ボリューム削除、RAID再作成、強制リビルド、ディスク順序の入れ替え、故障ディスクの抜き差しを独断で行わないでください。複数ディスク異常や異音、読み取り不能がある場合は電源操作を繰り返さず、メーカーサポートやデータ復旧専門家へ相談してください。"
     }
   ]
 }
