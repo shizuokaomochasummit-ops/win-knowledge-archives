@@ -142,25 +142,26 @@
         "ブルースクリーン"
       ],
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-19",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception"
       ],
       "microsoftDetail": {
-        "cause": "非特権コードから特権コードへ移行するシステムサービスルーチンの実行中に例外が発生した状態です。パラメーター1は例外コード、2は例外を起こした命令アドレス、3は例外コンテキストレコードのアドレスです。NULLポインター参照、無効アドレスへのアクセス、解放済みメモリやデータ構造の破損などが候補です。",
-        "solution": "WinDbgで !analyze -v を実行し、パラメーター3を指定して .cxr を実行した後、kbでスタックを確認します。障害モジュールが判明した場合はドライバーやシステムサービスを更新・切り戻しします。イベントビューアーのシステムログで同時刻の関連エラーも確認します。",
+        "cause": "非特権コードから特権コードへ移行するシステムサービスルーチンの実行中に例外が発生した状態です。パラメーター1は例外コード（NTSTATUS）、2は例外を起こした命令アドレス、3は例外コンテキストレコードのアドレスです。NULLポインター参照、無効アドレスへのアクセス、解放済みメモリの参照、データ構造の破損などが候補ですが、停止コードだけで特定のドライバーやGPU故障と断定できません。",
+        "solution": "WinDbgで !analyze -v を実行し、パラメーター3（Arg3）を使って .cxr <Arg3> で例外コンテキストへ切り替え、kbでスタックを確認します。パラメーター1が0xC0000005ならアクセス違反の例です。障害命令アドレス（Arg2）とモジュール、スタックを照合し、直近に更新したドライバー・システムサービスを更新またはロールバックします。Driver Verifierは負荷や追加クラッシュを招く可能性があるため、原因候補を絞り、復旧手段を確保した検証環境で対象ドライバーを限定して使用します。",
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
         "reviewStatus": "未確認",
         "parameterDetails": [
-          "パラメーター1：停止エラーを引き起こした例外コード（NTSTATUS）。",
-          "パラメーター2：例外を発生させた命令アドレス。",
-          "パラメーター3：例外コンテキストレコードのアドレス。WinDbgで .cxr <Arg3> を実行してコンテキストを切り替えます。",
-          "パラメーター4：予約済み（通常0）。",
-          "調査：コンテキスト切替後に kb、!analyze -v を実行し、例外コード・呼び出し元・ドライバーを照合します。"
+          "パラメーター1：停止エラーを引き起こした例外コード（NTSTATUS）。例：0xC0000005はSTATUS_ACCESS_VIOLATION。",
+          "パラメーター2：例外を発生させた命令アドレス。障害モジュール・シンボルと照合する。",
+          "パラメーター3：例外コンテキストレコードのアドレス。WinDbgで .cxr <Arg3> を実行して例外時のレジスター・コンテキストへ切り替える。",
+          "パラメーター4：予約済み。通常0。",
+          "解析例：!analyze -v → .cxr <Arg3> → kb。必要に応じて ln <Arg2> で命令アドレスのシンボルを確認する。",
+          "注意：!analyzeのMODULE_NAMEやIMAGE_NAMEだけで原因を断定せず、スタック・例外コード・直前の変更・同時刻のSystemログを照合する。"
         ],
-        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
-        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照。OS・アーキテクチャ依存の解釈を注記。二次確認待ち"
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料でパラメーター定義と解析手順を再確認。公開前の二次確認待ち"
       },
       "reviewStatus": "確認済み",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
