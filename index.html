@@ -1050,7 +1050,20 @@
       const tag=document.createElement("span");tag.className="tag";tag.textContent=r.category+" ／ "+r.risk;body.appendChild(tag);
       addField(body,"対象",r.scope);addField(body,"症状",r.symptoms);addField(body,"概要",r.summary);
       (r.steps||[]).forEach((s,i)=>{const sec=document.createElement("section");sec.style.cssText="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;";const t=document.createElement("strong");t.textContent=(i+1)+". "+s.title;sec.appendChild(t);addField(sec,"コマンド",s.command);addField(sec,"目的",s.purpose);addField(sec,"結果の見方",s.interpretation);body.appendChild(sec);});
-      addField(body,"次の切り分け",r.next);addField(body,"注意事項",r.caution);card.appendChild(body);list.appendChild(card);
+      addField(body,"次の切り分け",r.next);addField(body,"注意事項",r.caution);
+      const knowledgeButton=document.createElement("button");
+      knowledgeButton.type="button";knowledgeButton.className="secondary";
+      knowledgeButton.textContent="関連する障害ナレッジを検索";
+      knowledgeButton.style.marginTop="10px";
+      knowledgeButton.addEventListener("click",()=>{
+        const category=r.id.startsWith("RECIPE-BSOD")?"stopcode":r.id.startsWith("RECIPE-EVENT")?"eventid":r.id.startsWith("RECIPE-NAS")?"nas":"all";
+        $("commandPanel").classList.add("hidden");$("mainView").classList.remove("hidden");
+        $("category").value=category;
+        $("keyword").value=r.id.startsWith("RECIPE-BSOD")?"":r.id.startsWith("RECIPE-EVENT")?"":r.id.startsWith("RECIPE-NAS")?"NAS":r.title;
+        $("eventOsFilterWrap").classList.toggle("hidden",category!=="eventid");
+        search();window.scrollTo(0,0);
+      });
+      body.appendChild(knowledgeButton);card.appendChild(body);list.appendChild(card);
     });
   }
   function setCommandView(mode){
