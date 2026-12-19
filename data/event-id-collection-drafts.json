@@ -5301,7 +5301,8 @@
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/event-4015-dns-server-encounters-critical-error",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/event-4015-dns-server-encounters-critical-error"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -5315,8 +5316,17 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの4015専用資料に記載された複数の原因シナリオに基づく。原因判定はイベント本文の拡張エラーコードを優先する。"
+      "steps": [
+        "DNS Serverログの4015イベント全文、エラーコード、拡張エラー、発生間隔を保存する。",
+        "00002095ならRODCから書き込み可能DCへの接続、0000051BならADオブジェクト権限を重点確認する。",
+        "ADMIN_LIMIT_EXCEEDEDなら降格済みDC由来の孤立DNSオブジェクトが過剰に残っていないか調査する。",
+        "DNSサーバーが参照するDCとDNS名前解決、LDAP/RPC通信、AD DSの状態を確認する。",
+        "repadmin /replsummary、dcdiag /test:dns、Directory Serviceログを照合する。",
+        "エラーコードに対応したMicrosoft個別シナリオの手順を選び、対象オブジェクト・権限・RODC構成を修正する。",
+        "再発する場合はTSSのNET_DNSsrvシナリオで4015待機トレースを採取する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの4015専用資料に記載された複数の原因シナリオに基づく。原因判定はイベント本文の拡張エラーコードを優先する。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-4016",
@@ -8383,7 +8393,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/troubleshoot-event-id-1311-messages",
       "sourceTitle": "Microsoft Learn - Active Directory replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/troubleshoot-event-id-1311-messages"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/troubleshoot-event-id-1311-messages",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/troubleshoot/troubleshooting-active-directory-replication-problems"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -8396,8 +8407,18 @@
         "Directory Service",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。"
+      "steps": [
+        "NTDS KCC 1311のイベント本文から対象Naming Context・到達不能サイトを記録する。",
+        "ISTG DCを特定し、1311/1865が全体か特定サイトだけか確認する。",
+        "Sites and Servicesでサイト、サブネット、Site Link、Site Link Bridgeの定義を物理ネットワークと照合する。",
+        "必要なNaming Contextを保持するDCが稼働し、複製可能か確認する。",
+        "WAN・ファイアウォール・RPCポート・DNS名前解決を調べる。",
+        "repadmin /replsummary、/showrepl、dcdiagで複製障害とDC健全性を確認する。",
+        "優先Bridgeheadの過負荷・誤設定、サイトリンクの分断、接続オブジェクトの異常を確認する。",
+        "トポロジ修正後にKCC再計算と複製成功を確認し、1311が解消したか監視する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ADDS-1388",
@@ -8485,7 +8506,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-replication-event-id-1388-1988",
       "sourceTitle": "Microsoft Learn - Active Directory replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-replication-event-id-1388-1988"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-replication-event-id-1388-1988",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/information-lingering-objects"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -8498,8 +8520,17 @@
         "Directory Service",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。"
+      "steps": [
+        "Event ID 1988の宛先DC・送信元DC・Naming Context・Object GUID/DNを記録する。",
+        "Strict Replication Consistencyによって残留オブジェクトの受信がブロックされた状態か確認する。",
+        "該当オブジェクトが送信元で削除済みか、宛先に残っているか、削除が正当か調査する。",
+        "repadmin /showrepl と残留オブジェクト検出ツールを用いて対象範囲を特定する。",
+        "不用意にStrict Replication Consistencyを無効化したり、複製を強制して残留オブジェクトを拡散させない。",
+        "Microsoftの残留オブジェクト除去手順に従い、バックアップと変更計画を確保して処置する。",
+        "処置後に複製・オブジェクト整合性・関連イベントを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ADDS-2042",
@@ -8536,7 +8567,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-replication-event-id-2042",
       "sourceTitle": "Microsoft Learn - Active Directory replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-replication-event-id-2042"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-replication-event-id-2042",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/information-lingering-objects"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -8549,8 +8581,17 @@
         "Directory Service",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。"
+      "steps": [
+        "Event ID 2042の送信元DC・最後の複製時刻・Tombstone Lifetime超過を確認する。",
+        "該当DC間の受信複製が停止していることをrepadmin /showreplで確認する。",
+        "フォレストのTombstone LifetimeとDCのオフライン期間を確認する。",
+        "残留オブジェクトの有無を評価し、Event ID 1988/1388/1864等も調べる。",
+        "残留オブジェクトの危険性があるため、根拠なく複製禁止を解除したりrepadmin /syncallを実行しない。",
+        "廃止対象DCか復旧対象DCかを判断し、Microsoftの2042専用手順に従う。",
+        "復旧後にrepadmin /replsummary、/showrepl、Directory Serviceログで複製状態を検証する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ADDS-2087",
@@ -8587,7 +8628,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/fixing-replication-dns-lookup-problems",
       "sourceTitle": "Microsoft Learn - Active Directory replication troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/fixing-replication-dns-lookup-problems"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/fixing-replication-dns-lookup-problems",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/common-active-directory-replication-errors"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -8600,8 +8642,17 @@
         "Directory Service",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。"
+      "steps": [
+        "Event ID 2087の送信元DC・宛先DC・参照されたGUID/CNAME・DNSエラーを保存する。",
+        "対象DCのGUID CNAMEレコードが_msdcsゾーンに存在するか確認する。",
+        "DCのDNSクライアント設定が内部AD DNSを参照しているか確認する。",
+        "nslookupで対象DCのホスト名・GUID CNAME・SRVレコードを各DNSサーバーから照会する。",
+        "DNSゾーンの複製スコープ、委任、動的更新、レコード登録を確認する。",
+        "dcdiag /test:dns と repadmin /showrepl でDNSと複製の状態を確認する。",
+        "DNS修正後に名前解決と複製が成功するか確認し、2088（代替名で成功）との違いを区別する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの公式トラブルシューティング資料に基づく候補。Provider名は資料中のEvent Source表記に依存し、実機イベントXML・OSビルド別検証は未実施。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-4773",
@@ -8689,7 +8740,8 @@
       "sourceTitle": "Microsoft Learn - Troubleshoot DNS Event ID 4013",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-dns-event-id-4013",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/networking/troubleshoot-dns-guidance"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -8704,8 +8756,17 @@
         "レプリケーション",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnの4013専用トラブルシューティングと仮想化DC資料に基づく。4013にはAD DS初期同期待ち等の状態があり、イベント本文と継続時間で判断する。"
+      "steps": [
+        "DNS Serverログの4013本文・Status code・発生時刻を保存する。",
+        "OS起動直後か、AD DS初期化・複製の遅延中かを確認し、DNSが待機した時間と解消イベントを記録する。",
+        "DCのDNSクライアント設定、内部DNS参照、ネットワーク接続、DC Locatorを確認する。",
+        "repadmin /replsummary、repadmin /showrepl、dcdiag /test:dnsでAD DSとDNSの健全性を調べる。",
+        "DNS Serverログの4000/4004/4015、Directory Service、Netlogonイベントと時系列照合する。",
+        "複数DC環境では正常な複製パートナーとDNS応答を確認し、起動依存関係や複製停止の原因を切り分ける。",
+        "起動後に自動回復する一過性か、長時間継続する障害かを区別し、後者はログ・トレースを採取する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの4013専用トラブルシューティングと仮想化DC資料に基づく。4013にはAD DS初期同期待ち等の状態があり、イベント本文と継続時間で判断する。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DNS-2501",
@@ -9778,7 +9839,8 @@
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-replication-not-work-event-1865",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/troubleshoot/troubleshooting-active-directory-replication-problems"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/troubleshoot/troubleshooting-active-directory-replication-problems",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/troubleshoot-event-id-1311-messages"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -9800,8 +9862,17 @@
         "2042",
         "lingering objects"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのActive Directoryレプリケーション障害・lingering objects資料に基づく。実機のイベントXML・OSビルド別確認は未実施。"
+      "steps": [
+        "Directory ServiceログのNTDS KCC 1865と1311を保存し、影響サイト名・Naming Context・発生DCを記録する。",
+        "ISTGを確認し、障害が単一サイトかフォレスト全体かを切り分ける。",
+        "Active Directory Sites and Servicesで全サイトがSite Linkに含まれ、Site Linkが相互接続されているか確認する。",
+        "サイト間WAN・ファイアウォール・Bridgehead間のRPC/LDAP通信を確認し、PortQry等で必要ポートの到達性を調べる。",
+        "repadmin /replsummary と repadmin /showrepl で失敗パートナー・Naming Context・エラーコードを特定する。",
+        "優先Bridgehead設定、Bridgeheadの過負荷、オフラインDC、サイトリンクコスト・スケジュールを確認する。",
+        "設定変更前にトポロジと接続オブジェクトを記録し、KCC再計算後のイベントと複製状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのActive Directoryレプリケーション障害・lingering objects資料に基づく。実機のイベントXML・OSビルド別確認は未実施。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-ADDS-1864",
@@ -9861,8 +9932,16 @@
         "2042",
         "lingering objects"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのActive Directoryレプリケーション障害・lingering objects資料に基づく。実機のイベントXML・OSビルド別確認は未実施。"
+      "steps": [
+        "Directory Serviceログで1864の対象DC・期間・未受信の複製情報を保存する。",
+        "repadmin /showrepl と /replsummary で複製パートナー・最後の成功時刻・エラーを確認する。",
+        "サイト間WAN・DC停止・DNS・RPC通信・サイトリンクスケジュールを確認する。",
+        "1862/1863、1311、1865、2042、1988等の関連イベントと時系列照合する。",
+        "長期停止がTombstone Lifetimeを超えていないか確認し、超過の疑いがあれば複製を強制再開しない。",
+        "影響するNaming ContextとDCを特定し、Microsoftの残留オブジェクト手順に従って安全性を評価する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnのActive Directoryレプリケーション障害・lingering objects資料に基づく。実機のイベントXML・OSビルド別確認は未実施。 Microsoft Learn個別イベント資料・ADレプリケーション/DNS公式ガイダンスに基づき調査手順を補強。イベント本文・エラーコード・OSビルド差異は実機XMLで確認すること。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4800",
