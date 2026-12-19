@@ -4701,8 +4701,18 @@
         "nltest /sc_reset",
         "secure channel"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn secure-channel guidance: compare AD pwdLastSet with client LSA secret cupdtime; consider reverted VM snapshots and non-persistent VDI; repair only after confirming secure-channel/password mismatch."
+      "steps": [
+        "イベント本文から失敗したコンピューターアカウント名、対象ドメイン、状態コード、時刻を記録する。",
+        "同時刻のNetlogon、System、Securityログを確認し、認証失敗の前後関係を追う。",
+        "nltest /sc_query:<domain>でセキュアチャネル状態を確認し、結果コードを保存する。",
+        "nltest /dsgetdc:<domain>でDC検出結果を確認し、DNSによるDC探索の問題を切り分ける。",
+        "コンピューターアカウントの存在・有効状態・重複名・リセット履歴をActive Directoryで確認する。",
+        "端末とDCの時刻差、DNSサフィックス、優先DNS、ネットワーク到達性を確認する。",
+        "複数DCがある場合は複製状態と、端末が接続したDCごとの差を比較する。",
+        "セキュアチャネル修復は原因と対象アカウントを特定し、変更承認・影響確認後に実施する。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn secure-channel guidance: compare AD pwdLastSet with client LSA secret cupdtime; consider reverted VM snapshots and non-persistent VDI; repair only after confirming secure-channel/password mismatch.",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-5719",
@@ -4761,8 +4771,18 @@
         "Netlogon restart",
         "fallback"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn: Event ID 5719 STATUS_INTERNAL_ERROR during Netlogon restart; mixed Windows Server 2025 member server with Windows Server 2022/2019 DCs. Specific to 0xC00000E5 scenario; other 5719 codes require separate diagnosis."
+      "steps": [
+        "イベント本文から対象ドメイン、接続先DC、エラーコード、発生時刻を確認する。",
+        "同時刻のNETLOGON、DNS Client、TCP/IP、GroupPolicyログを時系列で確認する。",
+        "ipconfig /allでDNSサーバー・サフィックス・アドレス設定を確認する。",
+        "nltest /dsgetdc:<domain>およびnslookupでDCとSRVレコードを解決できるか確認する。",
+        "DCへのDNS、Kerberos、LDAP、SMB、RPC等の必要な通信経路とファイアウォールを確認する。",
+        "端末の時刻同期状態とDC間の時刻差を確認し、Kerberos認証条件を満たすか調べる。",
+        "同じサイト・サブネットの他端末や別DCで再現するか比較し、端末固有か拠点全体か切り分ける。",
+        "ネットワーク復旧後にセキュアチャネル・GPO処理・ドメイン認証を再確認し、イベント消失だけで解決と判断しない。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn: Event ID 5719 STATUS_INTERNAL_ERROR during Netlogon restart; mixed Windows Server 2025 member server with Windows Server 2022/2019 DCs. Specific to 0xC00000E5 scenario; other 5719 codes require separate diagnosis.",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-5722",
@@ -4813,8 +4833,18 @@
         "DFSR",
         "セキュアチャネル"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn KB 810977: Event ID 5722 may be logged during normal machine-account password update while secure channel remains valid; duplicate computer name or reset computer account can instead cause password mismatch. Original article applies to Windows 2000; do not assume all details are unchanged on current releases."
+      "steps": [
+        "イベント本文のコンピューター名、ドメイン、接続先DC、状態コードを記録する。",
+        "同時刻のNETLOGONとSecurityログを確認し、アカウント認証・チャネル確立の失敗を特定する。",
+        "Active Directoryで該当コンピューターアカウントの存在、SID、有効状態、最終変更を確認する。",
+        "端末側のコンピューター名とドメイン参加状態がAD上のアカウントと一致するか確認する。",
+        "DNSでDCを正しく検出できるか、端末とDC間の時刻同期・通信を確認する。",
+        "同名端末の複製イメージや再利用、古いアカウント、スナップショット復元の有無を確認する。",
+        "nltest /sc_query:<domain>で現在のセキュアチャネル状態を調べ、失敗コードを記録する。",
+        "アカウントのリセットや再参加は他端末への影響を確認し、承認された手順で対象を限定して行う。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn KB 810977: Event ID 5722 may be logged during normal machine-account password update while secure channel remains valid; duplicate computer name or reset computer account can instead cause password mismatch. Original article applies to Windows 2000; do not assume all details are unchanged on current releases.",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-5723",
@@ -4864,8 +4894,18 @@
         "DFSR",
         "セキュアチャネル"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn secure-channel troubleshooting: Event 5723 can be transient on first occurrence; for RODC, check whether the legitimate account is cacheable and whether a writable DC is reachable."
+      "steps": [
+        "イベント本文から見つからないコンピューターアカウント名、ドメイン、接続先DC、エラー情報を確認する。",
+        "Active Directory Users and Computersまたは読み取り専用LDAP検索でアカウントの有無とOUを確認する。",
+        "端末の現在のコンピューター名、ドメイン名、参加状態を確認し、AD上の名前と照合する。",
+        "端末名変更・再イメージ展開・アカウント削除・OU移動の変更履歴を調べる。",
+        "DNSのA/PTRおよびドメインコントローラー検出用SRVレコードが正しいか確認する。",
+        "同時刻の5719、5722、3210など関連NetlogonイベントとDC側ログを照合する。",
+        "複数DC間のAD複製遅延や、参照DCによってアカウント可視性が異ならないか確認する。",
+        "必要な場合は正しい端末ID・OU・命名規則を確認してからアカウントを作成・再参加し、既存アカウントを安易に削除しない。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn secure-channel troubleshooting: Event 5723 can be transient on first occurrence; for RODC, check whether the legitimate account is cacheable and whether a writable DC is reachable.",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-1202",
@@ -5635,8 +5675,18 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "steps": [
+        "イベント本文のクライアント、サービスアカウント、対象ドメイン、暗号化方式、エラー情報を保存する。",
+        "同時刻のKDC、Kerberos、Securityログと、関連する4768/4769/4771等を照合する。",
+        "アカウントのmsDS-SupportedEncryptionTypesと実際に利用可能な鍵・暗号方式を確認する。",
+        "サービスアカウントのパスワード変更履歴と、AES等の鍵が再生成されているかを確認する。",
+        "クライアント・サーバー・DCのOSバージョン、更新状況、暗号ポリシーを比較する。",
+        "信頼ドメイン間の設定差、古いOS・アプリケーションの暗号方式制限を確認する。",
+        "時刻同期とDNSによるKDC検出を確認し、暗号方式不一致と別の認証障害を切り分ける。",
+        "暗号方式の弱体化を安易に行わず、対応OS・サービスアカウントの鍵更新と互換性試験を計画する。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-16",
@@ -5812,8 +5862,18 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "steps": [
+        "イベント本文からDNSサーバー名、AD接続エラー、対象ゾーン、発生時刻を確認する。",
+        "DNS Serverログの前後イベントとDirectory Service、Systemログを照合する。",
+        "DNSサーバーがドメインコントローラーの場合、AD DSサービスとNTDS起動状態を確認する。",
+        "dcdiag /test:dns /vでDNS診断結果を取得し、失敗したテストを特定する。",
+        "DNSサーバーからLDAP/GC等のDCサービスへの名前解決・通信が可能か確認する。",
+        "AD統合ゾーンのレプリケーション範囲、DNSアプリケーションパーティション、複製状態を確認する。",
+        "DNSサービスの起動順序・依存関係・再起動履歴と、同時刻のAD DSエラーを確認する。",
+        "AD DSが正常化した後にゾーンロード・名前解決・動的更新を検証し、DNSサービスの再起動だけで解決と判断しない。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-4004",
@@ -5863,8 +5923,18 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "steps": [
+        "イベント本文から列挙に失敗したゾーン、DNSサーバー、エラーコードを確認する。",
+        "DNS ServerとDirectory Serviceログを同時刻で確認し、AD接続・認証・複製のどこで失敗したか調べる。",
+        "対象ゾーンがAD統合かファイルベースか、レプリケーション範囲をDNS管理ツールで確認する。",
+        "dcdiag /test:dns /vでAD統合ゾーンとDC登録状態を検証する。",
+        "DNSサーバーからLDAP・Kerberos・RPC等のAD通信と、ドメインコントローラー検出を確認する。",
+        "DNSアプリケーションパーティションの参加状態とAD複製エラーを確認する。",
+        "複数DCのDNSゾーン内容を比較し、特定DCだけの欠落・遅延・破損を切り分ける。",
+        "ゾーン再作成やレプリケーション範囲変更の前にバックアップを取得し、原因DC・対象ゾーンを特定して修復する。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-4011",
@@ -5914,8 +5984,18 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "steps": [
+        "イベント本文から更新対象レコード、ゾーン、要求元、エラーコードを確認する。",
+        "DNS ServerログとSecurityログを照合し、更新要求の認証・拒否・タイムアウトを切り分ける。",
+        "対象ゾーンがAD統合か確認し、動的更新ポリシーとセキュリティ設定を調べる。",
+        "更新元端末のDNSサフィックス、優先DNS、登録設定、ドメイン認証状態を確認する。",
+        "DNSレコードの所有者・ACLを確認し、更新元コンピューターアカウントに必要な権限があるか調べる。",
+        "古い端末アカウントや重複レコード、別端末が所有するレコードの有無を確認する。",
+        "AD複製とDNSアプリケーションパーティションの状態を確認し、DC間でACL・レコードが一致するか比較する。",
+        "レコード削除・所有権変更は影響範囲を確認し、正しい端末所有者と承認を確認してから行う。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-4015",
@@ -6027,8 +6107,18 @@
         "ドメインコントローラー",
         "ログオン認証"
       ],
-      "steps": [],
-      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。"
+      "steps": [
+        "イベント本文から更新対象ゾーン・レコード、要求元、処理段階、エラーコードを確認する。",
+        "DNS Serverログの前後イベントを確認し、AD更新・ゾーン書き込み・複製のどの段階でタイムアウトしたか調べる。",
+        "DNSサーバーのCPU、メモリ、ディスクI/O、イベント発生時の負荷を確認する。",
+        "AD DSの応答状態、LDAP接続、DNSサーバーからDCへの通信・名前解決を確認する。",
+        "対象ゾーンのAD統合設定、複製範囲、DNSアプリケーションパーティションの健全性を確認する。",
+        "同じ更新が他のDC・DNSサーバーでは成功するか比較し、単一サーバーかドメイン全体か切り分ける。",
+        "dcdiag、repadmin /replsummary等でDNS/AD複製の異常を調べる。",
+        "一時的な負荷・ネットワーク障害か継続的なAD書き込み障害か判断し、原因解消後に更新結果を再検証する。"
+      ],
+      "supportingSourceNote": "概要はMicrosoft公式資料に基づく。実機Provider・Channel・イベントXMLの確認は未実施。同一Event IDでもProvider・ログ・イベント本文が異なる場合があるため、ID単独で同一視しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-35",
@@ -6923,8 +7013,18 @@
         "ドメインコントローラー",
         "ポリシー適用"
       ],
-      "steps": [],
-      "supportingSourceNote": "公式資料に掲載されたイベント定義・調査指針を要約。監査・ログ構成、OS世代、Provider・Channelの差異は未検証。成功イベントは障害と誤認しない。"
+      "steps": [
+        "イベント本文から処理対象のユーザー・コンピューター、GPO、エラーコードを確認する。",
+        "ApplicationのUserenvログとMicrosoft-Windows-GroupPolicy/Operationalログを時系列で照合する。",
+        "gpresult /h gpresult.htmlで適用GPO、拒否理由、適用対象OU、セキュリティフィルターを確認する。",
+        "端末のDNS設定とDC検出、SYSVOL/NETLOGON共有へのアクセスを確認する。",
+        "\\<domain>\\SYSVOL\\<domain>\\Policiesへのアクセス権とGPOファイルの存在を確認する。",
+        "DCのDNS、時刻同期、AD複製、SYSVOL複製の状態を確認する。",
+        "特定GPO・拡張機能・ユーザーだけで失敗するか、別端末・別DCと比較する。",
+        "GPO変更やキャッシュ削除の前に対象と影響を確認し、ログに示された失敗段階を解消して再適用を検証する。"
+      ],
+      "supportingSourceNote": "公式資料に掲載されたイベント定義・調査指針を要約。監査・ログ構成、OS世代、Provider・Channelの差異は未検証。成功イベントは障害と誤認しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-GPO-1058",
@@ -6976,8 +7076,18 @@
         "ドメインコントローラー",
         "ポリシー適用"
       ],
-      "steps": [],
-      "supportingSourceNote": "公式資料に掲載されたイベント定義・調査指針を要約。監査・ログ構成、OS世代、Provider・Channelの差異は未検証。成功イベントは障害と誤認しない。"
+      "steps": [
+        "イベント本文からアクセスできなかったGPO GUID、ファイルパス、エラーコードを記録する。",
+        "GroupPolicy OperationalログでGPO取得・ファイル読込の直前イベントと失敗段階を確認する。",
+        "端末からSYSVOLの対象GPOフォルダーへアクセスできるか、読み取り権限とファイル存在を確認する。",
+        "DNSで利用DCを正しく検出できるか、DC名とSYSVOL共有の名前解決を確認する。",
+        "DC間のSYSVOL複製状態と、対象GPOファイルが全DCで一致するか確認する。",
+        "DFS Namespace/DFS Replication、SMB、ネットワーク経路、ファイアウォールの異常を確認する。",
+        "gpresult /hで対象GPOの適用状態を確認し、別DCや別端末で同じGUIDを取得できるか比較する。",
+        "SYSVOL内のファイルを手作業でコピー・削除せず、複製・権限・GPO整合性の原因を特定して修復する。"
+      ],
+      "supportingSourceNote": "公式資料に掲載されたイベント定義・調査指針を要約。監査・ログ構成、OS世代、Provider・Channelの差異は未検証。成功イベントは障害と誤認しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-GPO-1097",
@@ -7029,8 +7139,18 @@
         "ドメインコントローラー",
         "ポリシー適用"
       ],
-      "steps": [],
-      "supportingSourceNote": "公式資料に掲載されたイベント定義・調査指針を要約。監査・ログ構成、OS世代、Provider・Channelの差異は未検証。成功イベントは障害と誤認しない。"
+      "steps": [
+        "イベント本文から対象コンピューターアカウント、ドメイン、DC、エラーコードを確認する。",
+        "同時刻のNetlogon、GroupPolicy Operational、Securityログを照合する。",
+        "Active Directoryでコンピューターアカウントの存在・有効状態・SID・OUを確認する。",
+        "端末のドメイン参加状態、コンピューター名、セキュアチャネルを確認する。",
+        "nltest /dsgetdc:<domain>でDC検出、DNS SRVレコード、ネットワーク到達性を確認する。",
+        "端末とDCの時刻同期、Kerberos認証、Netlogonサービス状態を確認する。",
+        "アカウント名変更・削除・重複・再イメージ展開・AD複製遅延の有無を調べる。",
+        "アカウント再作成やドメイン再参加はSID・端末管理への影響を確認し、承認された復旧手順で実施する。"
+      ],
+      "supportingSourceNote": "公式資料に掲載されたイベント定義・調査指針を要約。監査・ログ構成、OS世代、Provider・Channelの差異は未検証。成功イベントは障害と誤認しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-GPO-1129",
@@ -7082,8 +7202,18 @@
         "ドメインコントローラー",
         "ポリシー適用"
       ],
-      "steps": [],
-      "supportingSourceNote": "公式資料に掲載されたイベント定義・調査指針を要約。監査・ログ構成、OS世代、Provider・Channelの差異は未検証。成功イベントは障害と誤認しない。"
+      "steps": [
+        "イベント本文から適用対象、ネットワーク関連エラー、DC名、発生時刻を確認する。",
+        "GroupPolicy OperationalとSystemのNetworkProfile、DNS Client、Netlogonログを照合する。",
+        "端末起動・ログオン時点で有線/Wi-Fi/VPNが利用可能だったか、接続タイミングを確認する。",
+        "ipconfig /all、route print、nslookupでIP・DNS・経路・DC検出を確認する。",
+        "SYSVOL/NETLOGON共有とDCへのSMB・LDAP等の必要な通信が確立できるか確認する。",
+        "高速スタートアップ、無線接続遅延、802.1X、VPN起動順序、NICドライバーの影響を切り分ける。",
+        "gpresultとイベント時刻を比較し、起動時だけか手動gpupdateでも再現するか確認する。",
+        "ネットワーク準備完了後のポリシー再適用を検証し、恒久対策は接続方式・GPOタイミング・ドライバーの原因に合わせて選ぶ。"
+      ],
+      "supportingSourceNote": "公式資料に掲載されたイベント定義・調査指針を要約。監査・ログ構成、OS世代、Provider・Channelの差異は未検証。成功イベントは障害と誤認しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-GPO-1006",
@@ -7135,8 +7265,18 @@
         "CSE",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式トラブルシューティング資料に明記されたイベント定義を要約。監査設定・OS世代・実機XMLの確認は未実施。"
+      "steps": [
+        "イベント本文からLDAP接続先DC、ユーザー/コンピューター、エラーコードを確認する。",
+        "Userenv、GroupPolicy Operational、Security、Directory Serviceログを同時刻で照合する。",
+        "DNSでLDAP SRVレコードとDCホスト名が正しく解決されるか確認する。",
+        "端末とDCの時刻差、Kerberosチケット取得、セキュアチャネル状態を確認する。",
+        "DCへのLDAP/LDAPS通信、ファイアウォール、証明書検証（LDAPS使用時）を確認する。",
+        "アカウントのロック・無効化・パスワード変更・権限変更の有無を確認する。",
+        "別DC・別端末で認証できるか比較し、DC固有・端末固有・アカウント固有を切り分ける。",
+        "認証方式を弱める回避策は避け、DNS・時刻・証明書・アカウント状態など特定した原因を修正する。"
+      ],
+      "supportingSourceNote": "Microsoft公式トラブルシューティング資料に明記されたイベント定義を要約。監査設定・OS世代・実機XMLの確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-GPO-1053",
@@ -7188,8 +7328,18 @@
         "CSE",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式トラブルシューティング資料に明記されたイベント定義を要約。監査設定・OS世代・実機XMLの確認は未実施。"
+      "steps": [
+        "イベント本文から解決できなかったユーザー名、ドメイン、DC、エラーコードを確認する。",
+        "UserenvとGroupPolicy Operational、Securityログでアカウント解決前後の処理を追う。",
+        "ユーザー名の形式（UPN、DOMAIN\\user）、ドメイン名、入力・保存資格情報を確認する。",
+        "DNSとDC検出、端末からのLDAP/Global Catalog接続を確認する。",
+        "ユーザーアカウントの存在、UPN重複、無効化、改名、ドメイン移行履歴を確認する。",
+        "ログオン時に利用された資格情報・キャッシュログオン・VPN接続状態を確認する。",
+        "別ユーザー・別端末・別DCで再現するか比較し、名前解決とアカウント検索を切り分ける。",
+        "ユーザー名やアカウントを変更する前に影響するサービス・プロファイル・権限を確認し、修正後にGPO適用を検証する。"
+      ],
+      "supportingSourceNote": "Microsoft公式トラブルシューティング資料に明記されたイベント定義を要約。監査設定・OS世代・実機XMLの確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-GPO-4016",
@@ -7347,8 +7497,18 @@
         "暗号化",
         "回復キー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Q&Aの実例ではProvider Disk、Channel System、Event ID 7、bad blockの本文が確認できる。Microsoft Learnのディスク障害ガイダンスに従い、媒体とストレージ経路を調査する。 実機環境でのProvider・Channel・イベントXMLは未確認。イベントID単独では原因を断定しない。"
+      "steps": [
+        "イベント本文からデバイス名、デバイスID、LBA/ブロック情報、発生時刻を保存する。",
+        "SystemログのDisk、storport、storahci、stornvme、Ntfs等の前後イベントを確認する。",
+        "SMART/NVMeヘルス、メーカー診断ツール、RAID/HBA管理ツールで媒体・コントローラー状態を確認する。",
+        "ケーブル、電源、バックプレーン、ポート、外付けケース等の接続要因を確認する。",
+        "イベントが同一ディスクに集中するか、別ディスク・別ポートでも発生するかを照合する。",
+        "重要データを先にバックアップし、読み取り不能が増加している媒体への負荷の高い検査を避ける。",
+        "chkdskはファイルシステム検査であり物理媒体故障の修復ではないため、媒体健全性と分けて判断する。",
+        "不良ブロックが継続・増加する場合はディスク交換・RAID再構築計画を検討し、診断結果とバックアップを保全する。"
+      ],
+      "supportingSourceNote": "Microsoft Q&Aの実例ではProvider Disk、Channel System、Event ID 7、bad blockの本文が確認できる。Microsoft Learnのディスク障害ガイダンスに従い、媒体とストレージ経路を調査する。 実機環境でのProvider・Channel・イベントXMLは未確認。イベントID単独では原因を断定しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-846",
@@ -8036,8 +8196,18 @@
         "USB",
         "デバイス"
       ],
-      "steps": [],
-      "supportingSourceNote": "Provider名、Systemチャネル、イベント本文はMicrosoft Q&Aに掲載された実機XML例で確認。公式イベント仕様としては未検証。"
+      "steps": [
+        "イベント本文からデバイスインスタンスID、ドライバー名、ホストプロセス、障害コードを確認する。",
+        "同時刻のDriverFrameworks-UserMode、Kernel-PnP、DeviceSetupManagerログを照合する。",
+        "デバイスマネージャーで対象デバイスの状態、ハードウェアID、ドライバープロバイダーとバージョンを確認する。",
+        "直前のドライバー更新、Windows Update、デバイス接続・切断、スリープ復帰との関連を調べる。",
+        "対象デバイスの最新のメーカー公式ドライバーと、Windows標準ドライバーの適合性を確認する。",
+        "USBハブ・ドック・ケーブル・電源管理など接続経路の影響を切り分ける。",
+        "複数デバイスで同時発生するか、特定デバイス・特定ドライバーだけか比較する。",
+        "ドライバーのロールバック・更新・再インストールは復元手段を確保し、対象デバイスを限定して実施する。"
+      ],
+      "supportingSourceNote": "Provider名、Systemチャネル、イベント本文はMicrosoft Q&Aに掲載された実機XML例で確認。公式イベント仕様としては未検証。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-UMDF-10111",
@@ -8090,8 +8260,18 @@
         "HID",
         "ドライバークラッシュ"
       ],
-      "steps": [],
-      "supportingSourceNote": "Provider名、Systemチャネル、イベント本文とUserData項目はMicrosoft Q&Aに掲載された実機XML例で確認。原因はデバイス・ドライバーごとに異なるためIDだけで断定しない。"
+      "steps": [
+        "イベント本文からオフラインになったデバイス、インスタンスID、ドライバー、エラーコードを記録する。",
+        "10110等の直前イベントとKernel-PnP、USB、Bluetooth、Systemログを時系列で確認する。",
+        "デバイスマネージャーの状態コードとハードウェアIDを確認し、問題デバイスを特定する。",
+        "メーカー公式ドライバー・ファームウェアのバージョンと既知問題を確認する。",
+        "USBポート、ドック、ケーブル、電源供給、Bluetoothペアリング等の物理・接続条件を確認する。",
+        "スリープ・休止状態・高速スタートアップ後に偏るか、通常起動でも再現するか比較する。",
+        "別ポート・別端末・別デバイスで再現性を比較し、デバイス本体とホスト側を切り分ける。",
+        "再接続やドライバー再導入後にデバイスがオンラインへ戻るか、関連イベントが再発しないか確認する。"
+      ],
+      "supportingSourceNote": "Provider名、Systemチャネル、イベント本文とUserData項目はMicrosoft Q&Aに掲載された実機XML例で確認。原因はデバイス・ドライバーごとに異なるためIDだけで断定しない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-INTEL-WIFI-5002",
@@ -8318,8 +8498,18 @@
         "Reason",
         "ドライバー"
       ],
-      "steps": [],
-      "supportingSourceNote": "10400のProvider・Systemチャネル・イベント本文はMicrosoft Q&A実機XMLの例。Microsoft Learn資料はNDISイベントログとPnP状態履歴の調査方法を補助根拠として使用。全NIC・全OSで同一原因とは限らない。"
+      "steps": [
+        "イベント本文からリセット対象アダプター、インターフェイスGUID、ドライバー、理由・時刻を確認する。",
+        "同時刻のNDIS、NICベンダードライバー、TCP/IP、WLAN-AutoConfig、Kernel-PnPログを照合する。",
+        "Get-NetAdapterでリンク状態・速度・ドライバー情報を確認し、イベント発生前後の状態を比較する。",
+        "NICドライバー・ファームウェア・OS更新の直後に発生したか、変更履歴を確認する。",
+        "有線ならケーブル・スイッチポート・リンク交渉、無線なら電波・AP・ローミング状態を確認する。",
+        "省電力設定、電源管理、オフロード、RSS等のNIC詳細設定が関係するか、変更前後で比較する。",
+        "複数端末・別ポート・別ネットワークで再現するか確認し、端末NIC・ネットワーク機器・回線を切り分ける。",
+        "ドライバー更新・ロールバックはメーカー推奨版を用い、変更後に通信・切断再発・関連イベントを検証する。"
+      ],
+      "supportingSourceNote": "10400のProvider・Systemチャネル・イベント本文はMicrosoft Q&A実機XMLの例。Microsoft Learn資料はNDISイベントログとPnP状態履歴の調査方法を補助根拠として使用。全NIC・全OSで同一原因とは限らない。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DISPLAY-4101",
