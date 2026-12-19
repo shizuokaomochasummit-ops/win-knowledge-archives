@@ -102,24 +102,26 @@
         "ブルースクリーン"
       ],
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-19",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management"
       ],
       "microsoftDetail": {
-        "cause": "重大なメモリ管理エラーを示します。パラメーター1が違反の種類を識別し、ページテーブルやPFNの不整合、PTE破損、CRC不一致、ドライバーによる不正なメモリ操作など、値によって意味が異なります。ハードウェア障害が疑われるサブタイプもあります。",
-        "solution": "パラメーター1の値に対応するMicrosoft公式説明を確認し、パラメーター2～4の意味を個別に読み解きます。ダンプでメモリ破損を起こしたドライバーを調査し、Windowsメモリ診断やメーカーのハードウェア診断を実施します。特定の原因を決めつけず、RAM・ドライバー・ストレージの順に証拠を確認します。",
+        "cause": "重大なメモリ管理エラーを示します。パラメーター1が違反の種類を識別し、ページテーブルやPFNの不整合、PTE破損、ページイン時のCRC不一致など、値によって意味が異なります。Microsoft資料では一部サブタイプについてハードウェア障害の可能性が示されていますが、0x1AだけでRAM故障と断定できません。",
+        "solution": "!analyze -vで停止時の情報を確認し、パラメーター1のサブタイプに対応するパラメーター2～4の意味をMicrosoft Learnで確認します。RAMの診断、XMP/オーバークロックを標準設定に戻した検証、メーカーのハードウェア診断を行います。ストレージCRCやページファイル関連のサブタイプではストレージ・ファイルシステムも調査します。ダンプと診断結果が揃う前にRAM故障と決めつけないでください。",
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
         "reviewStatus": "未確認",
         "parameterDetails": [
-          "パラメーター1：メモリ管理違反のサブタイプを識別します。値ごとにパラメーター2～4の意味が異なります。",
-          "パラメーター2～4：パラメーター1のサブタイプに応じて、ページファイルオフセット、CRC値、ページテーブル／PFN情報などを示します。サブタイプを確認せず一律に解釈しないでください。",
-          "例：P1=0x3Fではページイン操作のCRCエラーを示し、P2=ページファイルオフセット、P3=ページCRC値、P4=期待されるCRC値です。P1=0x403ではページテーブルとPFNの不整合を示します。",
-          "注意：ハードウェア障害を示唆するサブタイプもありますが、停止コードだけでメモリモジュール故障と断定できません。ダンプとメモリ診断結果を照合してください。"
+          "パラメーター1：メモリ管理違反のサブタイプ。パラメーター2～4の意味はこの値によって変わります。",
+          "P1=0x31：イメージの再配置修正テーブルまたはコードストリームの破損。ハードウェア障害の可能性があります。",
+          "P1=0x3F：ページイン操作がCRCエラーで失敗。P2=ページファイルオフセット、P3=ページCRC値、P4=期待CRC値。",
+          "P1=0x403：ページテーブルとPFNが同期していない状態。特にP3とP4が1ビットだけ異なる場合、ハードウェア障害の可能性があります。",
+          "P1=0x404：システムページ削除中にPFNと現在のPTEポインター間の不整合を検出。P2=期待PTE、P3=PTE内容、P4=PFNのPTE。",
+          "注意：上記以外にも多数のサブタイプがあります。パラメーター1をMicrosoft Learnの個別コード資料と照合し、該当する定義だけを使ってP2～P4を解釈してください。"
         ],
-        "parameterSourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
-        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。パラメーター1依存の条件を明記。二次確認待ち"
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料でP1=0x31、0x3F、0x403、0x404の定義を確認。全サブタイプを網羅したものではなく、該当P1に限定して解釈するよう注記。二次確認待ち"
       },
       "reviewStatus": "確認済み",
       "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）"
