@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18",
+  "updatedAt": "2026-12-19",
   "knowledge": [
     {
       "id": "SC-0001",
@@ -21384,9 +21384,9 @@
       "type": "stopcode",
       "title": "DRIVER_CORRUPTED_EXPOOL",
       "code": "0x000000C5",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_CORRUPTED_EXPOOL」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000C5」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "カーネルが高すぎるIRQLでページ可能メモリ、または無効なメモリへアクセスしたことを示す。Microsoft資料では、システムプールを破損したドライバーが根本原因である可能性が高く、一般にPAGE_SIZE未満の小さな割り当ての破損で発生する。大きな割り当てでは0xD0になる場合がある。",
+      "cause": "ドライバーがプールメモリを破損し、高いIRQLで無効なメモリを参照した可能性。解放済み領域の参照、バッファ境界越え、誤ったポインター等が調査対象。",
+      "solution": "WinDbgで!analyze -vを実行し、パラメーター1（参照メモリアドレス）、2（IRQL）、3（0=読み取り/1=書き込み）、4（参照命令アドレス）を確認する。新規導入ソフト・ドライバーを確認し、メーカー提供版へ更新またはロールバックする。必要な場合のみ疑わしいドライバーに限定してDriver VerifierのSpecial Poolを使う。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -21396,29 +21396,50 @@
         "DRIVER_CORRUPTED_EXPOOL",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "C5",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc5--driver-corrupted-expool",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc5--driver-corrupted-expool",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
       "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち",
+      "steps": "1. 停止パラメーターとダンプファイルを保存する\n2. WinDbgで!analyze -vを実行する\n3. パラメーターの意味をMicrosoft公式資料と照合する\n4. スタック上のドライバー・直近の更新を確認する\n5. 該当ドライバーを更新またはロールバックし、再発時はダンプを提供元へ渡す",
+      "microsoftDetail": {
+        "cause": "ドライバーがプールメモリを破損し、高いIRQLで無効なメモリを参照した可能性。解放済み領域の参照、バッファ境界越え、誤ったポインター等が調査対象。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1（参照メモリアドレス）、2（IRQL）、3（0=読み取り/1=書き込み）、4（参照命令アドレス）を確認する。新規導入ソフト・ドライバーを確認し、メーカー提供版へ更新またはロールバックする。必要な場合のみ疑わしいドライバーに限定してDriver VerifierのSpecial Poolを使う。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc5--driver-corrupted-expool",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：参照されたメモリアドレス。",
+          "パラメーター2：参照時のIRQL。",
+          "パラメーター3：0=読み取り、1=書き込み。",
+          "パラメーター4：メモリを参照した命令のアドレス。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc5--driver-corrupted-expool",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "0xC5は通常PAGE_SIZE未満の割り当て破損、0xD0は大きな割り当て破損としてMicrosoft資料で区別される。"
+      }
     },
     {
       "id": "SC-INDEX-000000C6",
       "type": "stopcode",
       "title": "DRIVER_CAUGHT_MODIFYING_FREED_POOL",
       "code": "0x000000C6",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_CAUGHT_MODIFYING_FREED_POOL」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000C6」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "ドライバーが既に解放されたメモリプールへアクセスしたことを示す。Microsoft資料では、問題のドライバーは現在のカーネルスタックに表示される。",
+      "cause": "ドライバーが解放済みプール領域を読み取りまたは書き込みした可能性。解放後のポインター利用や非同期処理の寿命管理不備など、ドライバーのメモリ管理を調査する。",
+      "solution": "WinDbgで!analyze -vを実行し、カーネルスタック上のドライバー名とパラメーターを確認する。パラメーター1は参照メモリアドレス、2は0=読み取り/1=書き込み、3は0=カーネルモード/1=ユーザーモード、4は予約値。該当ドライバーを更新・ロールバックし、必要ならベンダーへダンプを提供する。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -21428,29 +21449,50 @@
         "DRIVER_CAUGHT_MODIFYING_FREED_POOL",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "C6",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc6--driver-caught-modifying-freed-pool",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc6--driver-caught-modifying-freed-pool",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
       "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち",
+      "steps": "1. 停止パラメーターとダンプファイルを保存する\n2. WinDbgで!analyze -vを実行する\n3. パラメーターの意味をMicrosoft公式資料と照合する\n4. スタック上のドライバー・直近の更新を確認する\n5. 該当ドライバーを更新またはロールバックし、再発時はダンプを提供元へ渡す",
+      "microsoftDetail": {
+        "cause": "ドライバーが解放済みプール領域を読み取りまたは書き込みした可能性。解放後のポインター利用や非同期処理の寿命管理不備など、ドライバーのメモリ管理を調査する。",
+        "solution": "WinDbgで!analyze -vを実行し、カーネルスタック上のドライバー名とパラメーターを確認する。パラメーター1は参照メモリアドレス、2は0=読み取り/1=書き込み、3は0=カーネルモード/1=ユーザーモード、4は予約値。該当ドライバーを更新・ロールバックし、必要ならベンダーへダンプを提供する。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc6--driver-caught-modifying-freed-pool",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：参照されたメモリアドレス。",
+          "パラメーター2：0=読み取り、1=書き込み。",
+          "パラメーター3：0=カーネルモード、1=ユーザーモード。",
+          "パラメーター4：予約済み。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc6--driver-caught-modifying-freed-pool",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "障害コンポーネントは現在のカーネルスタックに表示される。"
+      }
     },
     {
       "id": "SC-INDEX-000000C7",
       "type": "stopcode",
       "title": "TIMER_OR_DPC_INVALID",
       "code": "0x000000C7",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「TIMER_OR_DPC_INVALID」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000C7」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "カーネルタイマーまたは遅延プロシージャ呼び出し（DPC）が、そのオブジェクトを置くことが許可されていないメモリ領域で検出されたことを示す。",
+      "cause": "ドライバーがタイマーまたはDPCをキャンセルする前に、そのオブジェクトが存在するメモリを解放した可能性が高い。DPCルーチンでAPC無効カウントを正しく戻さないケースもある。",
+      "solution": "WinDbgで!analyze -vを実行し、パラメーター1のサブタイプに応じてタイマー/DPCオブジェクト、ルーチン、プロセッサ番号、APC無効カウントを確認する。スタック上のドライバーを特定し、ドライバー更新・ロールバックを行う。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -21460,44 +21502,53 @@
         "TIMER_OR_DPC_INVALID",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "C7",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc7--timer-or-dpc-invalid",
       "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc7--timer-or-dpc-invalid",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
       "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち",
       "microsoftDetail": {
-        "cause": "カーネルタイマーまたは遅延プロシージャ呼び出し（DPC）が、許可されていないメモリ領域で検出された状態です。一般的には、ドライバーがタイマーまたはDPCをキャンセルする前に、そのオブジェクトが存在するメモリを解放したことが原因です。",
+        "cause": "ドライバーがタイマーまたはDPCをキャンセルする前に、そのオブジェクトが存在するメモリを解放した可能性が高い。DPCルーチンでAPC無効カウントを正しく戻さないケースもある。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1のサブタイプに応じてタイマー/DPCオブジェクト、ルーチン、プロセッサ番号、APC無効カウントを確認する。スタック上のドライバーを特定し、ドライバー更新・ロールバックを行う。",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc7--timer-or-dpc-invalid",
+        "reviewStatus": "未確認",
         "parameterDetails": [
-          "パラメーター1：違反サブコードです。0x0＝タイマーオブジェクト、0x1＝DPCオブジェクト、0x2＝DPCルーチン、0x3＝DPCのプロセッサ番号不正、0x4＝DPC実行中のAPC無効化カウント変化、0x5＝タイマーDPC実行中のAPC無効化カウント変化です。",
-          "パラメーター2：サブコード0x0ではタイマーオブジェクトのアドレス、0x1ではDPCオブジェクトのアドレス、0x2ではDPCルーチンのアドレス、0x3ではDPCオブジェクトのアドレス、0x4/0x5ではDPCルーチンのアドレスです。",
-          "パラメーター3：サブコード0x0～0x2では検査対象メモリ範囲の開始アドレス、0x3ではプロセッサ番号、0x4/0x5ではDPC呼び出し前のスレッドのAPC無効化カウントです。",
-          "パラメーター4：サブコード0x0～0x2では検査対象メモリ範囲の終了アドレス、0x3ではシステム内のプロセッサ数、0x4/0x5ではDPC実行後のスレッドのAPC無効化カウントです。",
-          "注意：パラメーター2～4の意味はパラメーター1のサブコードによって変わります。0x4/0x5では実行前後のAPC無効化カウントの差を確認します。"
+          "パラメーター1=0：タイマーオブジェクトが不許可のメモリブロック内で検出。",
+          "パラメーター1=1：DPCオブジェクトが不許可のメモリブロック内で検出。",
+          "パラメーター1=2：DPCルーチンが不許可のメモリ領域で検出。",
+          "パラメーター1=3：DPCオブジェクトのプロセッサ番号が不正。",
+          "パラメーター1=4または5：DPC/タイマーDPC実行中にAPC無効カウントが変更。"
         ],
         "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc7--timer-or-dpc-invalid",
-        "parameterReviewStatus": "Microsoft Learn日本語版の個別Bug Check資料と照合済み。公開前の二次確認待ち",
-        "reviewStatus": "未確認"
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "タイマーまたはDPCをキャンセルする前にメモリを解放したドライバーが典型原因。"
       },
       "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc7--timer-or-dpc-invalid",
-      "parameterReviewStatus": "Microsoft Learn日本語版の個別Bug Check資料と照合済み。公開前の二次確認待ち"
+      "parameterReviewStatus": "Microsoft Learn日本語版の個別Bug Check資料と照合済み。公開前の二次確認待ち",
+      "steps": "1. 停止パラメーターとダンプファイルを保存する\n2. WinDbgで!analyze -vを実行する\n3. パラメーターの意味をMicrosoft公式資料と照合する\n4. スタック上のドライバー・直近の更新を確認する\n5. 該当ドライバーを更新またはロールバックし、再発時はダンプを提供元へ渡す"
     },
     {
       "id": "SC-INDEX-000000C8",
       "type": "stopcode",
       "title": "IRQL_UNEXPECTED_VALUE",
       "code": "0x000000C8",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「IRQL_UNEXPECTED_VALUE」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000C8」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "プロセッサのIRQLが、その時点で期待される値と異なることを示す。",
+      "cause": "デバイスドライバーまたは低レベルプログラムがIRQLを変更した後、元の値へ戻さなかった可能性がある。スピンロック取得後に解放し忘れるなど、IRQLの対になる操作が崩れたケースが候補。",
+      "solution": "WinDbgで!analyze -vを実行し、パラメーター1のCurrent IRQL・Expected IRQL・UniqueValueを読み解く。UniqueValueに応じてAPC、コールアウト、割り込みServiceRoutine等のパラメーター2～4を確認する。スタックから関連ドライバーを特定し、更新・ロールバックを行う。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -21507,29 +21558,48 @@
         "IRQL_UNEXPECTED_VALUE",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "C8",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc8--irql-unexpected-value",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc8--irql-unexpected-value",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
       "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち",
+      "steps": "1. 停止パラメーターとダンプファイルを保存する\n2. WinDbgで!analyze -vを実行する\n3. パラメーターの意味をMicrosoft公式資料と照合する\n4. スタック上のドライバー・直近の更新を確認する\n5. 該当ドライバーを更新またはロールバックし、再発時はダンプを提供元へ渡す",
+      "microsoftDetail": {
+        "cause": "デバイスドライバーまたは低レベルプログラムがIRQLを変更した後、元の値へ戻さなかった可能性がある。スピンロック取得後に解放し忘れるなど、IRQLの対になる操作が崩れたケースが候補。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1のCurrent IRQL・Expected IRQL・UniqueValueを読み解く。UniqueValueに応じてAPC、コールアウト、割り込みServiceRoutine等のパラメーター2～4を確認する。スタックから関連ドライバーを特定し、更新・ロールバックを行う。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc8--irql-unexpected-value",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：(Current IRQL << 16) | (Expected IRQL << 8) | UniqueValue。",
+          "パラメーター2～4：UniqueValueにより意味が変わる。0/1はAPC関連、2はコールアウト、3は割り込みServiceRoutine、0xFEはAPC無効状態。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc8--irql-unexpected-value",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "パラメーター2～4はUniqueValueに依存するため固定の意味として解釈しない。"
+      }
     },
     {
       "id": "SC-INDEX-000000C9",
       "type": "stopcode",
       "title": "DRIVER_VERIFIER_IOMANAGER_VIOLATION",
       "code": "0x000000C9",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_VERIFIER_IOMANAGER_VIOLATION」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000C9」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "Driver VerifierのI/O Verificationが検出したI/O処理違反を示す。パラメーター1が違反種別を識別し、IRP、デバイスオブジェクト、IRQL、I/O完了処理などの不正が含まれる。",
+      "cause": "Driver Verifierが監視対象ドライバーのI/O処理違反を検出した。IRPの不正解放、無効なデバイスオブジェクト、IRQL不整合、I/O完了処理やキャンセルルーチンの誤りなど、サブコードにより原因が異なる。",
+      "solution": "WinDbgで!analyze -vを実行し、パラメーター1をMicrosoftの0xC9サブコード表と照合する。I/O Verificationが有効な場合に発生するため、意図せずVerifierを有効にした場合は設定を確認し、必要に応じて解除する。該当ドライバーを更新・ロールバックする。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -21539,29 +21609,49 @@
         "DRIVER_VERIFIER_IOMANAGER_VIOLATION",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "C9",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc9--driver-verifier-iomanager-violation",
       "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc9--driver-verifier-iomanager-violation",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
       "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち",
+      "steps": "1. 停止パラメーターとダンプファイルを保存する\n2. WinDbgで!analyze -vを実行する\n3. パラメーターの意味をMicrosoft公式資料と照合する\n4. スタック上のドライバー・直近の更新を確認する\n5. 該当ドライバーを更新またはロールバックし、再発時はダンプを提供元へ渡す",
+      "microsoftDetail": {
+        "cause": "Driver Verifierが監視対象ドライバーのI/O処理違反を検出した。IRPの不正解放、無効なデバイスオブジェクト、IRQL不整合、I/O完了処理やキャンセルルーチンの誤りなど、サブコードにより原因が異なる。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1をMicrosoftの0xC9サブコード表と照合する。I/O Verificationが有効な場合に発生するため、意図せずVerifierを有効にした場合は設定を確認し、必要に応じて解除する。該当ドライバーを更新・ロールバックする。",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc9--driver-verifier-iomanager-violation",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：I/O Verification違反の種類。",
+          "パラメーター2～4：違反サブコードごとにIRP、デバイスオブジェクト、IRQL、ステータス等を示す。",
+          "一部のI/O Verificationエラーは画面上で0xC9ではなくIO SYSTEM VERIFICATION ERRORまたはWDM DRIVER ERROR XXXと表示される場合がある。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc9--driver-verifier-iomanager-violation",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "0xC9はDriver VerifierのI/O Verificationが選択されている場合に発生する。"
+      }
     },
     {
       "id": "SC-INDEX-000000CB",
       "type": "stopcode",
       "title": "DRIVER_LEFT_LOCKED_PAGES_IN_PROCESS",
       "code": "0x000000CB",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_LEFT_LOCKED_PAGES_IN_PROCESS」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000CB」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "ドライバーまたはI/OマネージャーがI/O処理後にロックしたページを解放しなかったことを示す。",
+      "cause": "ドライバーがロックしたメモリページを解放し忘れた可能性。Microsoft資料では、TrackLockedPagesレジストリ値がDWORD 1の場合にこのBug Checkが発行され、設定がない場合は情報量の少ない0x76 PROCESS_HAS_LOCKED_PAGESが発行される。Driver VerifierのPool Trackingでも発生する。",
+      "solution": "WinDbgで!analyze -vを実行し、!lockedpagesでロックされたMDLを調べる。パラメーター3はロックされたページを含むMDL、4はページ数。Driver Verifier Pool Trackingを使っていた場合は!verifierで追跡情報を確認する。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -21571,20 +21661,41 @@
         "DRIVER_LEFT_LOCKED_PAGES_IN_PROCESS",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "CB",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcb--driver-left-locked-pages-in-process",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcb--driver-left-locked-pages-in-process",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
       "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち",
+      "steps": "1. 停止パラメーターとダンプファイルを保存する\n2. WinDbgで!analyze -vを実行する\n3. パラメーターの意味をMicrosoft公式資料と照合する\n4. スタック上のドライバー・直近の更新を確認する\n5. 該当ドライバーを更新またはロールバックし、再発時はダンプを提供元へ渡す",
+      "microsoftDetail": {
+        "cause": "ドライバーがロックしたメモリページを解放し忘れた可能性。Microsoft資料では、TrackLockedPagesレジストリ値がDWORD 1の場合にこのBug Checkが発行され、設定がない場合は情報量の少ない0x76 PROCESS_HAS_LOCKED_PAGESが発行される。Driver VerifierのPool Trackingでも発生する。",
+        "solution": "WinDbgで!analyze -vを実行し、!lockedpagesでロックされたMDLを調べる。パラメーター3はロックされたページを含むMDL、4はページ数。Driver Verifier Pool Trackingを使っていた場合は!verifierで追跡情報を確認する。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcb--driver-left-locked-pages-in-process",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：内部ロック追跡構造体のアドレス。",
+          "パラメーター2：予約値（0）。",
+          "パラメーター3：ロックされたページを含むMDLのアドレス。",
+          "パラメーター4：ロックされたページ数。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcb--driver-left-locked-pages-in-process",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "TrackLockedPagesがDWORD 1の場合に0xCBが発行される。未設定時は0x76になる場合がある。"
+      }
     },
     {
       "id": "SC-INDEX-000000CC",
@@ -21655,9 +21766,9 @@
       "type": "stopcode",
       "title": "DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS",
       "code": "0x000000CE",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000CE」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "ドライバーが保留中の操作をキャンセルせずにアンロードされたことを示す。",
+      "cause": "ドライバーがアンロード前に、保留中のDPC、ワーカースレッド、Lookaside List等をキャンセル・解放しなかった可能性。",
+      "solution": "WinDbgで!analyze -vを実行し、パラメーター1（参照メモリアドレス）、2（0=読み取り/1=書き込み）、3（判明している場合は参照命令アドレス）を確認する。原因ドライバー名はブルースクリーンやKiBugCheckDriverに記録される場合がある。該当ドライバーや関連ソフトを更新・ロールバック・削除する。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -21667,20 +21778,41 @@
         "DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "CE",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xce--driver-unloaded-without-cancelling-pending-operations",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xce--driver-unloaded-without-cancelling-pending-operations",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
       "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち",
+      "steps": "1. 停止パラメーターとダンプファイルを保存する\n2. WinDbgで!analyze -vを実行する\n3. パラメーターの意味をMicrosoft公式資料と照合する\n4. スタック上のドライバー・直近の更新を確認する\n5. 該当ドライバーを更新またはロールバックし、再発時はダンプを提供元へ渡す",
+      "microsoftDetail": {
+        "cause": "ドライバーがアンロード前に、保留中のDPC、ワーカースレッド、Lookaside List等をキャンセル・解放しなかった可能性。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1（参照メモリアドレス）、2（0=読み取り/1=書き込み）、3（判明している場合は参照命令アドレス）を確認する。原因ドライバー名はブルースクリーンやKiBugCheckDriverに記録される場合がある。該当ドライバーや関連ソフトを更新・ロールバック・削除する。",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xce--driver-unloaded-without-cancelling-pending-operations",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：参照されたメモリアドレス。",
+          "パラメーター2：0=読み取り、1=書き込み。",
+          "パラメーター3：判明している場合、参照した命令のアドレス。",
+          "パラメーター4：予約済み。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xce--driver-unloaded-without-cancelling-pending-operations",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "アンロード前にDPC・ワーカースレッド・Lookaside List等をキャンセルしなかったドライバーが原因。"
+      }
     },
     {
       "id": "SC-INDEX-000000CF",
@@ -21719,9 +21851,9 @@
       "type": "stopcode",
       "title": "DRIVER_CORRUPTED_MMPOOL",
       "code": "0x000000D0",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_CORRUPTED_MMPOOL」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000D0」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "カーネルが高すぎるIRQLでページ可能メモリ、または無効なメモリへアクセスしたことを示す。Microsoft資料では、システムプールを破損したドライバーが原因である可能性が高く、通常PAGE_SIZE以上の大きな割り当て破損で発生する。小さな割り当てでは0xC5になる場合がある。",
+      "cause": "ドライバーによるシステムプール破損、バッファ境界越え、無効なポインター参照など。0xC5より大きな割り当ての破損に関連する。",
+      "solution": "WinDbgで!analyze -vを実行し、パラメーター1（参照メモリアドレス）、2（IRQL）、3（0=読み取り/1=書き込み）、4（参照命令アドレス）を確認する。最近導入したソフトウェアやドライバーを確認し、メーカー提供版へ更新・ロールバックする。必要に応じてDriver VerifierのSpecial Poolを対象ドライバーに限定して使う。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -21731,20 +21863,41 @@
         "DRIVER_CORRUPTED_MMPOOL",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "D0",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプファイル"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0xd0--driver-corrupted-mmpool",
       "sourceUrls": [
+        "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0xd0--driver-corrupted-mmpool",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
+      "reviewStatus": "未確認",
       "verificationStatus": "verified",
       "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料に基づく。追加の実機・OS別確認待ち",
+      "steps": "1. 停止パラメーターとダンプファイルを保存する\n2. WinDbgで!analyze -vを実行する\n3. パラメーターの意味をMicrosoft公式資料と照合する\n4. スタック上のドライバー・直近の更新を確認する\n5. 該当ドライバーを更新またはロールバックし、再発時はダンプを提供元へ渡す",
+      "microsoftDetail": {
+        "cause": "ドライバーによるシステムプール破損、バッファ境界越え、無効なポインター参照など。0xC5より大きな割り当ての破損に関連する。",
+        "solution": "WinDbgで!analyze -vを実行し、パラメーター1（参照メモリアドレス）、2（IRQL）、3（0=読み取り/1=書き込み）、4（参照命令アドレス）を確認する。最近導入したソフトウェアやドライバーを確認し、メーカー提供版へ更新・ロールバックする。必要に応じてDriver VerifierのSpecial Poolを対象ドライバーに限定して使う。",
+        "sourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0xd0--driver-corrupted-mmpool",
+        "reviewStatus": "未確認",
+        "parameterDetails": [
+          "パラメーター1：参照されたメモリアドレス。",
+          "パラメーター2：参照時のIRQL。",
+          "パラメーター3：0=読み取り、1=書き込み。",
+          "パラメーター4：メモリを参照した命令のアドレス。"
+        ],
+        "parameterSourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0xd0--driver-corrupted-mmpool",
+        "parameterReviewStatus": "Microsoft Learn個別コード資料を参照して転記。再確認待ち",
+        "notes": "0xD0は通常PAGE_SIZE以上の大きな割り当て破損、0xC5は小さな割り当て破損として区別される。"
+      }
     },
     {
       "id": "SC-INDEX-000000D2",
