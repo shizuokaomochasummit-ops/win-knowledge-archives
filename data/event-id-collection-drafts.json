@@ -1368,9 +1368,9 @@
       ],
       "code": "Event ID 4768",
       "title": "Kerberos - Event ID 4768 Kerberos認証チケット（TGT）が要求された",
-      "description": "ドメインコントローラーのKDCがKerberos TGTを発行するたびに生成。Status/Result Codeが0x0以外なら失敗。0x10・0x18では本イベントでなく4771が生成される。",
-      "cause": "認証要求そのものを記録する監査イベント。失敗時はStatus/Result Code、アカウント、接続元IP、暗号化方式を確認。2025年1月以降の更新適用Serverでは新しいフィールドも確認する。",
-      "solution": "イベントXMLのStatus、TargetUserName、IpAddress、TicketEncryptionType、MSDS-SupportedEncryptionTypes等を確認。監査設定とDC上の発生条件を確認する。",
+      "description": "ドメインコントローラーのKDCがKerberos TGT要求を処理するたびに生成される監査イベント。成功監査と失敗監査の両方があり、失敗のうち事前認証失敗は通常4771として記録される。4768に4771のFailure Codeを混同して記載しない。",
+      "cause": "TGT要求の記録であり、イベントの存在だけで障害とは限らない。失敗時はResult Code、アカウント、接続元IP、暗号化方式を確認する。0x19など追加事前認証要求の一部は相互運用時に正常なプロトコル応答となることがある。",
+      "solution": "イベントXMLのStatus/Result Code、TargetUserName、IpAddress、TicketEncryptionTypeを確認する。Windows Server 2016以降では2025年1月14日以降のセキュリティ累積更新適用後にイベントVersionと追加フィールド（Available Keys、MSDS-SupportedEncryptionTypes等）が変わるため、OSビルドと更新状態を記録して解析する。4771、4625、4740と照合する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -1389,8 +1389,7 @@
       "sourceTitle": "Microsoft Learn - 4768(S, F): A Kerberos authentication ticket (TGT) was requested",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
-        "https://learn.microsoft.com/ja-jp/windows-server/security/kerberos/detect-remediate-rc4-kerberos"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-authentication-service"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -1555,7 +1554,9 @@
       "id": "DRAFT-EVENT-MS-AUDIT-4772",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "eventProviders": [],
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
       "eventLog": "Security",
       "eventProviderScope": "Microsoft LearnのAudit Kerberos Authentication Service公式資料に4772(F)が記載。Provider・Channelの個別Event XMLは未照合のためProviderは候補扱い。",
       "eventIds": [
@@ -1563,9 +1564,9 @@
       ],
       "code": "Event ID 4772",
       "title": "Kerberos - Event ID 4772 Kerberos認証チケット要求に失敗した",
-      "description": "Kerberos Authentication Serviceの処理で、KDCがKerberos認証チケット（TGT）要求を処理できなかったことを示す失敗監査イベント。4771（Kerberos事前認証失敗）とは別のイベントIDとして扱う。",
-      "cause": "要求失敗の具体的理由はイベントのFailure Code、対象アカウント、要求元、KDC状態などで判断する。4771と同一視しない。",
-      "solution": "Securityログでイベント詳細/XMLを確認し、Failure Code、アカウント、要求元、時刻を確認する。関連する4768・4771・4625・4740と照合し、監査ポリシーAudit Kerberos Authentication Serviceの設定も確認する。",
+      "description": "KDCがKerberos認証サービス（AS）によるTGT要求を処理できず、チケット要求が失敗したことを示す監査イベント。4771は事前認証失敗を示す別イベントであり、4772と同一視しない。",
+      "cause": "TGT要求失敗の結果イベント。失敗コード、対象アカウント、要求元、KDCの状態など、イベント本文と関連ログで原因を特定する。",
+      "solution": "SecurityログのイベントXMLでFailure Code、TargetUserName、IpAddress、PreAuthType等、実際に存在するフィールドを確認する。4768・4771・4625・4740、DCのDNS・時刻同期・証明書状態と照合する。監査サブカテゴリAudit Kerberos Authentication Serviceの成功/失敗設定も確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -1584,7 +1585,7 @@
       "sourceTitle": "Microsoft Learn - Audit Kerberos Authentication Service",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-authentication-service",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -8191,9 +8192,9 @@
       ],
       "code": "Event ID 4773",
       "title": "Kerberos - Event ID 4773 Kerberosサービスチケット要求失敗",
-      "description": "Kerberosサービスチケット要求が失敗したことを示す監査イベント。Kerberos Service Ticket Operations監査カテゴリに属する。",
-      "cause": "サービスチケット要求の失敗。詳細な理由はイベント内のFailure Code、要求先サービス、アカウント、DCの状態等によって異なる。",
-      "solution": "SecurityログのEvent 4773を開き、Failure Code、Service Name、Account Name、Client Address等を確認。関連する4769やKDC・DNS・時刻同期のイベントと照合する。",
+      "description": "KDCがKerberosサービスチケット（TGS）要求を処理できず、サービスチケット要求が失敗したことを示す監査イベント。4773は失敗イベントであり、成功・失敗を記録する4769とは区別する。",
+      "cause": "サービスチケット要求の失敗。Failure Code、要求先サービス、アカウント、接続元、暗号化方式などにより原因が異なる。",
+      "solution": "SecurityログのEvent 4773でFailure Code、Service Name、Account Name、Client Addressなど実際のイベントフィールドを確認する。4769の同時刻記録、SPN、サービスアカウント、DNS、時刻同期、暗号化方式を照合する。Audit Kerberos Service Ticket OperationsのFailure監査設定も確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8212,7 +8213,7 @@
       "sourceTitle": "Microsoft Learn - Audit Kerberos Service Ticket Operations",
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-service-ticket-operations",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
