@@ -15875,7 +15875,7 @@
       ],
       "code": "Event ID 8194",
       "title": "System Restore - Event ID 8194 復元ポイント作成成功の記録例",
-      "description": "Microsoft Q&AのWindowsクライアント事例で、ApplicationログのSystem Restore関連イベント8194が復元ポイント作成成功の記録として報告されている。Provider/Sourceと本文を確認し、VSS Providerの同番号イベントと混同しない。",
+      "description": "Microsoft Q&AのWindowsクライアント利用者事例では、ApplicationログのSystem Restore関連イベント8194が復元ポイント作成時に記録された例がある。ただし、Microsoft公式資料はこのEvent IDの意味を定義していない。Provider/Source、Channel、イベント本文を実機で確認し、VSS Providerの同番号イベントと混同しない。復元操作の成功判定はイベント番号だけで行わず、Get-ComputerRestorePoint -LastStatus等で確認する。",
       "cause": "System Restoreの復元ポイント作成/復元処理の結果を示すイベント候補。失敗時のHRESULT、対象復元ポイント、直前の操作、VSS/Volsnap/ストレージイベントを照合する。イベント番号のみでは根本原因を特定できない。",
       "solution": "イベントXMLからProvider、Channel、時刻、HRESULT、Process/Operation、Restore Point IDを取得し、VSS WriterとVolsnap/Disk/Ntfsログを同時刻で照合する。",
       "status": "要確認",
@@ -15898,7 +15898,8 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/answers/questions/3870109/restore-point-log-files",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-computerrestorepoint",
-        "https://learn.microsoft.com/en-us/windows/win32/sr/about-system-restore"
+        "https://learn.microsoft.com/en-us/windows/win32/sr/about-system-restore",
+        "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/restore-computer"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -15912,14 +15913,14 @@
         "Volsnap"
       ],
       "steps": [
-        "イベントビューアーでApplicationログとApplications and Services Logs > Microsoft > Windows > SystemRestore > Operationalを分けて確認する。SystemRestore Operationalが存在しない場合は、実機で利用可能なログを確認する。",
-        "イベントのGeneralとDetails > XMLからProvider、Channel、Event ID、HRESULT、Operation、Process、Restore Point ID、時刻を記録する。IDだけでVSS Providerの同番号イベントと混同しない。",
-        "管理者PowerShellでGet-ComputerRestorePointを実行し、作成済み復元ポイントのSequenceNumber、Description、CreationTimeを確認する。直近処理の状態はGet-ComputerRestorePoint -LastStatusで確認する。",
-        "同時刻のApplicationログにあるVSSイベント、SystemログのVolsnap/Disk/Ntfs/StorPortイベントを照合し、復元ポイントの作成・保持・復元のどの段階で失敗したか切り分ける。",
-        "System Protectionの対象ドライブ設定、空き容量、VSS保存領域を確認する。既存復元ポイントを削除する前に、削除で戻せなくなる復旧地点を確認する。",
-        "再現時はイベントXMLとGet-ComputerRestorePointの出力を保存し、OSビルドと復元操作の前後関係を添えて調査する。"
+        "イベントビューアーのWindowsログ > ApplicationでSource/Provider、Event ID、Channel、General本文、Details > XMLを保存する。System Restoreの8194という番号だけで成功と断定せず、本文の処理内容を確認する。",
+        "Applications and Services Logs > Microsoft > Windows > SystemRestore > Operationalが存在する場合は、Applicationログとは別に確認し、ProviderとChannelを記録する。",
+        "管理者PowerShellでGet-ComputerRestorePointを実行し、復元ポイントのCreationTime、Description、SequenceNumberを確認する。",
+        "直近のシステム復元操作の結果はGet-ComputerRestorePoint -LastStatusで確認する。Microsoft LearnがこのコマンドレットをWindows 10等のクライアントOS向けに説明している。",
+        "復元操作後はRestore-Computerの結果、再起動後の状態、対象復元ポイントを照合する。イベントIDだけで成功・失敗を判定しない。",
+        "同時刻のVSS、Volsnap、Disk、Ntfsイベントを確認する場合も、Provider/ChannelとイベントXMLを照合し、同番号の別Providerイベントと混同しない。"
       ],
-      "supportingSourceNote": "イベント番号と成功/失敗の対応はMicrosoft Q&Aの利用者回答に基づく未検証情報。Microsoft公式PowerShell資料はGet-ComputerRestorePointがWindows 10等のクライアントOSで復元ポイント一覧と直近復元状態を取得できると説明。System Restoreの一般的な機能・復元ポイントの目的はMicrosoft Learnで確認できる。OS/ビルドごとのEvent ID定義は実機のProvider/Channel/XMLで再検証する。",
+      "supportingSourceNote": "Event ID 8194の意味はMicrosoft公式Event IDリファレンスで確認できていない。Microsoft Q&Aの利用者投稿を候補情報として保持し、公式PowerShell資料で復元ポイント一覧と直近復元状態の確認方法を補強。イベント本文とGet-ComputerRestorePoint -LastStatusで実機検証する。",
       "updatedAt": "2026-12-19"
     },
     {
@@ -15937,7 +15938,7 @@
       ],
       "code": "Event ID 8199",
       "title": "System Restore - Event ID 8199 復元操作失敗の記録例",
-      "description": "Microsoft Q&AのWindowsクライアント事例で、SystemRestore/Operationalログの8199が復元操作失敗の記録として報告されている。イベントIDの意味はOSビルド・Provider・Channelで確認し、番号だけで失敗原因を断定しない。",
+      "description": "Microsoft Q&Aの利用者回答間でSystem Restore関連Event IDの説明に食い違いがある。Operationalログの8199を成功初期化とする投稿がある一方、別回答は8199を失敗と説明し、さらに8196/8198/8197を開始・成功・失敗とする別の対応表も示している。Microsoft公式資料でこの番号対応を確認できていないため、8199を失敗イベントと断定しない。Provider/Channel/本文、OSビルドを実機で確認する。",
       "cause": "System Restoreの復元ポイント作成/復元処理の結果を示すイベント候補。失敗時のHRESULT、対象復元ポイント、直前の操作、VSS/Volsnap/ストレージイベントを照合する。イベント番号のみでは根本原因を特定できない。",
       "solution": "イベントXMLからProvider、Channel、時刻、HRESULT、Process/Operation、Restore Point IDを取得し、VSS WriterとVolsnap/Disk/Ntfsログを同時刻で照合する。",
       "status": "要確認",
@@ -15960,7 +15961,8 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/answers/questions/3870109/restore-point-log-files",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-computerrestorepoint",
-        "https://learn.microsoft.com/en-us/windows/win32/sr/about-system-restore"
+        "https://learn.microsoft.com/en-us/windows/win32/sr/about-system-restore",
+        "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/restore-computer"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -15974,14 +15976,14 @@
         "Volsnap"
       ],
       "steps": [
-        "イベントビューアーでApplicationログとApplications and Services Logs > Microsoft > Windows > SystemRestore > Operationalを分けて確認する。SystemRestore Operationalが存在しない場合は、実機で利用可能なログを確認する。",
-        "イベントのGeneralとDetails > XMLからProvider、Channel、Event ID、HRESULT、Operation、Process、Restore Point ID、時刻を記録する。IDだけでVSS Providerの同番号イベントと混同しない。",
-        "管理者PowerShellでGet-ComputerRestorePointを実行し、作成済み復元ポイントのSequenceNumber、Description、CreationTimeを確認する。直近処理の状態はGet-ComputerRestorePoint -LastStatusで確認する。",
-        "同時刻のApplicationログにあるVSSイベント、SystemログのVolsnap/Disk/Ntfs/StorPortイベントを照合し、復元ポイントの作成・保持・復元のどの段階で失敗したか切り分ける。",
-        "System Protectionの対象ドライブ設定、空き容量、VSS保存領域を確認する。既存復元ポイントを削除する前に、削除で戻せなくなる復旧地点を確認する。",
-        "再現時はイベントXMLとGet-ComputerRestorePointの出力を保存し、OSビルドと復元操作の前後関係を添えて調査する。"
+        "Applications and Services Logs > Microsoft > Windows > SystemRestore > Operationalが存在する場合、イベント8199のGeneral本文とDetails > XMLを保存し、Provider、Channel、EventRecordID、時刻、HRESULTを記録する。",
+        "同じ番号のApplicationログイベントやVSS Providerのイベントと混同しない。ログ名とProviderを必ずセットで扱う。",
+        "Microsoft Q&A内でも8199の成功/失敗の説明に矛盾があるため、Event ID 8199単独で復元失敗と判定しない。8196/8197/8198も固定的な意味として採用せず、イベント本文で判断する。",
+        "管理者PowerShellでGet-ComputerRestorePoint -LastStatusを実行し、最新の復元操作の結果を確認する。Microsoft Learnはこの方法を公式に説明している。",
+        "Get-ComputerRestorePointで復元ポイント一覧とSequenceNumber、CreationTimeを取得し、対象の復元ポイントと操作時刻を照合する。",
+        "失敗が確認できた場合は、同時刻のVSS/Volsnap/Disk/Ntfsイベント、HRESULT、復元対象、OSビルドを収集して原因を切り分ける。"
       ],
-      "supportingSourceNote": "イベント番号と成功/失敗の対応はMicrosoft Q&Aの利用者回答に基づく未検証情報。Microsoft公式PowerShell資料はGet-ComputerRestorePointがWindows 10等のクライアントOSで復元ポイント一覧と直近復元状態を取得できると説明。System Restoreの一般的な機能・復元ポイントの目的はMicrosoft Learnで確認できる。OS/ビルドごとのEvent ID定義は実機のProvider/Channel/XMLで再検証する。",
+      "supportingSourceNote": "Microsoft Q&Aの利用者回答にEvent ID 8199の成功/失敗の相反する説明があり、8196/8197/8198との対応も回答間で不一致。Microsoft公式資料はGet-ComputerRestorePoint -LastStatusで最新の復元操作状態を確認する方法を提供するが、これらのEvent IDの意味は公式に裏付けられていない。誤診防止のためunverifiedのまま保持。",
       "updatedAt": "2026-12-19"
     }
   ]
