@@ -125,6 +125,12 @@
       color: #334155;
     }
 
+    .title-toggle.type-errorcode {
+      background: #eff6ff;
+      border-left-color: #2563eb;
+      color: #1e40af;
+    }
+
     .title-toggle.event-severity-critical,
     .title-toggle.event-severity-error {
       background: #fff1f2;
@@ -267,6 +273,7 @@
     <option value="all">すべて</option>
     <option value="stopcode">Stop Code</option>
     <option value="eventid">Event ID</option>
+    <option value="errorcode">Windowsエラーコード</option>
     <option value="windows_issue">Windows障害情報（メーカー情報含む）</option>
     <option value="troubleshooting_reference">対処・トラシュー</option>
     <option value="eventlog_reference">イベントログ診断</option>
@@ -397,6 +404,7 @@
   const NETWORK_DIAGNOSTICS_URL = "./data/network-diagnostic-drafts.json";
   const NETWORK_EVENTS_URL = "./data/network-event-drafts.json";
   const EVENT_ID_COLLECTION_URL = "./data/event-id-collection-drafts.json";
+  const ERROR_CODE_DRAFTS_URL = "./data/error-code-drafts.json";
   const COMMANDS_URL = "./data/commands.json";
   const DB_NAME = "WindowsKnowledgeDB";
   const STORE_NAME = "data";
@@ -1197,6 +1205,7 @@
       const typeClass = {
         stopcode: "type-stopcode",
         eventid: "type-eventid",
+        errorcode: "type-errorcode",
         windows_issue: "type-windows_issue"
       }[item.type];
       if (typeClass) titleButton.classList.add(typeClass);
@@ -1228,7 +1237,7 @@
       }
 
       const listTitle =
-        ["stopcode", "eventid"].includes(item.type) && item.code
+        ["stopcode", "eventid", "errorcode"].includes(item.type) && item.code
           ? item.code
           : item.title || item.name || "名称未設定";
       titleButton.textContent =
@@ -1830,7 +1839,7 @@
 
     const label = category === "eventid"
       ? "検索結果（" + eventOsLabel() + "）"
-      : "検索結果";
+      : category === "errorcode" ? "エラーコード検索結果" : "検索結果";
     showItems(items, label);
   }
 
@@ -1870,19 +1879,20 @@
 
     $("updateStatus").textContent =
       "最新データを取得しています...";
-    showImportProgress("データファイルに接続しています...", 0, "準備中：登録済み・未確認・ネットワーク診断・ネットワークイベント・Event ID専用データの5ファイル", true);
+    showImportProgress("データファイルに接続しています...", 0, "準備中：登録済み・未確認・ネットワーク診断・ネットワークイベント・Event ID専用・エラーコードの6ファイル", true);
 
     try {
-      const [response, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse] = await Promise.all([
+      const [response, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse] = await Promise.all([
         fetch(DATA_URL, { cache: "no-store" }),
         fetch(DRAFTS_URL, { cache: "no-store" }),
         fetch(NETWORK_DIAGNOSTICS_URL, { cache: "no-store" }),
         fetch(NETWORK_EVENTS_URL, { cache: "no-store" }),
-        fetch(EVENT_ID_COLLECTION_URL, { cache: "no-store" })
+        fetch(EVENT_ID_COLLECTION_URL, { cache: "no-store" }),
+        fetch(ERROR_CODE_DRAFTS_URL, { cache: "no-store" })
       ]);
 
-      if (![response, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse].every(x => x.ok)) {
-        throw new Error("ナレッジ5ファイルのいずれかの取得に失敗しました。");
+      if (![response, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse].every(x => x.ok)) {
+        throw new Error("ナレッジ6ファイルのいずれかの取得に失敗しました。");
       }
 
       const responseTotal =
@@ -1890,19 +1900,21 @@
         Number(draftResponse.headers.get("content-length") || 0) +
         Number(networkResponse.headers.get("content-length") || 0) +
         Number(networkEventResponse.headers.get("content-length") || 0) +
-        Number(eventCollectionResponse.headers.get("content-length") || 0);
+        Number(eventCollectionResponse.headers.get("content-length") || 0) +
+        Number(errorCodeResponse.headers.get("content-length") || 0);
       let receivedBytes = 0;
       const onBytes = bytes => {
         receivedBytes += bytes;
         showImportProgress("ナレッジデータを受信中...", responseTotal > 0 ? receivedBytes / responseTotal * 100 : 0, "受信済み " + Math.round(receivedBytes / 1024).toLocaleString("ja-JP") + " KB" + (responseTotal > 0 ? " / " + Math.round(responseTotal / 1024).toLocaleString("ja-JP") + " KB" : " ・ 全体量を取得中"), responseTotal <= 0);
       };
 
-      const [dataText, draftText, networkText, networkEventText, eventCollectionText] = await Promise.all([
+      const [dataText, draftText, networkText, networkEventText, eventCollectionText, errorCodeText] = await Promise.all([
         readResponseTextWithProgress(response, onBytes),
         readResponseTextWithProgress(draftResponse, onBytes),
         readResponseTextWithProgress(networkResponse, onBytes),
         readResponseTextWithProgress(networkEventResponse, onBytes),
-        readResponseTextWithProgress(eventCollectionResponse, onBytes)
+        readResponseTextWithProgress(eventCollectionResponse, onBytes),
+        readResponseTextWithProgress(errorCodeResponse, onBytes)
       ]);
       showImportProgress("登録済みデータを確認中...", 62, "1 / 5ファイルを解析しています。");
       const data = JSON.parse(dataText);
@@ -1912,11 +1924,13 @@
       const networkData = JSON.parse(networkText);
       const networkEventData = JSON.parse(networkEventText);
       const eventCollectionData = JSON.parse(eventCollectionText);
+      const errorCodeData = JSON.parse(errorCodeText);
       const networkDiagnosticRecords = Array.isArray(networkData.records) ? networkData.records : [];
       const networkEventRecords = Array.isArray(networkEventData.records) ? networkEventData.records : [];
       const dedicatedEventRecords = Array.isArray(eventCollectionData.records) ? eventCollectionData.records : [];
-      const unverifiedCount = (Array.isArray(draftData.knowledge) ? draftData.knowledge.length : 0) + networkDiagnosticRecords.length + networkEventRecords.length + dedicatedEventRecords.length;
-      showImportProgress("取得データを確認しました。", 92, "登録済み " + registeredCount.toLocaleString("ja-JP") + "件 ／ 未確認 " + unverifiedCount.toLocaleString("ja-JP") + "件（ネットワーク診断 " + networkDiagnosticRecords.length.toLocaleString("ja-JP") + "件・イベント " + networkEventRecords.length.toLocaleString("ja-JP") + "件・Event ID専用 " + dedicatedEventRecords.length.toLocaleString("ja-JP") + "件）／ 合計 " + (registeredCount + unverifiedCount).toLocaleString("ja-JP") + "件");
+      const errorCodeRecords = Array.isArray(errorCodeData.records) ? errorCodeData.records : [];
+      const unverifiedCount = (Array.isArray(draftData.knowledge) ? draftData.knowledge.length : 0) + networkDiagnosticRecords.length + networkEventRecords.length + dedicatedEventRecords.length + errorCodeRecords.length;
+      showImportProgress("取得データを確認しました。", 92, "登録済み " + registeredCount.toLocaleString("ja-JP") + "件 ／ 未確認 " + unverifiedCount.toLocaleString("ja-JP") + "件（ネットワーク診断 " + networkDiagnosticRecords.length.toLocaleString("ja-JP") + "件・イベント " + networkEventRecords.length.toLocaleString("ja-JP") + "件・Event ID専用 " + dedicatedEventRecords.length.toLocaleString("ja-JP") + "件・エラーコード " + errorCodeRecords.length.toLocaleString("ja-JP") + "件）／ 合計 " + (registeredCount + unverifiedCount).toLocaleString("ja-JP") + "件");
 
       const validItems = value =>
         Array.isArray(value) && value.every(
@@ -1925,12 +1939,13 @@
 
       if (!validItems(data.knowledge) || !validItems(draftData.knowledge) ||
           !validItems(networkDiagnosticRecords) || !validItems(networkEventRecords) ||
-          !validItems(dedicatedEventRecords) || dedicatedEventRecords.some(x => x.type !== "eventid")) {
+          !validItems(dedicatedEventRecords) || dedicatedEventRecords.some(x => x.type !== "eventid") ||
+          !validItems(errorCodeRecords) || errorCodeRecords.some(x => x.type !== "errorcode")) {
         throw new Error("データ形式またはデータ検証に問題があります。");
       }
 
       const registeredKnowledge = data.knowledge.filter(x => x.type !== "command");
-      const integratedDrafts = [...draftData.knowledge, ...networkDiagnosticRecords, ...networkEventRecords, ...dedicatedEventRecords];
+      const integratedDrafts = [...draftData.knowledge, ...networkDiagnosticRecords, ...networkEventRecords, ...dedicatedEventRecords, ...errorCodeRecords];
       const allIds = integratedDrafts.map(x => x.id);
       // 未確認データ内の内部ID重複は不正として停止する。
       // 登録済みデータとの同一IDは許可し、allItems()側で同一内容を統合する。
@@ -2135,7 +2150,7 @@
 
     const label = category === "eventid"
       ? "一覧（" + eventOsLabel() + "）"
-      : "一覧";
+      : category === "errorcode" ? "エラーコード一覧" : "一覧";
     showItems(items, label);
   });
 
