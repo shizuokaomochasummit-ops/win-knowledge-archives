@@ -392,60 +392,6 @@
       "supportingSourceNote": "Event IDはProvider・ログ名と組み合わせて識別する。WHEAイベントはMicrosoft Q&Aの実例を参照した候補であり、Microsoft公式仕様として確定していない。実機XMLとハードウェアメーカー資料による検証が必要。"
     },
     {
-      "id": "DRAFT-EVENT-SYSBOOT-219",
-      "type": "eventid",
-      "knowledgeLevel": "index",
-      "eventProviders": [
-        "Microsoft-Windows-Kernel-PnP"
-      ],
-      "eventLog": "System",
-      "eventProviderScope": "Microsoft Learnのイベント説明・トラブルシューティング資料、またはMicrosoft Q&Aに掲載されたイベントXML例を参照。実機OSビルド別XMLの検証は未実施。",
-      "eventIds": [
-        "219"
-      ],
-      "code": "Event ID 219",
-      "title": "Windowsシステム・サービス・デバイス - Event ID 219 デバイスドライバーの読み込みに失敗",
-      "description": "起動時などにデバイス用ドライバーの読み込みが失敗したことを示す場合がある。",
-      "cause": "デバイス初期化タイミング、UMDFドライバー、ドライバー互換性やデバイス接続状態など。起動時に記録されても実害がない場合がある。",
-      "solution": "デバイスインスタンスパス、ドライバーパス、同時刻のDriverFrameworks-UserModeイベントを確認し、デバイスが正常動作しているか調べる。",
-      "status": "要確認",
-      "resolution": "",
-      "occurrenceCodes": [
-        "Event ID 219"
-      ],
-      "resolutionCodes": [],
-      "windows": [
-        "Windows client"
-      ],
-      "server": [
-        "Windows Server"
-      ],
-      "manufacturer": "",
-      "product": "Plug and Play",
-      "sourceType": "microsoft_official",
-      "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/setup-upgrade-and-drivers/event-id-219-when-device-plugged-in-windows-system",
-      "sourceTitle": "Microsoft Learn",
-      "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/setup-upgrade-and-drivers/event-id-219-when-device-plugged-in-windows-system"
-      ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "matchedKeywords": [
-        "Event ID",
-        "Windows起動",
-        "シャットダウン",
-        "サービス",
-        "ドライバー",
-        "デバイス",
-        "WHEA",
-        "ハードウェア障害"
-      ],
-      "steps": [],
-      "supportingSourceNote": "Event IDはProvider・ログ名と組み合わせて識別する。WHEAイベントはMicrosoft Q&Aの実例を参照した候補であり、Microsoft公式仕様として確定していない。実機XMLとハードウェアメーカー資料による検証が必要。"
-    },
-    {
       "id": "DRAFT-EVENT-SYSBOOT-17",
       "type": "eventid",
       "knowledgeLevel": "index",
@@ -643,8 +589,8 @@
       "sourceUrls": [
         "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/event-id-219-when-device-plugged-in-windows-system"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID 10118",
@@ -657,8 +603,14 @@
         "WudfRd",
         "起動時"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式記事では、起動時にSCMが未起動のためUMDF reflectorが接続できず、10118を記録して再試行することがあると説明。219も同じ起動タイミングで記録され得る。すべての219を無視してよいという意味ではない。"
+      "steps": [
+        "SystemログでDriverFrameworks-UserMode Event ID 10118を確認する",
+        "同時刻のKernel-PnP Event ID 219（Task 212）を確認する",
+        "起動後に対象デバイスが正常動作しているか確認する",
+        "起動時のみで正常動作している場合は原則対応不要",
+        "起動後も続く、またはデバイスが利用不能の場合はデバイスとドライバーを調査する"
+      ],
+      "supportingSourceNote": "Microsoft公式資料で、起動時にSCMがまだ開始していないためUMDF reflectorが接続できず、Event ID 10118を記録してSCM起動後に再試行する条件を確認。"
     },
     {
       "id": "DRAFT-EVENT-KERNELPNP-219",
@@ -684,7 +636,8 @@
       ],
       "resolutionCodes": [],
       "windows": [
-        "Windows client"
+        "Windows 10",
+        "Windows 11"
       ],
       "server": [],
       "manufacturer": "",
@@ -696,8 +649,8 @@
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/setup-upgrade-and-drivers/event-id-219-when-device-plugged-in-windows-system"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Kernel-PnP",
@@ -713,10 +666,25 @@
         "USB",
         "PCI",
         "ACPI",
-        "HID"
+        "HID",
+        "Event ID",
+        "Windows起動",
+        "シャットダウン",
+        "サービス",
+        "ドライバー",
+        "デバイス",
+        "WHEA",
+        "ハードウェア障害"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式資料は特定の起動時タイミング条件で219/10118を無視できると説明し、すべての219が同条件とは限らないと明記。実機XMLのDriverName・Status・Device InstanceIdで個別分類する。"
+      "steps": [
+        "SystemログでProvider Microsoft-Windows-Kernel-PnP、Event ID 219、Task 212を確認する",
+        "イベント本文・XMLからDriverName、FailureName、Status、デバイスInstanceIdを記録する",
+        "同時刻のDriverFrameworks-UserMode Event ID 10118を確認する",
+        "起動時だけ発生し、対象デバイスが正常動作するなら原則対応不要",
+        "起動後も継続する、またはデバイスが動作しない場合はデバイスマネージャーとメーカー提供ドライバーを調査する"
+      ],
+      "supportingSourceNote": "Microsoft公式資料で、起動時の特定条件におけるKernel-PnP 219（Task 212、System）とDriverFrameworks-UserMode 10118の併発、SCM起動後の再試行、正常動作時に対応不要となる条件を確認。すべての219がこの条件に該当するわけではない。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DEVICESETUP-131",
@@ -16774,6 +16742,65 @@
         "実機のイベントマニフェストで完了状態を確認する"
       ],
       "supportingSourceNote": "Microsoft Q&Aの投稿にあるOperationalログの抽出例に基づく未確認候補。Microsoft公式仕様として確定していないため、実機のイベントXML・OSビルド別マニフェストで検証が必要。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-EVENTLOG-6006",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "EventLog"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft Learn公式資料でSystemログのEventLog Event ID 6006として説明。",
+      "eventIds": [
+        "6006"
+      ],
+      "code": "Event ID 6006",
+      "title": "Windowsシャットダウン / Event ID 6006 イベントログサービス停止",
+      "description": "EventLog ProviderのSystemログに記録され、イベントログサービスが停止したことを示す。正常なシャットダウン過程で記録されることがある。",
+      "cause": "通常のシャットダウン処理でイベントログサービスが停止した場合に記録される。単独で異常終了を意味しない。",
+      "solution": "正常なシャットダウンか確認するには、User32 1074、Kernel-General 13、EventLog 6006の時系列を確認する。予期しない終了の調査ではKernel-Power 41やEventLog 6008と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 6006"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows shutdown",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart",
+      "sourceTitle": "Microsoft Learn - Event ID 41",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID 6006",
+        "EventLog",
+        "System",
+        "正常終了",
+        "シャットダウン",
+        "イベントログサービス停止"
+      ],
+      "steps": [
+        "SystemログでProvider EventLog、Event ID 6006を確認する",
+        "同時刻のUser32 Event ID 1074とKernel-General Event ID 13を確認する",
+        "正常終了か不明な場合はKernel-Power 41とEventLog 6008の有無を確認する",
+        "6006単独で異常終了と判断しない"
+      ],
+      "supportingSourceNote": "Microsoft LearnではEvent ID 6006をWindowsが適切に停止されたことを示すイベントとして説明。再起動履歴の判定には他のイベントとの時系列照合が必要。",
       "updatedAt": "2026-12-19"
     }
   ]
