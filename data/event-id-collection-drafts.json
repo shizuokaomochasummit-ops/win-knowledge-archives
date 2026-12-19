@@ -3934,9 +3934,9 @@
       ],
       "code": "Event ID 5719",
       "title": "Netlogon - Event ID 5719 ドメインコントローラーとのセキュアセッションを確立できない",
-      "description": "ドメインコントローラーとのセキュアセッションを確立できなかった。",
-      "cause": "起動時のネットワーク未準備、DC到達不可、DNS・RPC障害、Netlogon停止など。特定のWindows Server混在環境では一度だけ出る無害なケースもある。",
-      "solution": "エラーコード、発生時刻、再発性を確認する。nltest /sc_query、DNS、ネットワーク、Netlogonサービスを調査し、単発か継続障害かを区別する。",
+      "description": "ドメインコントローラーとのセキュアセッションを確立できなかった。 Microsoft公式資料による追加注意：Windows Server 2025メンバーサーバーがWindows Server 2022または2019のDCと通信する特定の混在環境では、Netlogon再起動時に0xC00000E5を伴う5719が一度記録されても、Kerberos方式の初回失敗後に従来方式へフォールバックし、セキュアチャネルが確立される場合がある。",
+      "cause": "起動時のネットワーク未準備、DC到達不可、DNS・RPC障害、Netlogon停止など。特定のWindows Server混在環境では一度だけ出る無害なケースもある。 追加ケース：Windows Server 2025メンバーサーバーとWindows Server 2022/2019 DCの混在環境で、セキュアチャネル確立方式の互換性により初回Kerberos試行が失敗し、0xC00000E5が記録される場合がある。",
+      "solution": "エラーコード、発生時刻、再発性を確認する。nltest /sc_query、DNS、ネットワーク、Netlogonサービスを調査し、単発か継続障害かを区別する。 追加確認：イベントのStatusが0xC00000E5か、Netlogonサービス再起動直後か、直後にセキュアチャネルが確立しているかを確認する。単発で後続通信が正常なら直ちに修復しない。繰り返す場合や信頼関係・認証障害を伴う場合はNetlogon.log、Systemログ、nltest /sc_queryを調査する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -3954,7 +3954,9 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/secure-channel-problems-detected",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/secure-channel-problems-detected"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/secure-channel-problems-detected",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/event-id-5719-when-netlogon-service-restarts",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/netlogon-event-id-5719-or-group-policy-event-1129"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -3966,10 +3968,17 @@
         "SYSVOL",
         "NETLOGON共有",
         "DFSR",
-        "セキュアチャネル"
+        "セキュアチャネル",
+        "0xC00000E5",
+        "STATUS_INTERNAL_ERROR",
+        "Windows Server 2025",
+        "Kerberos",
+        "secure channel",
+        "Netlogon restart",
+        "fallback"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。"
+      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。 Microsoft Learn: Event ID 5719 STATUS_INTERNAL_ERROR during Netlogon restart; mixed Windows Server 2025 member server with Windows Server 2022/2019 DCs. Specific to 0xC00000E5 scenario; other 5719 codes require separate diagnosis."
     },
     {
       "id": "DRAFT-EVENT-DCOPS-5722",
