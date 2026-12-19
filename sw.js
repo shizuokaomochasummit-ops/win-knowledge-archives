@@ -1,4 +1,4 @@
-const CACHE_NAME = "win-trouble-navigator-v35";
+const CACHE_NAME = "win-trouble-navigator-v36";
 
 const OLD_CACHE_PREFIXES = [
   "windows-knowledge-",
