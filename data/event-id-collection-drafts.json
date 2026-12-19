@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 343,
+  "recordCount": 344,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -13070,9 +13070,9 @@
       ],
       "code": "Event ID 140",
       "title": "ストレージ - Event ID 140 デバイスが存在しない・到達不能",
-      "description": "MPIO/ストレージトラブルシューティングで確認対象となるEvent ID 140。Microsoft資料では「Device specified does not exist」として列挙される。実際のSource/ProviderとログはイベントXMLで確認する。",
-      "cause": "MPIOパス切断、デバイス消失、ストレージフェイルオーバー、HBA/SAN/iSCSI経路やDSMの問題など。",
-      "solution": "イベントXMLでSource/Providerと対象デバイスを特定し、MPIOのパス状態、ストレージ構成、ドライバー/ファームウェアを確認する。",
+      "description": "MPIO/ストレージ経路で、指定されたデバイスが存在しない・到達できない状態を示すイベント。MicrosoftのMPIOトラブルシューティング資料ではストレージエラーの確認対象として挙げられている。",
+      "cause": "LUNの未提示・応答停止、SAN/iSCSI経路、HBA・スイッチ・ケーブル、MPIOパス構成、デバイスの取り外しや再認識などが候補。Event ID単独でディスク故障とは断定しない。",
+      "solution": "対象デバイスとパスを特定し、MPIO構成・SAN/iSCSI経路・ストレージ側LUNの状態を確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -13092,7 +13092,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
       "sourceTitle": "Microsoft Learn: Storage and MPIO troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -13113,11 +13114,11 @@
         "140"
       ],
       "steps": [
-        "イベントXMLからProvider、Log、デバイス識別子、時刻を記録する。",
-        "mpiocplのDiscover Multi-Paths、Get-MPIOAvailableHW、Get-MPIOSetting等でMPIO構成を確認する。",
-        "129、153、46、158等の関連イベントを時系列で照合する。",
-        "HBA、SANスイッチ、iSCSIネットワーク、DSM、ストレージファームウェアを確認する。",
-        "片系パス障害か全パス障害かを切り分け、ベンダーの推奨構成に合わせる。"
+        "イベントXMLでProvider、デバイス名・識別子、LUN、時刻、エラー詳細を保存する。",
+        "ディスクの管理、デバイスマネージャー、ストレージ管理ツールで対象ディスク/LUNが認識されているか確認する。",
+        "MPIO環境ではmpiocplのDiscover Multi-Paths、Get-MPIOAvailableHW、Get-MPIOSetting、mpclaim -s -d等でパス状態を確認する。",
+        "Event ID 129/153/11/51/55/98/157/158、iSCSI・HBA・SANスイッチ側ログを時系列で照合する。",
+        "物理/論理パス、ケーブル、HBA・ネットワークアダプター、ストレージ側LUN、DSMとドライバー/ファームウェアをベンダー手順で確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのMPIOトラブルシューティング資料はEvent ID 140をストレージ関連イベントとして列挙するが、Provider/Channelは資料内で固定されないため、登録時はイベントXMLでの確認が必要。",
       "updatedAt": "2026-12-19",
@@ -14969,9 +14970,9 @@
       ],
       "code": "Event ID 158",
       "title": "Disk - Event ID 158 同一ディスクGUIDの重複",
-      "description": "Microsoft MPIOトラブルシューティング資料で、同一ディスクGUIDを持つ重複ディスクの例として説明されるイベント。",
-      "cause": "同一ディスク識別子を持つ複数パス/ディスク、MPIO構成やDSMの不整合など。",
-      "solution": "イベントXMLのProvider、Channel、ディスク番号、デバイスパス、ステータスコードを保存し、Disk・Storport・MPIO・コントローラーの同時刻ログと照合する。",
+      "description": "複数のディスクで同一のディスク識別子/GUIDが検出された状態。MicrosoftのMPIO資料では同一ディスクGUIDの重複イベントとして扱い、仮想ディスクでは識別子の再設定手順を示している。",
+      "cause": "仮想ディスク/VHDの複製時にディスク識別子が重複した、ストレージ複製・スナップショット・LUN提示の構成で識別子が衝突した等が候補。",
+      "solution": "物理ディスクかVHDか、同一GUIDの対象範囲を特定する。VHDの識別子変更はMicrosoft手順を確認し、稼働中の本番ディスクに安易に適用しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -14989,8 +14990,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
       "sourceTitle": "Microsoft Learn - Storage troubleshooting",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
       ],
       "reliability": "official_microsoft_documentation",
       "verificationStatus": "verified",
@@ -15005,11 +15006,11 @@
         "Hyper-V"
       ],
       "steps": [
-        "Systemログで該当イベントを開き、イベントXMLを保存する。Provider、Channel、ディスク番号、デバイスパス、エラーコードを確認する。",
-        "Get-Disk、Get-PhysicalDisk、Get-StoragePoolでディスクのOnline/Offline、HealthStatus、UniqueIdを確認する。",
-        "MPIO環境ではmpclaim -s -dでパス状態を確認し、重複パス、DSMの混在、パス欠落を調べる。",
-        "ストレージ/HBA/RAID/SANのログ、ケーブル・ポート、ファームウェア、ドライバー、DSMの対応状況を確認する。Event ID 158では同一ディスクGUIDの重複を重点確認する。",
-        "データをバックアップし、ベンダー手順に従って構成を修正する。ディスク識別子のリセットやレジストリ変更はベンダー指示がある場合に限る。"
+        "イベントXMLでProvider、対象ディスク番号、ディスクGUID/署名、時刻を記録する。",
+        "Get-Disk等で対象ディスクのUniqueId、Guid、IsOffline、OperationalStatusを比較し、物理/仮想ディスクを区別する。",
+        "同時刻のMPIO Event ID 129/153/140、Disk 11/157、Hyper-V/VHD関連イベントを確認する。",
+        "SAN複製、VHD/VHDXコピー、テンプレート展開、スナップショット復元、複数パス構成の変更履歴を調べる。",
+        "VHDの識別子重複が原因と確認できた場合のみ、停止・バックアップ・変更承認のうえMicrosoftのSet-VHD -ResetDiskIdentifier等の対象条件を確認して実施する。"
       ],
       "supportingSourceNote": "Microsoft MPIO資料で同一ディスクGUIDの重複例として説明。",
       "updatedAt": "2026-12-19"
@@ -20110,6 +20111,72 @@
         "Event ID 439"
       ],
       "supportingSourceNote": "NEC公式ガイドのイベント表に基づく。機種・ソフトウェア版とProviderを確認する。"
+    },
+    {
+      "id": "DRAFT-EVENT-DISK-11",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "eventProviders": [
+        "Disk"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Windows標準Diskプロバイダー。Event ID 11はストレージコントローラー/デバイス経路のエラーとして現れる。実際のメッセージ・デバイス名・コントローラーをイベントXMLで確認する。",
+      "eventIds": [
+        "11"
+      ],
+      "code": "Event ID 11",
+      "title": "Disk - Event ID 11 ストレージコントローラーエラー",
+      "description": "Diskプロバイダーがストレージコントローラーに関連するエラーを検出したイベント。例として「The driver detected a controller error on \\\\Device\\\\Harddisk...」がある。",
+      "cause": "HBA/RAID/SATA/NVMeコントローラー、ドライバー、ファームウェア、ケーブル・バックプレーン、ストレージ装置、SAN/iSCSI経路などが候補。イベントだけで故障部品を断定しない。",
+      "solution": "イベント内のデバイス名と時刻を起点に、同時刻のDisk/Storport/MPIO/RAIDイベント、コントローラー状態、ドライバー・ファームウェアを確認する。",
+      "steps": [
+        "イベントXMLでProvider=Disk、Event ID 11、メッセージ中の\\\\Device\\\\Harddisk等、時刻を記録する。",
+        "デバイス名をディスク番号・モデル・シリアル番号・接続コントローラーに対応付ける。",
+        "Event ID 7/9/51/129/153/157/158、Ntfs 55/98、MPIO 140、RAIDベンダーイベントを同時刻で照合する。",
+        "RAID/HBA/SATA/NVMeドライバー、ファームウェア、ケーブル・バックプレーン、SAN/iSCSI/MPIOパスをベンダー手順で確認する。",
+        "重要データのバックアップと復元可能性を確認し、繰り返す場合はハードウェアベンダーへイベントXMLと診断ログを提示する。"
+      ],
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 11"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows"
+      ],
+      "server": [
+        "Windows Client",
+        "Windows Server"
+      ],
+      "manufacturer": "Microsoft / ストレージハードウェア各社",
+      "product": "Windows Disk / Storage Controller",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+      "sourceTitle": "Multipath I/O (MPIO) Troubleshooting Guidance",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "eventLevel": "error",
+      "eventLevels": [
+        "error"
+      ],
+      "matchedKeywords": [
+        "Disk",
+        "Controller Error",
+        "Storport",
+        "HBA",
+        "MPIO",
+        "SAN",
+        "iSCSI",
+        "Event ID 11"
+      ],
+      "supportingSourceNote": "MicrosoftのMPIOトラブルシューティング資料はEvent ID 11を繰り返すストレージ障害イベント例として記載。個別のイベントメッセージは実機XMLで確認する。"
     }
   ],
   "updatedAt": "2026-12-19"
