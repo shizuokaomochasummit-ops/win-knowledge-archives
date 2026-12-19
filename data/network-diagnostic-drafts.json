@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
-  "generatedAt": "2026-12-19T01:24:40.539Z",
-  "count": 11,
+  "generatedAt": "2026-12-19T01:25:50.548Z",
+  "count": 12,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -1402,6 +1402,136 @@
         "SMB",
         "RPC",
         "KB5020276"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-SECURE-CHANNEL-012",
+      "type": "troubleshooting_reference",
+      "category": "Active Directory・Netlogon・セキュアチャネル・信頼関係",
+      "title": "ドメイン参加端末のセキュアチャネル破損・信頼関係エラーの診断",
+      "summary": "ドメイン参加済みクライアント/メンバーサーバーがDCとセキュアチャネルを確立できない場合に、ネットワーク、マシンアカウントパスワード、AD複製、端末イメージ/VDIを切り分ける。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "症状・DC確認",
+          "commands": [
+            "whoami /all",
+            "echo %LOGONSERVER%",
+            "nltest /dsgetsite"
+          ],
+          "purpose": "ドメイン資格情報とローカル/キャッシュ資格情報の違い、接続先DC、サイトを記録。"
+        },
+        {
+          "step": 2,
+          "title": "チャネル検証（ドメインメンバーのみ）",
+          "commands": [
+            "Test-ComputerSecureChannel -Verbose",
+            "Test-ComputerSecureChannel -Server <DC-FQDN> -Verbose",
+            "nltest /sc_query:<DNSドメイン名>"
+          ],
+          "purpose": "Test-ComputerSecureChannelはメンバー端末用。DCでは誤検知するため使用せず、DCはnetdom/nltestのDC向け手順を使う。"
+        },
+        {
+          "step": 3,
+          "title": "Netlogonイベント",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='NETLOGON'} -MaxEvents 200"
+          ],
+          "purpose": "3210、5719、5722、5723を確認。発生端末/DC、時刻、本文、状態コードを照合。"
+        },
+        {
+          "step": 4,
+          "title": "DNS・DC疎通",
+          "commands": [
+            "ipconfig /all",
+            "nltest /dsgetdc:<DNSドメイン名> /force",
+            "Resolve-DnsName <DC-FQDN>",
+            "Test-NetConnection <DC-FQDN> -Port 88",
+            "Test-NetConnection <DC-FQDN> -Port 135",
+            "Test-NetConnection <DC-FQDN> -Port 389",
+            "Test-NetConnection <DC-FQDN> -Port 445"
+          ],
+          "purpose": "DNS、Kerberos、RPC、LDAP、SMBを確認。RPC動的ポート、UDP、FW/VPN/経路も別途確認。"
+        },
+        {
+          "step": 5,
+          "title": "マシンアカウントと複製",
+          "commands": [
+            "Get-ADComputer <端末名> -Properties pwdLastSet,whenChanged,Enabled",
+            "repadmin /replsummary",
+            "repadmin /showrepl <DC名>"
+          ],
+          "purpose": "コンピューターアカウント状態、pwdLastSet、DC間複製、端末のスナップショット/複製履歴を確認。"
+        },
+        {
+          "step": 6,
+          "title": "条件確認後の修復",
+          "commands": [
+            "Test-ComputerSecureChannel -Repair -Credential (Get-Credential)",
+            "Reset-ComputerMachinePassword -Credential (Get-Credential)",
+            "nltest /sc_reset:<DNSドメイン名>"
+          ],
+          "purpose": "ネットワーク・DC選択・複製が正常で、パスワード不一致が確認された場合に限り、承認の下で一つの修復方法を選ぶ。"
+        },
+        {
+          "step": 7,
+          "title": "修復後の確認",
+          "commands": [
+            "Test-ComputerSecureChannel -Verbose",
+            "nltest /sc_query:<DNSドメイン名>",
+            "gpupdate /target:computer /force"
+          ],
+          "purpose": "セキュアチャネル、ドメインログオン、GPO適用を確認。"
+        },
+        {
+          "step": 8,
+          "title": "VDI・イメージ復元",
+          "commands": [
+            "端末スナップショット/チェックポイント履歴",
+            "VDI非永続デスクトップ再作成履歴",
+            "端末複製・Sysprep・復元履歴"
+          ],
+          "purpose": "端末のLSA秘密情報が巻き戻っていないか、同一アカウントを複数端末が共有していないか確認。"
+        }
+      ],
+      "interpretation": [
+        "3210は端末がDCに認証できなかったことを示す。ネットワーク、DC状態、マシンアカウントパスワード不一致を分ける。",
+        "5719はDC探索失敗でも発生し、起動時のネットワーク準備遅延を含む。パスワード不一致と決めつけない。",
+        "5722はマシンアカウントパスワード更新の正常過程でも記録される場合がある。イベント時刻とnltest /sc_queryを照合。",
+        "5723もセキュアチャネル認証の手掛かり。対象アカウント、本文、発生端末とDCを照合。",
+        "Test-ComputerSecureChannelはドメインメンバー専用。DC上では誤検知する場合があり、DCはnetdom/nltestを使う。",
+        "修復前にDNS、必要ポート、DC間複製を確認。複製不良のままパスワードを変更しない。",
+        "ドメイン離脱/再参加は最終手段。プロファイル、証明書、BitLocker回復情報、サービス依存を事前評価。",
+        "VDIやスナップショット復元では端末のLSA秘密情報とAD側パスワードが不一致になることがある。",
+        "ログには端末名、ドメイン名、ユーザー名、IP等が含まれる可能性がある。共有前にマスキングする。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/windows-security/secure-channel-problems-detected",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/windows-security/broken-trust-relationship-domain-joined-device-its-domain-secure-channel-issues",
+        "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/test-computersecurechannel",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/event-id-5722-logged-on-domain-controller",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/active-directory-has-newer-password-value-than-client-device"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に基づく。Repair/reset系操作はマシンアカウントパスワードを変更するため、管理者承認と複製確認の下で実施。Test-ComputerSecureChannelはDCでは使わない。実機ログ未検証。",
+      "matchedKeywords": [
+        "Active Directory",
+        "セキュアチャネル",
+        "信頼関係",
+        "NETLOGON",
+        "Event ID 3210",
+        "Event ID 5719",
+        "Event ID 5722",
+        "Event ID 5723",
+        "Test-ComputerSecureChannel",
+        "Reset-ComputerMachinePassword",
+        "nltest",
+        "repadmin",
+        "VDI"
       ]
     }
   ]
