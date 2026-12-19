@@ -4270,9 +4270,9 @@
       ],
       "code": "Event ID 4012",
       "title": "DFSR - Event ID 4012 コンテンツ鮮度保護により複製が停止",
-      "description": "複製がMaxOfflineTimeInDaysを超えて失敗したため、コンテンツ鮮度保護で複製を停止した。",
-      "cause": "長期間オフラインだったDC、複製パートナー障害、ネットワーク分断など。",
-      "solution": "影響する複製フォルダーとDCを特定し、データの正当性を確認してからSYSVOLの権限あり・なし同期手順を選択する。",
+      "description": "コンテンツ鮮度保護が有効なDFSR複製フォルダーで、複製停止期間がMaxOfflineTimeInDaysを超えたため、複製が停止された状態。SYSVOLではドメインコントローラー間の複製停止が長期化した場合に発生し得る。",
+      "cause": "長期間オフラインのDC、複製パートナー障害、ネットワーク分断、複製トポロジー上の到達不能など。イベントは保護機能が働いた結果を示し、単独ではどのDCのデータが正しいかを示さない。",
+      "solution": "まず対象DC・複製グループ・複製フォルダーと、健全なDCおよび複製トポロジーを特定する。SYSVOLの場合、DCが2台か3台以上か、コンテンツ鮮度保護の有効/発動状態、2213・4144・4614・4604等の前後関係を確認する。3台以上では健全なDCの直接パートナーから段階的に復旧し、下流へ展開する。必要なDCのメンバーシップ無効化（4144）を確認し、AD複製とDFSRDIAG POLLADを適切に実施してから初期同期（4614→4604）を確認する。SYSVOL内容を事前バックアップし、PreExisting/ConflictAndDeletedも確認する。権威同期・非権威同期はデータの正当性とトポロジーを確認して選択し、安易に一括実行しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4290,7 +4290,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/force-authoritative-non-authoritative-synchronization"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -4302,10 +4303,19 @@
         "SYSVOL",
         "NETLOGON共有",
         "DFSR",
-        "セキュアチャネル"
+        "セキュアチャネル",
+        "MaxOfflineTimeInDays",
+        "Content Freshness",
+        "Event ID 4144",
+        "Event ID 4614",
+        "Event ID 4604",
+        "authoritative synchronization",
+        "non-authoritative synchronization",
+        "DFSRDIAG POLLAD",
+        "replication topology"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。"
+      "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料に基づく。4012はコンテンツ鮮度保護による停止を示す。復旧順序はDC台数・トポロジー・健全な複製元で異なる。実環境のデータ正当性を確認せず権威同期を実行しない。イベントXML・OSビルド別の実機確認は未実施。"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-4602",
@@ -4474,9 +4484,9 @@
       ],
       "code": "Event ID 4614",
       "title": "DFSR - Event ID 4614 SYSVOLが初期同期を待機中",
-      "description": "DFSRがSYSVOLを初期化し、パートナーとの初期レプリケーションを待っている。",
-      "cause": "パートナー側が未準備、初期同期の未完了、接続障害など。",
-      "solution": "4614だけで障害と断定せず、4604が後続で記録されるか確認する。長時間継続する場合はパートナー・DFSRDIAG POLLAD・RPC接続を調査する。",
+      "description": "DFSRがSYSVOLの初期化を開始したものの、パートナーとの初期レプリケーション完了を待っている状態。初期同期が完了すると通常はEvent ID 4604が記録される。",
+      "cause": "パートナーDCも初期同期中、パートナーに到達できない、RPC通信障害、共有違反など。DC昇格後に発生する場合、SYSVOL初期同期が完了するまでDCが正常にアドバタイズされないことがある。",
+      "solution": "4614単独で障害確定しない。後続の4604（初期同期完了）または関連する4602、5008、1722を確認する。長時間4604が出ない場合はイベント本文のパートナー名を特定し、双方のDFSR状態・サービス・DNS名前解決・RPC接続・共有違反を調査する。AD複製状態を確認し、必要に応じてDFSRDIAG POLLADで構成再読込を促す。SYSVOL/NETLOGON共有とDCのアドバタイズ状態を確認し、復旧方式はトポロジーとデータ正当性を確認して選択する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4494,7 +4504,9 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/virtual-dc/virtualized-domain-controller-troubleshooting"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -4506,10 +4518,19 @@
         "SYSVOL",
         "NETLOGON共有",
         "DFSR",
-        "セキュアチャネル"
+        "セキュアチャネル",
+        "Event ID 4604",
+        "Event ID 4602",
+        "Event ID 5008",
+        "RPC",
+        "1722",
+        "initial synchronization",
+        "DFSRDIAG POLLAD",
+        "SYSVOL share",
+        "NETLOGON share"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。"
+      "supportingSourceNote": "Microsoft LearnのSYSVOL/NETLOGON復旧資料および昇格後DCのアドバタイズ失敗資料に基づく。4614は初期同期待機の状態を示し、4604が完了確認の重要な対イベント。発生直後だけで異常と断定しない。実機XML・OSビルド別確認は未実施。"
     },
     {
       "id": "DRAFT-EVENT-DCOPS-5008",
@@ -4525,9 +4546,9 @@
       ],
       "code": "Event ID 5008",
       "title": "DFSR - Event ID 5008 複製パートナーとの通信に失敗",
-      "description": "DFSRサービスが複製パートナーとの通信に失敗した。",
-      "cause": "ホスト到達不可、DFSR停止、RPC・ファイアウォール障害など。",
-      "solution": "エラーコード（例：RPCサーバー利用不可）とパートナーを確認し、サービス状態、名前解決、RPC接続、ファイアウォールを調査する。",
+      "description": "DFSRサービスが指定された複製パートナーとの通信に失敗した。イベント本文にはパートナー名、複製グループ、相手IPアドレス（取得できる場合）、実装固有のエラーコードと文字列が含まれる。サービスは定期的に再接続を試みる。",
+      "cause": "パートナーのホスト到達不能、相手側DFSRサービス停止、DNS/名前解決不良、RPCエンドポイントや動的RPCポートの通信遮断、ファイアウォール、ネットワーク経路の問題など。エラー1722はRPCサーバー利用不可の例。",
+      "solution": "イベント本文からパートナー名・IP・エラー番号を控え、両DCでDFSRサービス状態、DNS解決、時刻、ネットワーク経路を確認する。1722の場合はRPC疎通とファイアウォール/ネットワーク機器のRPC通信許可を調査する。DFSRサービスが稼働しているか相手側でも確認し、DFSRログの再試行・回復イベントを追跡する。5008だけでSYSVOLデータ破損や権威同期が必要と判断しない。SYSVOL初期同期中なら4614/4604、共有状態も合わせて確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -4545,7 +4566,8 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dfsrh/c12b7e2c-871c-4c5b-b680-a3592350203d"
       ],
       "reliability": "unassessed",
       "verificationStatus": "unverified",
@@ -4557,10 +4579,19 @@
         "SYSVOL",
         "NETLOGON共有",
         "DFSR",
-        "セキュアチャネル"
+        "セキュアチャネル",
+        "Event ID 1722",
+        "RPC server unavailable",
+        "partner member",
+        "partner IP address",
+        "DNS",
+        "firewall",
+        "dynamic RPC ports",
+        "Event ID 4614",
+        "Event ID 4604"
       ],
       "steps": [],
-      "supportingSourceNote": "概要はMicrosoft Learnの公式トラブルシューティング資料に基づく。実機のProvider・Channel・イベントXML、OS別差異、監査条件は未検証。イベント単独で障害原因を断定しない。"
+      "supportingSourceNote": "Microsoft LearnのDFSR 5008イベント説明とMS-DFSRH仕様に基づく。5008はパートナー通信失敗で、ホスト到達不能または相手DFSRサービス停止等が例示される。エラー番号・相手情報はイベント本文ごとに確認する。実機XML・OSビルド別確認は未実施。"
     },
     {
       "id": "DRAFT-EVENT-AUTHDNS-4",
