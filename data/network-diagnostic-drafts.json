@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Windowsネットワーク診断リファレンス",
   "generatedAt": "2026-12-19T01:30:37.272Z",
-  "count": 14,
+  "count": 15,
   "records": [
     {
       "id": "DRAFT-NETWORK-DIAG-001",
@@ -1781,6 +1781,116 @@
         "Failure Code",
         "ログオン失敗",
         "資格情報検証"
+      ]
+    },
+    {
+      "id": "DRAFT-NETWORK-DIAG-ACCOUNT-LOCKOUT-015",
+      "type": "troubleshooting_reference",
+      "category": "Active Directory・アカウントロックアウト・認証監査",
+      "title": "Active Directoryのアカウントロックアウト原因端末・サービスの特定",
+      "summary": "Event ID 4740を起点にCaller Computer Nameを確認し、4771/Kerberos、4776/NTLM、4625の失敗記録を相関して、古い保存資格情報・サービス・タスク・ネットワーク接続等のロックアウト発生源を特定する。",
+      "workflow": [
+        {
+          "step": 1,
+          "title": "4740を記録したコンピューターと時刻を確認",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4740} -MaxEvents 100 | Select-Object TimeCreated,MachineName,Message"
+          ],
+          "purpose": "対象アカウント、イベントを記録したDC/コンピューター、時刻を記録する。4740はドメインコントローラーだけでなく、メンバーサーバーやワークステーションにも記録される場合がある。"
+        },
+        {
+          "step": 2,
+          "title": "4740のCaller Computer Nameを確認",
+          "commands": [
+            "イベントビューアー > Windowsログ > セキュリティ > Event ID 4740 > 詳細/XML"
+          ],
+          "purpose": "TargetUserName、TargetDomainName、TargetSid、Caller Computer Nameを確認。Caller Computer Nameはロックアウトにつながったログオン要求を受け取ったコンピューター名。空欄なら推測で補わない。"
+        },
+        {
+          "step": 3,
+          "title": "Kerberos失敗（4771）を時刻・送信元IPで照合",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4771;StartTime=(Get-Date).AddHours(-2)} -MaxEvents 500"
+          ],
+          "purpose": "DC側の4771についてアカウント、Client Address、Failure Code、時刻を照合する。0x18は事前認証情報不一致の代表例だが、単独で原因端末や利用者操作を断定しない。"
+        },
+        {
+          "step": 4,
+          "title": "NTLM検証（4776）をワークステーション名で照合",
+          "commands": [
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4776;StartTime=(Get-Date).AddHours(-2)} -MaxEvents 500"
+          ],
+          "purpose": "Logon Account、Source Workstation、Error Code、時刻を確認する。ドメインアカウントの資格情報検証を行ったDC側の記録を調べる。4776だけでは接続先サーバー名は分からない。"
+        },
+        {
+          "step": 5,
+          "title": "特定端末の古い資格情報・自動実行を調査",
+          "commands": [
+            "cmdkey /list",
+            "net use",
+            "Get-ScheduledTask | Select-Object TaskName,TaskPath,State,@{N='RunAs';E={$_.Principal.UserId}}",
+            "Get-CimInstance Win32_Service | Select-Object Name,StartName,State"
+          ],
+          "purpose": "資格情報マネージャー、永続マップドライブ、タスク、Windowsサービス、バックアップ・監視・バッチ等に旧パスワードが残っていないか確認する。"
+        },
+        {
+          "step": 6,
+          "title": "中継機器・アプリケーションも追跡",
+          "commands": [
+            "VPN/RADIUS、Wi-Fi 802.1X、NAS、メール/モバイル、プロキシ、Webアプリ等の認証ログを確認"
+          ],
+          "purpose": "Caller Computer NameがDC、ゲートウェイ、中継サーバー等の場合は、その機器の背後で認証要求を発生させている端末・アプリまで調べる。"
+        },
+        {
+          "step": 7,
+          "title": "原因を修正し、再発停止を確認",
+          "commands": [
+            "該当サービス/タスク/アプリの実行アカウント資格情報を更新",
+            "所有者と影響を確認してから不要な保存資格情報・接続を個別に整理",
+            "修正後の4740/4771/4776を再確認"
+          ],
+          "purpose": "原因となった利用先を修正してから必要に応じてアカウントのロックを解除する。原因を止めずに解除だけ行うと再ロックされる。"
+        }
+      ],
+      "interpretation": [
+        "Event ID 4740はユーザーアカウントがロックアウトされるたびに生成される。Microsoftのイベント仕様では、ユーザーアカウントの場合、ドメインコントローラー、メンバーサーバー、ワークステーションに生成される場合がある。",
+        "Caller Computer Nameはログオン要求を受け取ったコンピューター名であり、必ずしも実際の操作端末やプロセス名を示さない。VPN/RADIUS、プロキシ、ゲートウェイ、中継サーバーが関係する場合は、その先まで追跡する。",
+        "4740のCaller Computer Nameが空欄の場合、4771のClient Address、4776のSource Workstation、関連する4625、VPNやネットワーク機器の認証ログを時刻・アカウントで相関する。",
+        "4771はKerberos事前認証失敗、4776はNTLM資格情報検証を示す。監査ポリシー、認証方式、ログの保存先によって取得できる情報は異なる。",
+        "4776のError Code 0xC000006Aは誤ったパスワード、0xC0000234はアカウントロックアウト状態を示す代表的な値。イベント発生源とエラーの意味は分けて判断する。",
+        "パスワード変更後の連続ロックアウトでは、Credential Manager、サービス、タスク、マップドドライブ、ログオンスクリプト、バックアップ、監視、VPN、NAS、モバイル端末等に残った旧資格情報を重点確認する。",
+        "ロックアウト閾値を上げたりポリシーを無効化したりする前に、失敗認証の発生源を特定する。保護を弱めても原因は解消しない。",
+        "調査ログにはユーザー名、端末名、IPアドレス等が含まれるため、外部共有前に機密情報をマスキングする。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4740",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4776",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "イベント4740の生成先とCaller Computer Nameの意味はMicrosoft公式イベント仕様に基づく。原因端末の追跡手順は複数の認証ログを組み合わせる運用診断。実機ログでの再現・検証は未実施。",
+      "matchedKeywords": [
+        "Event ID 4740",
+        "Event ID 4771",
+        "Event ID 4776",
+        "Event ID 4625",
+        "Caller Computer Name",
+        "Client Address",
+        "Source Workstation",
+        "account lockout",
+        "Kerberos",
+        "NTLM",
+        "Credential Manager",
+        "cmdkey",
+        "Scheduled Task",
+        "Windows Service",
+        "アカウントロックアウト",
+        "旧パスワード"
       ]
     }
   ]
