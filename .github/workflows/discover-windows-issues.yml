@@ -102,13 +102,31 @@ jobs:
               {"name": "GIGABYTE", "type": "manufacturer_official",
                "url": "https://www.gigabyte.com/jp/Support",
                "domains": ["gigabyte.com"]}
+              ,{"name": "BUFFALO", "type": "manufacturer_official", "deviceCategory": "nas",
+               "url": "https://www.buffalo.jp/support/faq/",
+               "domains": ["buffalo.jp"]}
+              ,{"name": "I-O DATA", "type": "manufacturer_official", "deviceCategory": "nas",
+               "url": "https://www.iodata.jp/support/information/",
+               "domains": ["iodata.jp"]}
+              ,{"name": "I-O DATA", "type": "manufacturer_official", "deviceCategory": "nas",
+               "url": "https://www.iodata.jp/support/qa/landisk/",
+               "domains": ["iodata.jp"]}
+              ,{"name": "Synology", "type": "manufacturer_official", "deviceCategory": "nas",
+               "url": "https://www.synology.com/en-global/security/advisory",
+               "domains": ["synology.com"]}
+              ,{"name": "QNAP", "type": "manufacturer_official", "deviceCategory": "nas",
+               "url": "https://www.qnap.com/en/security-advisories",
+               "domains": ["qnap.com"]}
+              ,{"name": "ASUSTOR", "type": "manufacturer_official", "deviceCategory": "nas",
+               "url": "https://www.asustor.com/en/security",
+               "domains": ["asustor.com"]}
           ]
 
           ISSUE_SIGNALS = [
               "known issue", "known issues", "known problem",
               "resolved issue", "resolved issues",
               "raid controller", "raid array", "raid event",
-              "degraded array", "physical drive failure",
+              "degraded array", "raid degraded", "raid rebuild", "storage pool", "disk failure", "bad sector", "smart warning", "physical drive failure",
               "virtual disk", "logical drive", "predictive failure",
               "rebuild", "foreign configuration", "cache battery",
               "perc", "megaraid", "smart array", "intel vroc",
@@ -125,6 +143,13 @@ jobs:
               "bug check", "bugcheck", "stop code",
               "system thread exception", "page fault",
               "driver power state failure", "whea uncorrectable",
+              "nas", "network attached storage", "linkstation", "terastation", "landisk",
+              "diskstation", "rackstation", "synology", "qts", "quts hero", "adm",
+              "nas navigator", "raid volume", "storage volume", "smb share", "nfs share",
+              "snapshot replication", "disk health", "drive health", "fan failure",
+              "status led", "beep code", "buzzer", "共有フォルダー", "共有フォルダ",
+              "nas", "ランディスク", "リンクステーション", "テラステーション", "ディスクステーション",
+              "raid崩壊", "raid再構築", "hdd故障", "ディスク故障", "不良セクタ", "共有フォルダーにアクセス",
               "不具合", "障害", "既知の問題",
               "動作しない", "起動しない", "接続できない",
               "認識しない", "エラー", "ブルースクリーン",
@@ -143,13 +168,13 @@ jobs:
               "graphics", "gpu", "audio", "bluetooth",
               "wi-fi", "wifi", "usb", "printer",
               "scanner", "display", "monitor",
-              "keyboard", "mouse", "network", "storage",
+              "keyboard", "mouse", "network", "storage", "nas", "raid", "diskstation", "linkstation", "terastation", "landisk", "qts", "adm", "dsm", "network attached storage",
               "ssd", "motherboard", "chipset", "device",
               "hardware", "パソコン", "ノートパソコン",
               "デスクトップ", "ドライバー", "ファームウェア",
               "グラフィック", "音声", "プリンター",
               "スキャナー", "ディスプレイ", "周辺機器",
-              "デバイス", "ハードウェア", "無線lan"
+              "デバイス", "ハードウェア", "無線lan", "ネットワークストレージ", "ネットワークhdd", "nas", "raid", "共有フォルダー", "共有フォルダ", "ハードディスク", "hdd", "ランディスク", "リンクステーション", "テラステーション"
           ]
 
           # 個別の注意喚起・更新情報として残す語句
@@ -480,6 +505,7 @@ jobs:
                               "" if source["name"] == "Microsoft"
                               else source["name"]
                           ),
+                          "deviceCategory": source.get("deviceCategory", ""),
                           "sourceType": source["type"],
                           "sourceDomain": parsed.hostname,
                           "discoveryReason": reason,
@@ -511,6 +537,26 @@ jobs:
           # メーカー公式の具体的なサポート記事を直接候補に追加する。
           # これらは確認用候補であり、正式ナレッジには自動登録しない。
           OFFICIAL_ISSUE_SEEDS = [
+              {
+                  "name": "BUFFALO",
+                  "sourceType": "manufacturer_official",
+                  "manufacturer": "BUFFALO",
+                  "deviceCategory": "nas",
+                  "candidateCategory": "nas_issue",
+                  "url": "https://www.buffalo.jp/news/detail/20241226-01.html",
+                  "title": "BUFFALO TeraStation・LinkStation Windows 11接続障害のお知らせ",
+                  "signals": ["TeraStation", "LinkStation", "Windows 11", "NAS", "接続できない"]
+              },
+              {
+                  "name": "I-O DATA",
+                  "sourceType": "manufacturer_official",
+                  "manufacturer": "I-O DATA",
+                  "deviceCategory": "nas",
+                  "candidateCategory": "nas_issue",
+                  "url": "https://www.iodata.jp/support/information/2024/01_landisk/index.htm",
+                  "title": "I-O DATA LAN DISK 引っ越し機能の障害・対策情報",
+                  "signals": ["LAN DISK", "NAS", "引っ越し機能", "データアクセス", "対策ファームウェア"]
+              },
               {
                   "name": "Microsoft",
                   "sourceType": "microsoft_official",
@@ -1016,7 +1062,8 @@ jobs:
                   "sourceType": seed.get("sourceType", "manufacturer_official"),
                   "sourceDomain": urlparse(url).hostname,
                   "discoveryReason": "official_troubleshooting_seed",
-                  "candidateCategory": "windows_issue",
+                  "candidateCategory": seed.get("candidateCategory", "windows_issue"),
+                  "deviceCategory": seed.get("deviceCategory", ""),
                   "matchedSignals": seed["signals"],
                   "reliability": "unassessed",
                   "verificationStatus": "unverified"
