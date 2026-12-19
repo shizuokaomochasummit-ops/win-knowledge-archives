@@ -15019,9 +15019,9 @@
       ],
       "code": "Event ID 521",
       "title": "Windows Server Backup - Event ID 521 VSSスナップショット作成失敗",
-      "description": "Windows Server Backupがバックアップ対象ボリュームのVSSスナップショット作成に失敗したことを記録する。Microsoftの事例ではSQL Server VSS Writerのエラーが原因となった。",
-      "cause": "VSS Writerの失敗。SQL Server環境ではSQLWriter/SQLVDIエラー、対象インスタンス名、HRESULTやNative Errorを確認する。",
-      "solution": "該当イベントのXMLとエラーコードを保存し、同じ時刻のVSS、SQLWriter、SQLVDI、Windows Server Backup、CAPI2イベントを時系列で確認する。vssadmin list writersでWriter状態を確認し、失敗したWriter/SQL Serverインスタンスを特定する。",
+      "description": "Windows Server Backupがバックアップ対象ボリュームのVSSスナップショット作成に失敗したことを記録する。Microsoftの事例ではSQL Server VSS Writerのエラーが原因となった。 Microsoft公式KB 2615182の事例では、0x800423F4（VSS_E_WRITERERROR_NONRETRYABLE、Windows Server Backupイベント本文の10進コード2155348129）でジョブが失敗し、SQL VSS Writerの異常が根本原因だった。521はバックアップ失敗を示す結果イベントで、エラーコードだけで原因Writerを決めない。",
+      "cause": "VSS Writerの失敗。SQL Server環境ではSQLWriter/SQLVDIエラー、対象インスタンス名、HRESULTやNative Errorを確認する。 0x800423F4はWriterの非一時的エラーを示す。SQL環境では最初に記録されたSQLVDI Event ID 1のInstance名を起点にし、SQLWRITER 24583のHRESULT/SQLSTATE/Native ErrorとSQL Server ERRORLOGを照合する。",
+      "solution": "該当イベントのXMLとエラーコードを保存し、同じ時刻のVSS、SQLWriter、SQLVDI、Windows Server Backup、CAPI2イベントを時系列で確認する。vssadmin list writersでWriter状態を確認し、失敗したWriter/SQL Serverインスタンスを特定する。 0x800423F4が記録された場合は、最初のSQLVDI 1イベントのInstance名を特定し、同時刻のSQLWRITER 24583に含まれるSQLSTATE・Native Error・データベース名を確認する。Microsoftの事例にあるSQL Serverサービス停止テストは、対象インスタンスと業務影響を評価した保守時間内でのみ行い、稼働中の本番DBサービスを安易に停止しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -15057,13 +15057,13 @@
         "snapshot"
       ],
       "steps": [
-        "Applicationログで該当ProviderとEvent IDを確認し、イベントXML、HRESULT、バックアップ時刻、対象ボリュームを保存する。",
-        "管理者権限でvssadmin list writersを実行し、System WriterまたはSqlServerWriterの状態とエラーを確認する。",
-        "Event ID 513ではCAPI2のOnIdentity失敗とアクセス拒否、517ではSystem Writerが見つからない原因を調べる。",
-        "Event ID 521では同時刻のVSS Writerイベントを確認する。SQL環境ではSQLWRITER 24583、SQLVDI 1、SQL ServerのNative Errorと対象インスタンス名を照合する。",
-        "Writer固有の問題を修正してからバックアップを再実行する。ACL変更、Writer再登録、SQLサービス再起動は対象サービスと影響を確認し、バックアップを確保してから実施する。"
+        "ApplicationログのMicrosoft-Windows-Backup Event ID 521を開き、イベントXML、バックアップ対象ボリューム、エラーコードを記録する。0x800423F4はVSS_E_WRITERERROR_NONRETRYABLE、イベント本文の10進コード2155348129に相当する。",
+        "同時刻のVSS Writerイベントとvssadmin list writersを確認し、Failed状態のWriter名・Writer ID・HRESULTを特定する。521だけでSQL Writerが原因と決めつけない。",
+        "SQL Server環境では最初に記録されたSQLVDI Provider Event ID 1のInstance名を確認する。続いてSQLWRITER Event ID 24583のHRESULT、SQLSTATE、Native Error、対象データベース名をSQL Server ERRORLOGと照合する。",
+        "SQL以外のWriterが失敗している場合は、該当アプリケーションのログ・サービス・Writer固有の要件を調査する。バックアップ先の容量やDisk/Ntfsログも同時刻で照合する。",
+        "根本原因を修正してからバックアップを再実行する。SQL Serverサービス停止による切り分けは、依存アプリケーションと業務影響を確認し、承認された保守時間内でのみ実施する。"
       ],
-      "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。 Microsoft Learnの事例では0x800423F4によるVSS処理失敗時、最初に記録されたSQLVDIエラーから問題のSQL Serverインスタンスを特定し、SQLWRITER Event ID 24583等と時系列で調査する。521はバックアップ全体の失敗を示す結果イベントであり、根本原因はWriter側のイベントを確認する。",
+      "supportingSourceNote": "Microsoft Learnの具体的なトラブルシューティング事例に掲載されたイベントログ例。Event ID 1はSQLVDI Providerのイベントとして登録し、既存Power-Troubleshooter Event ID 1と混同しない。 Microsoft Learnの事例では0x800423F4によるVSS処理失敗時、最初に記録されたSQLVDIエラーから問題のSQL Serverインスタンスを特定し、SQLWRITER Event ID 24583等と時系列で調査する。521はバックアップ全体の失敗を示す結果イベントであり、根本原因はWriter側のイベントを確認する。 Microsoft Learn KB 2615182（SQL Server VSS Writerが原因でWindows Server Backupが失敗）は0x800423F4、Backup Event ID 521、SQLVDI Event ID 1、SQLWRITER Event ID 24583のログ例を示す。問題のSQLインスタンスは通常、最初に記録されたSQLVDIエラーに名前が記載され、SQLWRITERイベントはデータベース名やNative Errorを示す。521は結果イベントであり、Writerの特定は前後のログから行う。",
       "updatedAt": "2026-12-19"
     },
     {
