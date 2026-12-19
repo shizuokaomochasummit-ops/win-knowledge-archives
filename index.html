@@ -641,22 +641,43 @@
           continue;
         }
 
-        const keywords = [
-          ...(Array.isArray(existing.keywords) ? existing.keywords : []),
-          ...(Array.isArray(item.keywords) ? item.keywords : [])
+        const mergeArrayFields = [
+          "keywords",
+          "eventProviderCandidates",
+          "eventProviders",
+          "eventLevels",
+          "eventStates",
+          "eventProviderFamilies"
         ];
-        const providerCandidates = [
-          ...(Array.isArray(existing.eventProviderCandidates) ? existing.eventProviderCandidates : []),
-          ...(Array.isArray(item.eventProviderCandidates) ? item.eventProviderCandidates : [])
-        ];
+        for (const field of mergeArrayFields) {
+          const values = [
+            ...(Array.isArray(existing[field]) ? existing[field] : []),
+            ...(Array.isArray(item[field]) ? item[field] : [])
+          ].filter(Boolean);
+          if (values.length) existing[field] = [...new Set(values.map(toSearchText))];
+        }
 
-        Object.assign(existing, {
-          keywords: [...new Set(keywords.filter(Boolean))],
-          ...(providerCandidates.length
-            ? { eventProviderCandidates: [...new Set(providerCandidates.filter(Boolean))] }
-            : {}),
-          eventProviderNote: existing.eventProviderNote || item.eventProviderNote || ""
-        });
+        // 既存の正式データを優先し、不足している識別情報だけを未確認データから補う。
+        for (const field of [
+          "eventProvider",
+          "eventLog",
+          "logName",
+          "channel",
+          "eventChannel",
+          "eventProviderNote",
+          "eventIdentifierType",
+          "windows",
+          "server",
+          "manufacturer",
+          "product",
+          "model",
+          "models"
+        ]) {
+          if ((existing[field] === undefined || existing[field] === null || existing[field] === "") &&
+              item[field] !== undefined && item[field] !== null && item[field] !== "") {
+            existing[field] = item[field];
+          }
+        }
       }
     };
 
