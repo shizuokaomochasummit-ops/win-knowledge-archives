@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 364,
+  "recordCount": 370,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -1504,8 +1504,18 @@
         "Security",
         "監査ポリシー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント概要はMicrosoft公式資料に基づく。Provider・ログの実機確認、OSバージョン別の差異、監査ポリシー有効化条件は未検証。重要度は公式資料に明記されていないため設定していない。"
+      "steps": [
+        "DCのSecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4662を確認する。",
+        "Subjectのアカウント・Logon ID、Object Server、Object Type、Object Nameを記録する。",
+        "Accesses、AccessMask、Properties、特定のGUID等から実行操作を特定する。",
+        "対象ADオブジェクトとSACLを確認し、監査対象アクセスとして記録されたことを確認する。",
+        "Directory Service Access監査と対象オブジェクトのSACLが設定されているか確認する。",
+        "大量発生する場合は高ボリュームイベントとして対象OU・オブジェクト・監査ACEを絞り込む。",
+        "4624、4672、4728/4732、4739等と照合し、正規管理作業か不審操作か判断する。",
+        "4662はAD DSオブジェクト操作の記録であり、ファイルアクセスの4663と区別する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-MS-AUDIT-4768",
@@ -5683,15 +5693,17 @@
         "ドメインコントローラー"
       ],
       "steps": [
-        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4624を抽出し、対象端末・時刻・イベントXMLを保存する。",
-        "Target/New Logonのアカウント名・ドメイン・SIDを確認し、Subject欄の実行主体と混同しない。",
-        "Logon Typeを確認する。2=対話、3=ネットワーク、4=バッチ、5=サービス、7=ロック解除、10=リモート対話など。",
-        "Workstation Name、Source Network Address、Source Port、Authentication Package、Process Nameを確認し、接続元と認証方式を特定する。",
-        "Logon IDで同一端末の4672・4648等と相関し、Logon GUIDが存在すればDC側4769とも照合する。",
-        "通常の時間帯・端末・アカウント・接続元の基準と比較し、SYSTEMやサービスアカウントの通常動作を誤検知しない。",
-        "Audit Logonの成功監査設定、Securityログの保存期間・転送状態を確認する。"
+        "SecurityログでEvent ID 4624を確認し、記録端末と時刻を記録する。",
+        "TargetUserName/Domain、Subject、LogonType、LogonProcess、AuthenticationPackageを確認する。",
+        "Source Network Address、WorkstationName、Source Port等がある場合は接続元を確認する。",
+        "Logon IDを4672、4634、4688等と照合し同一セッションの活動を追跡する。",
+        "Logon Type 2/3/5/7/10等の意味を確認し、用途に合ったログオンか判断する。",
+        "サービス・タスク・VPN・RDP等の正規処理と照合し、アカウント名だけで不正と断定しない。",
+        "不審な成功ログオンは直後の特権利用、プロセス生成、共有アクセス、資格情報変更を調べる。",
+        "監査ログオン成功の設定、ログ保持、時刻同期を確認する。"
       ],
-      "supportingSourceNote": "Microsoft Learnのイベント定義・監査ガイダンスに基づく下書き。実機のOSビルド別イベントXML・組織の監査設定で最終確認が必要。"
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4625",
@@ -5745,16 +5757,17 @@
         "ドメインコントローラー"
       ],
       "steps": [
-        "発生した端末またはサーバーのSecurityログから4625を抽出し、時刻・イベントXMLを保存する。",
-        "Target AccountとSubject Accountを区別し、対象アカウント名・ドメイン・SIDを確認する。",
-        "Logon Type、Workstation Name、Source Network Address、Source Portを確認し、対話・ネットワーク・サービス・RDP等の経路を特定する。",
-        "Status、SubStatus、Failure Reasonを記録し、NTSTATUS値の公式資料と照合する。0xC0000234等のロックアウト関連値も文脈を含めて確認する。",
-        "Authentication Package、Logon Process、Caller Process Name/PIDを確認し、古い資格情報を使うサービス・タスク・アプリを調べる。",
-        "同一アカウントへの多数送信元、同一送信元から多数アカウント、短時間の連続失敗を分けて集計する。",
-        "4740（アカウントロックアウト）、DC側4768/4771/4776等と時刻・アカウントを照合する。",
-        "Audit Logonの失敗監査設定とログ保持・転送状態を確認する。"
+        "SecurityログでEvent ID 4625を確認し、発生端末・時刻・回数を記録する。",
+        "TargetUserName/Domain、LogonType、Status、SubStatus、FailureReasonを確認する。",
+        "Source Network Address、WorkstationName、CallerProcessName等がある場合は接続元・プロセスを確認する。",
+        "Status/SubStatusを公式のNTSTATUS・認証エラー情報と照合し、パスワード誤り・アカウント状態・認証経路を切り分ける。",
+        "同一アカウント・接続元からの反復、複数アカウントへの試行、時間帯を集計する。",
+        "DC上の4771/4776や端末側の4648等と時刻・アカウントを照合する。",
+        "正規のユーザー入力・サービス資格情報更新か、総当たり・パスワードスプレー等の兆候か判断する。",
+        "Audit Logonの失敗監査、ログ転送、アカウントロックアウト設定を確認する。"
       ],
-      "supportingSourceNote": "Microsoft Learnのイベント定義・監査ガイダンスに基づく下書き。実機のOSビルド別イベントXML・組織の監査設定で最終確認が必要。"
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4634",
@@ -5806,8 +5819,18 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "SecurityログでEvent ID 4634を確認し、SubjectのアカウントとLogon IDを記録する。",
+        "Logon IDを直前の4624と照合し、終了したセッションを特定する。",
+        "Logon Type、記録端末、時刻を確認し、対話・ネットワーク・サービス等のセッション種別を整理する。",
+        "同一Logon IDの4672、4688、共有アクセス等を関連付ける。",
+        "4634はセッション終了完了を示し、ユーザーが明示的にログオフを開始したことを示す4647とは区別する。",
+        "サービスやシステムによる通常の切断・セッション終了か、予期しない切断かを確認する。",
+        "不審な場合は4624の接続元、認証方式、後続操作を確認する。",
+        "Audit Logoff設定とログ保持を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4647",
@@ -5859,8 +5882,18 @@
         "Security",
         "ドメインコントローラー"
       ],
-      "steps": [],
-      "supportingSourceNote": "イベント定義はMicrosoft Learnの個別イベントまたは監査ポリシー資料に基づく。記録には該当する監査ポリシーの有効化が必要な場合がある。イベント単独で不正アクセスと断定しない。"
+      "steps": [
+        "SecurityログでEvent ID 4647を確認し、Subjectアカウント・Logon ID・時刻を記録する。",
+        "Logon IDを4624と照合し、ログオフを開始したセッションを特定する。",
+        "同じLogon IDの4634を確認し、ログオフ開始とセッション終了の時系列を整理する。",
+        "端末の対話操作、RDP切断、運用スクリプト等の状況を確認する。",
+        "4647はユーザーがログオフを開始した記録であり、セッション終了完了の4634と区別する。",
+        "予期しないログオフならアプリケーション障害、ポリシー、セッションタイムアウト、電源イベントを調べる。",
+        "不審な場合は直前の4624、4672、4688を確認する。",
+        "Audit Logoff設定とログ保持を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4648",
@@ -5914,15 +5947,17 @@
         "ドメインコントローラー"
       ],
       "steps": [
-        "SecurityログのProvider Microsoft-Windows-Security-Auditing、Event ID 4648を抽出する。",
-        "Subject欄の要求元アカウントと、Account Whose Credentials Were Used欄の使用資格情報を分けて記録する。",
-        "Process NameとProcess IDを確認し、runas、タスクスケジューラ、管理ツール、アプリケーション等の実行元を特定する。",
-        "Target Server Name、Network Address、Portを確認し、資格情報が使用された接続先を調べる。",
-        "Subject Logon IDを4624等と照合し、Logon GUIDが存在する場合は4624・4964・DC側4769と相関する。",
-        "定期タスクやOS標準処理による正常発生を除外し、未知のプロセス・想定外のアカウント・接続先を優先調査する。",
-        "Audit Logonの成功監査設定とSecurityログの保持・転送状態を確認する。"
+        "SecurityログでEvent ID 4648を確認し、発生端末・時刻を記録する。",
+        "Subjectの実行アカウントとTarget Accountの明示的資格情報の対象を区別する。",
+        "ProcessName、ProcessId、TargetServerName、NetworkAddress等を確認する。",
+        "runas、タスクスケジューラ、サービス、管理ツール等の正規利用と照合する。",
+        "同じSubject/Targetの反復や予期しない端末・サーバーへの利用を確認する。",
+        "関連する4624、4625、4688、4776、4771と時刻・Logon IDを照合する。",
+        "資格情報の不正利用が疑われる場合は端末・アカウントを保全し、資格情報保護手順に従う。",
+        "Audit Logonの成功・失敗設定とログ転送を確認する。"
       ],
-      "supportingSourceNote": "Microsoft Learnのイベント定義・監査ガイダンスに基づく下書き。実機のOSビルド別イベントXML・組織の監査設定で最終確認が必要。"
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-LOGON-4720",
@@ -12199,8 +12234,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4660を確認し、記録端末・時刻を特定する。",
+        "SubjectのアカウントとLogon IDを記録する。",
+        "4660には対象名が直接含まれない場合があるため、同じLogon ID・Handle IDの4656/4663等を照合する。",
+        "Object Server、Object Type、Handle ID、Process Name等から削除対象を特定する。",
+        "対象ファイル・ディレクトリ・オブジェクトの削除が正規作業か、アプリケーション処理か確認する。",
+        "必要に応じてバックアップ、ファイル履歴、ストレージスナップショットから復旧可否を確認する。",
+        "不審な削除は4624、4672、4688と照合し、端末・アカウントを保全する。",
+        "Audit File System等の監査設定と対象SACLを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-4663",
@@ -12252,8 +12297,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4663を確認し、端末・時刻・Subject・Logon IDを記録する。",
+        "Object Type、Object Name、Process Name、Accesses/AccessMaskを確認する。",
+        "アクセス対象がファイル・フォルダー等であること、成功したアクセス権の使用記録であることを確認する。",
+        "対象オブジェクトのSACLとAudit File System設定を確認する。",
+        "読み取り・書き込み・削除等のアクセス種別をイベント本文とAccessMaskから判定する。",
+        "同一Logon IDの4656、4660、4688と照合し、アクセスから削除・プロセス実行までの流れを確認する。",
+        "大量発生時は監査対象SACLを見直し、重要データ・対象ユーザーに絞って分析する。",
+        "4663はファイル等のオブジェクトアクセス監査であり、AD DS操作の4662と区別する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-4670",
@@ -12358,8 +12413,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4688を確認し、端末・時刻・Subject・Logon IDを記録する。",
+        "New Process ID、New Process Name、Creator Process ID、Creator Process Nameを確認する。",
+        "Process Command Lineが記録されている場合は引数を確認し、資格情報や秘密情報の露出に注意して取り扱う。",
+        "Token Elevation Type、Mandatory Label、Target Subject等を確認し、権限レベルを整理する。",
+        "親子プロセス関係と実行ユーザー、実行ファイルの署名・保存場所・ハッシュを確認する。",
+        "同時刻の4624、4672、4697、4698、Defender/EDR検知を照合する。",
+        "不審な実行は端末を保全し、隔離・駆除は組織のインシデント対応手順に従う。",
+        "Audit Process Creationとコマンドライン記録設定、ログ容量を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-4689",
@@ -12411,8 +12476,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4689を確認し、端末・時刻・Subject・Logon IDを記録する。",
+        "Process IDとProcess Nameを確認し、対応する4688のプロセス作成記録を探す。",
+        "開始・終了時刻と実行時間を整理し、予期しない終了か通常終了か確認する。",
+        "終了コード等のイベント本文フィールドが存在する場合のみ記録し、未記録値を推測しない。",
+        "アプリケーションログ、WER 1000/1001、サービスログと時刻を照合する。",
+        "短時間で繰り返し終了するプロセスは親プロセス・タスク・サービスによる再起動を確認する。",
+        "不審なプロセス終了はEDR等の検知と関連付けて調査する。",
+        "Audit Process Terminationの監査設定とログ容量を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-4697",
@@ -12464,8 +12539,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4697を確認し、端末・時刻・Subjectを記録する。",
+        "Service Name、Service File Name、Service Type、Start Type、Service Accountを確認する。",
+        "実行ファイルのパス、署名、ハッシュ、作成時刻を確認する。",
+        "ソフトウェア導入・更新・管理ツール・変更申請と照合する。",
+        "SystemログのService Control Manager 7045等と照合し、サービス登録内容を比較する。",
+        "不審なサービスは自動起動・SYSTEM権限・実行元パス等のリスクを評価する。",
+        "未承認なら端末を保全し、サービス停止・削除は影響確認後に対応する。",
+        "Audit Security System Extension等の監査設定とログ転送を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-4698",
@@ -12517,8 +12602,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4698を確認し、端末・時刻・Subjectを記録する。",
+        "TaskName、TaskContent、ClientProcessId等のイベント本文を確認する。",
+        "タスクの実行ユーザー、トリガー、実行ファイル・引数、開始条件、権限を調べる。",
+        "管理ツール・ソフトウェア導入・更新・運用スクリプトによる作成か照合する。",
+        "同時刻の4688、4624、4672およびTaskScheduler/Operationalログと照合する。",
+        "不審なタスクはXMLを保全し、永続化・外部通信・高権限実行の有無を調べる。",
+        "未承認タスクの無効化・削除は証拠保全と業務影響を確認してから行う。",
+        "Audit Other Object Access Eventsの監査設定とSecurityログ保持を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-4699",
@@ -12570,8 +12665,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4699を確認し、端末・時刻・Subject・TaskNameを記録する。",
+        "削除対象タスクのパス・定義・実行ユーザーをバックアップや管理記録から特定する。",
+        "変更申請、ソフトウェアアンインストール、タスク管理ツールと照合する。",
+        "同時刻の4688、4698、4702およびTaskScheduler/Operationalログを確認する。",
+        "セキュリティ製品や攻撃者による痕跡隠しの可能性を、他のイベントと合わせて評価する。",
+        "必要ならタスク定義のバックアップや端末管理記録から復元可否を確認する。",
+        "不審な削除は端末・アカウントを保全し、関連プロセス・通信を調査する。",
+        "Audit Other Object Access Eventsとログ保持・転送設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-4700",
@@ -12623,8 +12728,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4700を確認し、端末・時刻・Subject・TaskNameを記録する。",
+        "有効化されたタスクの定義、トリガー、実行アカウント、実行ファイルを確認する。",
+        "変更申請やソフトウェア更新、管理ツールによる正規有効化か照合する。",
+        "同時刻の4698、4701、4702、4688とTaskScheduler/Operationalログを確認する。",
+        "タスクが意図しない高権限・永続化・外部通信を行わないか確認する。",
+        "不審な場合はXMLを保全し、実行履歴と関連プロセスを調査する。",
+        "無効化する場合は業務・保守タスクへの影響を確認する。",
+        "Audit Other Object Access Eventsとログ保持設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-4701",
@@ -12676,8 +12791,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4701を確認し、端末・時刻・Subject・TaskNameを記録する。",
+        "無効化されたタスクの用途・所有者・実行アカウントを確認する。",
+        "保守作業・障害対応・ソフトウェア更新による正規変更か照合する。",
+        "同時刻の4700、4702、4699およびTaskScheduler/Operationalログを確認する。",
+        "セキュリティ監視・バックアップ・更新等の重要タスクが無効化されていないか確認する。",
+        "不審な無効化なら端末・アカウントを保全し、関連4688や4624を調査する。",
+        "再有効化はタスク定義・依存関係・運用承認を確認してから実施する。",
+        "Audit Other Object Access Eventsとログ転送を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-4702",
@@ -12729,8 +12854,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでEvent ID 4702を確認し、端末・時刻・Subject・TaskNameを記録する。",
+        "イベント本文のTaskContentまたはタスクXMLから変更前後の実行ファイル・引数・トリガー・実行アカウントを比較する。",
+        "変更申請、ソフトウェア更新、管理ツールによる正規更新か照合する。",
+        "同時刻の4698、4699、4700、4701、4688とTaskScheduler/Operationalログを確認する。",
+        "実行先がユーザー書き込み可能な場所や不審なスクリプトに変更されていないか確認する。",
+        "不審な変更はタスク定義を保全し、実行履歴・通信・親プロセスを調査する。",
+        "復元・無効化は業務影響と証拠保全を確認してから行う。",
+        "Audit Other Object Access Eventsとログ保持設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー・個別イベント仕様に基づく詳細化下書き。イベントXMLのOSビルド差、監査サブカテゴリと対象SACLの有効条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SECURITY-OPS-1102",
@@ -21926,6 +22061,384 @@
         "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
       ],
       "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-OBJECT-AUDIT-4657",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。監査サブカテゴリおよび対象オブジェクトSACLの構成に依存。",
+      "eventIds": [
+        "4657"
+      ],
+      "code": "Event ID 4657",
+      "title": "Object Access / Logon Audit - Event ID 4657 レジストリ値が変更された",
+      "description": "レジストリ値への変更を示す。対象キーのSACLとAudit Registry設定が必要。",
+      "cause": "アプリケーション・管理者による正規変更、更新処理、または未承認のレジストリ変更。",
+      "solution": "Subject、Object Name、Object Value Name、旧値・新値等を確認し、変更元プロセス・変更申請と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4657"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-registry",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-registry",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4657",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "レジストリ値が変更された"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4657を確認し、端末・時刻を記録する。",
+        "Subject、Logon ID、Process/Target、Object等のイベント固有フィールドを確認する。",
+        "対象オブジェクト・アカウント・プロセスを特定し、本文に存在しない値を推測で補わない。",
+        "該当する監査サブカテゴリ、SACL、成功・失敗監査の設定を確認する。",
+        "関連する4624、4656、4663、4660、4688等を時刻・Logon ID・Handle IDで照合する。",
+        "正規の管理・アプリケーション操作か、未承認の変更・アクセスかを変更記録と照合する。",
+        "不審な操作は証拠を保全し、端末・アカウントの対応を組織の手順に従って行う。",
+        "Provider・Securityログ・Event IDの組み合わせで記録し、同じ番号の別ログイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査イベント一覧・対象監査サブカテゴリ資料に基づく未確認候補。イベントXML・OSビルド・SACL条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-OBJECT-AUDIT-4658",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。監査サブカテゴリおよび対象オブジェクトSACLの構成に依存。",
+      "eventIds": [
+        "4658"
+      ],
+      "code": "Event ID 4658",
+      "title": "Object Access / Logon Audit - Event ID 4658 オブジェクトのハンドルが閉じられた",
+      "description": "オブジェクトハンドルが閉じられたことを示す。Audit Handle Manipulationの成功監査が必要。",
+      "cause": "通常のファイル・オブジェクト操作の終了。単独では障害や不正を示さない。",
+      "solution": "Handle ID、Object Name、Process ID、Logon IDを4656・4663・4660等と照合し、関連操作の終了を追跡する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4658"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4658",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "オブジェクトのハンドルが閉じられた"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4658を確認し、端末・時刻を記録する。",
+        "Subject、Logon ID、Process/Target、Object等のイベント固有フィールドを確認する。",
+        "対象オブジェクト・アカウント・プロセスを特定し、本文に存在しない値を推測で補わない。",
+        "該当する監査サブカテゴリ、SACL、成功・失敗監査の設定を確認する。",
+        "関連する4624、4656、4663、4660、4688等を時刻・Logon ID・Handle IDで照合する。",
+        "正規の管理・アプリケーション操作か、未承認の変更・アクセスかを変更記録と照合する。",
+        "不審な操作は証拠を保全し、端末・アカウントの対応を組織の手順に従って行う。",
+        "Provider・Securityログ・Event IDの組み合わせで記録し、同じ番号の別ログイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査イベント一覧・対象監査サブカテゴリ資料に基づく未確認候補。イベントXML・OSビルド・SACL条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-OBJECT-AUDIT-4659",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。監査サブカテゴリおよび対象オブジェクトSACLの構成に依存。",
+      "eventIds": [
+        "4659"
+      ],
+      "code": "Event ID 4659",
+      "title": "Object Access / Logon Audit - Event ID 4659 削除目的でオブジェクトハンドルが要求された",
+      "description": "削除を意図したオブジェクトハンドル要求を示す。",
+      "cause": "ファイル・オブジェクト削除操作、または削除を試みる処理。",
+      "solution": "Subject、Object Name、Handle ID、Process Nameを確認し、実際の削除を4660等で照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4659"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows/security/threat-protection/auditing/audit-file-system",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows/security/threat-protection/auditing/audit-file-system",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4659",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "削除目的でオブジェクトハンドルが要求された"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4659を確認し、端末・時刻を記録する。",
+        "Subject、Logon ID、Process/Target、Object等のイベント固有フィールドを確認する。",
+        "対象オブジェクト・アカウント・プロセスを特定し、本文に存在しない値を推測で補わない。",
+        "該当する監査サブカテゴリ、SACL、成功・失敗監査の設定を確認する。",
+        "関連する4624、4656、4663、4660、4688等を時刻・Logon ID・Handle IDで照合する。",
+        "正規の管理・アプリケーション操作か、未承認の変更・アクセスかを変更記録と照合する。",
+        "不審な操作は証拠を保全し、端末・アカウントの対応を組織の手順に従って行う。",
+        "Provider・Securityログ・Event IDの組み合わせで記録し、同じ番号の別ログイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査イベント一覧・対象監査サブカテゴリ資料に基づく未確認候補。イベントXML・OSビルド・SACL条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-OBJECT-AUDIT-4664",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。監査サブカテゴリおよび対象オブジェクトSACLの構成に依存。",
+      "eventIds": [
+        "4664"
+      ],
+      "code": "Event ID 4664",
+      "title": "Object Access / Logon Audit - Event ID 4664 ハードリンク作成が試みられた",
+      "description": "ファイルへのハードリンク作成試行を示す。",
+      "cause": "正規のファイル管理操作、アプリケーション処理、または不審なファイル操作。",
+      "solution": "Subject、対象ファイル、リンク先情報、時刻、プロセスを確認し、ファイルシステム監査・変更記録と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4664"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows/security/threat-protection/auditing/audit-file-system",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows/security/threat-protection/auditing/audit-file-system",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4664",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "ハードリンク作成が試みられた"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4664を確認し、端末・時刻を記録する。",
+        "Subject、Logon ID、Process/Target、Object等のイベント固有フィールドを確認する。",
+        "対象オブジェクト・アカウント・プロセスを特定し、本文に存在しない値を推測で補わない。",
+        "該当する監査サブカテゴリ、SACL、成功・失敗監査の設定を確認する。",
+        "関連する4624、4656、4663、4660、4688等を時刻・Logon ID・Handle IDで照合する。",
+        "正規の管理・アプリケーション操作か、未承認の変更・アクセスかを変更記録と照合する。",
+        "不審な操作は証拠を保全し、端末・アカウントの対応を組織の手順に従って行う。",
+        "Provider・Securityログ・Event IDの組み合わせで記録し、同じ番号の別ログイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査イベント一覧・対象監査サブカテゴリ資料に基づく未確認候補。イベントXML・OSビルド・SACL条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-OBJECT-AUDIT-4626",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。監査サブカテゴリおよび対象オブジェクトSACLの構成に依存。",
+      "eventIds": [
+        "4626"
+      ],
+      "code": "Event ID 4626",
+      "title": "Object Access / Logon Audit - Event ID 4626 ユーザー／デバイスのクレーム情報",
+      "description": "ログオン時のユーザーまたはデバイスのクレーム情報を記録する。Audit User/Device ClaimsとAudit Logonの設定が必要。",
+      "cause": "クレーム対応の認証・アクセス制御処理。単独で認証失敗を示さない。",
+      "solution": "Logon IDを4624と照合し、クレーム情報・対象アカウント・ログオン端末を確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4626"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4626",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "ユーザー／デバイスのクレーム情報"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4626を確認し、端末・時刻を記録する。",
+        "Subject、Logon ID、Process/Target、Object等のイベント固有フィールドを確認する。",
+        "対象オブジェクト・アカウント・プロセスを特定し、本文に存在しない値を推測で補わない。",
+        "該当する監査サブカテゴリ、SACL、成功・失敗監査の設定を確認する。",
+        "関連する4624、4656、4663、4660、4688等を時刻・Logon ID・Handle IDで照合する。",
+        "正規の管理・アプリケーション操作か、未承認の変更・アクセスかを変更記録と照合する。",
+        "不審な操作は証拠を保全し、端末・アカウントの対応を組織の手順に従って行う。",
+        "Provider・Securityログ・Event IDの組み合わせで記録し、同じ番号の別ログイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査イベント一覧・対象監査サブカテゴリ資料に基づく未確認候補。イベントXML・OSビルド・SACL条件は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-OBJECT-AUDIT-4627",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。監査サブカテゴリおよび対象オブジェクトSACLの構成に依存。",
+      "eventIds": [
+        "4627"
+      ],
+      "code": "Event ID 4627",
+      "title": "Object Access / Logon Audit - Event ID 4627 ログオン時のグループメンバーシップ情報",
+      "description": "ログオンセッションのトークンに含まれるグループメンバーシップ情報を記録する。Audit Group MembershipとAudit Logonが必要。",
+      "cause": "ログオン時のグループ情報記録。グループ構成の変更自体はAccount Managementイベントで確認する。",
+      "solution": "Logon IDを4624と照合し、トークン内グループ・アカウント・端末を確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4627"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4627",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "ログオン時のグループメンバーシップ情報"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4627を確認し、端末・時刻を記録する。",
+        "Subject、Logon ID、Process/Target、Object等のイベント固有フィールドを確認する。",
+        "対象オブジェクト・アカウント・プロセスを特定し、本文に存在しない値を推測で補わない。",
+        "該当する監査サブカテゴリ、SACL、成功・失敗監査の設定を確認する。",
+        "関連する4624、4656、4663、4660、4688等を時刻・Logon ID・Handle IDで照合する。",
+        "正規の管理・アプリケーション操作か、未承認の変更・アクセスかを変更記録と照合する。",
+        "不審な操作は証拠を保全し、端末・アカウントの対応を組織の手順に従って行う。",
+        "Provider・Securityログ・Event IDの組み合わせで記録し、同じ番号の別ログイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査イベント一覧・対象監査サブカテゴリ資料に基づく未確認候補。イベントXML・OSビルド・SACL条件は実機で最終確認する。",
       "updatedAt": "2026-12-20"
     }
   ],
