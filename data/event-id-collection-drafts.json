@@ -10375,17 +10375,20 @@
         "Event ID 1206"
       ],
       "steps": [
-        "イベント本文の接続先DC名と時刻を記録する。",
-        "直前の1202が発生していれば、1206までの時間と接続先を照合する。",
-        "DFS Replicationログで5002、5008、4612、4614等の後続イベントを確認する。",
-        "SYSVOL/NETLOGON共有とAD DSレプリケーション状態を確認する。",
-        "1206だけで複製完了と判断せず、4604やバックログ等で実際の同期を確認する。"
+        "DFS Replicationログの1206で本文・時刻・対象DC名を記録する。",
+        "イベントXMLで接続先DCと構成情報取得の結果を確認する。",
+        "DNSでDCのSRV/Aレコードを解決し、LDAP/RPC到達性を確認する。",
+        "DFSRサービス状態と同時刻のAD DS・NETLOGON・DNSイベントを照合する。",
+        "repadmin /showreplと/replsummaryでAD複製状態を確認する。",
+        "仮想DCの場合は仮想化DCの時刻・スナップショット・複製条件を公式手順で確認する。",
+        "DNS・ネットワーク・AD複製の問題を修正し、DFSRサービス状態を確認する。",
+        "1206はDCへの構成情報アクセス成功記録であり、SYSVOL複製全体の正常性は別途確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの仮想化DCトラブルシューティング資料では、1206をDFSRサービスがDCに接続し構成オブジェクトへアクセスできたイベントとして掲載。1202の後に記録されれば構成取得回復の手掛かりになるが、SYSVOL初期同期や全複製処理の完了を示すものではない。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-DFSR-1210",
@@ -10446,17 +10449,20 @@
         "Event ID 1210"
       ],
       "steps": [
-        "イベント本文のポート情報と記録時刻を確認する。",
-        "DFS Replicationサービスが実行中であることを確認する。",
-        "パートナー側からのRPC接続が可能か、ファイアウォールと動的RPCポートを確認する。",
-        "5008、5014などの通信エラーが続いていないか確認する。",
-        "SYSVOLの場合は4614から4604への進行と共有状態を別途確認する。"
+        "DFSRログの1210で本文・時刻・サーバー名を確認する。",
+        "RPCリスナー設定成功の記録か、本文のポート等を確認する。",
+        "同時刻のDFSR 5002/5014/5004とSystem RPCイベントを照合する。",
+        "DNS名前解決・RPC Endpoint Mapper・ファイアウォール規則を確認する。",
+        "dfsrdiag replicationstateとbacklogで複製状態を確認する。",
+        "必要ならDFSR診断ログと接続先サーバーのログを比較する。",
+        "通信障害があればネットワーク・FW・サービス状態を修正する。",
+        "1210はRPCリスナー設定の情報記録であり、複製成功は別途確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの仮想化DCトラブルシューティング資料では、1210をDFSRサービスが受信複製要求用RPCリスナーを設定したイベントとして掲載。RPC待受け準備とパートナー間の疎通成功は別の確認事項であり、5008等が続く場合は通信経路を調査する。",
       "provider": [
         "DFSR"
       ],
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-NETLOGON-5721",
@@ -14255,13 +14261,17 @@
         "updateTitle"
       ],
       "steps": [
-        "イベントのProviderが Microsoft-Windows-WindowsUpdateClient であることを確認する。",
-        "SystemログのEvent ID 19を開き、更新タイトル・KB番号・時刻を記録する。",
-        "同時刻前後のEvent ID 20や再起動関連イベントと照合する。",
-        "必要に応じてWindowsUpdateClient/Operationalログ、WindowsUpdate.log、CBS.logを確認する。"
+        "WindowsUpdateClient/Operationalの19で更新タイトル・KB・時刻を記録する。",
+        "イベントXMLと更新履歴で対象端末への適用を確認する。",
+        "OSビルド・再起動保留状態・直後の再起動イベントを確認する。",
+        "同時刻のServicing・CBS・Setup・Kernel-Power・User32イベントを照合する。",
+        "更新後に不具合があれば対象KBの既知問題・適用条件を確認する。",
+        "複数端末ならWSUS/Intune等の配信元と更新リングを比較する。",
+        "必要な場合のみMicrosoft公式手順で更新修復・削除可否を評価する。",
+        "19は更新成功記録であり、端末全体の正常性を保証するものではない。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 19 / WindowsUpdateClientをInstallation Successfulとして掲載。Microsoft PowerShell Teamの資料はProviderのSystemチャネルとEvent ID 19のupdateTitle等のイベントテンプレートを説明。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WINDOWSUPDATE-20",
@@ -14321,14 +14331,17 @@
         "updateTitle"
       ],
       "steps": [
-        "Providerが Microsoft-Windows-WindowsUpdateClient、Event IDが20であることを確認する。",
-        "errorCode、updateTitle、updateGuid、updateRevisionNumberを記録する。",
-        "同時刻のCBS.logで失敗した処理やINF/ドライバー名を確認する。",
-        "WindowsUpdate.logとUpdateSessionOrchestrationログを照合する。",
-        "エラーコードに対応するMicrosoft公式手順を適用し、原因未確定の段階で一律の修復コマンドを実行しない。"
+        "WindowsUpdateClient/Operationalの20で更新タイトル・KB・エラーコード・時刻を記録する。",
+        "イベントXMLと更新履歴で失敗した更新・OSビルドを特定する。",
+        "同時刻のCBS.log・WindowsUpdate.log・Setup・Servicingイベントを確認する。",
+        "空き容量・保留中再起動・時刻・ネットワーク・プロキシを確認する。",
+        "DISM /Online /Cleanup-Image /ScanHealth等でコンポーネントストアを調べる。",
+        "Microsoft公式のエラーコード別手順と更新ガイダンスを適用条件に沿って確認する。",
+        "複数端末なら配信元・更新リング・同一エラーの範囲を比較する。",
+        "修正後に再試行・再起動・KB適用・イベント再発有無を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのWindows Server更新トラブルシューティング記事にSystemログ・Microsoft-Windows-WindowsUpdateClient・Event ID 20・errorCode・updateTitleの具体例がある。Windows Updateログ資料はWindowsUpdate.logとUpdateSessionOrchestration ETLの用途を説明。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WINDOWSUPDATE-23",
@@ -14929,14 +14942,17 @@
         "51"
       ],
       "steps": [
-        "イベントのDeviceObject、ページング操作、時刻を記録する",
-        "同時刻のDisk 7/153、Storport 129、Ntfs 55/98を照合する",
-        "ケーブル、HBA/RAID/SAN、ファームウェア、ドライバー、電源断履歴を確認する",
-        "SMART/ベンダー診断とストレージ側ログで物理障害を評価する",
-        "重要データを先にバックアップし、原因を特定せずにchkdskや初期化を繰り返さない"
+        "SystemログのDisk 51でデバイス名・時刻・I/O操作・イベント本文を記録する。",
+        "同時刻のDisk 7/11/15/153/154、Storport、Ntfsイベントを照合する。",
+        "イベント本文・デバイスパスから物理ディスク・LUN・仮想ディスクを特定する。",
+        "SMART/ベンダー診断・RAID/HBA/MPIO状態とストレージ装置ログを確認する。",
+        "ケーブル・SAS/SAN経路・コントローラー・ドライバー・ファームウェアを確認する。",
+        "バックアップと冗長性を確認し、故障疑いディスクへの書き込み負荷を抑える。",
+        "Microsoftおよびストレージメーカー公式手順に従い経路・デバイスを切り分ける。",
+        "51はページングI/O中のエラー記録で、直ちに物理ディスク故障と断定しない。"
       ],
       "supportingSourceNote": "Microsoft Learn KB 244780はSystemログのDisk Event ID 51とページング操作中のI/Oエラー例、イベントデータのデコードを説明。",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-20",
       "provider": [
         "Disk"
       ]
@@ -14999,14 +15015,17 @@
         "140"
       ],
       "steps": [
-        "イベントXMLでProvider、デバイス名・識別子、LUN、時刻、エラー詳細を保存する。",
-        "ディスクの管理、デバイスマネージャー、ストレージ管理ツールで対象ディスク/LUNが認識されているか確認する。",
-        "MPIO環境ではmpiocplのDiscover Multi-Paths、Get-MPIOAvailableHW、Get-MPIOSetting、mpclaim -s -d等でパス状態を確認する。",
-        "Event ID 129/153/11/51/55/98/157/158、iSCSI・HBA・SANスイッチ側ログを時系列で照合する。",
-        "物理/論理パス、ケーブル、HBA・ネットワークアダプター、ストレージ側LUN、DSMとドライバー/ファームウェアをベンダー手順で確認する。"
+        "SystemログのDisk/MPIO Provider・Event ID 140の本文と時刻を確認する。",
+        "対象ディスク・デバイスパス・MPIO DSM・パス状態を特定する。",
+        "同時刻のMPIO・Storport・Disk・iSCSI・FC関連イベントを照合する。",
+        "Get-MSDSMGlobalDefaultLoadBalancePolicyやmpclaim等で構成を確認する。",
+        "SANスイッチ・HBA・ケーブル・ターゲットポート・ストレージ装置の状態を確認する。",
+        "ベンダー推奨のDSM・HBAドライバー・ファームウェア・MPIO構成を確認する。",
+        "冗長パスとバックアップを確認し、パス変更はストレージ管理者と実施する。",
+        "全パス復旧後にI/O・イベント再発・クラスターディスク状態を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのMPIOトラブルシューティング資料はEvent ID 140をストレージ関連イベントとして列挙するが、Provider/Channelは資料内で固定されないため、登録時はイベントXMLでの確認が必要。",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-20",
       "provider": [
         "Disk"
       ]
@@ -15234,14 +15253,17 @@
         "1135"
       ],
       "steps": [
-        "全ノードのSystemログから1135を収集し、削除されたノード名と発生時刻を比較する。",
-        "同時刻の1177、1069、1006、5120、5142を確認する。",
-        "Get-ClusterNodeとGet-ClusterNetworkでノード状態・ネットワーク状態を確認する。",
-        "Validate a Configurationウィザードでネットワーク構成を検証し、UDP 3343、NIC、スイッチ、MTU、パケット損失を調査する。",
-        "CSV/MPIO/ディスクイベントやCPU・メモリ負荷も確認し、ネットワーク障害とストレージ起因のノード離脱を切り分ける。"
+        "SystemログのMicrosoft-Windows-FailoverClustering 1135で対象ノード・時刻を記録する。",
+        "全ノードの1135を同じ時刻軸で集め、どのノードが誰を失ったか比較する。",
+        "Get-ClusterNode等で全ノードの状態とCluster Service稼働を確認する。",
+        "Get-ClusterLogで発生前後のクラスターログを取得し、ハートビート喪失箇所を調べる。",
+        "Validate a Configurationのネットワーク検証とNIC・スイッチ・経路・MTUを確認する。",
+        "NetworkProfile/Operational、Firewall、NICドライバー・ファームウェアのイベントを照合する。",
+        "Microsoft公式の1135シナリオに沿って単一ノード・サイト間・全体ネットワークを切り分ける。",
+        "修正後にノードメンバーシップ・クォーラム・リソース状態と1135再発を監視する。"
       ],
       "supportingSourceNote": "Microsoft Learnは1135をノードがアクティブメンバーシップから削除されたイベントと説明。1177、1069、1006を伴う場合があり、ネットワーク検証を推奨。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1177",
@@ -15295,14 +15317,17 @@
         "1177"
       ],
       "steps": [
-        "全ノードのSystemログとClusterログを保全し、1177直前の1135・1069・5120・5142を確認する。",
-        "Get-ClusterQuorumでクォーラム構成、Witness種別・状態を確認する。",
-        "Get-ClusterNodeで各ノードの状態と投票可能性を確認する。",
-        "ノード間ネットワーク、Witness共有/クラウドWitness接続、DNS、ファイアウォールを確認する。",
-        "クォーラム復旧はMicrosoftの障害復旧手順に従い、強制クォーラム操作はデータ整合性とスプリットブレイン防止を確認した上で実施する。"
+        "SystemログのFailoverClustering 1177の本文・時刻・クラスター名を記録する。",
+        "発生時のノード数・投票数・NodeWeight・DynamicQuorum状態を確認する。",
+        "Get-ClusterQuorumとGet-ClusterNodeでクォーラム構成・投票状態を確認する。",
+        "同時刻の1135・1564・1558・1792・ネットワーク・ディスクイベントを照合する。",
+        "Witness（Disk/File Share/Cloud）のオンライン状態・到達性・アクセス権を確認する。",
+        "クラスターログでハートビート・投票・Witness調停の失敗理由を確認する。",
+        "復旧は過半数・最新データの所在を確認し、強制クォーラムを安易に実行しない。",
+        "ノード・Witness・クラスターリソースの安定とデータ整合性を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの1135トラブルシューティング資料は1177をクォーラム喪失イベントとして関連付ける。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1069",
@@ -15355,14 +15380,17 @@
         "1069"
       ],
       "steps": [
-        "イベント本文からResource名、Resource Type、エラーコード、所有ノードを記録する。",
-        "Get-ClusterResourceとGet-ClusterGroupで状態・所有者・依存関係を確認する。",
-        "対象リソースの専用ログ、System/Applicationログ、Clusterログを同じ時刻で照合する。",
-        "ディスクリソースならGet-ClusterSharedVolumeState、Get-Disk、MPIO状態を確認する。",
-        "原因リソースを特定してから復旧し、根本原因未確認のまま繰り返しフェイルオーバーしない。"
+        "SystemログのFailoverClustering 1069で対象リソース名・種類・時刻を記録する。",
+        "同じリソースの直前・直後のイベントとクラスターログを収集する。",
+        "Get-ClusterResourceとGet-ClusterGroupでリソース状態・所有ノードを確認する。",
+        "リソース種別に応じてディスク・IP/ネットワーク名・サービス・アプリケーションを調査する。",
+        "依存関係・監視タイムアウト・アクセス権・サービスアカウントを確認する。",
+        "移動先ノードでも同じリソースがオンライン化できるか比較する。",
+        "Microsoft公式のクラスターフェールオーバー手順に沿って根本原因を特定する。",
+        "修正後にリソースオンライン・グループ状態・フェールオーバー安定性を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの予期しないクラスターFailover資料はSystemログの調査対象として1069を挙げる。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-1205",
@@ -15415,14 +15443,17 @@
         "1205"
       ],
       "steps": [
-        "イベント本文からロール名と失敗ノードを記録する。",
-        "Get-ClusterGroupでロールの状態・所有者を確認し、Get-ClusterResourceで失敗リソースを特定する。",
-        "1069、1135、1177、5120、5142と対象アプリケーションのログを照合する。",
-        "依存リソース、CSV/ディスク、ネットワーク、サービスの順に切り分ける。",
-        "原因を修正後、計画された手順でロールをオンライン化し、再発有無を確認する。"
+        "SystemログのFailoverClustering 1205で失敗したロール名・時刻を記録する。",
+        "ロール配下の全リソースと依存関係、直前の1069等を確認する。",
+        "Get-ClusterGroupとGet-ClusterResourceで状態・所有ノード・失敗リソースを特定する。",
+        "Get-ClusterLogでロール起動前後のリソースオンライン処理を調べる。",
+        "移動先ノードのイベント・サービス・ネットワーク・ストレージ状態を比較する。",
+        "アプリケーションログ・サービス依存・認証・DNS・共有ストレージを確認する。",
+        "リソース固有のMicrosoft/製品メーカー公式復旧手順に従って修正する。",
+        "ロールがオンラインになり、関連リソースとフェールオーバーが安定するか確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのMPIOガイダンスは1205をディスク・ファイルシステム・クラスター関連イベントとして列挙する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-CLUSTER-5120",
