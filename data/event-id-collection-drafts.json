@@ -16553,7 +16553,10 @@
         "0x80042409の古いWriter session state cleanupが散発するだけなら、Microsoft KB 978773に従い現在のバックアップ失敗と無関係な場合があるため、単独で障害扱いしない",
         "バックアップ自体が失敗する場合はvssadmin list writersでWriter状態を確認する",
         "ReFSボリュームではOS・ReFS・バックアップ製品の互換性、孤立スナップショット、リソース不足を確認する",
-        "同時刻のVolsnap、Disk、Ntfs、バックアップ製品ログを照合し、HRESULT別に対処する"
+        "同時刻のVolsnap、Disk、Ntfs、バックアップ製品ログを照合し、HRESULT別に対処する",
+        "vssadmin list shadows と vssadmin list shadowstorage で対象ボリュームの既存スナップショットと保存領域を確認する。",
+        "ReFSの場合はOS・ReFS・バックアップエージェントの対応状況を確認し、同時刻のDisk、Ntfs、VolsnapイベントやI/O遅延を照合する。",
+        "単発の0x80042409でバックアップが成功しWriterも正常なら、古いセッション状態の後処理ログの可能性を考え、不要な削除・サービス再起動を避ける。"
       ],
       "supportingSourceNote": "Microsoft Learn KB 978773はVSS Event ID 12289 / 0x80042409の古いWriter session state cleanupイベントが散発する場合、アクティブなバックアップ/復元セッションとは無関係として無視できると説明。ReFSトラブルシューティング資料は12289をバックアップ/VSS問題の調査入口として掲載。",
       "updatedAt": "2026-12-19"
@@ -16623,7 +16626,8 @@
         "条件が一致しない場合は、0x80070005を一般的なアクセス拒否として扱い、実際に拒否された対象、実行アカウント、Writer/Requestor、同時刻のVSS・Systemログを調べる。イベントIDだけで原因を決めない。",
         "VSS Writer一覧をvssadmin list writersで確認する。Writerが列挙されない場合はEvent ID 34、22、13などのCOM登録エラーが併発していないか調べ、別系統のVSS構成障害として切り分ける。",
         "レジストリACLの変更は、対象キーと現在のアクセス許可を確認し、バックアップ・変更承認・Microsoftの該当手順を確保した場合に限って行う。",
-        "WindowsクライアントではProvider/SourceがVSSかSystem Restoreかを最初に区別する。System Restoreの8193はProcess・Description・Error HRESULTを記録し、VSSの8193と別の原因系統として調べる。"
+        "WindowsクライアントではProvider/SourceがVSSかSystem Restoreかを最初に区別する。System Restoreの8193はProcess・Description・Error HRESULTを記録し、VSSの8193と別の原因系統として調べる。",
+        "vssadmin list shadows と vssadmin list shadowstorage で対象ボリュームの状態・保存領域を確認し、ReFSの場合はサポート状況を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnはReFSバックアップ・VSS・スナップショット問題としてEvent ID 12289または8193を列挙し、vssadmin list shadows/list writersで確認するよう案内。 Microsoft LearnにはDHCP Serverロール導入後、Cryptographic Services再起動時にSystem Writerの初期化で0x80070005が記録されてもVSS/DHCP機能は正常で、重大障害ではない特定事例がある。8193はHRESULT・Operation・Writer Nameを確認し、IDだけでバックアップ失敗と断定しない。 Microsoft KB 2298620はDHCPロール導入後のVSS 8193 / 0x80070005 / VSS\\Diag / System Writerの特定事例を説明し、その条件下ではVSSとDHCPが正常動作するためイベントを無視可能としている。Microsoft KB 2009533はVSS Event ID 34、8193、13とCOM登録不整合の併発例を示す。 Microsoft LearnはVSSがWindows 10/11にも適用されることを明記。System Restore ProviderのEvent ID 8193はMicrosoft Q&Aの実例で、VSS Providerの8193とIDだけで混同しないようにする。",
       "updatedAt": "2026-12-19"
@@ -16688,7 +16692,9 @@
         "0x800423F3の場合は一時的なWriterエラーとして扱い、Writerをホストするアプリケーションのログと関連サービス、バックアップジョブの競合・構成変更を調べる。",
         "Hyper-V環境ではMicrosoft Hyper-V VSS Writer名とVMMS/Adminログ、該当VMの構成変更、ホスト側ストレージを確認する。Cluster Database/CSV WriterならFailover ClusteringログとCSV状態を照合する。",
         "vssadmin list writersでWriterの状態とLast errorを確認する。MicrosoftのWriter Errors and Vetoesガイダンスに従い、タイムアウト/リソース不足では負荷を下げてから再試行する。Microsoftは10分待って最大3回の再試行を推奨している。",
-        "再試行しても失敗する場合はWriterをホストするアプリケーション/サービスのログと製品固有の復旧手順を調べる。サービス再起動は対象Writerと依存関係を確認し、保守時間内で行う。"
+        "再試行しても失敗する場合はWriterをホストするアプリケーション/サービスのログと製品固有の復旧手順を調べる。サービス再起動は対象Writerと依存関係を確認し、保守時間内で行う。",
+        "バックアップ製品のジョブログからRequester名、ジョブID、再試行回数、対象VM/ボリュームを取得し、VSSイベント時刻と一致させる。",
+        "バックアップ製品・Hyper-V・ゲストOSの更新履歴を確認し、同じWriterで複数VMが失敗していないか比較する。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 8229をホスト側、12293をゲスト側のVSS writer error例として記載。 Microsoft LearnのWriter Errors and Vetoesは、VSS_E_WRITERERROR_TIMEOUT/OUTOFRESOURCESでは負荷低減、RETRYABLEでは再試行、必要時にWriterホストサービスの再起動を検討するよう説明し、SetWriterFailureEx資料はTimeoutがFreeze/Thaw間のタイムアウト、OutOfResourcesがメモリ/システムリソース枯渇であると定義する。Event ID 8229と0x800423F2/F3の組み合わせはMicrosoft Q&Aコミュニティの事例に基づくため、個別環境のログ照合が必要であり、verificationStatusはunverifiedとする。",
       "updatedAt": "2026-12-19",
@@ -16768,7 +16774,10 @@
         "管理者コマンドで vssadmin list writers と vssadmin list shadows を実行し、Failed/Retryable error状態のWriterと孤立・異常なShadow Copyを確認する。",
         "Hyper-Vホスト側イベントならVMMS/Adminログとバックアップ製品ログを、ゲスト側イベントならゲストOSのApplicationログとアプリケーション固有Writerを確認する。",
         "バックアップジョブの重複、VSS処理の競合、ReFSのサポート状況、OS・バックアップエージェントの互換性、ストレージ空き容量を確認する。",
-        "バックアップを確保し、対象Writerやエージェントの製品手順に沿って復旧する。シャドウコピー削除・VSSサービス再起動・ホスト再起動は影響範囲を確認してから実施し、バックアップを再テストする。"
+        "バックアップを確保し、対象Writerやエージェントの製品手順に沿って復旧する。シャドウコピー削除・VSSサービス再起動・ホスト再起動は影響範囲を確認してから実施し、バックアップを再テストする。",
+        "ゲストOS内でvssadmin list writersを実行し、失敗したアプリケーションWriterとLast errorを記録する。",
+        "ゲストOSのApplication/SystemログでSQL Writer等のアプリケーション固有イベントと、空き容量・I/O遅延を確認する。",
+        "ホスト側とゲスト側のイベント時刻をUTC/ローカル時刻の差に注意して照合し、どちらの処理段階で失敗したかを分ける。"
       ],
       "supportingSourceNote": "Microsoft LearnはEvent ID 8229をホスト側、12293をゲスト側のVSS writer error例として記載。",
       "updatedAt": "2026-12-19"
@@ -17430,7 +17439,10 @@
         "同時刻のSystemログでService Control Manager Event ID 7023など、Microsoft Software Shadow Copy Provider（swprv）の起動・終了エラーがないか照合する。",
         "Windows Server 2008/R2の該当事例ではswprvのParameters\\ServiceDllが%Systemroot%\\System32\\swprv.dllを指すか確認する。これは旧OS向け情報であり、現行Windowsに同じレジストリ変更を適用しない。",
         "現行Windowsではサービス状態、Provider登録、OS整合性、バックアップ製品との互換性を対象OSの公式手順で確認する。DLL再登録やレジストリ修正を一括実行しない。",
-        "修正後はProviderが起動することと、VSSスナップショット作成/削除が成功することを確認する。"
+        "修正後はProviderが起動することと、VSSスナップショット作成/削除が成功することを確認する。",
+        "vssadmin list providersで登録済みProviderを確認し、イベントに記録されたProvider IDと一致するか照合する。",
+        "vssadmin list writersでWriter状態も確認し、Providerの生成失敗とWriterの失敗を混同しない。",
+        "対象OSのMicrosoft公式手順を確認し、旧OS向けServiceDll修正を現行Windowsへそのまま適用しない。"
       ],
       "supportingSourceNote": "Microsoft LearnのVSS/Windows Server Backup障害事例に記載されたログ例。12292と7023は同時発生する場合があり、相関して調査する。 Microsoft KB 968776はWindows Server 2008/R2のEvent ID 12292・11、0x8004230Fとswprv ServiceDllの事例を説明する。対象OSが旧版であるため、現行クライアント/Serverへの修正手順の流用は避ける。",
       "updatedAt": "2026-12-19"
@@ -17554,7 +17566,10 @@
         "VSS関連イベント12292やService Control Manager 7023など、同時刻の関連イベントを時系列で照合する。",
         "vssadmin list writersで失敗したWriterを特定し、Writer名・Class ID・実行アカウントを確認する。8213ではWriterプロセスの実行アカウントとVSSAccessControl/関連ACLを重点確認。",
         "レジストリやサービス設定を変更する前にバックアップを取得し、対象OS・製品バージョンに合ったMicrosoft/製品ベンダーの手順と照合する。",
-        "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。"
+        "必要な修正後にVSS Writerの状態を再確認し、バックアップを再実行する。サービス再起動やACL変更は影響を確認したメンテナンス時間に行う。",
+        "イベント本文のWriter Nameとサービス名から、どの製品・役割のWriterプロセスが起動したかを特定する。",
+        "VSSAccessControlの設定が関係する場合は対象Writerと実行アカウントを確認し、無関係なアカウントへ一律に権限を付与しない。",
+        "変更後はvssadmin list writersで状態を再確認し、対象Writerを使うバックアップだけをテストする。"
       ],
       "supportingSourceNote": "MicrosoftのSBS 2011/SharePoint Services Writerの旧事例に基づく。全Writerに共通する固定的な権限変更を推奨するものではない。",
       "updatedAt": "2026-12-19"
@@ -17615,7 +17630,10 @@
         "vssadmin list writersを管理者権限で実行し、Writerが一覧に表示されるか、Windows Server Backupスナップインが正常に開くか確認する。",
         "同時刻のVSS Event ID 34・22・13・8193を時系列で確認し、Eventcls.dll/VSSEvent COMクラス登録の問題か切り分ける。",
         "Microsoft資料の対象OSに該当する場合、Event System配下のTypeLib値の型がREG_EXPAND_SZで、値が%systemroot%\\system32\\EVENTCLS.DLLを指すか確認する。レジストリ変更前に必ずバックアップを取得し、対象OSの手順を確認する。",
-        "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
+        "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。",
+        "イベントに記録されたCLSIDとTypeLib情報を保存し、対象OSに適用されるMicrosoft資料のレジストリ構成と照合する。",
+        "Windows Server 2008等の旧OS向け修正例と現行OSの構成を混同せず、レジストリ変更は対象OSの公式手順が一致する場合に限る。",
+        "修正後はvssadmin list writersを再実行し、Writer一覧とWindows Server Backupスナップインの動作を確認する。"
       ],
       "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。 Microsoft KB 2009533ではVSS Writerが列挙されない事例で、Event ID 34・8193・13が同時に記録される例が示されている。8193単独のアクセス拒否事例とは異なるCOM登録不整合の切り分けに使用する。",
       "updatedAt": "2026-12-19",
@@ -17679,7 +17697,10 @@
         "vssadmin list writersを管理者権限で実行し、Writerが一覧に表示されるか、Windows Server Backupスナップインが正常に開くか確認する。",
         "同時刻のVSS Event ID 34・22・13・8193を時系列で確認し、Eventcls.dll/VSSEvent COMクラス登録の問題か切り分ける。",
         "Microsoft資料の対象OSに該当する場合、Event System配下のTypeLib値の型がREG_EXPAND_SZで、値が%systemroot%\\system32\\EVENTCLS.DLLを指すか確認する。レジストリ変更前に必ずバックアップを取得し、対象OSの手順を確認する。",
-        "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
+        "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。",
+        "イベントXMLのCLSIDとHRESULT 0x80040154を確認し、VSSEvent COMクラス未登録の事象か切り分ける。",
+        "vssadmin list writersが空の場合はEvent ID 34・13・8193の併発と、Eventcls.dll/TypeLib登録情報を照合する。",
+        "レジストリ修正は対象Windows ServerのMicrosoft手順と一致することを確認し、事前にキーをエクスポートしてから実施する。"
       ],
       "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。 Microsoft KB 2009533ではVSS Writerが列挙されない事例で、Event ID 34・8193・13が同時に記録される例が示されている。8193単独のアクセス拒否事例とは異なるCOM登録不整合の切り分けに使用する。",
       "updatedAt": "2026-12-19",
@@ -17743,7 +17764,10 @@
         "vssadmin list writersを管理者権限で実行し、Writerが一覧に表示されるか、Windows Server Backupスナップインが正常に開くか確認する。",
         "同時刻のVSS Event ID 34・22・13・8193を時系列で確認し、Eventcls.dll/VSSEvent COMクラス登録の問題か切り分ける。",
         "Microsoft資料の対象OSに該当する場合、Event System配下のTypeLib値の型がREG_EXPAND_SZで、値が%systemroot%\\system32\\EVENTCLS.DLLを指すか確認する。レジストリ変更前に必ずバックアップを取得し、対象OSの手順を確認する。",
-        "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。"
+        "必要な修正を適用した場合はCOM+ Event SystemとVolume Shadow Copyの状態を確認し、vssadmin list writersでWriterが復帰したことを確認後、バックアップを再テストする。",
+        "イベントXMLのCLSID・HRESULT・COM Server名を保存し、VSSEventの起動失敗か別COMクラスの問題か確認する。",
+        "vssadmin list writersが空の場合はEvent ID 34・22・8193と同時発生していないか調べる。",
+        "COM登録やTypeLibの修正は対象OSに対応するMicrosoft公式手順に限定し、無差別なDLL再登録を行わない。"
       ],
       "supportingSourceNote": "Microsoft LearnのWindows Server 2008向け事例に記載されたログ例。古いOSに特化した事例であり、現行Windows Serverに同じレジストリ修正を一律適用しない。Event ID 22/13は同一IDの別Providerイベントと混同しない。 Microsoft KB 2009533ではVSS Writerが列挙されない事例で、Event ID 34・8193・13が同時に記録される例が示されている。8193単独のアクセス拒否事例とは異なるCOM登録不整合の切り分けに使用する。",
       "updatedAt": "2026-12-19",
@@ -24444,6 +24468,6 @@
       "updatedAt": "2026-12-20"
     }
   ],
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-20",
   "count": 380
 }
