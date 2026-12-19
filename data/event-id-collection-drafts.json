@@ -16917,9 +16917,9 @@
       ],
       "code": "Event ID 1000",
       "title": "Application Error - Event ID 1000 アプリケーションのクラッシュ",
-      "description": "Applicationログに記録されるErrorレベルのアプリケーションクラッシュイベント。Faulting application name/path、Faulting module name/path、Exception code、Fault offset、Process IDなどを記録する。イベント番号1000だけでは原因や障害範囲は特定できない。",
-      "cause": "アプリケーションまたはプロセス内で未処理例外等が発生して終了した可能性がある。障害モジュールが表示されても、そのモジュール自体が根本原因とは限らない。アプリ本体、プラグイン、ドライバー、他プロセスとの連携などを切り分ける。",
-      "solution": "Faulting applicationとFaulting module、Exception code、発生時刻を記録し、同時刻のApplication Error 1000とWindows Error Reporting 1001を照合する。対象アプリ・OSを更新し、再現する場合は対象実行ファイルに絞ったWER LocalDumpsやProcDump等でダンプを収集し解析する。単発の1000だけでWindows破損やハードウェア故障と判断しない。",
+      "description": "Applicationログに記録されるErrorレベルのアプリケーションクラッシュイベント。Faulting application name/path、Faulting module name/path、Exception code、Fault offset、Process IDなどを記録する。Event ID 1000は実際のクラッシュイベントであり、番号だけでは根本原因や障害範囲は特定できない。",
+      "cause": "アプリケーションまたはプロセス内で未処理例外等が発生して終了した可能性がある。障害モジュールが表示されても、そのモジュール自体が根本原因とは限らない。アプリ本体、プラグイン、ランタイム、ドライバー、他プロセスとの連携などを切り分ける。WER Event ID 1001はレポート情報として併せて確認できるが、構成や状況によって必ず記録されるとは限らない。",
+      "solution": "Faulting applicationとFaulting module、Exception code、Fault offset、Process ID、発生時刻を記録し、同時刻のWER 1001があればReport IDや障害レポートを照合する。対象アプリ・OSを更新し、再現する場合は対象実行ファイルに絞ったWER LocalDumpsまたはProcDumpでダンプを収集し解析する。単発の1000だけでWindows破損やハードウェア故障と判断しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -16960,15 +16960,24 @@
         "WER",
         "LocalDumps",
         "アプリケーションクラッシュ",
-        "アプリケーション障害"
+        "アプリケーション障害",
+        "Level Error",
+        "Report ID",
+        "WER LocalDumps",
+        "ProcDump",
+        "ダンプファイル",
+        "例外コード",
+        "再現条件",
+        "アプリケーションログ"
       ],
       "steps": [
-        "イベント ビューアー → Windowsログ → ApplicationでProvider Application Error、Event ID 1000を確認する",
-        "Faulting application name/pathとFaulting module name/pathを記録する",
-        "Exception code、Fault offset、Process ID、発生時刻を記録する",
-        "同時刻のWindows Error Reporting Event ID 1001を確認し、同一障害のレポート情報を照合する",
-        "対象アプリとWindowsの更新状態を確認する",
-        "繰り返し発生する場合は対象プロセスのダンプを収集し、障害モジュールと例外を解析する"
+        "イベント ビューアー → Windowsログ → ApplicationでProvider Application Error、Event ID 1000、Level Errorを確認する。",
+        "Faulting application name/pathとFaulting module name/pathを記録し、アプリ本体・DLL・プラグイン等のどのモジュールが表示されたかを区別する。",
+        "Exception code、Fault offset、Process ID、発生時刻を記録する。例外コードは別途NTSTATUS/Win32コードとして調べ、名前だけで原因を断定しない。",
+        "同時刻のWindows Error Reporting Event ID 1001があればReport IDや障害レポートを照合する。1001がない場合はWER無効化・設定・収集条件も考慮する。",
+        "同一アプリの再発頻度、直前の更新、プラグイン、ランタイム、セキュリティ製品、ユーザー操作を確認し、再現条件を記録する。",
+        "繰り返す場合はWER LocalDumpsまたはProcDumpで対象プロセスのダンプを収集する。ダンプには個人情報や機密データが含まれ得るため保存先と共有範囲を制限する。",
+        "WinDbgでダンプを開き !analyze -v、例外情報、スタックを確認し、アプリ提供元へFaulting module・Exception code・再現手順とともに提示する。"
       ],
       "supportingSourceNote": "Microsoft LearnはApplicationログのEvent ID 1000、Source Application Error、Task Category Application Crashing Events、Errorレベルの実例を掲載し、Event ID 1000と1001の繰り返しをアプリケーションクラッシュの調査対象としている。1000のErrorレベルが実際のクラッシュイベントであること、障害アプリ・モジュール等のフィールドを確認する。1001はWER関連情報であり、Provider・ログ名が異なる別レコードとして管理する。",
       "updatedAt": "2026-12-19"
