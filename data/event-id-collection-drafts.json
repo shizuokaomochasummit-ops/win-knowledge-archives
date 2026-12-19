@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 355,
+  "recordCount": 364,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -11577,8 +11577,18 @@
         "SACL",
         "audit policy"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのAudit Policy Changeと個別イベント仕様を参照。イベントごとの生成条件・フィールド・OS対応差は原文XMLと実機で追加確認が必要。"
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4715を確認する。",
+        "Subjectの実行者、Object Server、Object Type、Object Nameを記録する。",
+        "イベント本文に含まれる監査設定・SACLの変更情報を確認する。",
+        "変更対象がファイル、レジストリ、Active Directoryオブジェクト等のどれかを特定する。",
+        "変更申請・GPO・構成管理・ソフトウェア導入履歴と照合し、未承認変更の有無を確認する。",
+        "4719（システム監査ポリシー変更）、4907（オブジェクト監査設定変更）、4670（アクセス許可変更）と区別する。",
+        "不審な変更なら関連する4624、4672、4688等を同一時刻・端末で確認する。",
+        "Audit Policy Changeの監査設定とSecurityログの保持・転送状況を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー、イベント監視一覧、該当監査サブカテゴリ資料に基づく詳細化下書き。実機のイベントXML・OSビルド・監査設定による最終確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUDIT-POLICY-4719",
@@ -11631,8 +11641,18 @@
         "SACL",
         "audit policy"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのAudit Policy Changeと個別イベント仕様を参照。イベントごとの生成条件・フィールド・OS対応差は原文XMLと実機で追加確認が必要。"
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4719を確認する。",
+        "Subjectのアカウント・ログオンID、変更時刻、Computerを記録する。",
+        "イベント本文のCategory/Subcategory、変更前後の監査状態、Success/Failure設定を確認する。",
+        "変更がローカルポリシー、GPO、セキュリティベースライン、管理製品によるものか確認する。",
+        "変更管理記録と照合し、監査が意図せず無効化・縮小されていないか確認する。",
+        "同時刻の4715・4907・4670および4624・4672・4688を照合する。",
+        "未承認変更なら監査ポリシーを承認済み基準へ戻し、ログ転送・保持に欠落がないか確認する。",
+        "Audit Policy Changeの成功監査設定を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー、イベント監視一覧、該当監査サブカテゴリ資料に基づく詳細化下書き。実機のイベントXML・OSビルド・監査設定による最終確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUDIT-POLICY-4817",
@@ -11955,8 +11975,18 @@
         "SACL",
         "audit policy"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft LearnのAudit Policy Changeと個別イベント仕様を参照。イベントごとの生成条件・フィールド・OS対応差は原文XMLと実機で追加確認が必要。"
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4907を確認する。",
+        "Subject、Object Server、Object Type、Object Nameを記録する。",
+        "イベント本文の旧・新監査設定（SACL）を比較し、追加・削除された監査ACEを特定する。",
+        "対象オブジェクトの重要度と、監査対象・監査対象ユーザーの変更意図を確認する。",
+        "GPO、アプリケーション更新、アクセス制御変更申請と照合する。",
+        "4715（SACL変更の監査イベント）や4670（DACL等のアクセス許可変更）との関係を確認し、同一イベントとして扱わない。",
+        "未承認変更なら承認済みSACLへ復元し、関連する4624・4672・4688を調査する。",
+        "Audit Object Access等の監査設定とSecurityログの保持状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー、イベント監視一覧、該当監査サブカテゴリ資料に基づく詳細化下書き。実機のイベントXML・OSビルド・監査設定による最終確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-AUDIT-POLICY-4908",
@@ -12752,8 +12782,18 @@
         "Security Auditing",
         "Windows diagnostics"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント個別仕様・監査カテゴリ資料を参照。実機のイベントXML・OSバージョン別フィールドは追加確認が必要。"
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Eventlog、Event ID 1102を確認する。",
+        "イベント本文のSubjectUserSid、SubjectUserName、SubjectDomainName、SubjectLogonIdを記録する。",
+        "ログ消去の時刻、対象コンピューター、直前の管理作業・保守作業を確認する。",
+        "同一時刻の4624、4672、4688、4719などを別のログ転送先・SIEM・バックアップから照合する。",
+        "正規のログ保守か、侵害後の痕跡消去かを変更申請・管理者操作記録と照合する。",
+        "未承認の場合は端末を保全し、残存するログ・EDR・転送先ログを確保する。",
+        "監査ログの最大サイズ、上書き設定、転送・アーカイブを見直す。",
+        "1102はSecurityログ消去を示す。SystemログやApplicationログの消去と混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の高度な監査ポリシー、イベント監視一覧、該当監査サブカテゴリ資料に基づく詳細化下書き。実機のイベントXML・OSビルド・監査設定による最終確認は未実施。",
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WINDOWSUPDATE-19",
@@ -21311,6 +21351,582 @@
         "Audit User Account Managementの監査設定とSecurityログ保持を確認する。"
       ],
       "supportingSourceNote": "Microsoft Learnの高度な監査ポリシー一覧に基づく候補。イベントXMLの実環境確認が必要。"
+    },
+    {
+      "id": "DRAFT-EVENT-AUDIT-POLICY-4713",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。イベントによりDCのみ、または監査対象サブカテゴリ有効時に生成。",
+      "eventIds": [
+        "4713"
+      ],
+      "code": "Event ID 4713",
+      "title": "Security Audit - Event ID 4713 Kerberosポリシーが変更された",
+      "description": "Kerberosポリシーの変更を示す。Microsoftの個別仕様ではドメインコントローラー上で生成される。",
+      "cause": "Kerberosのパスワード・チケット関連ポリシーを管理者やGPOが変更した場合、または未承認変更。",
+      "solution": "DCのSecurityログでSubject、変更対象・変更内容、時刻を確認し、GPO・ドメイン変更履歴と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4713"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4713",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "Audit Authentication Policy Change",
+        "Kerberosポリシーが変更された"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4713を確認する。",
+        "イベント本文のSubject、対象アカウント・グループ、ログオンID、時刻、記録端末を記録する。",
+        "イベント固有の変更内容・権利名・旧値と新値等のフィールドを確認する。存在しないフィールドは推測で補わない。",
+        "GPO、ローカルセキュリティポリシー、Active Directory変更履歴、作業申請と照合する。",
+        "関連する4624、4672、4719、4739、4728/4732等を時系列で確認する。",
+        "正規変更でなければ対象端末・アカウントを保全し、承認済みポリシーとの差分を調査する。",
+        "イベントが記録されない場合は該当監査サブカテゴリの設定とDC/端末の監査ポリシーを確認する。",
+        "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-AUDIT-POLICY-4717",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。イベントによりDCのみ、または監査対象サブカテゴリ有効時に生成。",
+      "eventIds": [
+        "4717"
+      ],
+      "code": "Event ID 4717",
+      "title": "Security Audit - Event ID 4717 アカウントにシステムのセキュリティアクセスが許可された",
+      "description": "アカウントにシステムアクセス権が付与されたことを示す。ユーザー権利割り当ての4704/4705とは区別する。",
+      "cause": "管理者による正規のアクセス権付与、GPO変更、または未承認の権限付与。",
+      "solution": "Subject、Target Account、Access Right等のイベント本文を確認し、ローカルセキュリティポリシー・GPO・変更申請と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4717"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4717",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "Audit Authentication Policy Change",
+        "アカウントにシステムのセキュリティアクセスが許可された"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4717を確認する。",
+        "イベント本文のSubject、対象アカウント・グループ、ログオンID、時刻、記録端末を記録する。",
+        "イベント固有の変更内容・権利名・旧値と新値等のフィールドを確認する。存在しないフィールドは推測で補わない。",
+        "GPO、ローカルセキュリティポリシー、Active Directory変更履歴、作業申請と照合する。",
+        "関連する4624、4672、4719、4739、4728/4732等を時系列で確認する。",
+        "正規変更でなければ対象端末・アカウントを保全し、承認済みポリシーとの差分を調査する。",
+        "イベントが記録されない場合は該当監査サブカテゴリの設定とDC/端末の監査ポリシーを確認する。",
+        "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-AUDIT-POLICY-4718",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。イベントによりDCのみ、または監査対象サブカテゴリ有効時に生成。",
+      "eventIds": [
+        "4718"
+      ],
+      "code": "Event ID 4718",
+      "title": "Security Audit - Event ID 4718 アカウントからシステムのセキュリティアクセスが削除された",
+      "description": "アカウントからシステムアクセス権が削除されたことを示す。",
+      "cause": "管理者による権限整理、GPO変更、または不適切なアクセス剥奪。",
+      "solution": "対象アカウントと削除されたアクセス権を確認し、変更申請・GPO・ログオン失敗等と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4718"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4718",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "Audit Authentication Policy Change",
+        "アカウントからシステムのセキュリティアクセスが削除された"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4718を確認する。",
+        "イベント本文のSubject、対象アカウント・グループ、ログオンID、時刻、記録端末を記録する。",
+        "イベント固有の変更内容・権利名・旧値と新値等のフィールドを確認する。存在しないフィールドは推測で補わない。",
+        "GPO、ローカルセキュリティポリシー、Active Directory変更履歴、作業申請と照合する。",
+        "関連する4624、4672、4719、4739、4728/4732等を時系列で確認する。",
+        "正規変更でなければ対象端末・アカウントを保全し、承認済みポリシーとの差分を調査する。",
+        "イベントが記録されない場合は該当監査サブカテゴリの設定とDC/端末の監査ポリシーを確認する。",
+        "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-AUDIT-POLICY-4739",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。イベントによりDCのみ、または監査対象サブカテゴリ有効時に生成。",
+      "eventIds": [
+        "4739"
+      ],
+      "code": "Event ID 4739",
+      "title": "Security Audit - Event ID 4739 ドメインポリシーが変更された",
+      "description": "ドメインのパスワード・ロックアウト等のポリシー変更を示す。",
+      "cause": "ドメイン管理者やGPOによる正規変更、または未承認のセキュリティポリシー変更。",
+      "solution": "DC上でSubject、変更対象フィールド、旧値・新値を確認し、ドメインポリシー変更申請と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4739"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4739",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "Audit Policy Change",
+        "ドメインポリシーが変更された"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4739を確認する。",
+        "イベント本文のSubject、対象アカウント・グループ、ログオンID、時刻、記録端末を記録する。",
+        "イベント固有の変更内容・権利名・旧値と新値等のフィールドを確認する。存在しないフィールドは推測で補わない。",
+        "GPO、ローカルセキュリティポリシー、Active Directory変更履歴、作業申請と照合する。",
+        "関連する4624、4672、4719、4739、4728/4732等を時系列で確認する。",
+        "正規変更でなければ対象端末・アカウントを保全し、承認済みポリシーとの差分を調査する。",
+        "イベントが記録されない場合は該当監査サブカテゴリの設定とDC/端末の監査ポリシーを確認する。",
+        "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-AUDIT-POLICY-4704",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。イベントによりDCのみ、または監査対象サブカテゴリ有効時に生成。",
+      "eventIds": [
+        "4704"
+      ],
+      "code": "Event ID 4704",
+      "title": "Security Audit - Event ID 4704 ユーザー権利が割り当てられた",
+      "description": "ユーザーまたはグループにユーザー権利（特権）が割り当てられたことを示す。",
+      "cause": "ローカルセキュリティポリシー、GPO、管理ツールによる割り当て、または未承認の権限付与。",
+      "solution": "Subject、Target Account、Assigned Rightsを確認し、GPO・secpol.msc・変更記録と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4704"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/windows/security/threat-protection/auditing/audit-authorization-policy-change",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/windows/security/threat-protection/auditing/audit-authorization-policy-change",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4704",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "Audit Authorization Policy Change",
+        "ユーザー権利が割り当てられた"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4704を確認する。",
+        "イベント本文のSubject、対象アカウント・グループ、ログオンID、時刻、記録端末を記録する。",
+        "イベント固有の変更内容・権利名・旧値と新値等のフィールドを確認する。存在しないフィールドは推測で補わない。",
+        "GPO、ローカルセキュリティポリシー、Active Directory変更履歴、作業申請と照合する。",
+        "関連する4624、4672、4719、4739、4728/4732等を時系列で確認する。",
+        "正規変更でなければ対象端末・アカウントを保全し、承認済みポリシーとの差分を調査する。",
+        "イベントが記録されない場合は該当監査サブカテゴリの設定とDC/端末の監査ポリシーを確認する。",
+        "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-AUDIT-POLICY-4705",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。イベントによりDCのみ、または監査対象サブカテゴリ有効時に生成。",
+      "eventIds": [
+        "4705"
+      ],
+      "code": "Event ID 4705",
+      "title": "Security Audit - Event ID 4705 ユーザー権利が削除された",
+      "description": "ユーザーまたはグループからユーザー権利（特権）が削除されたことを示す。",
+      "cause": "権限整理やGPO変更、または不適切な権限剥奪。",
+      "solution": "Subject、Target Account、Removed Rightsを確認し、変更申請と照合する。必要なサービス・運用アカウントの権限欠落も確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4705"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/windows/security/threat-protection/auditing/audit-authorization-policy-change",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/windows/security/threat-protection/auditing/audit-authorization-policy-change",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4705",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "Audit Authorization Policy Change",
+        "ユーザー権利が削除された"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4705を確認する。",
+        "イベント本文のSubject、対象アカウント・グループ、ログオンID、時刻、記録端末を記録する。",
+        "イベント固有の変更内容・権利名・旧値と新値等のフィールドを確認する。存在しないフィールドは推測で補わない。",
+        "GPO、ローカルセキュリティポリシー、Active Directory変更履歴、作業申請と照合する。",
+        "関連する4624、4672、4719、4739、4728/4732等を時系列で確認する。",
+        "正規変更でなければ対象端末・アカウントを保全し、承認済みポリシーとの差分を調査する。",
+        "イベントが記録されない場合は該当監査サブカテゴリの設定とDC/端末の監査ポリシーを確認する。",
+        "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-AUDIT-POLICY-5376",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。イベントによりDCのみ、または監査対象サブカテゴリ有効時に生成。",
+      "eventIds": [
+        "5376"
+      ],
+      "code": "Event ID 5376",
+      "title": "Security Audit - Event ID 5376 Credential Manager資格情報がバックアップされた",
+      "description": "Credential Managerに保存された資格情報のバックアップを示す。単独で資格情報窃取と断定しない。",
+      "cause": "ユーザー操作、移行・バックアップ処理、管理ツールによる正規処理、または不審な資格情報操作。",
+      "solution": "Subject、対象ユーザー、時刻、端末、関連するログオン・プロセスを確認し、利用者操作・移行作業と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 5376"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-user-account-management",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-user-account-management",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "5376",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "Audit User Account Management",
+        "Credential Manager資格情報がバックアップされた"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 5376を確認する。",
+        "イベント本文のSubject、対象アカウント・グループ、ログオンID、時刻、記録端末を記録する。",
+        "イベント固有の変更内容・権利名・旧値と新値等のフィールドを確認する。存在しないフィールドは推測で補わない。",
+        "GPO、ローカルセキュリティポリシー、Active Directory変更履歴、作業申請と照合する。",
+        "関連する4624、4672、4719、4739、4728/4732等を時系列で確認する。",
+        "正規変更でなければ対象端末・アカウントを保全し、承認済みポリシーとの差分を調査する。",
+        "イベントが記録されない場合は該当監査サブカテゴリの設定とDC/端末の監査ポリシーを確認する。",
+        "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-AUDIT-POLICY-5377",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。イベントによりDCのみ、または監査対象サブカテゴリ有効時に生成。",
+      "eventIds": [
+        "5377"
+      ],
+      "code": "Event ID 5377",
+      "title": "Security Audit - Event ID 5377 Credential Manager資格情報がバックアップから復元された",
+      "description": "Credential Manager資格情報がバックアップから復元されたことを示す。",
+      "cause": "ユーザープロファイル移行・復元、バックアップ復旧、または未承認の資格情報復元。",
+      "solution": "Subject、対象ユーザー、時刻、端末、関連する5376やログオン・プロセスを確認し、復元作業の正当性を照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 5377"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-user-account-management",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-user-account-management",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "5377",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "Audit User Account Management",
+        "Credential Manager資格情報がバックアップから復元された"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 5377を確認する。",
+        "イベント本文のSubject、対象アカウント・グループ、ログオンID、時刻、記録端末を記録する。",
+        "イベント固有の変更内容・権利名・旧値と新値等のフィールドを確認する。存在しないフィールドは推測で補わない。",
+        "GPO、ローカルセキュリティポリシー、Active Directory変更履歴、作業申請と照合する。",
+        "関連する4624、4672、4719、4739、4728/4732等を時系列で確認する。",
+        "正規変更でなければ対象端末・アカウントを保全し、承認済みポリシーとの差分を調査する。",
+        "イベントが記録されない場合は該当監査サブカテゴリの設定とDC/端末の監査ポリシーを確認する。",
+        "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
+    },
+    {
+      "id": "DRAFT-EVENT-AUDIT-POLICY-4964",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Windows client and Windows Server。イベントによりDCのみ、または監査対象サブカテゴリ有効時に生成。",
+      "eventIds": [
+        "4964"
+      ],
+      "code": "Event ID 4964",
+      "title": "Security Audit - Event ID 4964 新しいログオンに特殊グループが割り当てられた",
+      "description": "ログオン時にユーザーのトークンへ監視対象として設定された特殊グループが含まれることを示す。",
+      "cause": "管理者・高権限グループのメンバーによるログオン、または特殊グループ設定の不適切な運用。",
+      "solution": "Subject/ログオンIDとグループ名を確認し、4624・4672およびADグループメンバー変更イベントと照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4964"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Windows Security Auditing",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+      "sourceTitle": "Microsoft Learn",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "4964",
+        "Microsoft-Windows-Security-Auditing",
+        "Security log",
+        "Audit Special Logon",
+        "新しいログオンに特殊グループが割り当てられた"
+      ],
+      "steps": [
+        "SecurityログでProvider Microsoft-Windows-Security-Auditing、Event ID 4964を確認する。",
+        "イベント本文のSubject、対象アカウント・グループ、ログオンID、時刻、記録端末を記録する。",
+        "イベント固有の変更内容・権利名・旧値と新値等のフィールドを確認する。存在しないフィールドは推測で補わない。",
+        "GPO、ローカルセキュリティポリシー、Active Directory変更履歴、作業申請と照合する。",
+        "関連する4624、4672、4719、4739、4728/4732等を時系列で確認する。",
+        "正規変更でなければ対象端末・アカウントを保全し、承認済みポリシーとの差分を調査する。",
+        "イベントが記録されない場合は該当監査サブカテゴリの設定とDC/端末の監査ポリシーを確認する。",
+        "Provider・Securityログ・Event IDをセットで記録し、同じ番号の別Providerイベントと混同しない。"
+      ],
+      "supportingSourceNote": "Microsoft Learn公式の監査サブカテゴリ・イベント一覧に基づく未確認候補。生成条件・イベントXMLフィールド・Windows client/ServerおよびDCの差は実機で最終確認する。",
+      "updatedAt": "2026-12-20"
     }
   ],
   "updatedAt": "2026-12-20"
