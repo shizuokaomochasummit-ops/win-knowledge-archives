@@ -22135,9 +22135,9 @@
       "type": "stopcode",
       "title": "DRIVER_UNMAPPING_INVALID_VIEW",
       "code": "0x000000D7",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_UNMAPPING_INVALID_VIEW」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000D7」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "DRIVER_UNMAPPING_INVALID_VIEW（0xD7）は、ドライバーがマップされていない仮想アドレスのマップ解除を試みたことを示すBug Checkです。パラメーター1はマップ解除対象の仮想アドレス、パラメーター2は操作の種類を示します。",
+      "cause": "メモリマッピングの管理不整合が調査対象です。マップしていないビューの解除、同じビューの二重解除、マッピングの寿命管理やエラー処理の不整合などが考えられます。個別のドライバーはスタックトレースから調べます。",
+      "solution": "WinDbgで「!analyze -v」と「kb」を実行し、スタックバックトレースから原因ドライバーを特定します。対象ドライバーの更新・ロールバックを検討し、ドライバー開発者はマップとアンマップの対応関係、失敗経路、二重解除の有無を確認します。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -22147,29 +22147,47 @@
         "DRIVER_UNMAPPING_INVALID_VIEW",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプ"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd7--driver-unmapping-invalid-view",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd7--driver-unmapping-invalid-view"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
-      "verificationStatus": "verified",
-      "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "reviewStatus": "未確認",
+      "verificationStatus": "unverified",
+      "reliability": "unassessed",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味、パラメーター、スタック調査方法を確認。実機ダンプによる原因ドライバー特定は未実施。",
+      "steps": [
+        "WinDbgで「!analyze -v」を実行する。",
+        "パラメーター1の仮想アドレスとパラメーター2（1=ビューのマップ解除、2=ビューのコミット）を記録する。",
+        "「kb」でスタックバックトレースを取得し、原因ドライバーを確認する。",
+        "直前に更新されたドライバーや関連デバイスを確認し、メーカー公式版への更新またはロールバックを検討する。",
+        "開発者向け調査では、マップ状態の追跡、二重解除、失敗時の後始末を確認する。"
+      ],
+      "sourceTitle": "Microsoft Learn: Bug Check 0xD7 DRIVER_UNMAPPING_INVALID_VIEW",
+      "microsoftDetail": {
+        "cause": "ドライバーがマップされていないアドレスのマップ解除を試みた。",
+        "parameterDetails": "1=マップ解除する仮想アドレス。2=1:ビューのマップ解除、2:ビューのコミット。3=0、4=0。",
+        "parameterSource": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd7--driver-unmapping-invalid-view",
+        "notes": "Microsoft公式資料は!analyzeとkbによるスタック確認を案内。"
+      }
     },
     {
       "id": "SC-INDEX-000000D8",
       "type": "stopcode",
       "title": "DRIVER_USED_EXCESSIVE_PTES",
       "code": "0x000000D8",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「DRIVER_USED_EXCESSIVE_PTES」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000D8」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "DRIVER_USED_EXCESSIVE_PTES（0xD8）は、システムの空きページテーブルエントリ（PTE）が不足したことを示すBug Checkです。ドライバーのPTE使用量やクリーンアップ不備が調査対象になります。",
+      "cause": "Microsoft資料では、ドライバーがメモリ使用を適切にクリーンアップしないことが一般的な原因とされています。パラメーター1は最も多くPTEを消費したドライバーを示す場合がありますが、実際にBug Checkを起こしたドライバーは呼び出し履歴から確認します。",
+      "solution": "WinDbgでパラメーター1～4、KiBugCheckDriver、スタックを確認します。PTEを大量に消費しているドライバーと、実際に障害を起こしたドライバーの両方が修正対象になる場合があります。ドライバー更新・ロールバックを行い、システムPTE数の変更はMicrosoft資料と環境条件を確認したうえで管理者が慎重に判断してください。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -22179,29 +22197,47 @@
         "DRIVER_USED_EXCESSIVE_PTES",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプ"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd8--driver-used-excessive-ptes",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd8--driver-used-excessive-ptes"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
-      "verificationStatus": "verified",
-      "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "reviewStatus": "未確認",
+      "verificationStatus": "unverified",
+      "reliability": "unassessed",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料でコードの意味、パラメーター、原因、解決方針を確認。OS別の適用条件と実機での再現は未確認。",
+      "steps": [
+        "WinDbgで「!analyze -v」を実行する。",
+        "パラメーター1のドライバー名ポインター（または0）、2の使用PTE数、3の空きシステムPTE数、4のシステムPTE総数を確認する。",
+        "KiBugCheckDriverと呼び出し履歴を調べ、PTEを最も消費したドライバーと実際の障害原因を区別する。",
+        "関連ドライバーの更新・ロールバックを検討し、常駐ドライバーや仮想化・ストレージ・ネットワーク関連の構成変更履歴を確認する。",
+        "システムPTE数の変更が必要な場合は、対象OSの公式資料と変更リスクを確認してから実施する。"
+      ],
+      "sourceTitle": "Microsoft Learn: Bug Check 0xD8 DRIVER_USED_EXCESSIVE_PTES",
+      "microsoftDetail": {
+        "cause": "システムの空きPTEがなくなった。通常はドライバーがメモリ使用量を適切にクリーンアップしないことが原因。",
+        "parameterDetails": "1=原因ドライバー名へのポインター（Unicode文字列）または0。2=パラメーター1が非0の場合の当該ドライバーの使用PTE数。3=空きシステムPTE総数。4=システムPTE総数。",
+        "parameterSource": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd8--driver-used-excessive-ptes",
+        "notes": "パラメーター1は最多PTE使用ドライバーを示す。実際の原因は呼び出し履歴から判断。両方のドライバー修正やシステムPTE総数の調整が必要な場合がある。"
+      }
     },
     {
       "id": "SC-INDEX-000000D9",
       "type": "stopcode",
       "title": "LOCKED_PAGES_TRACKER_CORRUPTION",
       "code": "0x000000D9",
-      "description": "Microsoft公式のBug Check Code Referenceに掲載されている停止コード「LOCKED_PAGES_TRACKER_CORRUPTION」です。このレコードはコード名を検索するための索引です。",
-      "cause": "詳細未確認。コード名だけでは発生原因や故障部品を特定できません。Bug Checkパラメーター、イベントログ、ダンプファイルを確認してください。",
-      "solution": "個別の原因・対処方法は未確認です。WinDbgの「!analyze -show 0x000000D9」でコードとパラメーターを確認し、ダンプファイルやイベントログと併せて調査してください。",
+      "description": "LOCKED_PAGES_TRACKER_CORRUPTION（0xD9）は、内部のロック済みページ追跡構造が破損したことを示すBug Checkです。パラメーター1が違反の種類を示し、その他のパラメーターの意味はその値によって変わります。",
+      "cause": "Microsoft資料では、Memory Descriptor List（MDL）が同じプロセス一覧またはシステム全体の一覧に重複挿入された場合、解放時に重複して検出された場合などが説明されています。MDLのロック・解除・解放の管理不整合が調査対象です。",
+      "solution": "WinDbgで「!analyze -v」を実行し、パラメーター1の違反種別に対応するパラメーター2～4を読み取ります。MDLを扱うドライバーとスタックを確認し、対象ドライバーの更新・ロールバックを検討します。パラメーター1の値ごとに意味が異なるため、汎用的な固定解釈は避けてください。",
       "windows": "",
       "server": "",
       "manufacturer": "",
@@ -22211,20 +22247,38 @@
         "LOCKED_PAGES_TRACKER_CORRUPTION",
         "Bug Check",
         "Stop Code",
-        "ブルースクリーン"
+        "ブルースクリーン",
+        "WinDbg",
+        "!analyze -v",
+        "ドライバー",
+        "ダンプ"
       ],
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd9--locked-pages-tracker-corruption",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd9--locked-pages-tracker-corruption"
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "knowledgeLevel": "index",
-      "reviewStatus": "確認済み",
-      "verificationStatus": "verified",
-      "reliability": "official_code_name_only",
-      "updatedAt": "2026-12-17",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要"
+      "reviewStatus": "未確認",
+      "verificationStatus": "unverified",
+      "reliability": "unassessed",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式の個別Bug Check資料で内部追跡構造の破損、パラメーター1の違反種別とMDL関連の原因を確認。実機ダンプでの原因ドライバー特定は未実施。",
+      "steps": [
+        "WinDbgで「!analyze -v」を実行する。",
+        "パラメーター1の違反種別（少なくとも公式資料に記載された0x01～0x04）を確認する。",
+        "パラメーター2～4をパラメーター1に対応する表と照合し、MDLと内部追跡構造のアドレスを記録する。",
+        "スタックからMDLを扱うドライバーを調べ、ロック・解除・解放の重複や順序不整合を確認する。",
+        "対象ドライバーの更新・ロールバックを検討し、再発時は新しいダンプを保存して比較する。"
+      ],
+      "sourceTitle": "Microsoft Learn: Bug Check 0xD9 LOCKED_PAGES_TRACKER_CORRUPTION",
+      "microsoftDetail": {
+        "cause": "内部のロック済みページ追跡構造が破損。パラメーター1が違反種別を示す。",
+        "parameterDetails": "0x01=MDLが同一プロセス一覧に二重挿入。0x02=MDLがシステム全体一覧に二重挿入。0x03=解放時にプロセス一覧でMDLが二重検出。0x04=削除後のMDLがシステム全体一覧で検出。その他のパラメーターは各違反種別の公式表に従って解釈する。",
+        "parameterSource": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd9--locked-pages-tracker-corruption",
+        "notes": "パラメーター2～4の意味はパラメーター1に依存。MDLの二重挿入・解放処理の不整合を中心に調査。"
+      }
     },
     {
       "id": "SC-INDEX-000000DA",
