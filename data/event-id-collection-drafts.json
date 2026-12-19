@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 310,
+  "recordCount": 313,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -18066,6 +18066,186 @@
       ],
       "supportingSourceNote": "Microsoft LearnはWHEAイベントがSystemログに記録され、各イベントにerror recordが含まれること、error recordの構造と!errrec等の解析方法を説明。Event ID 20の具体的なAMD Northbridge/Machine Check Exception/Error Type 11はMicrosoft Q&A掲載の実イベントXML例に基づく。ID固有の公式定義は未確認のためunverifiedを維持。",
       "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-FUJITSU-VROC-4157",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "eventProviders": [
+        "iaStorE",
+        "iaStorB",
+        "iaVROC"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "富士通公式Intel VROC Software User GuideのWindowsドライバログ一覧。iaStorE=Intel VROC SATA RAID Controller、iaStorB=Intel VROC sSATA RAID Controller、iaVROC=Intel VROC Volume Management Device NVMe RAID Controller。実機ではイベントXMLのProvider名とログ名を確認する。",
+      "eventIds": [
+        "4157"
+      ],
+      "code": "Event ID 4157",
+      "title": "Intel VROC - Event ID 4157 RAID Volume Failed／物理ドライブのBad Block検出",
+      "description": "RAID VolumeがFailedとなり、物理ドライブの指定LBAでBad Blockを検出したことを示す。",
+      "cause": "RAIDボリュームを構成する物理ドライブ上で媒体エラー（Bad Block）が検出された事例。ドライブ単体の故障確定やデータ損失確定を意味するとは限らないが、RAID VolumeがFailedとして記録されるため重大扱いとする。",
+      "solution": "RAID管理ツールでVolumeと物理ドライブの状態、対象LBA、他のメンバー状態を確認し、富士通保守窓口へ相談する。初期化・再構築・メタデータ消去などを独断で実行しない。",
+      "steps": [
+        "イベントXMLでProvider（iaStorE/iaStorB/iaVROC）、Event ID 4157、時刻、メッセージ引数を記録する。",
+        "ServerView RAID Manager等で対象RAID VolumeがFailedか、物理ドライブがFailed/Missing/Degradedか確認する。",
+        "同時刻の4101、4103、4155、4156、4158、4159を照合する。",
+        "RAIDレベル、冗長性、ホットスペア、バックアップの有無を確認し、データ保全を優先する。",
+        "富士通保守窓口へイベントログ、RAID状態、機種・VROCドライバー版を提示して相談する。"
+      ],
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4157"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows"
+      ],
+      "server": [
+        "Windows Server（富士通PRIMERGY Intel VROC構成）"
+      ],
+      "manufacturer": "富士通",
+      "product": "PRIMERGY / Intel VROC",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "富士通公式",
+      "sourceUrl": "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=43",
+      "sourceTitle": "Intel VROC Software User Guide（日本語）",
+      "sourceUrls": [
+        "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=43"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Intel VROC",
+        "PRIMERGY",
+        "RAID Volume",
+        "Bad Block",
+        "LBA",
+        "Event ID 4157"
+      ],
+      "supportingSourceNote": "富士通公式ガイドのWindowsドライバログ一覧に基づく。2021年版のため、VROC世代・ドライバー・PRIMERGY機種による差があり得る。"
+    },
+    {
+      "id": "DRAFT-EVENT-FUJITSU-VROC-4158",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "eventProviders": [
+        "iaStorE",
+        "iaStorB",
+        "iaVROC"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "富士通公式Intel VROC Software User GuideのWindowsドライバログ一覧。iaStorE=Intel VROC SATA RAID Controller、iaStorB=Intel VROC sSATA RAID Controller、iaVROC=Intel VROC Volume Management Device NVMe RAID Controller。実機ではイベントXMLのProvider名とログ名を確認する。",
+      "eventIds": [
+        "4158"
+      ],
+      "code": "Event ID 4158",
+      "title": "Intel VROC - Event ID 4158 RAID Volume Failed／Bad Block修復成功",
+      "description": "RAID VolumeがFailedとなった状況で、物理ドライブの指定LBAのBad Blockを修復したことを示す情報イベント。",
+      "cause": "VROCのBad Block処理で対象LBAの修復が成功した記録。ただし同じメッセージ内でRAID VolumeはFailedとして示されているため、修復成功だけでボリューム全体が正常復帰したとは判断できない。",
+      "solution": "4158単独で復旧完了と判断せず、RAID管理ツールでVolume・物理ドライブ状態を確認し、直前・直後のイベントと照合する。",
+      "steps": [
+        "Provider、Event ID 4158、RAID Volume、Drive、LBA、時刻を記録する。",
+        "ServerView RAID Manager等でRAID VolumeがNormal/Degraded/Failedのどれかを確認する。",
+        "4157（Bad Block検出）、4159（修復不能）、4148（Volume Failed）等を時系列で照合する。",
+        "バックグラウンド修復の完了と、ボリュームの冗長性・データ整合性の回復を別々に確認する。",
+        "FailedまたはDegradedのままなら追加操作を独断で行わず富士通保守窓口へ相談する。"
+      ],
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4158"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows"
+      ],
+      "server": [
+        "Windows Server（富士通PRIMERGY Intel VROC構成）"
+      ],
+      "manufacturer": "富士通",
+      "product": "PRIMERGY / Intel VROC",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "富士通公式",
+      "sourceUrl": "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=43",
+      "sourceTitle": "Intel VROC Software User Guide（日本語）",
+      "sourceUrls": [
+        "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=43"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Intel VROC",
+        "PRIMERGY",
+        "RAID Volume",
+        "Bad Block",
+        "LBA",
+        "Event ID 4158"
+      ],
+      "supportingSourceNote": "富士通公式ガイドのWindowsドライバログ一覧に基づく。2021年版のため、VROC世代・ドライバー・PRIMERGY機種による差があり得る。"
+    },
+    {
+      "id": "DRAFT-EVENT-FUJITSU-VROC-4159",
+      "type": "eventid",
+      "knowledgeLevel": "detail",
+      "eventProviders": [
+        "iaStorE",
+        "iaStorB",
+        "iaVROC"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "富士通公式Intel VROC Software User GuideのWindowsドライバログ一覧。iaStorE=Intel VROC SATA RAID Controller、iaStorB=Intel VROC sSATA RAID Controller、iaVROC=Intel VROC Volume Management Device NVMe RAID Controller。実機ではイベントXMLのProvider名とログ名を確認する。",
+      "eventIds": [
+        "4159"
+      ],
+      "code": "Event ID 4159",
+      "title": "Intel VROC - Event ID 4159 RAID Volume Failed／Bad Block修復不能",
+      "description": "RAID VolumeがFailedとなり、RAID Volumeメンバーの指定LBAにあるBad Blockの修復に失敗したことを示すエラー。",
+      "cause": "対象LBAのBad Blockをミラーまたはパリティ等から復元できなかった可能性がある。該当ファイルが読み取れない、データ破損が生じる可能性がある。",
+      "solution": "バックアップから該当データを復元する必要性を確認し、イベント・RAID状態を保存して富士通保守窓口へ連絡する。",
+      "steps": [
+        "Provider、Event ID 4159、RAID Volume、Drive、LBA、時刻を記録し、イベントXMLを保存する。",
+        "ServerView RAID ManagerでRAID Volumeと全メンバードライブの状態、冗長性、Failed/Missing状態を確認する。",
+        "4157/4158/4148/4155/4156、Windows Disk 7/51/129/153/157、Ntfs 55/98を照合する。",
+        "読めないファイルやアプリケーションエラーの範囲を確認し、バックアップの健全性・復元可能時点を確認する。",
+        "富士通保守窓口へログ、機種、VROC/ドライバー版を提示する。データ復元・媒体交換・RAID再構築は指示と保守計画に従う。"
+      ],
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4159"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows"
+      ],
+      "server": [
+        "Windows Server（富士通PRIMERGY Intel VROC構成）"
+      ],
+      "manufacturer": "富士通",
+      "product": "PRIMERGY / Intel VROC",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "富士通公式",
+      "sourceUrl": "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=43",
+      "sourceTitle": "Intel VROC Software User Guide（日本語）",
+      "sourceUrls": [
+        "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=43"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Intel VROC",
+        "PRIMERGY",
+        "RAID Volume",
+        "Bad Block",
+        "LBA",
+        "Event ID 4159"
+      ],
+      "supportingSourceNote": "富士通公式ガイドのWindowsドライバログ一覧に基づく。2021年版のため、VROC世代・ドライバー・PRIMERGY機種による差があり得る。"
     }
   ],
   "updatedAt": "2026-12-19"
