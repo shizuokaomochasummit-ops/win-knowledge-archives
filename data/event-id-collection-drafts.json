@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 245,
+  "recordCount": 247,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -13766,6 +13766,123 @@
         "原因がAV/バックアップ製品の場合はベンダー指定の除外設定を確認し、ディスクの初期化・再フォーマットは実施しない。"
       ],
       "supportingSourceNote": "Microsoft LearnのWitnessトラブルシューティングガイドは1792をDisk Witnessが断続的にオフラインになる問題の関連Event IDとして列挙。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-CLUSTER-1146",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-FailoverClustering"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft Learnの予期しないクラスターFailover調査チェックリストでSource Microsoft-Windows-FailoverClustering、Systemログの確認対象として明記。個別イベントXMLは未確認。",
+      "eventIds": [
+        "1146"
+      ],
+      "code": "Event ID 1146",
+      "title": "Failover Clustering - Event ID 1146 Resource Hosting Subsystem（RHS）異常終了",
+      "description": "クラスターのResource Hosting Subsystem（RHS）プロセスが予期せず終了し、再起動が試みられたことを示す。リソースDLLやリソース監視処理の問題調査が必要。",
+      "cause": "リソースDLLの異常、LooksAlive/IsAliveなどの監視処理の停止・デッドロック、リソース固有ソフトウェアやドライバーの不具合、メモリ等の異常が候補。イベント単独では原因を特定できない。",
+      "solution": "同時刻の1230、1069を確認し、Cluster.logでRHSの終了理由・対象リソース・リソースDLLを特定する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 1146"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Failover Clustering / Resource Hosting Subsystem",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/high-availability/troubleshoot-unexpected-cluster-failover-issue",
+      "sourceTitle": "予期しないクラスター フェールオーバーのトラブルシューティング",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/high-availability/troubleshoot-unexpected-cluster-failover-issue",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/high-availability/troubleshoot-cannot-bring-resource-online-guidance"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Failover Clustering",
+        "RHS",
+        "Resource Hosting Subsystem",
+        "Resource DLL",
+        "deadlock",
+        "Event ID 1146"
+      ],
+      "steps": [
+        "Systemログから1146の時刻、ノード、イベント本文を記録する。",
+        "同時刻の1230（リソース監視タイムアウト）、1069（リソース起動失敗）、1135（ノード離脱）を確認する。",
+        "Get-ClusterLog -Destination C:\\temp を実行して全ノードのCluster.logを収集する。",
+        "Cluster.logでRHS、DeadlockMonitor、Call ISALIVE、対象Resource名、Resource DLL名を検索する。",
+        "対象リソースのベンダー更新情報・既知問題を確認し、ダンプがある場合は保全して解析する。RHS/ClusSvcの再起動を安易に繰り返さない。"
+      ],
+      "supportingSourceNote": "Microsoft Learnの予期しないクラスターFailoverガイダンスはSystemログのMicrosoft-Windows-FailoverClusteringイベントとして1146・1230・1069を調査対象に指定。RHS終了原因はCluster.logと対象リソースを追跡する。",
+      "updatedAt": "2026-12-19"
+    },
+    {
+      "id": "DRAFT-EVENT-CLUSTER-1230",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-FailoverClustering"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft Learnの予期しないクラスターFailover調査チェックリストでSource Microsoft-Windows-FailoverClustering、Systemログの確認対象として明記。個別イベントXMLは未確認。",
+      "eventIds": [
+        "1230"
+      ],
+      "code": "Event ID 1230",
+      "title": "Failover Clustering - Event ID 1230 リソース監視処理のタイムアウト",
+      "description": "クラスターリソースのLooksAlive/IsAlive等の監視処理が所定時間内に応答しない場合に調査対象となるイベント。RHSのデッドロック監視やプロセス終了と関連する場合がある。",
+      "cause": "リソースDLLの監視関数が停止・遅延、ストレージI/O待ち、アプリケーションやサービスのハング、リソース固有ドライバーの問題など。",
+      "solution": "イベントの対象リソースとCluster.logのタイムスタンプを照合し、RHSの監視呼び出しが何を待っていたかを特定する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 1230"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Failover Clustering / Resource Monitor",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/high-availability/troubleshoot-unexpected-cluster-failover-issue",
+      "sourceTitle": "予期しないクラスター フェールオーバーのトラブルシューティング",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/high-availability/troubleshoot-unexpected-cluster-failover-issue",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/high-availability/troubleshoot-cannot-bring-resource-online-guidance"
+      ],
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Failover Clustering",
+        "RHS",
+        "Resource Monitor",
+        "LooksAlive",
+        "IsAlive",
+        "deadlock",
+        "Event ID 1230"
+      ],
+      "steps": [
+        "Systemログの1230から対象リソース名、リソース種類、ノード、発生時刻を記録する。",
+        "同時刻の1146（RHS終了）、1069（リソース起動失敗）、1205（ロール起動失敗）を確認する。",
+        "Get-ClusterLog -Destination C:\\temp でCluster.logを収集し、イベント時刻とタイムゾーンを合わせる。",
+        "Cluster.log内のRHS、DeadlockMonitor、ISALIVE、LooksAlive、OnlineThread等を検索し、停止した呼び出しと対象リソースDLLを特定する。",
+        "ストレージリソースならDisk 129/153/51/55/98、CSVなら5120/5142、アプリケーションリソースならサービス・アプリケーションログを照合する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnは予期しないFailoverの調査対象として1146と1230を明示。イベント時刻とCluster.logを照合し、Resource failure、network eviction、CSV disk failureのいずれかを切り分ける。",
       "updatedAt": "2026-12-19"
     }
   ]
