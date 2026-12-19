@@ -218,7 +218,7 @@
       "description": "デバイスドライバーが電源状態の変更処理を正常に完了できない場合に発生する停止エラーです。",
       "cause": "【想定される原因】デバイスの電源状態を変更する要求（スリープ/休止状態への移行、復帰、シャットダウンなど）にドライバーが規定時間内に応答できなかった可能性があります。Wi-Fi/Bluetooth、USB機器、ストレージ、GPU、チップセットなどのドライバーの不具合・旧版・互換性問題、ドッキングステーションや外付け機器の応答停止、BIOS/UEFIやデバイスファームウェアの問題などが候補です。",
       "solution": "電源管理に関係するドライバーを確認します。ダンプファイルから停止した電源IRPや関連デバイスを調査します。",
-      "steps": "1. スリープ・休止状態の直前に接続した機器を確認\n2. チップセットや無線LANなどのドライバーを確認\n3. デバイスマネージャーで問題のあるデバイスを確認\n4. メーカー提供のドライバーを適用\n5. WinDbgで電源IRPとデバイススタックを解析",
+      "steps": "停止コード0x0000009FとArg1～Arg4、発生した電源操作（スリープ、休止、復帰、シャットダウン）、接続中の周辺機器を記録する。\nWinDbgでダンプを開き!analyze -vを実行し、Arg1の違反種別をMicrosoft個別資料の表と照合する。\nArg1=0x3の場合はArg3の_TRIAGE_9F_POWER構造体を確認し、dt nt!_TRIAGE_9F_POWER <Arg3>で内容を調べる。\nArg1=0x3の場合はArg4のブロックIRPを!irp <Arg4>で調べ、Arg2のデバイスオブジェクトを!devstack <Arg2>で確認する。\nArg1=0x4の場合はArg4の_TRIAGE_9F_PNP構造体とPnPロック保持スレッドを調べる。Arg1が異なる場合は該当するパラメーター定義を使い、0x3用の解析を流用しない。\nイベントビューアーのSystemログでKernel-PnP、Power-Troubleshooter、ドライバー関連イベントを発生時刻と照合し、デバイスマネージャーの警告も確認する。\n直前に追加・更新したUSB、無線LAN、Bluetooth、ストレージ、GPU、チップセット等のデバイスを一つずつ切り分け、メーカー公式ドライバー・ファームウェアを確認する。\nスリープ・復帰の再現条件を記録し、電源管理設定の変更は一時的な比較試験に限定する。変更前の設定へ戻して再発有無を確認する。",
       "windows": "Windows 10 / Windows 11",
       "manufacturer": "",
       "keywords": [
@@ -229,7 +229,7 @@
         "復帰失敗"
       ],
       "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-20",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure"
@@ -258,7 +258,7 @@
       "description": "カーネルモードドライバーが、IRQLが高すぎる状態でページ可能メモリまたは無効なメモリアドレスにアクセスした場合に発生する停止エラーです。",
       "cause": "【想定される原因】ドライバーがDISPATCH_LEVEL以上など高いIRQLでページ可能なデータ／コードへアクセスした、NULL・解放済み・無効なポインターを参照した、または無効な関数ポインターを使用した可能性があります。メモリ破損が先行している場合もあります。ネットワーク、ストレージ、USB、GPU等は調査対象になり得ますが、停止コードだけで特定機器の故障とは断定できません。",
       "solution": "WinDbgで !analyze -v を実行し、Arg1（参照メモリアドレス）、Arg2（発生時IRQL）、Arg3（読み書き／実行操作）、Arg4（参照命令アドレス）を確認します。ln <Arg4>で関数を特定し、スタックトレースとKiBugCheckDriverを照合します。トラップフレームが示される場合は .trap <address> でコンテキストを切り替えます。特定ドライバーが疑われる場合はメーカー公式の対応版へ更新または直前版へロールバックします。Driver Verifierは追加クラッシュや起動不能の危険があるため、復旧手段を確保して対象を限定して使用します。",
-      "steps": "1. WinDbgでダンプを開き !analyze -v を実行\n2. Arg1〜Arg4を記録し、Arg2のIRQLとArg3の操作種別を確認\n3. ln <Arg4>で参照命令の関数・モジュールを確認\n4. kb等でスタックを確認し、dx KiBugCheckDriverも照合\n5. トラップフレームがあれば .trap <address> で実行コンテキストを確認\n6. 直前に更新したネットワーク、ストレージ、GPU、USB、セキュリティ等のドライバーを更新／ロールバック\n7. メモリ破損が疑われる場合は複数ダンプ比較とメモリ診断を行う。Driver Verifierは復旧環境を準備して対象を限定する",
+      "steps": "停止画面の0x000000D1、4つのBug Checkパラメーター、発生時刻、直前の更新・機器変更を記録する。\nWinDbgでカーネルまたはミニダンプを開き、!analyze -vを実行してBug Checkの説明、障害スレッド、スタックを確認する。\nArg1の参照アドレス、Arg2のIRQL、Arg3のアクセス種別、Arg4の命令アドレスを記録し、個別資料の定義と照合する。\nln <Arg4>で命令アドレス付近のシンボルを確認し、lmvm <module>で該当モジュールの情報・日時・バージョンを確認する。\nkbまたはスタック表示で呼び出し経路を追い、dx KiBugCheckDriverも確認する。単一のモジュール名だけで原因を確定しない。\n直前に更新したネットワーク、ストレージ、GPU、USB、仮想化、セキュリティ関連ドライバーを一つずつ切り分け、メーカー公式の対応版へ更新またはロールバックする。\n複数のダンプで同じモジュール・呼び出し経路が再現するか比較する。メモリ破損が疑われる場合はWindowsメモリ診断やメーカー診断を実施する。\nDriver Verifierは起動不能や追加クラッシュを招く可能性があるため、復旧環境とバックアップを確保し、疑わしい非Microsoft製ドライバーに対象を限定する。",
       "windows": "Windows 10 / Windows 11",
       "manufacturer": "",
       "keywords": [
@@ -273,7 +273,7 @@
         "WinDbg"
       ],
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
-      "updatedAt": "2026-12-19",
+      "updatedAt": "2026-12-20",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
         "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal"
