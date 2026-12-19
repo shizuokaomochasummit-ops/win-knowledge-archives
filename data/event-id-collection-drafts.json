@@ -11,7 +11,7 @@
     "data/event-storage-bitlocker-drafts.json": 11,
     "data/event-usb-device-framework-drafts.json": 16
   },
-  "recordCount": 300,
+  "recordCount": 301,
   "records": [
     {
       "id": "DRAFT-EVENT-SYSBOOT-12",
@@ -17262,6 +17262,81 @@
         "DCOMアクセス許可やレジストリを変更する場合は、対象コンポーネントと適用条件を確認し、復元手段を確保してから個別に実施する。"
       ],
       "supportingSourceNote": "NEC公式Windows Server 2019 Installation GuideはSystemログのMicrosoft-Windows-DistributedCOM / Event ID 10010を掲載し、OS稼働中に記録されてもシステム動作に影響しないケースを説明。Microsoft Q&Aは同Provider・System・Event ID 10010のXML例を掲載。Microsoft KB 2989735のアーカイブ情報は、Windows 8.1/Server 2012 R2でデバイスドライバー導入後の再起動時に発生する特定ケースを説明する。これらは条件別の例であり、全ての10010を無視できる根拠ではない。"
+    },
+    {
+      "id": "DRAFT-EVENT-DCOM-10005",
+      "type": "eventid",
+      "knowledgeLevel": "detailed",
+      "eventProviders": [
+        "Microsoft-Windows-DistributedCOM"
+      ],
+      "eventLog": "System",
+      "eventProviderScope": "Microsoft-Windows-DistributedCOM / System / Event ID 10005。Microsoft Q&Aに掲載されたイベントXML例でProvider・Channel・Event IDとサービス名・エラーコード・CLSIDの構造を確認。メーカー公式資料（Hitachi）でもOSセットアップ中の記録例を確認。Microsoft Q&Aはコミュニティ投稿であり、10005の全条件を定義する公式仕様資料ではない。",
+      "eventIds": [
+        "10005"
+      ],
+      "code": "Event ID 10005",
+      "title": "DistributedCOM - Event ID 10005 DCOMがサービスを起動できない",
+      "description": "DCOMがCOMサーバーを実行するために必要なWindowsサービスを起動しようとした際、サービス開始に失敗したことを示すSystemログのエラー。イベント本文にはエラーコード、起動対象サービス名、CLSIDなどが含まれる場合がある。エラーコードや対象サービスにより原因と影響が異なるため、Event ID 10005だけで原因を断定しない。OSセットアップ中など、機能に影響しない状況で記録されるケースもメーカー資料に掲載されている。",
+      "cause": "サービスが無効化されている、依存サービスが起動していない、アクセス拒否、サービス起動タイムアウト、起動時のセーフモード・セットアップ処理などが候補。Microsoft Q&Aのイベント例ではWSearchに対するエラー1084（セーフモード等でサービスが起動できない状況）やエラー1053が記録されている。別の例ではupnphostに対するエラー1084が確認できる。これらは個別事例であり、すべての10005に当てはまるわけではない。",
+      "solution": "イベント詳細/XMLからparam1のエラーコード、param2のサービス名、param4のCLSIDを記録し、同時刻のService Control Managerイベント（7000、7001、7009、7023など）を照合する。対象サービスが機能上必要か、サービスのスタートアップ設定・依存関係・実行アカウント・関連アプリケーションを確認する。セーフモードやOSセットアップ中の一時的な記録で、対象機能に問題がなければ直ちに設定を変更せず、通常起動後の再発有無を確認する。サービスを一律に自動起動へ変更したり、DCOM権限・レジストリを一括変更したりしない。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 10005"
+      ],
+      "resolutionCodes": [],
+      "windows": [
+        "Windows client",
+        "Windows Server"
+      ],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Distributed Component Object Model (DCOM)",
+      "sourceType": "mixed_official_and_community",
+      "sourceLabel": "Microsoft Q&A実機XML例＋メーカー公式資料（Hitachi）",
+      "sourceUrl": "https://learn.microsoft.com/en-us/answers/questions/2625165/windows-7-random-freezes-and-restarts",
+      "sourceTitle": "Microsoft Q&A - Event ID 10005 XML examples; Hitachi OS setup event log precautions",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/answers/questions/2625165/windows-7-random-freezes-and-restarts",
+        "https://learn.microsoft.com/en-us/answers/questions/2422334/event-10005",
+        "https://www.hitachi-ip.co.jp/products/hfw/pdf/win-62-0075-04.pdf"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "DistributedCOM",
+        "Microsoft-Windows-DistributedCOM",
+        "DCOM",
+        "Event ID 10005",
+        "System",
+        "サービス起動失敗",
+        "Service Control Manager",
+        "7000",
+        "7001",
+        "7009",
+        "7023",
+        "CLSID",
+        "WSearch",
+        "upnphost",
+        "1084",
+        "1053",
+        "アクセス拒否",
+        "タイムアウト"
+      ],
+      "steps": [
+        "イベントビューアー→Windowsログ→SystemでProvider Microsoft-Windows-DistributedCOM、Event ID 10005を確認する。",
+        "イベントの詳細/XMLでparam1（エラーコード）、param2（サービス名）、param4（CLSID）を記録する。",
+        "同時刻のService Control Manager 7000、7001、7009、7023などを確認し、サービス起動失敗の直接原因と依存関係を調べる。",
+        "services.mscで対象サービスの状態・スタートアップ設定・依存関係を確認する。ただし、サービスの役割を確認せず無効/自動を変更しない。",
+        "セーフモードやOSセットアップ中の記録なら、通常起動後に同じイベントが再発するか、対象機能に実害があるかを確認する。",
+        "対象アプリやWindows機能が実際に動作しない場合は、サービス名・CLSID・エラーコードをもとにアプリケーションまたはメーカーのサポート情報を調査する。",
+        "DCOMアクセス許可やレジストリの一括変更を避け、変更が必要な場合は対象コンポーネント固有の根拠と復元手段を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Q&AのXML例では、Provider Microsoft-Windows-DistributedCOM、Channel System、Event ID 10005と、エラーコード・対象サービス・CLSIDの記録構造を確認できる。別のQ&A例ではWSearch/1084およびWSearch/1053、upnphost/1084の個別事例がある。Hitachi公式のWindows環境資料はOSセットアップ中にDistributedCOM 10005が記録されてもシステム動作に影響しないケースを掲載する。コミュニティ実例と特定環境のメーカー資料に基づくため、イベント全般の仕様・無視可能性は未確定。"
     }
   ],
   "updatedAt": "2026-12-19"
