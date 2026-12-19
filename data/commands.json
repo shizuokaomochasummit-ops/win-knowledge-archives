@@ -5943,6 +5943,266 @@
       ],
       "next": "VMのNICが未接続ならVM設定、ホスト物理NICがDownならホスト側、VLANが異なる場合はHyper-V VLAN設定と物理スイッチのタグ設定を照合します。",
       "caution": "仮想スイッチの削除・再作成や物理NICの付け替えは複数VMの通信を切断します。稼働中ホストでは保守時間と代替管理経路を確保してください。"
+    },
+    {
+      "id": "RECIPE-PRINT-001",
+      "category": "周辺機器・プリンター",
+      "title": "プリンターで印刷できない／印刷待ちが消えない",
+      "symptoms": [
+        "印刷ジョブが保留になる",
+        "印刷キューから消えない",
+        "プリンターがオフラインと表示される",
+        "複数アプリから印刷できない"
+      ],
+      "scope": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "risk": "低（確認中心。キュー削除は印刷データ消失に注意）",
+      "summary": "プリンター状態、印刷キュー、Print Spooler、接続先・ポートを順番に確認し、端末側かプリンター側かを切り分けます。",
+      "steps": [
+        {
+          "title": "プリンターの登録状態を確認",
+          "command": "Get-Printer | Format-Table Name,DriverName,PortName,PrinterStatus,Shared",
+          "purpose": "対象プリンター、ドライバー、ポート、状態を確認します。",
+          "interpretation": "対象が存在しない場合は接続・展開方法を確認。Statusだけで物理故障と判断せず、プリンター本体表示も確認します。"
+        },
+        {
+          "title": "印刷ジョブを確認",
+          "command": "Get-PrintJob -PrinterName 'プリンター名'",
+          "purpose": "キューに残るジョブと状態を確認します。",
+          "interpretation": "特定ジョブだけ停止するか、全ジョブが停止するかを切り分けます。"
+        },
+        {
+          "title": "Print Spoolerサービスを確認",
+          "command": "Get-Service Spooler",
+          "purpose": "印刷スプーラーサービスの状態を確認します。",
+          "interpretation": "Stoppedの場合はイベントログやサービス停止原因を確認し、承認を得てから起動を検討します。"
+        },
+        {
+          "title": "印刷関連イベントを確認",
+          "command": "Get-WinEvent -LogName Microsoft-Windows-PrintService/Operational -MaxEvents 50",
+          "purpose": "印刷サブシステムの警告・エラーを確認します。",
+          "interpretation": "発生時刻、ジョブID、ドライバー名、ポート名を照合します。ログが無効なら記録されていない場合があります。"
+        },
+        {
+          "title": "ネットワークプリンターの接続先を確認",
+          "command": "Test-NetConnection プリンターIP -Port 9100",
+          "purpose": "RAW印刷で一般的なTCP 9100番ポートの接続可否を確認します。",
+          "interpretation": "機種や設定により使用ポートは異なります。9100失敗だけで故障と判断せず、実際のポート設定（LPR/WSD等）を確認します。"
+        }
+      ],
+      "next": "ジョブが端末内で停止する場合はスプーラー・ドライバー、ポート接続が失敗する場合はLAN・プリンターIP・ポート設定、他端末でも印刷できない場合はプリンター本体やプリントサーバーを調べます。",
+      "caution": "キューの一括削除やspoolフォルダーのファイル削除は、保留中の印刷データを失います。利用者に確認し、必要なジョブを保全してから実施してください。"
+    },
+    {
+      "id": "RECIPE-WU-001",
+      "category": "Windows Update",
+      "title": "Windows Updateが失敗する／更新プログラムを適用できない",
+      "symptoms": [
+        "更新プログラムのインストールに失敗する",
+        "再起動後に更新が元に戻る",
+        "更新プログラムの確認が終わらない",
+        "特定のKBでエラーが出る"
+      ],
+      "scope": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "risk": "低（ログ確認中心。修復操作は影響確認）",
+      "summary": "失敗KB・エラーコード・更新履歴・CBS/DISMログを確認し、コンポーネントストアやサービスの問題を切り分けます。",
+      "steps": [
+        {
+          "title": "OSビルドとインストール済み更新を確認",
+          "command": "Get-ComputerInfo | Select-Object WindowsProductName,WindowsVersion,OsBuildNumber; Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 20",
+          "purpose": "OSのバージョン・ビルドと最近の更新履歴を確認します。",
+          "interpretation": "対象KBが適用済みか、対象OS/ビルド向け更新かを確認します。Get-HotFixにすべての更新が表示されるわけではありません。"
+        },
+        {
+          "title": "Windows Updateログを生成・確認",
+          "command": "Get-WindowsUpdateLog",
+          "purpose": "ETL形式のWindows Updateログを読みやすい形式に変換します。",
+          "interpretation": "失敗時刻、KB番号、HRESULT、ダウンロード・適用フェーズを探します。"
+        },
+        {
+          "title": "コンポーネントストアの状態を確認",
+          "command": "DISM /Online /Cleanup-Image /ScanHealth",
+          "purpose": "Windowsイメージのコンポーネントストア破損をスキャンします。",
+          "interpretation": "破損が検出された場合はログと修復元の利用可否を確認します。ScanHealthは修復そのものではありません。"
+        },
+        {
+          "title": "システムファイルを検査",
+          "command": "sfc /verifyonly",
+          "purpose": "保護されたシステムファイルの整合性を検証します。",
+          "interpretation": "違反が報告された場合はCBS.logを確認し、修復の必要性を判断します。"
+        },
+        {
+          "title": "関連イベントを確認",
+          "command": "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-3)} -MaxEvents 200",
+          "purpose": "更新失敗前後のシステムイベントを確認します。",
+          "interpretation": "Servicing、Windows Update、再起動、ディスク容量などの関連イベントを時刻で照合します。"
+        }
+      ],
+      "next": "エラーコードとKB番号をMicrosoft公式のリリースヘルス・既知の問題情報と照合します。DISM修復や更新キャッシュのリセットはログ保全後に、対象環境に合う手順で行います。",
+      "caution": "DISM /RestoreHealth、SoftwareDistributionのリネーム、更新プログラムの強制削除は変更操作です。サーバーでは保守時間、バックアップ、再起動影響を確認してから実施してください。"
+    },
+    {
+      "id": "RECIPE-DISK-001",
+      "category": "ディスク・ストレージ",
+      "title": "ディスクの異常／容量不足／読み書きエラー",
+      "symptoms": [
+        "ディスクアクセスが遅い",
+        "ディスク使用率が高い",
+        "空き容量が不足している",
+        "I/Oエラーや不良ブロックが疑われる",
+        "RAID/NASのディスク警告"
+      ],
+      "scope": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server",
+        "NAS接続ストレージ"
+      ],
+      "risk": "中（状態確認中心。修復・再構築はデータ保全必須）",
+      "summary": "ディスク・物理ディスク・ボリュームの状態とイベントログを確認します。NAS/RAIDではWindows側だけで故障判定せず、管理画面とメーカー診断を併用します。",
+      "steps": [
+        {
+          "title": "ディスクの認識・状態を確認",
+          "command": "Get-Disk | Format-Table Number,FriendlyName,OperationalStatus,HealthStatus,PartitionStyle,Size",
+          "purpose": "OSが認識するディスクと状態を確認します。",
+          "interpretation": "Offline、失敗状態、容量不一致などを確認。USB/SAN/仮想ディスクでは表示が異なる場合があります。"
+        },
+        {
+          "title": "物理ディスクのヘルスを確認",
+          "command": "Get-PhysicalDisk | Format-Table FriendlyName,MediaType,HealthStatus,OperationalStatus,Size",
+          "purpose": "Storage Spaces等が公開する物理ディスク状態を確認します。",
+          "interpretation": "環境・ドライバー・ストレージ管理方式によって情報が取得できないことがあります。RAIDコントローラー配下はメーカー管理ツールも確認します。"
+        },
+        {
+          "title": "ボリューム容量を確認",
+          "command": "Get-Volume | Format-Table DriveLetter,FileSystemLabel,FileSystem,HealthStatus,Size,SizeRemaining",
+          "purpose": "ボリュームのファイルシステム、健全性、空き容量を確認します。",
+          "interpretation": "空き容量の急減やHealthStatusの異常を確認し、増加したフォルダーやログを調べます。"
+        },
+        {
+          "title": "ディスク関連イベントを確認",
+          "command": "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-3)} -MaxEvents 300 | Where-Object {$_.ProviderName -match 'disk|stor|ntfs|volmgr'}",
+          "purpose": "ディスク、ストレージドライバー、NTFS関連のイベントを確認します。",
+          "interpretation": "発生時刻・デバイス名・イベントIDを確認し、ケーブル、コントローラー、電源、媒体の問題を切り分けます。"
+        },
+        {
+          "title": "ファイルシステムをオンライン検査",
+          "command": "chkdsk C: /scan",
+          "purpose": "対応するNTFSボリュームのオンラインスキャンを行います。",
+          "interpretation": "報告された問題と対象ボリュームを確認します。実行対象ドライブを間違えないでください。"
+        }
+      ],
+      "next": "物理ディスク異常やI/Oエラーがある場合は書き込みを抑え、重要データの保全・バックアップを優先。RAID/NASは管理画面でディスク番号・アレイ状態・予備ディスク状態を照合し、メーカー手順に従います。",
+      "caution": "chkdsk /f・/r、Repair-Volume -OfflineScanAndFix、RAID再構築、初期化、フォーマットはデータや稼働に影響する可能性があります。故障疑いの媒体に安易な修復・再構築を行わず、バックアップとメーカーの復旧手順を先に確認してください。"
+    },
+    {
+      "id": "RECIPE-BACKUP-001",
+      "category": "バックアップ・復元",
+      "title": "Windows Server Backupが失敗する／復元ポイントがない",
+      "symptoms": [
+        "バックアップジョブが失敗する",
+        "VSSエラーが発生する",
+        "バックアップ先が見つからない",
+        "復元可能なバージョンが表示されない"
+      ],
+      "scope": [
+        "Windows Server"
+      ],
+      "risk": "中（バックアップ先・VSS操作は慎重に）",
+      "summary": "バックアップジョブ、バックアップ先、VSSライター、関連イベントを確認し、失敗段階を特定します。",
+      "steps": [
+        {
+          "title": "直近のバックアップジョブを確認",
+          "command": "Get-WBJob -Previous 5",
+          "purpose": "直近のジョブ結果や失敗情報を確認します。",
+          "interpretation": "失敗コード、開始・終了時刻、対象ボリュームを確認します。"
+        },
+        {
+          "title": "バックアップバージョンの存在を確認",
+          "command": "wbadmin get versions",
+          "purpose": "利用可能なバックアップバージョンを確認します。",
+          "interpretation": "バックアップ先が正しく指定されているか、対象日時のバージョンがあるか確認します。"
+        },
+        {
+          "title": "VSSライターの状態を確認",
+          "command": "vssadmin list writers",
+          "purpose": "VSSライターの状態と最終エラーを確認します。",
+          "interpretation": "FailedやRetryable errorがあれば対象アプリケーション・サービスのログを確認します。"
+        },
+        {
+          "title": "シャドウコピーの状態を確認",
+          "command": "vssadmin list shadows",
+          "purpose": "既存シャドウコピーの作成日時・対象ボリュームを確認します。",
+          "interpretation": "必要な復元ポイントが存在するかを確認します。"
+        },
+        {
+          "title": "バックアップ関連イベントを確認",
+          "command": "Get-WinEvent -LogName Microsoft-Windows-Backup -MaxEvents 100",
+          "purpose": "Windows Server Backupのエラーと警告を確認します。",
+          "interpretation": "ジョブ時刻、エラーコード、対象ボリューム、バックアップ先を照合します。"
+        }
+      ],
+      "next": "VSSライター異常なら該当アプリケーションのログ・サービスを確認。バックアップ先エラーなら接続・容量・アクセス権を確認。復元前には対象サーバー・ボリューム・復元方式を二重確認します。",
+      "caution": "vssadmin delete shadows、wbadmin delete backup、バックアップ先の初期化は復元可能なデータを失わせます。調査段階では削除しないでください。復元操作は復元先と上書き範囲を確認し、承認を得て実施してください。"
+    },
+    {
+      "id": "RECIPE-BOOT-001",
+      "category": "起動・回復",
+      "title": "Windowsが起動しない／起動修復を繰り返す",
+      "symptoms": [
+        "Windowsロゴから先に進まない",
+        "自動修復が繰り返される",
+        "起動構成エラーが出る",
+        "更新後に起動できなくなった"
+      ],
+      "scope": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "risk": "高（起動領域・暗号化・ディスクへの変更を伴う場合あり）",
+      "summary": "まずエラー表示・更新履歴・BitLocker状態・ディスク認識を確認します。起動構成の変更や修復は、機種・UEFI/BIOS・暗号化状態を確認してから行います。",
+      "steps": [
+        {
+          "title": "画面のエラーと発生直前の変更を記録",
+          "command": "画面表示・停止コード・回復環境のエラーコードを記録",
+          "purpose": "停止コード、エラーコード、発生タイミング、直前の更新・ドライバー変更を特定します。",
+          "interpretation": "更新直後か、停電・ストレージ交換後か、ハードウェア変更後かで調査対象を絞ります。"
+        },
+        {
+          "title": "回復環境からディスクとボリュームを確認",
+          "command": "diskpart → list disk → list volume",
+          "purpose": "回復環境がシステムディスクとWindowsボリュームを認識しているか確認します。",
+          "interpretation": "通常起動時と回復環境でドライブ文字が異なる場合があります。容量・ラベルで対象を慎重に特定します。"
+        },
+        {
+          "title": "BitLocker状態を確認",
+          "command": "manage-bde -status",
+          "purpose": "OSボリュームの暗号化・ロック状態を確認します。",
+          "interpretation": "ロック中の場合は正規の回復キーが必要になることがあります。回復キーを安全な保管場所から取得します。"
+        },
+        {
+          "title": "起動構成を読み取り確認",
+          "command": "bcdedit /enum all",
+          "purpose": "BCDストアの起動エントリとデバイス指定を確認します。",
+          "interpretation": "device/osdevice/pathの不整合を調べます。表示だけで修正値を決めず、UEFI/BIOSやパーティション構成を確認します。"
+        },
+        {
+          "title": "更新・システム障害のログを確認（起動可能な場合）",
+          "command": "Get-WinEvent -LogName System -MaxEvents 200",
+          "purpose": "起動失敗前後のストレージ、サービス、更新関連イベントを確認します。",
+          "interpretation": "発生時刻とデバイス名、サービス名、イベントIDを照合します。"
+        }
+      ],
+      "next": "ディスクが認識されない場合はBIOS/UEFI・ストレージ接続・メーカー診断を優先。BitLockerロック時は回復キーを確保。BCD修復や更新削除は、システム構成とバックアップを確認したうえで公式手順に沿って実施します。",
+      "caution": "diskpartのclean、format、パーティション削除、bcdeditの変更、BitLocker保護の停止、初期化は起動不能やデータ消失につながる可能性があります。回復キーとバックアップを確認する前に実行しないでください。"
     }
   ]
 }
