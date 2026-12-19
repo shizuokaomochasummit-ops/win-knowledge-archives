@@ -6468,10 +6468,11 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/bitlocker-issues-troubleshooting"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -6484,8 +6485,15 @@
         "暗号化",
         "回復キー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式資料にEvent ID 846の本文・特定シナリオの原因と対処が掲載されている。 実機環境でのProvider・Channel・イベントXMLは未確認。イベントID単独では原因を断定しない。"
+      "steps": [
+        "イベント本文から対象ボリューム、TraceId、HRESULTを記録する。",
+        "BitLocker-API/ManagementとOperationalログを同じ時刻・TraceIdで照合し、778・851の連続発生を確認する。",
+        "manage-bde -statusで暗号化・保護状態を確認し、回復パスワードがEntra IDに保存済みか管理側で確認する。",
+        "Intune登録方式、対象OS、BitLockerポリシー、回復情報バックアップ先を確認する。",
+        "Windows 10 version 1809の既知事例では証明書の秘密キー読み取り権限不足が原因。記事に記載された当時の更新履歴を現在のOSへそのまま適用せず、サポート中OSの更新とポリシーを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnは846をEntra IDへの回復情報バックアップ失敗として記載。0x80072f9aの例はWindows 10 version 1809のIntune展開シナリオに限定され、証明書秘密キーの読み取り権限不足を原因としている。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-778",
@@ -6521,10 +6529,11 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/bitlocker-issues-troubleshooting"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -6537,8 +6546,15 @@
         "暗号化",
         "回復キー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式資料にEvent ID 778の本文が掲載されている。 実機環境でのProvider・Channel・イベントXMLは未確認。イベントID単独では原因を断定しない。"
+      "steps": [
+        "イベント本文のボリューム名と時刻を記録する。",
+        "直前の846（回復情報バックアップ失敗）と851（サイレント暗号化失敗）、HRESULTを照合する。",
+        "manage-bde -statusでProtection Status、Conversion Status、暗号化率を確認する。",
+        "Entra IDまたはActive Directoryへの回復情報バックアップ状態を管理側で確認する。",
+        "保護再開や再暗号化の前に回復パスワードを確実に保全し、組織のBitLocker回復手順に従う。"
+      ],
+      "supportingSourceNote": "Microsoft Learnでは846・778・851が同一の特定Intune/Entra IDシナリオで連続発生する例を掲載。778はボリュームが保護されていない状態へ戻ったことを示す。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-851",
@@ -6555,8 +6571,8 @@
       "code": "Event ID 851",
       "title": "BitLocker - Event ID 851 サイレント暗号化の有効化失敗",
       "description": "BitLockerのサイレント暗号化を有効化できなかったイベント例。",
-      "cause": "特定のWindows 10 version 1809・Intune展開シナリオでは、回復情報バックアップ時の証明書秘密キーアクセス権限不足が原因となる。",
-      "solution": "イベントのHRESULTと846・778の有無を確認し、対象OS世代、Entra ID登録、証明書と秘密キーのアクセス権限を調べる。",
+      "cause": "本文により原因が異なる。Microsoft資料の一例ではWindows 10 version 1809のIntune/Entra ID回復情報バックアップ時の秘密キー権限不足。別の例ではOSドライブでBitLockerを有効にできず、レガシBIOSがサイレント暗号化要件を満たさない。",
+      "solution": "イベント本文とHRESULTを確認し、846・778との連鎖、Intune/Entra ID登録、証明書秘密キー権限を調べる。BIOS要件の本文ならmsinfo32でBIOSモードを確認し、UEFI要件とメーカー対応を確認する。BIOS/UEFI切替は起動不能や回復要求の危険があるため、BitLocker回復キーを確保しメーカー手順なしに変更しない。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -6574,10 +6590,11 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/bitlocker-issues-troubleshooting"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -6590,8 +6607,15 @@
         "暗号化",
         "回復キー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式資料にEvent ID 851の本文・特定シナリオの原因と修正情報が掲載されている。 実機環境でのProvider・Channel・イベントXMLは未確認。イベントID単独では原因を断定しない。"
+      "steps": [
+        "イベント本文、HRESULT、時刻を記録する。",
+        "846・778が同時発生していれば回復情報バックアップ失敗の系列として調査する。",
+        "BIOS要件のメッセージならmsinfo32のBIOSモードを確認し、UEFI/Legacyの別を記録する。",
+        "TPM、Secure Boot、ファームウェア、Intuneポリシー、回復情報保存先を確認する。",
+        "変更前にBitLocker回復キーを保全し、メーカーのUEFI移行手順と組織の変更管理に従う。"
+      ],
+      "supportingSourceNote": "Microsoft Learnは851について、特定のWindows 10 version 1809の証明書秘密キー権限不足シナリオと、Legacy BIOSがサイレント暗号化非対応となるシナリオを別々に記載。IDのみで原因を決めない。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-853",
@@ -6627,10 +6651,12 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/bitlocker-issues-troubleshooting"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -6643,8 +6669,15 @@
         "暗号化",
         "回復キー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式BitLocker資料にEvent ID 853の異なる本文例が明記されている。 実機環境でのProvider・Channel・イベントXMLは未確認。イベントID単独では原因を断定しない。"
+      "steps": [
+        "イベント本文のエラー文とHRESULTを読み、TPM検出失敗か起動可能メディア検出かを区別する。",
+        "TPMのケースではtpm.mscで状態を確認し、UEFI/BIOS設定でTPMが有効か確認する。",
+        "起動メディアのケースではCD/DVD等に起動可能メディアが残っていないか確認し、取り外して再起動後に状態を確認する。",
+        "BitLocker-API/ManagementとOperationalログ、Intuneポリシーの適用結果を照合する。",
+        "TPMの初期化・クリアやSecure Boot変更は回復キーを確保し、組織の手順とメーカー指示に従って実施する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnは同じEvent ID 853に、互換TPMを検出できない例と起動可能CD/DVDを検出した例の両方を掲載。Event IDだけで内容を特定できない。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-854",
@@ -6680,10 +6713,12 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
       "sourceTitle": "Microsoft Learn",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/enforcing-bitlocker-policies-by-using-intune-known-issues",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/windows-security/bitlocker-issues-troubleshooting"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID",
@@ -6696,8 +6731,15 @@
         "暗号化",
         "回復キー"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式資料にEvent ID 854をWinRE未構成として記載。 実機環境でのProvider・Channel・イベントXMLは未確認。イベントID単独では原因を断定しない。"
+      "steps": [
+        "イベント本文でWinRE未構成・無効のエラーを確認する。",
+        "管理者権限でreagentc /infoを実行し、Windows RE statusと場所を確認する。",
+        "回復パーティション、WinREイメージ、BCD構成、空き容量を確認する。",
+        "必要なら組織の展開手順とMicrosoft公式手順に従ってWinREを再構成し、reagentc /enable後にreagentc /infoで確認する。",
+        "WinRE構成後にBitLockerポリシーを再評価し、暗号化状態と回復キーのバックアップを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft LearnはEvent ID 854をWinREが構成されていないためサイレント暗号化を有効化できない例として説明。WinREの状態・構成を確認してからポリシーを再適用する。",
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-STORAGE-55",
