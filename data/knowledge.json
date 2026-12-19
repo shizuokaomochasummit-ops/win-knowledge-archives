@@ -3177,18 +3177,18 @@
       "type": "stopcode",
       "title": "SPECIAL_POOL_DETECTED_MEMORY_CORRUPTION",
       "code": "0x000000C1",
-      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
-      "cause": "Special Poolで監視されているメモリ領域に破損が検出されたことを示します。典型的にはドライバーが割り当て領域の境界を越えて書き込む、または解放済み領域を不正に参照するなどのメモリ管理違反です。パラメーターは破損の種類と対象アドレスを示すため、値に沿った解析が必要です。",
-      "solution": "WinDbgで !analyze -v を実行し、パラメーターとスタックから違反したドライバーを調査します。Driver VerifierのSpecial Pool機能は原因ドライバーの特定に役立ちますが、検証設定は起動不能を招く場合があるため、対象ドライバーを絞り、回復手段を確保した上で管理者・技術者が使用してください。",
-      "steps": "停止パラメーターとダンプファイルを保存する\nWinDbgの !analyze -v で破損アドレスと障害モジュールを確認する\n!pool や !verifier でプール領域と検証情報を調べる\n該当ドライバーを更新・切り戻しする\n必要な場合のみ対象を限定してDriver VerifierのSpecial Poolを使用する",
+      "description": "Microsoft公式のBug Check個別資料に基づく説明です。ドライバーがSpecial Poolの無効領域へ書き込んだことを示します。パラメーター4が違反種別を示すため、4つのパラメーターを必ず組み合わせて確認します。",
+      "cause": "ドライバーによるSpecial Pool領域の不正操作。例として未割り当てプールの解放、不正アドレスの解放、割り当て領域末尾を越えた上書き、不正IRQLでの割り当て・解放などがあります。",
+      "solution": "ダンプをWinDbgで開き !analyze -v を実行し、パラメーター4の違反種別とスタックトレースから原因ドライバーを調査します。Special Pool/Driver Verifierはテスト用または回復手段を確保した環境で対象ドライバーを絞って使用してください。",
+      "steps": "1. 停止パラメーター4で違反種別を特定\n2. パラメーター1～3を該当種別の表に従って解釈\n3. WinDbgで !analyze -v とスタックトレースを確認\n4. 必要な場合のみテスト環境でSpecial Poolを含むDriver Verifierを使用\n5. 該当ドライバーの更新・切り戻しを行う",
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
-      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
+      "sourceTitle": "Microsoft Learn - Bug Check 0xC1 SPECIAL_POOL_DETECTED_MEMORY_CORRUPTION",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Stop Code",
@@ -3213,24 +3213,28 @@
         "0x000000C1",
         "SPECIAL_POOL_DETECTED_MEMORY_CORRUPTION"
       ],
-      "updatedAt": "2026-12-16",
-      "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式個別資料で原因・パラメーターを確認済み",
       "microsoftDetail": {
-        "cause": "Special Poolの監視領域に対する不正なアクセスまたはメモリ管理違反です。パラメーター4が違反の種類を示し、パラメーター1～3の意味は違反種別によって変わります。",
-        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
-        "reviewStatus": "未確認",
+        "cause": "ドライバーがSpecial Poolの無効領域に書き込んだことを示す。",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
+        "reviewStatus": "確認済み",
         "parameterDetails": [
-          "パラメーター1：違反種別（パラメーター4）に応じた値です。0x20～0x24・0x32ではドライバーが解放しようとしたアドレス、0x30・0x31では現在のIRQLを示します。",
-          "パラメーター2：0x20では予約済み、0x21/0x22では要求バイト数、0x23/0x24/0x32では破損ビット位置のアドレス、0x30/0x31ではプール種別を示します。",
-          "パラメーター3：0x20/0x23/0x24/0x32では予約値、0x21/0x22では実際に呼び出し元へ渡されたバイト数、0x30ではバイト数、0x31では解放対象アドレスを示します。",
-          "パラメーター4：違反種別です。0x20＝未割り当てプールの解放、0x21/0x22＝不正アドレスの解放、0x23＝解放領域近傍の破損、0x24＝割り当て領域末尾以降への上書き、0x30＝不正IRQLでの割り当て、0x31＝不正IRQLでの解放、0x32＝近傍の単一ビット破損です。",
-          "注意：プール種別は0が非ページプール、1がページプールです。必ずパラメーター4の値に対応する行で4つの値を解釈してください。"
+          "Parameter 1: Parameter 4の違反種別に応じた値。0x20～0x24/0x32では解放しようとしたアドレス、0x30/0x31では現在のIRQL。",
+          "Parameter 2: 違反種別に応じた値。0x21/0x22では要求バイト数、0x23/0x24/0x32では破損位置アドレス、0x30/0x31ではプール種別など。",
+          "Parameter 3: 違反種別に応じた値。0x21/0x22では実際に割り当てられたバイト数、0x30ではバイト数、0x31では解放対象アドレスなど。",
+          "Parameter 4: 違反種別。0x20=未割り当てプールの解放、0x21/0x22=不正アドレス解放、0x23=割り当て領域近傍の破損、0x24=割り当て末尾以降の上書き、0x30=不正IRQLで割り当て、0x31=不正IRQLで解放、0x32=近傍の単一ビット破損。",
+          "Pool typeは0=非ページプール、1=ページプール。Parameter 4に対応する行に沿って解釈する。"
         ],
-        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
-        "parameterReviewStatus": "Microsoft Learnの個別Bug Checkパラメーター表に基づく整理。二次確認待ち"
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
+        "parameterReviewStatus": "Microsoft Learn個別資料で照合済み"
       },
-      "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
-      "parameterReviewStatus": "Microsoft Learnの個別Bug Checkパラメーター表に基づく整理。二次確認待ち"
+      "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
+      "parameterReviewStatus": "Microsoft Learn個別資料で照合済み",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/special-pool"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-000000C2",
@@ -3292,18 +3296,18 @@
       "type": "stopcode",
       "title": "DRIVER_VERIFIER_DETECTED_VIOLATION",
       "code": "0x000000C4",
-      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
-      "cause": "Driver Verifierが監視対象ドライバーの違反を検出したことを示す汎用コードです。パラメーター1が違反のサブコードで、残りのパラメーターの意味はサブコードごとに異なります。メモリ確保・解放、IRQL、ロック、I/O処理など多様な違反が含まれるため、0xC4だけで原因を一つに決められません。",
-      "solution": "まずパラメーター1をMicrosoft公式の0xC4サブコード表と照合します。WinDbgの !analyze -v と !verifier で違反したドライバーや規則を確認し、該当ドライバーを更新・ロールバックします。Driver Verifierを意図せず有効にした場合は設定を確認し、通常利用中のPCで無差別に有効化しないでください。",
-      "steps": "4つの停止パラメーターを正確に記録し、特にパラメーター1を確認する\nMicrosoft公式0xC4一覧でサブコードとパラメーターの意味を照合する\nWinDbgで !analyze -v と !verifier を実行し違反ドライバーを特定する\n対象ドライバーの更新・切り戻し、または提供元への報告を行う\nDriver Verifierの設定状態を確認し、不要な検証設定を解除する",
+      "description": "Driver Verifierが監視対象ドライバーの違反を検出したときに発生する汎用Bug Checkです。Parameter 1が違反サブコードを示し、Parameter 2～4の意味はサブコードによって変わります。",
+      "cause": "Driver Verifierによるドライバー違反の検出。メモリ管理、IRQL、I/O、NDIS/Wi-Fi、DDI Complianceなど200を超える種類の違反を含みます。0xC4だけで具体的原因を決めつけないでください。",
+      "solution": "Parameter 1をMicrosoft公式の0xC4サブコード表で特定し、WinDbgの !analyze -v、!verifier、必要に応じて !ruleinfo で違反内容とドライバーを調査します。Driver Verifierはテスト用PCで使用し、通常利用のPCに無差別に有効化しないでください。",
+      "steps": "1. 4つの停止パラメーターを保存し、Parameter 1を確認\n2. Microsoft公式0xC4パラメーター表でサブコードを特定\n3. WinDbgで !analyze -v と !verifier を実行\n4. DDI Compliance等の規則違反では必要に応じて !ruleinfo を使用\n5. 該当ドライバーの更新・切り戻しを行う\n6. Driver Verifierはテスト用環境で対象を限定して使用",
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
-      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
+      "sourceTitle": "Microsoft Learn - Bug Check 0xC4 DRIVER_VERIFIER_DETECTED_VIOLATION",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Stop Code",
@@ -3328,24 +3332,29 @@
         "0x000000C4",
         "DRIVER_VERIFIER_DETECTED_VIOLATION"
       ],
-      "updatedAt": "2026-12-16",
-      "causeEvidenceStatus": "Microsoft公式の個別説明あり（内容確認は未完了）",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式個別資料で原因・サブコードの位置付けを確認済み",
       "microsoftDetail": {
-        "cause": "Driver Verifierがドライバーの違反を検出したことを示す汎用Bug Checkです。パラメーター1が違反サブコードで、パラメーター2～4の意味はサブコードごとに変わります。",
-        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
-        "reviewStatus": "未確認",
+        "cause": "Driver Verifierが検出したドライバー違反。Parameter 1がサブコードで、Parameter 2～4はサブコードごとに異なる。",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
+        "reviewStatus": "確認済み",
         "parameterDetails": [
-          "パラメーター1：Driver Verifierが検出した違反サブコードです。残り3つの意味を決めるため、最初に公式パラメーター表でこの値を特定します。",
-          "パラメーター2：サブコードごとに異なります。例として0x00では現在のIRQL、0x01では現在のIRQL、0x70では現在のIRQL、0x1000ではリソースのアドレス、0x2000では違反を検出したドライバーコード内のアドレスを示します。",
-          "パラメーター3：サブコードごとに異なります。例として0x00/0x01ではプール種別、0x70ではMDLアドレス、0x1000では予約値、0x2000ではプール種別を示します。",
-          "パラメーター4：サブコードごとに異なります。例として0x00/0x01では割り当てサイズ、0x70ではアクセスモード、0x1000では予約値、0x2000ではプールタグ（指定されている場合）を示します。",
-          "注意：0xC4は多くの違反を扱う汎用コードです。上記は代表例であり全サブコードの一覧ではありません。必ずパラメーター1の値を公式表と照合してください。"
+          "Parameter 1: Driver Verifierが検出した違反サブコード。Parameter 2～4の意味を決めるため、最初に公式表で特定する。",
+          "Parameter 2: サブコード固有。例として0x00/0x01では現在のIRQL、0x2000では違反を検出したドライバーコード内のアドレス。",
+          "Parameter 3: サブコード固有。例として0x00/0x01ではプール種別、0x2000ではプール種別。",
+          "Parameter 4: サブコード固有。例として0x00/0x01では割り当てサイズ、0x2000ではプールタグ（指定時）。",
+          "0xC4は200を超える違反を扱うため、代表例だけで残りのパラメーターを推測しない。"
         ],
-        "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
-        "parameterReviewStatus": "Microsoft Learnの個別Bug Checkパラメーター表に基づく整理。二次確認待ち"
+        "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
+        "parameterReviewStatus": "Microsoft Learn個別資料で照合済み"
       },
-      "parameterSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
-      "parameterReviewStatus": "Microsoft Learnの個別Bug Checkパラメーター表に基づく整理。二次確認待ち"
+      "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
+      "parameterReviewStatus": "Microsoft Learn個別資料で照合済み",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/devtest/debugging-bug-check-0xc4--driver-verifier-detected-violation",
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/handling-a-bug-check-when-driver-verifier-is-enabled"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-000000CA",
