@@ -7831,7 +7831,9 @@
       "id": "DRAFT-EVENT-ADDS-1093",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "eventProviders": [],
+      "eventProviders": [
+        "NTDS Replication"
+      ],
       "eventProviderCandidates": [
         "NTDS Replication"
       ],
@@ -7842,9 +7844,9 @@
       ],
       "code": "Event ID 1093",
       "title": "Active Directory Replication - Event ID 1093 DNSオブジェクト変更の適用失敗",
-      "description": "AD統合DNSゾーンのdnsNodeオブジェクトへの変更を、受信変更がデータベースのレコードサイズ制限を超えるため適用できず、属性変更が取り消される例。",
-      "cause": "AD統合DNSゾーン内のdnsRecord属性に関連する値数の上限など。Windows Server世代によって制限が異なる。",
-      "solution": "対象DNSゾーン・dnsNodeオブジェクトとDC間のレプリケーション状態を調査し、Microsoft資料の適用条件と制限値を確認する。",
+      "description": "NTDS ReplicationのEvent ID 1093は、AD統合DNSゾーンのdnsNodeオブジェクトに対するdnsRecord属性の受信変更を、データベースのレコードサイズ制限超過により適用できなかった事例がMicrosoft資料に記載されている。",
+      "cause": "この既知事例では単一オブジェクトのdnsRecord属性値が上限を超える変更を受信し、DRAが変更をバックアウトする。Windows Serverのバージョンにより値の上限が異なる。",
+      "solution": "対象オブジェクト、属性dnsRecord、Version、変更時刻、USNを記録し、後続の1101と対にして取り消された変更を確認する。DC台数・DNSレコード構成とServerバージョンを調べ、Microsoft資料の条件に沿って設計を見直す。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -7859,13 +7861,13 @@
       "product": "Active Directory-integrated DNS",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/problems-with-dc-ad-integrated-dns-zones",
-      "sourceTitle": "Microsoft Learn - Problems with DCs in AD integrated DNS zones",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/problems-with-dc-ad-integrated-dns-zones",
+      "sourceTitle": "Microsoft Learn KB 267855",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/problems-with-dc-ad-integrated-dns-zones"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/problems-with-dc-ad-integrated-dns-zones"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID 1093",
@@ -7876,14 +7878,26 @@
         "dnsNode",
         "レプリケーション"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント例にEvent Source NTDS Replication、Directory Service関連の説明がある。Provider正式名・実機XMLは未確認。"
+      "steps": [
+        "Provider=NTDS Replication、ログ=Directory Serviceを確認する。",
+        "対象オブジェクトDN、属性dnsRecord、Version、時刻、USNを記録する。",
+        "同じ変更に対応するEvent ID 1101を確認する。",
+        "AD統合DNSゾーンのレコード数・DC数・Serverバージョンを調査する。",
+        "Microsoft KB 267855の適用条件を確認し、変更前にADレプリケーションの健全性を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnのイベント例にEvent Source NTDS Replication、Directory Service関連の説明がある。Provider正式名・実機XMLは未確認。",
+      "provider": [
+        "NTDS Replication"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-ADDS-1101",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "eventProviders": [],
+      "eventProviders": [
+        "NTDS Replication"
+      ],
       "eventProviderCandidates": [
         "NTDS Replication"
       ],
@@ -7894,9 +7908,9 @@
       ],
       "code": "Event ID 1101",
       "title": "Active Directory Replication - Event ID 1101 取り消し後の変更適用成功",
-      "description": "ディレクトリレプリケーションエージェントが、1つ以上の属性変更を取り消した後にオブジェクト変更を正常適用したことを示す例。",
-      "cause": "AD統合DNSゾーンのdnsRecord属性変更がサイズ制限を超えたため、一部変更を取り消して適用したケースなど。",
-      "solution": "直前のEvent ID 1093など関連イベントを確認し、取り消された属性変更とDNSレコード登録状況を調査する。",
+      "description": "NTDS ReplicationのEvent ID 1101は、DRAが1つ以上の属性変更をバックアウトした後にオブジェクト変更を適用できたことを示す。先行イベントが、どの属性変更を取り消したかを示す。",
+      "cause": "Event ID 1093などで受信変更の一部が取り消された後、残りの変更が適用された状態。成功情報だが、元の更新が他のレプリカへ伝播しない可能性がある。",
+      "solution": "先行するNTDS Replicationイベントからバックアウトされた属性・変更元・USNを特定する。DNSレコード変更が受け入れられなかった場合は変更元へ通知し、AD統合DNS構成とレプリケーション制限を調査する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -7911,13 +7925,13 @@
       "product": "Active Directory-integrated DNS",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/problems-with-dc-ad-integrated-dns-zones",
-      "sourceTitle": "Microsoft Learn - Problems with DCs in AD integrated DNS zones",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/problems-with-dc-ad-integrated-dns-zones",
+      "sourceTitle": "Microsoft Learn KB 267855",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/problems-with-dc-ad-integrated-dns-zones"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/active-directory/problems-with-dc-ad-integrated-dns-zones"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Event ID 1101",
@@ -7928,8 +7942,18 @@
         "dnsNode",
         "レプリケーション"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft Learnのイベント例にEvent Source NTDS Replicationが明記。Provider正式名・実機XMLは未確認。"
+      "steps": [
+        "Provider=NTDS Replication、ログ=Directory Serviceを確認する。",
+        "直前のEvent ID 1093などからバックアウトされた属性を特定する。",
+        "対象オブジェクトDN、GUID、変更元、時刻、USNを記録する。",
+        "変更元DCで元のDNSレコード変更が維持されているか確認する。",
+        "repadmin /replsummaryとrepadmin /showreplで状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft Learnのイベント例にEvent Source NTDS Replicationが明記。Provider正式名・実機XMLは未確認。",
+      "provider": [
+        "NTDS Replication"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-ADDS-1311",
@@ -8294,7 +8318,9 @@
       "id": "DRAFT-EVENT-DNS-2501",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "eventProviders": [],
+      "eventProviders": [
+        "DNS-Server-Service"
+      ],
       "eventProviderCandidates": [
         "DNS",
         "Microsoft-Windows-DNS-Server-Service"
@@ -8306,9 +8332,9 @@
       ],
       "code": "Event ID 2501",
       "title": "DNS Server - Event ID 2501 DNS Scavengingで1件以上のレコードを削除",
-      "description": "DNS ServerのScavengingサイクルが完了し、1件以上の古いDNSレコードが削除されたことを示す。AD統合ゾーンでは削除情報がtombstone化され、ADレプリケーションで伝播する場合がある。",
-      "cause": "Aging/Scavenging設定に従って古い動的DNSレコードが削除された。想定外のレコード削除ではNo-refresh/Refresh間隔、DHCPリース期間、レコードのタイムスタンプ、複数サーバーでのScavenging設定を確認する。",
-      "solution": "イベント時刻と削除対象をDNS監査ログで確認。Refresh + No-refresh間隔、Scavenging period、ゾーン設定を確認。AD統合ゾーンではrepadmin /replsummary、repadmin /showreplも確認。重要な静的レコードを保護し、本番設定変更前にゾーンをバックアップする。",
+      "description": "DNS ServerのEvent ID 2501はscavengingサイクルが完了し1件以上の古いレコードが削除された。AD統合ゾーンでは削除がADレプリケーションで伝播する場合がある。",
+      "cause": "scavengingサイクルが完了し1件以上の古いレコードが削除された。AD統合ゾーンでは削除がADレプリケーションで伝播する場合がある。",
+      "solution": "削除されたレコード、タイムスタンプ、No-refresh/Refresh間隔、scavenging periodを確認する。誤削除時はゾーン設定と静的レコードのタイムスタンプを見直す。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8323,32 +8349,39 @@
       "product": "DNS Server",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging",
-      "sourceTitle": "Microsoft Learn - Configure DNS aging and scavenging",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging?tabs=dns-manager",
+      "sourceTitle": "Microsoft Learn: DNS aging and scavenging",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging?tabs=dns-manager",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-dns-scavenging-issues"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "DNS",
         "DNS Server",
-        "Scavenging",
-        "Aging",
-        "Event ID 2501",
-        "Active Directory",
-        "AD-integrated zone"
+        "DNS scavenging",
+        "AD-integrated zone",
+        "Event ID 2501"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。"
+      "steps": [
+        "DNS ServerログのEvent ID 2501と発生時刻、ゾーン名、イベント本文を記録する。",
+        "同時刻のDNS ServerとDirectory Serviceログを確認する。",
+        "No-refresh interval、Refresh interval、scavenging period、レコードのタイムスタンプを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。",
+      "provider": [
+        "DNS-Server-Service"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DNS-2502",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "eventProviders": [],
+      "eventProviders": [
+        "DNS-Server-Service"
+      ],
       "eventProviderCandidates": [
         "DNS",
         "Microsoft-Windows-DNS-Server-Service"
@@ -8360,9 +8393,9 @@
       ],
       "code": "Event ID 2502",
       "title": "DNS Server - Event ID 2502 DNS Scavenging完了・削除対象なし",
-      "description": "DNS ServerのScavengingサイクルが完了したが、削除されたレコードがなかったことを示す。すべてのレコードが最新の場合は正常な状態を表す。",
-      "cause": "削除対象となる古いレコードが存在しない、またはRefresh/No-refresh期間内に更新されている。イベントが発生しない場合はScavengingの有効化・実行周期・ゾーン設定を確認する。",
-      "solution": "イベント時刻にScavenging periodを加えて次回実行目安を確認。サーバーとゾーン双方のAging/Scavenging設定を確認し、AD統合ゾーンではレプリケーション状態も確認する。",
+      "description": "DNS ServerのEvent ID 2502はscavengingサイクルが完了したが削除対象がなかった。Microsoft資料では全レコードが最新の場合の正常な状態と説明される。",
+      "cause": "scavengingサイクルが完了したが削除対象がなかった。Microsoft資料では全レコードが最新の場合の正常な状態と説明される。",
+      "solution": "通常は対処不要。古いレコードが残る場合はタイムスタンプ、aging設定、ゾーン単位のscavenging設定を確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8377,32 +8410,39 @@
       "product": "DNS Server",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging",
-      "sourceTitle": "Microsoft Learn - Configure DNS aging and scavenging",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging?tabs=dns-manager",
+      "sourceTitle": "Microsoft Learn: DNS aging and scavenging",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging?tabs=dns-manager",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-dns-scavenging-issues"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "DNS",
         "DNS Server",
-        "Scavenging",
-        "Aging",
-        "Event ID 2502",
-        "Active Directory",
-        "AD-integrated zone"
+        "DNS scavenging",
+        "AD-integrated zone",
+        "Event ID 2502"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。"
+      "steps": [
+        "DNS ServerログのEvent ID 2502と発生時刻、ゾーン名、イベント本文を記録する。",
+        "同時刻のDNS ServerとDirectory Serviceログを確認する。",
+        "No-refresh interval、Refresh interval、scavenging period、レコードのタイムスタンプを確認する。"
+      ],
+      "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。",
+      "provider": [
+        "DNS-Server-Service"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DNS-4515",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "eventProviders": [],
+      "eventProviders": [
+        "DNS-Server-Service"
+      ],
       "eventProviderCandidates": [
         "DNS",
         "Microsoft-Windows-DNS-Server-Service"
@@ -8414,9 +8454,9 @@
       ],
       "code": "Event ID 4515",
       "title": "DNS Server - Event ID 4515 Active Directory内に重複DNSゾーンを検出",
-      "description": "DNS ServerがActive Directory内の重複ゾーンを検出したことを示す。対象ゾーンが正しく読み込まれない、またはScavengingが正常に実行されない可能性がある。",
-      "cause": "同じゾーンが異なるADアプリケーションパーティションや保存場所に重複して存在する、過去のゾーン移行・レプリケーション後に古いゾーンオブジェクトが残存しているなど。",
-      "solution": "イベント本文からゾーン名と保存場所を特定。DNS ManagerとADSI Edit等でゾーンの格納先・重複を慎重に確認し、ADレプリケーション状態を調査。ゾーンオブジェクトを確認せず削除しない。",
+      "description": "DNS ServerのEvent ID 4515はActive Directory内に重複したDNSゾーンを検出。該当ゾーンの読み込みやscavengingに影響する場合がある。",
+      "cause": "Active Directory内に重複したDNSゾーンを検出。該当ゾーンの読み込みやscavengingに影響する場合がある。",
+      "solution": "イベント本文のゾーン名と保存場所を記録し、DNS ManagerとAD統合ゾーンの保存先を確認する。変更前にゾーンデータとADをバックアップする。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8431,32 +8471,40 @@
       "product": "DNS Server",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging",
-      "sourceTitle": "Microsoft Learn - Configure DNS aging and scavenging",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging?tabs=dns-manager",
+      "sourceTitle": "Microsoft Learn: DNS aging and scavenging",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging?tabs=dns-manager",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-dns-scavenging-issues"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "DNS",
         "DNS Server",
-        "Scavenging",
-        "Aging",
-        "Event ID 4515",
-        "Active Directory",
-        "AD-integrated zone"
+        "DNS scavenging",
+        "AD-integrated zone",
+        "Event ID 4515"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。"
+      "steps": [
+        "DNS ServerログのEvent ID 4515と発生時刻、ゾーン名、イベント本文を記録する。",
+        "同時刻のDNS ServerとDirectory Serviceログを確認する。",
+        "AD統合ゾーンの保存先とADレプリケーション状態を確認する。",
+        "repadmin /replsummaryとrepadmin /showreplでレプリケーション状態を調べる。"
+      ],
+      "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。",
+      "provider": [
+        "DNS-Server-Service"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-DNS-4521",
       "type": "eventid",
       "knowledgeLevel": "index",
-      "eventProviders": [],
+      "eventProviders": [
+        "DNS-Server-Service"
+      ],
       "eventProviderCandidates": [
         "DNS",
         "Microsoft-Windows-DNS-Server-Service"
@@ -8468,9 +8516,9 @@
       ],
       "code": "Event ID 4521",
       "title": "DNS Server - Event ID 4521 AD統合DNSゾーンを読み込めない",
-      "description": "DNS ServerがAD統合ゾーンを読み込めず、根本原因が解決するまで当該ゾーンのScavengingを実行できない状態。",
-      "cause": "AD DSへのアクセス・初期同期・レプリケーション・ゾーンオブジェクトやACLの問題など。イベント単独では原因を特定できない。",
-      "solution": "DNS ServerとDirectory Serviceログを時刻で照合し、対象ゾーン、拡張エラー、AD DS状態、ゾーン格納先、DNS名前解決、repadmin /showreplを確認する。Scavengingを強制実行する前にゾーン読み込み障害を解消する。",
+      "description": "DNS ServerのEvent ID 4521はAD統合DNSゾーンを読み込めず、解決するまでそのゾーンのscavengingができない場合がある。",
+      "cause": "AD統合DNSゾーンを読み込めず、解決するまでそのゾーンのscavengingができない場合がある。",
+      "solution": "イベント本文のエラーコードと同時刻のDNS Server/Directory Serviceログを照合し、AD DS、ゾーン保存先、レプリケーション状態を確認する。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -8485,26 +8533,32 @@
       "product": "DNS Server",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging",
-      "sourceTitle": "Microsoft Learn - Configure DNS aging and scavenging",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging?tabs=dns-manager",
+      "sourceTitle": "Microsoft Learn: DNS aging and scavenging",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging",
+        "https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-aging-scavenging?tabs=dns-manager",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-dns-scavenging-issues"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
-        "DNS",
         "DNS Server",
-        "Scavenging",
-        "Aging",
-        "Event ID 4521",
-        "Active Directory",
-        "AD-integrated zone"
+        "DNS scavenging",
+        "AD-integrated zone",
+        "Event ID 4521"
       ],
-      "steps": [],
-      "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。"
+      "steps": [
+        "DNS ServerログのEvent ID 4521と発生時刻、ゾーン名、イベント本文を記録する。",
+        "同時刻のDNS ServerとDirectory Serviceログを確認する。",
+        "AD統合ゾーンの保存先とADレプリケーション状態を確認する。",
+        "repadmin /replsummaryとrepadmin /showreplでレプリケーション状態を調べる。"
+      ],
+      "supportingSourceNote": "Microsoft公式資料でイベントIDと意味を確認。Providerの正式名・イベントXML・OS別差異は未確認。実機ログ検証は未実施。",
+      "provider": [
+        "DNS-Server-Service"
+      ],
+      "updatedAt": "2026-12-19"
     },
     {
       "id": "DRAFT-EVENT-NETLOGON-5807",
