@@ -34853,18 +34853,18 @@
       "type": "stopcode",
       "title": "INACCESSIBLE_BOOT_DEVICE",
       "code": "0x0000007B",
-      "description": "Microsoft公式の個別Bug Check解説に基づく情報です。停止パラメーターによって原因が異なる場合があるため、表示されたパラメーターも確認してください。",
-      "cause": "Windowsが起動時にシステムパーティションまたはブートデバイスへアクセスできなくなった状態です。ブートストレージドライバーの初期化失敗、ファイルシステムを認識できない状態、BIOS/UEFIのストレージ設定変更、ディスクコントローラーやストレージ自体の問題などがMicrosoft公式資料に挙げられています。",
-      "solution": "直前に変更したBIOS/UEFIのストレージモードやコントローラー設定を元に戻し、最近追加したストレージ機器を切り分けます。WinREからスタートアップ修復を試し、ストレージドライバーやファームウェアの互換性を確認します。ディスク障害の可能性がある場合はデータ保全を優先してください。",
-      "steps": "停止コードと直前のBIOS/UEFI・ストレージ構成変更を記録する\nAHCI・RAID・VMD等のコントローラーモードを最近変更していないか確認する\n最近追加したディスクやコントローラーをメーカー手順に従って切り分ける\nWinREのスタートアップ修復を試し、必要なストレージドライバーを確認する\nストレージ診断を行い、重要データのバックアップ・復旧を優先する",
+      "description": "INACCESSIBLE_BOOT_DEVICE（0x0000007B）は、Windowsの起動中にシステムパーティションまたはブートデバイスへアクセスできなくなったことを示す停止エラーです。ブートストレージドライバーの初期化失敗、ストレージ構成変更、ファイルシステムやストレージの問題などが考えられます。発生直前の変更と停止パラメーターを確認してください。",
+      "cause": "ブートデバイスドライバーが起動用ディスクを初期化できない、ファイルシステムがブートデバイス上のデータを認識できない、システムパーティションの再構成、BIOS/UEFIの設定変更、ディスクコントローラーやストレージの互換性・故障などが原因候補です。Windows Clientではストレージスタックのフィルタードライバー欠落・破損・不適切な動作、コントローラーモード変更、別PCへのディスク移設などもMicrosoftが挙げています。Serverではブート必須デバイスのハードウェア構成変更後、必要ドライバーがDemand Startとなり起動時に読み込まれない既知ケースがあります。原因は環境ごとに切り分けます。",
+      "solution": "最初にデータ保全を優先し、直前のBIOS/UEFI設定・Windows Update・ドライバー・ハードウェア変更を記録します。ストレージがUEFI/WinREから認識されるか確認し、SATA/AHCI/RAID/VMD等のモードを変更していた場合は、元の設定へ戻すことを検討します（設定変更は既存の起動構成を壊すことがあるため、値を推測して切り替えない）。WinREのスタートアップ修復やセーフモード起動を試し、ストレージコントローラー・フィルタードライバー・ファームウェアの互換性を確認します。Serverでブート必須ハードウェアを再構成した直後なら、MicrosoftのKB 3024175に従いセーフモード起動によるドライバーStart Typeの復元を検討します。ディスク故障が疑われる場合は書き込み修復を繰り返さず、バックアップまたは専門的な復旧を優先してください。",
+      "steps": "1. 停止コード、発生時刻、直前のWindows Update・ドライバー・BIOS/UEFI・ハードウェア変更を記録する。\n2. UEFI/BIOSまたはWinREからブートディスクが認識されているか確認する。認識されない場合は接続、電源、SSD/HDD、コントローラーを確認する。\n3. SATA/AHCI/RAID/VMDなどのストレージモードが変更されていないか確認する。元の設定が不明なまま切り替えない。\n4. WinREのスタートアップ修復を試し、最近追加したストレージ機器やコントローラーをメーカー手順に従って切り分ける。\n5. Windows Clientではストレージスタックの非Microsoftフィルタードライバー、コントローラードライバー、ファイルシステムを調査する。必要に応じてMicrosoftの高度なトラブルシューティング手順を参照する。\n6. Windows Serverでブート必須ハードウェアを変更した直後なら、KB 3024175の適用条件を確認し、セーフモード起動によるドライバーStart Typeの復元を検討する。\n7. ダンプが取得できる場合はWinDbgで!analyze -vを実行し、パラメーター1が指すデバイスオブジェクトまたはUNICODE_STRINGを調査する。\n8. ストレージ障害の兆候がある場合は、修復操作より先にデータ保全とメーカー診断を優先する。",
       "windows": "Windows",
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7b--inaccessible-boot-device",
-      "sourceTitle": "Microsoft公式 Bug Check 個別解説",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
+      "sourceTitle": "Microsoft Learn - Bug Check 0x7B / Windows Client・Windows Serverの高度なトラブルシューティング",
+      "reliability": "official_microsoft_documentation",
+      "verificationStatus": "verified",
       "reviewStatus": "未確認",
       "matchedKeywords": [
         "Stop Code",
@@ -34891,8 +34891,8 @@
         "INACCESSIBLE_BOOT_DEVICE",
         "0x0000007B"
       ],
-      "updatedAt": "2026-12-18",
-      "causeEvidenceStatus": "コード別公式資料あり・個別説明の照合が必要",
+      "updatedAt": "2026-12-19",
+      "causeEvidenceStatus": "Microsoft公式のBug Check個別資料、Windows Client向け高度なトラブルシューティング、Windows Server向けKB 3024175を照合。個別端末の原因特定は未実施。",
       "microsoftDetail": {
         "parameterDetails": [
           "パラメーター1：マウントできなかったデバイスオブジェクト、またはデバイス名を示すUNICODE_STRINGのアドレスです。値が指す構造を確認して意味を判定します。",
@@ -34903,7 +34903,13 @@
         ],
         "parameterSourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7b--inaccessible-boot-device",
         "parameterReviewStatus": "Microsoft Learnの個別コード資料に基づく転記。公開前の二次確認待ち"
-      }
+      },
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7b--inaccessible-boot-device",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/inaccessible-boot-device-stop-error",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting"
+      ]
     },
     {
       "id": "DRAFT-MS-STOP-0000009F",
