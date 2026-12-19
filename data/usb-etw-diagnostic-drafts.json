@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "USB ETW診断リファレンス候補",
   "generatedAt": "2026-12-19",
-  "count": 1,
+  "count": 3,
   "records": [
     {
       "id": "DRAFT-USB-ETW-001",
@@ -55,6 +55,69 @@
       "verificationStatus": "documented",
       "reviewStatus": "未確認",
       "note": "これはEvent ID候補ではなく、USB障害調査用の補助リファレンス。固定Event IDを創作・推定して登録しないために、ETW方式を別データとして管理する。Microsoft公式資料に基づくが、コマンドは対象OS・管理者権限・トレース対象に応じて調整する。"
+    },
+    {
+      "id": "DRAFT-USB-ETW-AUDIO-002",
+      "type": "troubleshooting_reference",
+      "category": "USBオーディオ・音声デバイス",
+      "title": "USBオーディオの認識・音切れ・再生デバイス消失の調査",
+      "summary": "USBオーディオの障害では固定Event IDだけで判断せず、USB ETWで列挙・ポート・電源状態を確認し、Kernel-PnP/DriverFrameworksのデバイス開始失敗とWindows Audio Endpoint Builder等のサービス状態を時系列で照合する。USB ETWのイベントはトレース内のプロバイダーイベントであり、Systemログの固定Event IDとは別物。",
+      "workflow": [
+        "デバイスマネージャーでUSB VID/PID、InstanceId、ドライバー、問題コードを記録する。",
+        "イベントビューアーのSystemログでKernel-PnP、DriverFrameworks-UserMode、UserPnp等を同時刻で確認する。",
+        "USBHUB3・USBXHCI・UCXのETWトレースを短時間取得し、デバイス列挙、ポート状態、電源状態、I/Oを追跡する。",
+        "サウンド設定で出力先・入力先、既定デバイス、アプリ別音量を確認する。",
+        "Windows AudioおよびWindows Audio Endpoint Builderサービスの状態、USBオーディオ機器のファームウェアとOEMドライバーを確認する。",
+        "別ポート・ハブを介さない接続・別PCで比較し、ホスト側と機器側を切り分ける。"
+      ],
+      "analysisPoints": [
+        "USB selective suspendやハブの電源遷移に伴う再接続・切断がないか時系列で確認する。",
+        "音声の途切れはUSB転送だけでなく、オーディオドライバー、サンプルレート、排他モード、アプリ側の問題も考慮する。",
+        "ETWイベント番号をWindows Event LogのEvent IDとして登録しない。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式（USB ETW・USBデバイスクラス資料）",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/usb-event-tracing-for-windows",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/debugging-usb-device-issues-by-using-etw-events",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/supported-usb-classes"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料はUSBスタックのETW・USBオーディオクラスの構成を説明する。個々の機器の音声不具合の原因は機種・ドライバー・アプリで異なる。"
+    },
+    {
+      "id": "DRAFT-USB-ETW-CAMERA-003",
+      "type": "troubleshooting_reference",
+      "category": "USBカメラ・Webcam",
+      "title": "USBカメラの未認識・映像停止・Frame Server障害の調査",
+      "summary": "USBカメラはUSB列挙とUSB Video Class（UVC）ドライバー、Media Foundation/Camera Frame Server、プライバシー設定を分けて調査する。サービス停止イベントは一般的なService Control Managerの記録であり、Event IDだけでカメラ固有障害と断定しない。",
+      "workflow": [
+        "デバイスマネージャーでカメラ名、USB VID/PID、InstanceId、ドライバーとデバイス状態を確認する。",
+        "SystemログのKernel-PnP、DriverFrameworks、Service Control Managerと、Applicationログの障害アプリケーション情報を時刻で照合する。",
+        "USBカメラがUVC対応か、Microsoft提供Usbvideo.sysかメーカー独自ドライバーかを確認する。",
+        "USB ETWでUSBHUB3・USBXHCI・UCXの列挙、ポート状態、電源状態を取得し、カメラの接続・再接続を調べる。",
+        "Windowsのカメラプライバシー設定、アプリのカメラ権限、他アプリによる占有を確認する。",
+        "Frame Server関連サービスやsvchost.exeの障害が記録された場合は、ApplicationログのFaulting module、Exception code、障害時刻を確認する。",
+        "別USBポート・別アプリ・別PCで比較し、カメラ本体・ケーブル・USBコントローラー・OS側を切り分ける。"
+      ],
+      "analysisPoints": [
+        "Microsoft提供のUSB Video ClassドライバーUsbvideo.sysが使われる構成がある。機器メーカー固有の拡張機能がある場合はOEMドライバーも確認する。",
+        "Frame ServerサービスのクラッシュはカメラアプリやMedia Foundation側の問題を示すことがあり、USB切断と同一視しない。",
+        "ETWの内部イベント番号をWindows Event LogのEvent IDとして扱わない。"
+      ],
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式（USB Video Class・USB ETW）",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/supported-usb-classes",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/usb-event-tracing-for-windows",
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/stream/usb-video-class-driver-overview"
+      ],
+      "reliability": "official_documentation",
+      "verificationStatus": "documented",
+      "reviewStatus": "未確認",
+      "note": "Microsoft公式資料に基づく診断フロー。Frame Serverサービス障害の具体的なEvent IDやFaulting moduleは端末のログから確認し、固定番号を推定登録しない。"
     }
   ]
 }
