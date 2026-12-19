@@ -8,19 +8,23 @@
       "title": "Windows Update / コンポーネント修復ソース不足",
       "code": "0x800F081F",
       "description": "CBS_E_SOURCE_MISSING。パッケージまたはファイルの修復ソースが見つからず、ResolveSource() が失敗した状態です。Windows Updateや.NET Framework 3.5などの機能追加時に発生する場合があります。",
-      "cause": "Microsoftはコンポーネントストア破損を代表的原因として説明しています。代替ソース指定時はsources\\sxsの不足・アクセス権・メディアの不一致も確認します。2026年12月にはKB5127936適用済みの一部Windows 11端末でKB5135566以降の更新失敗が調査中です。",
-      "solution": "管理者権限で DISM /Online /Cleanup-Image /RestoreHealth を実行し、完了後に sfc /scannow を実行して再起動します。DISMも失敗する場合は対象OSと一致する修復ソースを用意し、CBS.logとDISM.logを確認します。",
+      "cause": "Microsoftはコンポーネントストア破損を代表的原因として説明しています。代替ソース指定時はsources\\sxsの不足・アクセス権・メディア不一致も確認します。別途、2026年12月のWindows 11 24H2/25H2/26H2の一部端末でKB5135566以降の更新が0x800F081Fで失敗する既知事象がありましたが、Microsoftは2026年12月16日に状態を「軽減」に更新。Windows Update経由の自動修復、または「設定 > システム > 回復 > Windows Updateを使用して問題を解決する」での再インストールを案内しています。これは一般的なCBS_E_SOURCE_MISSINGの原因説明とは別の個別事例です。",
+      "solution": "一般的なコンポーネントストア修復では、管理者権限で DISM /Online /Cleanup-Image /RestoreHealth を実行し、完了後に sfc /scannow を実行して再起動します。2026年12月のKB5135566既知事象に該当する端末では、まずWindows Update経由の自動修復を待ちます。自動修復されない場合は「設定 > システム > 回復 > Windows Updateを使用して問題を解決する > 今すぐ再インストール」を検討します。",
       "steps": [
         "失敗したKB・機能名・時刻を記録",
         "CBS.logとDISM.logを確認",
         "DISM /Online /Cleanup-Image /RestoreHealth を実行",
         "sfc /scannow を実行して再起動",
         "代替ソース利用時はOSの版・言語・エディション・sources\\sxs・アクセス権を確認",
-        "KB5135566以降の既知事象に該当する場合はRelease Healthを確認"
+        "KB5135566以降の既知事象に該当する場合はRelease Healthを確認",
+        "2026年12月のKB5135566既知事象に該当する場合はWindows Updateの自動修復状態を確認",
+        "自動修復されない場合は「設定 > システム > 回復 > Windows Updateを使用して問題を解決する」を確認"
       ],
       "windows": [
         "Windows 10",
-        "Windows 11"
+        "Windows 11 24H2",
+        "Windows 11 25H2",
+        "Windows 11 26H2"
       ],
       "server": [
         "Windows Server"
@@ -28,11 +32,12 @@
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/installing-updates-features-roles/common-windows-update-errors",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows/release-health/status-windows-11-26h2",
       "sourceUrls": [
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/installing-updates-features-roles/common-windows-update-errors",
         "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/application-management/dotnet-framework-35-installation-error",
-        "https://learn.microsoft.com/en-us/windows/release-health/status-windows-11-26H2"
+        "https://learn.microsoft.com/en-us/windows/release-health/status-windows-11-26H2",
+        "https://learn.microsoft.com/ja-jp/windows/release-health/status-windows-11-26h2"
       ],
       "verificationStatus": "verified",
       "reliability": "high",
@@ -94,14 +99,15 @@
       "title": "Windows Update / インストーラー処理失敗（原因の個別確認が必要）",
       "code": "0x800F0922",
       "description": "Windows Updateで使われるエラーコードです。Microsoftの一般的な一覧ではCBS_E_INSTALLERS_FAILEDですが、コードだけで原因を一つに断定できません。",
-      "cause": "Microsoftの一般一覧にはWindows Server 2016の特定更新でライセンス／プロダクトキー関連トークン更新に失敗した事例があります。別のWindows 11更新事例ではEFIシステムパーティションの空き容量不足など異なる条件でも同じコードが現れます。OS、KB、CBS.log、Setupログを照合してください。",
+      "cause": "Microsoftの一般一覧にはWindows Server 2016の特定更新でライセンス／プロダクトキー関連トークン更新に失敗した事例があります。別のWindows 11更新事例ではEFIシステムパーティションの空き容量不足など異なる条件でも同じコードが現れます。OS、KB、CBS.log、Setupログを照合してください。 Microsoft LearnにはWindows Serverの別個の既知事例として、破損したSecureBootEncodeUEFIスケジュールタスクが原因で、Task Scheduler/OperationalのEvent ID 146やCBS.logのTask Scheduler installer失敗が記録されるケースも掲載されています。",
       "solution": "失敗したKBとOSを特定し、CBS.logのエラー直前のコンポーネントとHRESULTを確認します。EFI容量不足が疑われても、構成確認なしにパーティションを変更しないでください。特定事例の権限変更を他環境へ一律適用しないでください。",
       "steps": [
         "失敗KB・OSビルド・時刻を記録",
         "CBS.logとWindows Updateログを確認",
         "Setupログの失敗フェーズを確認",
         "EFI容量・ライセンス処理・保留中更新などをログで裏付けて個別検証",
-        "根拠のない権限変更やパーティション拡張をしない"
+        "根拠のない権限変更やパーティション拡張をしない",
+        "Windows Serverの該当事例ではTask Scheduler/OperationalのEvent ID 146とSecureBootEncodeUEFIタスクの状態を確認する"
       ],
       "windows": [
         "Windows 10",
@@ -115,7 +121,8 @@
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/installing-updates-features-roles/common-windows-update-errors",
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/installing-updates-features-roles/common-windows-update-errors"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/installing-updates-features-roles/common-windows-update-errors",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/installing-updates-features-roles/error-0x800f0922-installing-windows-updates"
       ],
       "verificationStatus": "verified",
       "reliability": "medium",
