@@ -18293,12 +18293,17 @@
         "トラブルシューティング"
       ],
       "steps": [
-        "Provider EventLog、Event ID 6005を確認する",
-        "Kernel-General 12やEventLog 6009と照合する",
-        "起動時刻の前後に記録されたエラーを確認する"
+        "SystemログでProvider EventLog、Event ID 6005、記録時刻を確認する",
+        "イベントの詳細XMLでProvider名・EventID・TimeCreatedを照合する",
+        "同時刻のKernel-General Event ID 12など、起動を示すイベントを確認する",
+        "EventLog 6009やKernel-Boot関連イベントが記録されていれば併せて確認する",
+        "直前のEventLog 6008やKernel-Power 41の有無を確認し、異常終了後の起動か切り分ける",
+        "イベント発生前後のSystemログを時系列で抽出し、最初のエラーを特定する",
+        "複数回の起動履歴を比較し、発生間隔や特定更新・ドライバーとの関連を調べる",
+        "6005単独を障害原因と判断せず、関連イベントと起動時刻の記録として扱う"
       ],
       "supportingSourceNote": "Microsoft Learnに記載されたイベントのProvider・ID・ログ名と説明に基づく。環境固有の原因はイベント本文・XML・同時刻の関連ログで確認する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-EVENTLOG-6008",
@@ -18483,13 +18488,17 @@
         "トラブルシューティング"
       ],
       "steps": [
-        "サービス名と本文のエラーを記録する",
-        "services.mscで実行ファイルパスと開始種類を確認する",
-        "依存サービス・サービスアカウント・実行ファイルの存在を確認する",
-        "7009/7011などのタイムアウトも確認する"
+        "SystemログでProvider Service Control Manager、Event ID 7000を確認する",
+        "イベント本文とXMLからサービス名、エラーコード、失敗時刻を記録する",
+        "services.mscまたはGet-Serviceで対象サービスの状態と開始種類を確認する",
+        "サービスの実行ファイルパスとファイルの存在・署名・アクセス権を確認する",
+        "サービスアカウントの資格情報と必要なログオン権限を確認する",
+        "依存サービスを確認し、依存先側の7001・7000など先行エラーを調べる",
+        "同時刻のApplicationログ、更新履歴、セキュリティ製品ログを照合する",
+        "エラーコードに対応するMicrosoftまたは製品ベンダーの手順で修復し、再起動後の再発を確認する"
       ],
       "supportingSourceNote": "Microsoft Learnに記載されたイベントのProvider・ID・ログ名と説明に基づく。環境固有の原因はイベント本文・XML・同時刻の関連ログで確認する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SCM-7001",
@@ -18541,13 +18550,17 @@
         "トラブルシューティング"
       ],
       "steps": [
-        "対象サービスと依存先サービス名を記録する",
-        "依存先サービスのイベントログを時刻順に確認する",
-        "services.mscで依存関係と開始種類を確認する",
-        "最初に起動失敗したサービスの実行ファイル・DLL・権限を調べる"
+        "SystemログでProvider Service Control Manager、Event ID 7001を確認する",
+        "イベント本文・XMLから起動に失敗したサービスと依存先を特定する",
+        "services.mscの対象サービスの依存関係タブで依存先一覧を確認する",
+        "依存先サービスの状態、開始種類、実行ファイルパスを確認する",
+        "依存先サービス自身の7000・7001・7009・7011等の先行イベントを探す",
+        "依存先がドライバーやネットワーク機能の場合、デバイス状態・起動順序・接続状態を確認する",
+        "最近の更新、ソフトウェア削除、構成変更で依存関係が変化していないか確認する",
+        "最初に失敗した依存先を修復してから対象サービスを再起動し、関連ログで結果を確認する"
       ],
       "supportingSourceNote": "Microsoft Learnに記載されたイベントのProvider・ID・ログ名と説明に基づく。環境固有の原因はイベント本文・XML・同時刻の関連ログで確認する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SCM-7011",
@@ -18599,13 +18612,17 @@
         "トラブルシューティング"
       ],
       "steps": [
-        "サービス名とタイムアウト時刻を記録する",
-        "同時刻の7000/7009/7001やApplicationログを確認する",
-        "依存サービス・ディスク・ネットワーク・CPU負荷を確認する",
-        "Microsoftのタイムアウト資料を確認して対処を判断する"
+        "SystemログでProvider Service Control Manager、Event ID 7011を確認する",
+        "イベント本文・XMLから応答待ちとなったサービス名とタイムアウト時刻を記録する",
+        "同時刻の7000・7009・7001など、サービス起動失敗イベントを確認する",
+        "対象サービスと依存サービスの状態・起動順序・応答状況を確認する",
+        "CPU・メモリ・ディスクI/O・空き容量を確認し、システム全体の遅延を調べる",
+        "ネットワークやリモート接続を必要とするサービスでは接続先と名前解決を確認する",
+        "サービス固有ログとApplicationログを照合し、処理が停止した段階を特定する",
+        "ServicesPipeTimeoutの延長だけで回避せず、根本原因を調査して変更の必要性を判断する"
       ],
       "supportingSourceNote": "Microsoft Learnに記載されたイベントのProvider・ID・ログ名と説明に基づく。環境固有の原因はイベント本文・XML・同時刻の関連ログで確認する。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-WER-SYSTEMERROR-1001",
@@ -19031,13 +19048,17 @@
         "イベントログサービス停止"
       ],
       "steps": [
-        "SystemログでProvider EventLog、Event ID 6006を確認する",
-        "同時刻のUser32 Event ID 1074とKernel-General Event ID 13を確認する",
-        "正常終了か不明な場合はKernel-Power 41とEventLog 6008の有無を確認する",
-        "6006単独で異常終了と判断しない"
+        "SystemログでProvider EventLog、Event ID 6006、記録時刻を確認する",
+        "詳細XMLでProvider名・EventID・TimeCreatedを照合する",
+        "同時刻のUser32 Event ID 1074を確認し、シャットダウン開始主体と理由を調べる",
+        "Kernel-General Event ID 13など、OS終了を示すイベントとの時系列を確認する",
+        "次回起動時のEventLog 6005やKernel-General 12と時刻を比較する",
+        "予期しない再起動の疑いがあればKernel-Power 41とEventLog 6008を確認する",
+        "イベント欠落やログ消去の可能性も考慮し、前後のSystemログ全体を保存する",
+        "6006単独はイベントログサービス停止の記録であり、正常終了・異常終了の判定は関連ログで行う"
       ],
       "supportingSourceNote": "Microsoft LearnではEvent ID 6006をWindowsが適切に停止されたことを示すイベントとして説明。再起動履歴の判定には他のイベントとの時系列照合が必要。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-APPERROR-1000",
@@ -19171,12 +19192,15 @@
       "steps": [
         "SystemログでProvider Service Control Manager、Event ID 7003を確認する",
         "イベント本文から対象サービス名と存在しない依存先サービス名を記録する",
-        "services.mscで対象サービスの依存関係と依存先のインストール状態を確認する",
-        "最近のソフトウェア削除・更新・サービス構成変更を確認する",
-        "レジストリのDependOnServiceを直接編集せず、製品ベンダーまたはMicrosoftの修復手順を確認する"
+        "services.mscで対象サービスの依存関係と依存先の登録状態を確認する",
+        "sc.exe qc <サービス名>などでサービス構成を読み取り、依存関係を照合する",
+        "依存先が提供される製品・機能がインストール済みか、削除・更新されていないか確認する",
+        "同時刻の7000・7001等を確認し、依存先不在が実際の起動失敗につながっているか調べる",
+        "レジストリのDependOnServiceを直接編集せず、製品ベンダーまたはMicrosoftの修復手順を確認する",
+        "構成修復後にサービスを起動し、7003の再発と依存関係の状態を確認する"
       ],
       "supportingSourceNote": "Microsoft LearnのNetlogon起動失敗資料にSystemログ、Service Control Manager、Event ID 7003、依存先Contoso_Serviceがインストールされていない例とDependOnServiceの不正エントリに関する説明がある。一般化した修正は構成依存のため、直接編集を推奨せず確認手順に留める。",
-      "updatedAt": "2026-12-19"
+      "updatedAt": "2026-12-20"
     },
     {
       "id": "DRAFT-EVENT-SCM-7026",
