@@ -1350,7 +1350,17 @@
         card.appendChild(quickMeta);
       }
 
-      // 一覧はタイトルと識別用メタ情報に限定し、概要・原因はタイトル展開後に表示する。
+      // Stop Code・Windowsエラーコードは、タイトル直下にも短い概要を表示する。
+      // 詳細本文は従来どおりタイトル展開後に表示する。
+      if (item.type === "stopcode" || item.type === "errorcode") {
+        const overviewText = item.description || item.summary || item.overview;
+        if (overviewText) {
+          const overview = document.createElement("p");
+          overview.className = "list-summary " + (item.type === "stopcode" ? "stopcode-summary" : "errorcode-summary");
+          overview.textContent = toSearchText(overviewText);
+          card.appendChild(overview);
+        }
+      }
 
       if (item._verificationStatus === "unverified") {
         const draftTag = document.createElement("span");
@@ -1941,9 +1951,16 @@
       return categoryMatch && osMatch && wordMatch;
     });
 
+    const categoryLabels = {
+      all: "全ナレッジ", stopcode: "Stop Code", eventid: "Event ID",
+      errorcode: "Windowsエラーコード", windows_issue: "Windows障害情報",
+      nas: "NAS障害情報", troubleshooting_reference: "対処・トラシュー",
+      eventlog_reference: "イベントログ診断", drafts: "未確認情報"
+    };
+    const categoryLabel = categoryLabels[category] || "ナレッジ";
     const label = category === "eventid"
-      ? "検索結果（" + eventOsLabel() + "）"
-      : category === "errorcode" ? "エラーコード検索結果" : "検索結果";
+      ? categoryLabel + "検索結果（" + eventOsLabel() + "）"
+      : categoryLabel + "検索結果";
     showItems(items, label);
   }
 
@@ -2248,9 +2265,16 @@
       (category !== "eventid" || eventOsMatch(x))
     );
 
+    const categoryLabels = {
+      all: "全ナレッジ", stopcode: "Stop Code", eventid: "Event ID",
+      errorcode: "Windowsエラーコード", windows_issue: "Windows障害情報",
+      nas: "NAS障害情報", troubleshooting_reference: "対処・トラシュー",
+      eventlog_reference: "イベントログ診断", drafts: "未確認情報"
+    };
+    const categoryLabel = categoryLabels[category] || "ナレッジ";
     const label = category === "eventid"
-      ? "一覧（" + eventOsLabel() + "）"
-      : category === "errorcode" ? "エラーコード一覧" : "一覧";
+      ? categoryLabel + "一覧（" + eventOsLabel() + "）"
+      : categoryLabel + "一覧";
     showItems(items, label);
   });
 
