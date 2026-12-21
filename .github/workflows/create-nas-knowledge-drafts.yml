@@ -4425,6 +4425,42 @@ jobs:
           for draft in drafts:
               normalize_execution_scope(draft)
 
+          # 同一出典から同一本文が複数候補化された場合は重複を統合する。
+          # URLのfragment/query差や見出し抽出の揺れだけでは別候補にしない。
+          def normalized_source_text(record):
+              text_value = clean(
+                  record.get("_sourceCodeText")
+                  or record.get("description", "")
+              )
+              return re.sub(r"\\s+", " ", text_value).strip().casefold()
+
+          unique_drafts = []
+          duplicate_positions = {}
+          for draft in drafts:
+              source_key = canonical_nas_source(draft.get("sourceUrl", ""))
+              text_key = normalized_source_text(draft)
+              identity = (
+                  source_key,
+                  clean(draft.get("manufacturer", "")).casefold(),
+                  text_key
+              )
+              if source_key and text_key and identity in duplicate_positions:
+                  previous = unique_drafts[duplicate_positions[identity]]
+                  for field in ("matchedKeywords", "eventIds", "eventProviders", "eventLevels"):
+                      merged = list(previous.get(field) or [])
+                      for value in draft.get(field) or []:
+                          if value not in merged:
+                              merged.append(value)
+                      if merged:
+                          previous[field] = merged
+                  continue
+              duplicate_positions[identity] = len(unique_drafts)
+              unique_drafts.append(draft)
+
+          duplicate_drafts_removed = len(drafts) - len(unique_drafts)
+          drafts = unique_drafts
+          print("同一出典・同一本文の重複統合:", duplicate_drafts_removed, "件")
+
           output = {
               "updatedAt": datetime.now(
                   timezone.utc
