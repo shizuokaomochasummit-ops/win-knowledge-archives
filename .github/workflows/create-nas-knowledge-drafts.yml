@@ -4333,19 +4333,37 @@ jobs:
               value = clean(value).split("#", 1)[0].split("?", 1)[0]
               return value.rstrip("/").casefold()
 
+          def is_nas_record(record):
+              if not isinstance(record, dict):
+                  return False
+              device = clean(record.get("deviceCategory", "")).lower()
+              candidate = clean(record.get("candidateCategory", "")).lower()
+              category = clean(record.get("category", "")).lower()
+              return (
+                  device == "nas"
+                  or candidate.startswith("nas")
+                  or category == "nas"
+              )
+
           allowed_nas_sources = {
               canonical_nas_source(
                   record.get("finalUrl") or record.get("url", "")
               )
               for record in records
-              if isinstance(record, dict)
-              and (
-                  clean(record.get("deviceCategory", "nas")).lower() == "nas"
-                  or clean(record.get("candidateCategory", "")).lower().startswith("nas")
-                  or clean(record.get("category", "nas")).lower() == "nas"
-              )
+              if is_nas_record(record)
               and canonical_nas_source(record.get("finalUrl") or record.get("url", ""))
           }
+          # 旧reportで分類情報が欠落している場合、NAS専用queueから補完する。
+          queue_path = Path("data/nas/review-queue.json")
+          if queue_path.exists():
+              with queue_path.open("r", encoding="utf-8") as f:
+                  queue_data = json.load(f)
+              queue_items = queue_data.get("items", []) if isinstance(queue_data, dict) else []
+              for item in queue_items:
+                  if is_nas_record(item):
+                      key = canonical_nas_source(item.get("finalUrl") or item.get("url", ""))
+                      if key:
+                          allowed_nas_sources.add(key)
           if not allowed_nas_sources:
               raise SystemExit("NAS出典URLが0件のため、既存下書きを上書きしません")
 
