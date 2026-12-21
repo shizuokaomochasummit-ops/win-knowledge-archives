@@ -58,6 +58,7 @@ jobs:
               "network attached storage", "secure data storage solutions",
               "個人向け商品", "hdd/ssd", "ファームウェア"
           )
+          reject_exact_titles = {"products", "product", "cookie policy"}
           filtered_items = []
           rejected = []
           for item in items:
@@ -67,6 +68,7 @@ jobs:
               reject = (
                   any(fragment in url for fragment in reject_url_fragments)
                   or any(term in title for term in reject_titles)
+                  or title in reject_exact_titles
                   or category == "windows_issue"
               )
               if "iodata.jp/support/information/2024/07_landisk" in url:
@@ -238,8 +240,20 @@ jobs:
                   if word.lower() in (title + " " + text).lower()
               ]
 
+              candidate_category = str(
+                  item.get("candidateCategory", item.get("category", ""))
+              ).strip().lower()
+
               if problems:
                   classification = "要確認"
+              elif candidate_category == "nas_log_reference":
+                  classification = "参照資料"
+              elif candidate_category == "nas_recovery":
+                  classification = "復旧手順・セキュリティ情報候補"
+              elif candidate_category == "nas_issue" and matched:
+                  classification = "障害情報候補"
+              elif candidate_category == "nas_issue":
+                  classification = "内容確認"
               elif matched:
                   classification = "障害情報候補"
               else:
