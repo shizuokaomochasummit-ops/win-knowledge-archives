@@ -738,6 +738,12 @@ jobs:
               before_navigation_filter - len(candidates)
           )
 
+          # NAS候補はWindows枠を消費させず、別枠で詳細取得する。
+          def is_nas_source(item):
+              return str(item.get("deviceCategory", "")).strip().lower() == "nas"
+          nas_candidates = [item for item in candidates if is_nas_source(item)]
+          candidates = [item for item in candidates if not is_nas_source(item)]
+
           # 診断コード・Failure ID・ハードウェア診断の公式ページを先に取得する。
           def candidate_priority(item):
               title = (item.get("title") or "").lower()
@@ -849,8 +855,18 @@ jobs:
               for item in reversed(selected)
           }.values())[:MAX_PAGES]
 
-          print("候補総数:", len(candidates))
-          print("重複除外・安全性確認後:", len(selected))
+          # NASは専用の小さな枠で毎回取得し、Windows候補の枠を圧迫しない。
+          MAX_NAS_PAGES = 10
+          selected_nas = select_balanced(nas_candidates, MAX_NAS_PAGES)
+          selected_urls = {(item.get("url") or "").strip().rstrip("/").lower() for item in selected}
+          selected_nas = [
+              item for item in selected_nas
+              if (item.get("url") or "").strip().rstrip("/").lower() not in selected_urls
+          ]
+          selected.extend(selected_nas)
+
+          print("Windows候補総数:", len(candidates), "NAS候補総数:", len(nas_candidates))
+          print("Windows取得対象:", len(selected) - len(selected_nas), "NAS取得対象:", len(selected_nas))
           print("今回の取得対象:", len(selected))
 
           results = []
