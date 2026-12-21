@@ -1199,23 +1199,55 @@ jobs:
 
               time.sleep(0.25)
 
-          output = {
-              "updatedAt": datetime.now(
-                  timezone.utc
-              ).isoformat(),
-              "count": len(results),
-              "items": results
-          }
+          # NAS詳細取得結果はWindowsレビューキューと別ファイルに分離する。
+          nas_results = [
+              item for item in results
+              if str(item.get("deviceCategory", "")).strip().lower() == "nas"
+          ]
+          windows_results = [
+              item for item in results
+              if str(item.get("deviceCategory", "")).strip().lower() != "nas"
+          ]
 
-          os.makedirs("data", exist_ok=True)
+          def write_queue(path, items, notice):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              previous = {"items": []}
+              if os.path.exists(path):
+                  try:
+                      with open(path, encoding="utf-8") as previous_file:
+                          loaded = json.load(previous_file)
+                      if isinstance(loaded, dict) and isinstance(loaded.get("items"), list):
+                          previous = loaded
+                  except (OSError, json.JSONDecodeError):
+                      raise SystemExit("既存キューを読めないため、上書きを中止: " + path)
 
-          with open(OUTPUT, "w", encoding="utf-8") as f:
-              json.dump(
-                  output,
-                  f,
-                  ensure_ascii=False,
-                  indent=2
-              )
+              merged = {}
+              for old_item in previous.get("items", []):
+                  if isinstance(old_item, dict) and old_item.get("url"):
+                      merged[old_item["url"].rstrip("/").lower()] = old_item
+              for new_item in items:
+                  if new_item.get("url"):
+                      merged[new_item["url"].rstrip("/").lower()] = new_item
+              output = {
+                  "updatedAt": datetime.now(timezone.utc).isoformat(),
+                  "count": len(merged),
+                  "notice": notice,
+                  "items": list(merged.values())
+              }
+              with open(path, "w", encoding="utf-8") as output_file:
+                  json.dump(output, output_file, ensure_ascii=False, indent=2)
+
+          write_queue(
+              OUTPUT,
+              windows_results,
+              "Windows専用の詳細取得レビューキュー。NAS候補は含まない。"
+          )
+          NAS_OUTPUT = "data/nas/review-queue.json"
+          write_queue(
+              NAS_OUTPUT,
+              nas_results,
+              "NAS専用の未確認詳細取得キュー。Windows版の検索・更新対象には含めない。"
+          )
 
           print("")
           print("取得ページ数:", len(results))
@@ -1263,7 +1295,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/review-queue.json
+          git add data/review-queue.json data/nas/review-queue.json
           if ! git diff --cached --quiet; then
             git commit -m "Fetch official manufacturer detail pages"
             # Discoveryなど別ワークフローの同時pushと競合した場合は、
