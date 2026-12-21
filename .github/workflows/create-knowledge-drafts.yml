@@ -1886,8 +1886,30 @@ jobs:
                   return "windows-client"
               return "unspecified"
 
+          def event_provider_identity(item):
+              values = as_values(
+                  item.get("eventProviders")
+                  or item.get("eventProvider")
+                  or item.get("provider")
+              )
+              return tuple(sorted({
+                  clean(value).casefold()
+                  for value in values if clean(value)
+              }))
+
+          def event_manufacturer_identity(item):
+              return clean(item.get("manufacturer", "")).casefold()
+
+          def event_identity(item):
+              return (
+                  clean(item.get("code", "")).casefold(),
+                  event_platform(item),
+                  event_provider_identity(item),
+                  event_manufacturer_identity(item)
+              )
+
           existing_event_keys = {
-              (clean(item.get("code", "")), event_platform(item))
+              event_identity(item)
               for item in drafts if item.get("type") == "eventid"
           }
 
@@ -1897,10 +1919,7 @@ jobs:
                   main_data = json.load(f)
               for item in main_data.get("knowledge", []):
                   if isinstance(item, dict) and item.get("type") == "eventid":
-                      existing_event_keys.add((
-                          clean(item.get("code", "")),
-                          event_platform(item)
-                      ))
+                      existing_event_keys.add(event_identity(item))
 
           for source_record in records:
               if not isinstance(source_record, dict):
@@ -2053,7 +2072,15 @@ jobs:
                               else []
                           )
                       }
-                      key = (event_code, event_platform(platform_probe))
+                      key = (
+                          event_code.casefold(),
+                          event_platform(platform_probe),
+                          tuple(sorted({
+                              clean(value).casefold()
+                              for value in provider_values if clean(value)
+                          })),
+                          manufacturer_name.casefold()
+                      )
                       if key in existing_event_keys:
                           continue
                       identity = source_url + "|" + event_code + "|" + "|".join(provider_values)
