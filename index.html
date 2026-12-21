@@ -2135,12 +2135,16 @@
       // 旧バージョンのknowledge保存領域に残るコマンドを新しい領域へ移行する。
       const legacyCommands = savedKnowledge.filter(item => item && item.type === "command");
       // 旧バージョンの端末内NASデータは削除せず、NAS専用キーへ退避して将来の統合に備える。
-      const legacyNasKnowledge = savedKnowledge.filter(item =>
-        item && String(item.deviceCategory || "").trim().toLowerCase() === "nas"
-      );
-      const legacyNasDrafts = savedDrafts.filter(item =>
-        item && String(item.deviceCategory || "").trim().toLowerCase() === "nas"
-      );
+      const isNasRecord = item => {
+        if (!item || typeof item !== "object") return false;
+        return [item.deviceCategory, item.candidateCategory, item.category].some(value => {
+          if (typeof value !== "string") return false;
+          const normalized = value.trim().toLowerCase();
+          return normalized === "nas" || normalized.startsWith("nas_");
+        });
+      };
+      const legacyNasKnowledge = savedKnowledge.filter(isNasRecord);
+      const legacyNasDrafts = savedDrafts.filter(isNasRecord);
       const mergePreservedNas = (existing, legacy) => {
         const merged = [...existing];
         const keys = new Set(existing.map(item => item && item.id ? "id:" + item.id : "json:" + JSON.stringify(item)));
@@ -2157,11 +2161,10 @@
       const nasDrafts = mergePreservedNas(savedNasDrafts, legacyNasDrafts);
 
       knowledge = savedKnowledge.filter(item =>
-        item && item.type !== "command" &&
-        String(item.deviceCategory || "").trim().toLowerCase() !== "nas"
+        item && item.type !== "command" && !isNasRecord(item)
       );
       drafts = savedDrafts.filter(item =>
-        item && String(item.deviceCategory || "").trim().toLowerCase() !== "nas"
+        item && !isNasRecord(item)
       );
       commands = savedCommands.length ? savedCommands : legacyCommands;
 
