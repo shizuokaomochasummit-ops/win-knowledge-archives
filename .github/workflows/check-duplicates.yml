@@ -16,13 +16,16 @@ permissions:
 
 jobs:
   check:
+    if: github.ref == 'refs/heads/release/windows-first'
     runs-on: ubuntu-latest
+    env:
+      TARGET_BRANCH: release/windows-first
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ env.TARGET_BRANCH }}
 
       - name: Compare drafts with official knowledge
         run: |
@@ -431,5 +434,5 @@ jobs:
           git add data/deduplication-report.json
           git diff --cached --quiet || (
             git commit -m "Create knowledge duplicate report"
-            git push origin "HEAD:$GITHUB_REF_NAME"
+            git push origin "HEAD:$TARGET_BRANCH"
           )
