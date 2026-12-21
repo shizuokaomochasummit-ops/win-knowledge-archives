@@ -665,6 +665,8 @@
     const addItems = items => {
       for (const item of items) {
         if (!item || typeof item !== "object") continue;
+        // Windows先行版ではNAS専用レコードを検索対象に含めない。
+        if (String(item.deviceCategory || "").trim().toLowerCase() === "nas") continue;
         const id = typeof item.id === "string" ? item.id.trim() : "";
 
         if (!id) {
@@ -2064,8 +2066,17 @@
         throw new Error("データ形式またはデータ検証に問題があります。");
       }
 
-      const registeredKnowledge = data.knowledge.filter(x => x.type !== "command");
-      const integratedDrafts = [...draftData.knowledge, ...networkDiagnosticRecords, ...networkEventRecords, ...dedicatedEventRecords, ...errorCodeRecords];
+      // Windows先行版では、更新データにNASタグ付きレコードが混在しても端末へ取り込まない。
+      const registeredKnowledge = data.knowledge.filter(x =>
+        x.type !== "command" && String(x.deviceCategory || "").trim().toLowerCase() !== "nas"
+      );
+      const integratedDrafts = [
+        ...draftData.knowledge,
+        ...networkDiagnosticRecords,
+        ...networkEventRecords,
+        ...dedicatedEventRecords,
+        ...errorCodeRecords
+      ].filter(x => String(x.deviceCategory || "").trim().toLowerCase() !== "nas");
       const allIds = integratedDrafts.map(x => x.id);
       // 未確認データ内の内部ID重複は不正として停止する。
       // 登録済みデータとの同一IDは許可し、allItems()側で同一内容を統合する。
