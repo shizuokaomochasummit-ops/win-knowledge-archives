@@ -2719,6 +2719,18 @@ jobs:
                   actual_codes.append(
                       symbol + " (" + str(decimal_value) + " / 0x" + format(hex_value, "X") + ")"
                   )
+              # NASメーカー公式コード表は、コード値をタイトルと専用抽出結果から保持する。
+              # 共通コード抽出が空文字で上書きしないよう、NASコードレコードは専用値を優先。
+              nas_code_value = clean(item.get("code", "")).upper()
+              if (
+                  item.get("deviceCategory") == "nas"
+                  and item.get("candidateCategory") == "nas_code_reference"
+                  and re.fullmatch(r"(?:I\d{2}(?:-\d)?|E\d{2})", nas_code_value)
+              ):
+                  actual_codes = [nas_code_value]
+                  item["matchedKeywords"] = list(dict.fromkeys(
+                      (item.get("matchedKeywords") or []) + [nas_code_value]
+                  ))
               item["code"] = ", ".join(list(dict.fromkeys(actual_codes))[:5000])
 
               # Event IDは最終コード再抽出後も必ず1レコード=1番号を維持する。
