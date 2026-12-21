@@ -498,6 +498,44 @@ jobs:
                           "nas_action": action,
                           "nas_model_scope": "BUFFALO TeraStation TS3030シリーズ"
                       })
+                  # ERROR表はE10の原因・対策が複数行に分かれるため、tdセル列から再構成する。
+                  error_codes = {"E10", "E11", "E12", "E14", "E16", "E22", "E30", "E42"}
+                  cells = [
+                      clean(section.get("text", ""))
+                      for section in sections
+                      if section.get("type") == "td"
+                  ]
+                  for index, cell in enumerate(cells):
+                      code_match = re.fullmatch(r"(E10|E11|E12|E14|E16|E22|E30|E42)", cell)
+                      if not code_match:
+                          continue
+                      code = code_match.group(1)
+                      next_index = index + 1
+                      details = []
+                      while next_index < len(cells) and not re.fullmatch(r"(?:I\d{2}(?:-\d)?|E\d{2})", cells[next_index], re.I):
+                          if cells[next_index]:
+                              details.append(cells[next_index])
+                          next_index += 1
+                      if not details:
+                          continue
+                      if code == "E10" and len(details) >= 4:
+                          causes = [details[0], details[2]]
+                          actions = [details[1], details[3]]
+                      else:
+                          causes = [details[0]]
+                          actions = details[1:]
+                      meaning = " / ".join(causes)
+                      action = " / ".join(actions)
+                      code_groups = [item for item in code_groups if item.get("nas_code") != code]
+                      code_groups.append({
+                          "title": "BUFFALO TeraStation TS3030 " + code + "：" + meaning[:100],
+                          "sections": [{"type": "p", "text": meaning}, {"type": "p", "text": action}],
+                          "nas_code": code,
+                          "nas_meaning": meaning,
+                          "nas_action": action,
+                          "nas_model_scope": "BUFFALO TeraStation TS3030シリーズ"
+                      })
+                      seen_codes.add(code)
                   if code_groups:
                       return code_groups
 
