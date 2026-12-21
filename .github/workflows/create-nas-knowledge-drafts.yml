@@ -4434,6 +4434,38 @@ jobs:
               )
               return re.sub(r"\s+", " ", text_value).strip().casefold()
 
+          # Syslogの一般的な転送仕様ページは障害事例ではないため、
+          # 個別コード・個別症状の候補に混ぜず、レビュー出典としてのみ保持する。
+          before_issue_filter = len(drafts)
+          drafts = [
+              draft for draft in drafts
+              if not (
+                  "syslog" in clean(draft.get("title", "")).casefold()
+                  and not clean(draft.get("code", ""))
+                  and not (draft.get("eventIds") or draft.get("occurrenceCodes"))
+              )
+          ]
+          print("一般的なSyslog仕様ページを障害下書きから除外:", before_issue_filter - len(drafts), "件")
+
+          # メーカーが後日「懸念なし」「対応不要」と更新した既知事象は
+          # 未解決として表示しない。元出典と更新日を残して解決済み候補にする。
+          for draft in drafts:
+              source_url = draft.get("sourceUrl", "")
+              source_text = clean(draft.get("_sourceCodeText") or draft.get("description", ""))
+              if (
+                  "iodata.jp/support/information/2024/07_landisk/" in source_url
+                  and "懸念はなくなりました" in source_text
+              ):
+                  draft["status"] = "解決済み"
+                  draft["resolution"] = (
+                      "2024年9月25日更新。I-O DATAがGoogle社に確認し、"
+                      "現状の仕様で問題ないことを確認。サービス停止の懸念はなく、"
+                      "NAS側の設定変更も不要と案内されています。"
+                  )
+                  draft["title"] = "【解決済み】" + draft.get("title", "")
+                  draft["reviewStatus"] = "未確認"
+                  draft["verificationStatus"] = "unverified"
+
           unique_drafts = []
           duplicate_positions = {}
           for draft in drafts:
