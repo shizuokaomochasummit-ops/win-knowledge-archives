@@ -654,7 +654,13 @@
       for (const item of items) {
         if (!item || typeof item !== "object") continue;
         // Windows先行版ではNAS専用レコードを検索対象に含めない。
-        if (String(item.deviceCategory || "").trim().toLowerCase() === "nas") continue;
+        const categoryMarkers = [item.deviceCategory, item.candidateCategory, item.category];
+        const isNasRecord = categoryMarkers.some(value => {
+          if (typeof value !== "string") return false;
+          const normalized = value.trim().toLowerCase();
+          return normalized === "nas" || normalized.startsWith("nas_");
+        });
+        if (isNasRecord) continue;
         const id = typeof item.id === "string" ? item.id.trim() : "";
 
         if (!id) {
