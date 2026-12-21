@@ -4339,13 +4339,43 @@ jobs:
               )
               for record in records
               if isinstance(record, dict)
+              and (
+                  clean(record.get("deviceCategory", "nas")).lower() == "nas"
+                  or clean(record.get("candidateCategory", "")).lower().startswith("nas")
+                  or clean(record.get("category", "nas")).lower() == "nas"
+              )
               and canonical_nas_source(record.get("finalUrl") or record.get("url", ""))
           }
+          if not allowed_nas_sources:
+              raise SystemExit("NAS出典URLが0件のため、既存下書きを上書きしません")
+
           drafts_before_nas_filter = len(drafts)
           drafts = [
               draft for draft in drafts
               if canonical_nas_source(draft.get("sourceUrl", "")) in allowed_nas_sources
           ]
+          # 既存下書きのうち今回のNASレビュー出典に一致しないものは削除せず隔離保存する。
+          quarantined_path = OUTPUT.with_name("knowledge-drafts-quarantine.json")
+          quarantined = []
+          if OUTPUT.exists():
+              with OUTPUT.open("r", encoding="utf-8") as f:
+                  old_data = json.load(f)
+              old_items = old_data.get("knowledge", []) if isinstance(old_data, dict) else []
+              quarantined = [
+                  item for item in old_items
+                  if isinstance(item, dict)
+                  and canonical_nas_source(item.get("sourceUrl", "")) not in allowed_nas_sources
+              ]
+          if quarantined:
+              quarantine_data = {
+                  "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                  "count": len(quarantined),
+                  "notice": "NASレビュー出典と一致しなかった旧下書き。削除せず隔離。",
+                  "knowledge": quarantined
+              }
+              with quarantined_path.open("w", encoding="utf-8") as f:
+                  json.dump(quarantine_data, f, ensure_ascii=False, indent=2)
+                  f.write("\\n")
           for draft in drafts:
               draft["deviceCategory"] = "nas"
               draft["candidateCategory"] = "nas"
@@ -4496,7 +4526,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/nas/knowledge-drafts.json
+          git add data/nas/knowledge-drafts.json data/nas/knowledge-drafts-quarantine.json
 
           if git diff --cached --quiet; then
             echo "変更がないためコミットをスキップします"
