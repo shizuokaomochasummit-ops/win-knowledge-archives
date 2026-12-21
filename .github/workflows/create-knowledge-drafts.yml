@@ -4474,6 +4474,43 @@ jobs:
           existing = main_data.get("knowledge", [])
           drafts = draft_data.get("knowledge", [])
 
+          # NAS候補はWindows用draft/mainデータから分離し、将来統合用の専用ファイルへ保持する。
+          nas_draft_path = Path("data/nas/knowledge-drafts.json")
+          nas_draft_path.parent.mkdir(parents=True, exist_ok=True)
+          nas_draft_data = {
+              "updatedAt": draft_data.get("updatedAt") or datetime.now(timezone.utc).date().isoformat(),
+              "notice": "NAS専用の未確認候補。Windows版の検索・更新対象には含めない。",
+              "knowledge": []
+          }
+          if nas_draft_path.exists():
+              try:
+                  previous_nas_data = json.loads(nas_draft_path.read_text(encoding="utf-8"))
+                  if isinstance(previous_nas_data, dict):
+                      nas_draft_data.update(previous_nas_data)
+              except (OSError, json.JSONDecodeError):
+                  raise RuntimeError("既存NAS下書きデータを読み取れないため、上書きを中止します。")
+          previous_nas = nas_draft_data.get("knowledge", [])
+          if not isinstance(previous_nas, list):
+              raise RuntimeError("既存NAS下書きデータの形式が不正です。")
+          nas_items = [x for x in drafts if isinstance(x, dict) and str(x.get("deviceCategory", "")).strip().lower() == "nas"]
+          windows_drafts = [x for x in drafts if not (isinstance(x, dict) and str(x.get("deviceCategory", "")).strip().lower() == "nas")]
+          nas_by_id = {}
+          for item in previous_nas + nas_items:
+              if not isinstance(item, dict):
+                  continue
+              item_id = str(item.get("id", "")).strip()
+              if item_id:
+                  nas_by_id[item_id] = item
+          nas_draft_data["knowledge"] = list(nas_by_id.values())
+          nas_draft_data["count"] = len(nas_draft_data["knowledge"])
+          nas_draft_data["updatedAt"] = datetime.now(timezone.utc).date().isoformat()
+          nas_draft_path.write_text(json.dumps(nas_draft_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          draft_data["knowledge"] = windows_drafts
+          draft_data["count"] = len(windows_drafts)
+          draft_path.write_text(json.dumps(draft_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          drafts = windows_drafts
+          print("Windows用下書き:", len(windows_drafts), "NAS専用下書き:", len(nas_draft_data["knowledge"]))
+
           def as_text(value):
               if isinstance(value, list):
                   return "\n".join(str(v).strip() for v in value if str(v).strip())
@@ -4736,7 +4773,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/knowledge-drafts.json data/knowledge.json
+          git add data/knowledge-drafts.json data/knowledge.json data/nas/knowledge-drafts.json
 
           if git diff --cached --quiet; then
             echo "変更がないためコミットをスキップします"
