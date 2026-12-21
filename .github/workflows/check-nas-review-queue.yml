@@ -1,0 +1,339 @@
+
+name: Check NAS Review Queue
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Fetch Windows Issue Details
+    types:
+      - completed
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    env:
+      TARGET_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
+
+      - name: Check collected information
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from urllib.parse import urlparse
+
+          INPUT = "data/nas/review-queue.json"
+          OUTPUT = "data/nas/review-report.json"
+
+          if not os.path.exists(INPUT):
+              raise SystemExit("data/nas/review-queue.json がありません")
+
+          with open(INPUT, encoding="utf-8") as f:
+              source = json.load(f)
+
+          items = source.get("items", [])
+
+          if not isinstance(items, list):
+              raise SystemExit("data/nas/review-queue.json の items が配列ではありません")
+
+          seen_urls = set()
+          results = []
+
+          keywords = [
+              "known issue",
+              "known issues",
+              "resolved issue",
+              "blue screen",
+              "stop code",
+              "event id",
+              "error",
+              "update",
+              "driver",
+              "failure",
+              "problem",
+              "troubleshoot",
+              "workaround",
+              "障害",
+              "エラー",
+              "不具合",
+              "問題",
+              "ブルースクリーン",
+              "既知の問題",
+              "回避策",
+              "修正",
+              "ドライバー",
+              "起動できなくなる",
+              "起動不能",
+              "USB Type-C"
+          ]
+
+          def classify_source(item, url):
+              source_type = item.get("sourceType", "")
+              host = (urlparse(url).hostname or "").lower()
+
+              if host == "learn.microsoft.com":
+                  return "microsoft_official"
+
+              if host.endswith(".microsoft.com") or host == "microsoft.com":
+                  return "microsoft_official"
+
+              if source_type == "manufacturer_official":
+                  return "manufacturer_official"
+
+              if source_type == "microsoft_official":
+                  return "microsoft_official"
+
+              if host in (
+                  "stackoverflow.com",
+                  "superuser.com",
+                  "serverfault.com",
+                  "answers.microsoft.com"
+              ) or host.endswith(".stackexchange.com"):
+                  return "qa"
+
+              if host == "reddit.com" or host == "www.reddit.com":
+                  return "community"
+
+              if any(x in host for x in (
+                  "community.",
+                  "forum.",
+                  "forums."
+              )):
+                  return "forum"
+
+              if any(x in host for x in (
+                  "blogspot.",
+                  "wordpress.com",
+                  "hatena.ne.jp",
+                  "note.com",
+                  "ameblo.jp",
+                  "qiita.com",
+                  "zenn.dev"
+              )):
+                  return "personal_blog_or_technical_blog"
+
+              if any(x in host for x in (
+                  "github.com",
+                  "github.io",
+                  "gitlab.com"
+              )):
+                  return "developer_resource"
+
+              if source_type == "web_search_unclassified":
+                  return "web_unclassified"
+
+              return "other_unclassified"
+
+          def source_label(source_type):
+              labels = {
+                  "microsoft_official": "Microsoft公式",
+                  "manufacturer_official": "メーカー公式",
+                  "qa": "Q&A",
+                  "community": "コミュニティ",
+                  "forum": "フォーラム",
+                  "personal_blog_or_technical_blog": "ブログ・技術記事",
+                  "developer_resource": "開発者向け情報",
+                  "web_unclassified": "Web検索・未分類",
+                  "other_unclassified": "その他・未分類"
+              }
+              return labels.get(source_type, "未分類")
+
+          vaio_detail_count = 0
+          vaio_parent_count = 0
+
+          for item in items:
+              if not isinstance(item, dict):
+                  continue
+
+              title = str(item.get("title", "")).strip()
+              url = str(item.get("url", "")).strip()
+              final_url = str(item.get("finalUrl", "")).strip()
+              parent_url = str(item.get("parentUrl", "")).strip()
+              link_text = str(item.get("linkText", "")).strip()
+
+              sections = item.get("sections", [])
+              fetch_status = item.get("status", "unknown")
+
+              if not isinstance(sections, list):
+                  sections = []
+
+              text = " ".join(
+                  str(section.get("text", ""))
+                  for section in sections
+                  if isinstance(section, dict)
+              )
+
+              problems = []
+
+              if not title:
+                  problems.append("タイトルなし")
+
+              parsed = urlparse(url)
+
+              if parsed.scheme != "https" or not parsed.hostname:
+                  problems.append("HTTPS URLを確認できない")
+
+              normalized_url = url.rstrip("/")
+
+              if normalized_url in seen_urls:
+                  problems.append("URL重複")
+              else:
+                  seen_urls.add(normalized_url)
+
+              if fetch_status != "ok":
+                  problems.append("ページ取得に問題あり")
+
+              if not text.strip():
+                  problems.append("本文なし")
+
+              source_type = classify_source(item, url)
+
+              matched = [
+                  word for word in keywords
+                  if word.lower() in (title + " " + text).lower()
+              ]
+
+              if problems:
+                  classification = "要確認"
+              elif matched:
+                  classification = "障害情報候補"
+              else:
+                  classification = "内容確認"
+
+              manufacturer = str(
+                  item.get("manufacturer", "")
+              ).strip()
+
+              if (
+                  manufacturer.lower() == "vaio"
+                  or "vaio.com" in (url + " " + final_url).lower()
+              ):
+                  if parent_url:
+                      vaio_detail_count += 1
+                  else:
+                      vaio_parent_count += 1
+
+              results.append({
+                  "title": title,
+                  "url": url,
+                  "finalUrl": final_url,
+                  "parentUrl": parent_url,
+                  "linkText": link_text,
+                  "source": item.get("source", ""),
+                  "sourceName": item.get("sourceName", ""),
+                  "sourceDomain": parsed.hostname or "",
+                  "sourceType": source_type,
+                  "sourceLabel": source_label(source_type),
+                  "manufacturer": manufacturer,
+                  "reliability": item.get(
+                      "reliability", "unassessed"
+                  ),
+                  "verificationStatus": item.get(
+                      "verificationStatus", "unverified"
+                  ),
+                  "classification": classification,
+                  "sectionCount": len(sections),
+                  "matchedKeywords": matched,
+                  "problems": problems,
+                  "preview": text[:1200],
+                  "sections": sections
+              })
+
+          report = {
+              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "total": len(results),
+              "issueCandidates": sum(
+                  1 for x in results
+                  if x["classification"] == "障害情報候補"
+              ),
+              "needsReview": sum(
+                  1 for x in results
+                  if x["classification"] == "要確認"
+              ),
+              "sourceTypes": {},
+              "vaioDetails": vaio_detail_count,
+              "vaioParents": vaio_parent_count,
+              "items": results
+          }
+
+          for item in results:
+              label = item["sourceLabel"]
+              report["sourceTypes"][label] = (
+                  report["sourceTypes"].get(label, 0) + 1
+              )
+
+          os.makedirs("data", exist_ok=True)
+
+          with open(OUTPUT, "w", encoding="utf-8") as f:
+              json.dump(
+                  report,
+                  f,
+                  ensure_ascii=False,
+                  indent=2
+              )
+
+          with open(OUTPUT, encoding="utf-8") as f:
+              check = json.load(f)
+
+          assert check["total"] == len(check["items"])
+
+          print("検査対象:", report["total"])
+          print("障害情報候補:", report["issueCandidates"])
+          print("要確認:", report["needsReview"])
+          print("情報源分類:")
+
+          for label, count in report["sourceTypes"].items():
+              print(" ", label, count)
+
+          print("VAIO親ページ:", vaio_parent_count)
+          print("VAIO詳細ページ:", vaio_detail_count)
+
+          for item in results:
+              if item["parentUrl"] and (
+                  "vaio" in item["manufacturer"].lower()
+              ):
+                  print("VAIO詳細:")
+                  print("  URL:", item["url"])
+                  print("  最終URL:", item["finalUrl"])
+                  print("  親URL:", item["parentUrl"])
+                  print("  本文セクション:", item["sectionCount"])
+
+          print("信頼性: 未評価として保存")
+          print("確認状態: 未確認として保存")
+          print("sections引き継ぎ: 有効")
+          print("parentUrl引き継ぎ: 有効")
+          print("linkText引き継ぎ: 有効")
+          print("保存先:", OUTPUT)
+          PY
+
+      - name: Commit review report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/nas/review-report.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Review NAS detail queue separately"
+            for attempt in 1 2 3; do
+              git fetch origin "$TARGET_BRANCH"
+              git rebase "origin/$TARGET_BRANCH"
+              if git push origin "HEAD:$TARGET_BRANCH"; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "Push failed after 3 attempts."
+                exit 1
+              fi
+              sleep 2
+            done
+          fi
