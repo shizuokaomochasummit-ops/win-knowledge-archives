@@ -16,16 +16,20 @@ permissions:
 
 concurrency:
   group: create-knowledge-drafts
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   create-drafts:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    env:
+      TARGET_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
 
       - name: Create knowledge drafts
         run: |
@@ -4780,9 +4784,9 @@ jobs:
           else
             git commit -m "Improve Windows issue draft extraction"
             for attempt in 1 2 3; do
-              git fetch origin "$GITHUB_REF_NAME"
-              git rebase "origin/$GITHUB_REF_NAME"
-              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              git fetch origin "$TARGET_BRANCH"
+              git rebase "origin/$TARGET_BRANCH"
+              if git push origin "HEAD:$TARGET_BRANCH"; then
                 break
               fi
               if [ "$attempt" -eq 3 ]; then
