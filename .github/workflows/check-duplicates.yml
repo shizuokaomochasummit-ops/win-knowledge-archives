@@ -4,29 +4,25 @@ name: Check Knowledge Duplicates
 on:
   push:
     branches:
-      - main
+      - release/windows-first
     paths:
       - "data/knowledge.json"
       - "data/knowledge-drafts.json"
       - ".github/workflows/check-duplicates.yml"
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - Create Knowledge Drafts
-    types:
-      - completed
 
 permissions:
   contents: write
 
 jobs:
   check:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Compare drafts with official knowledge
         run: |
@@ -435,5 +431,5 @@ jobs:
           git add data/deduplication-report.json
           git diff --cached --quiet || (
             git commit -m "Create knowledge duplicate report"
-            git push
+            git push origin "HEAD:$GITHUB_REF_NAME"
           )
