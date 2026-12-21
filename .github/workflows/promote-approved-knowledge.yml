@@ -66,7 +66,27 @@ jobs:
               fail("登録対象がありません")
 
           existing_ids = set()
-          existing_titles = set()
+          existing_title_keys = set()
+
+          def title_scope_key(item):
+              # 同じ障害名でも、OS・メーカー・コードが異なる記録は別物として保持する。
+              def normalized_list(value):
+                  if not isinstance(value, list):
+                      return ()
+                  return tuple(sorted(
+                      str(x).strip().casefold()
+                      for x in value
+                      if str(x).strip()
+                  ))
+
+              return (
+                  str(item.get("type", "")).strip().casefold(),
+                  str(item.get("title", "")).strip().casefold(),
+                  str(item.get("code", "")).strip().casefold(),
+                  str(item.get("manufacturer", "")).strip().casefold(),
+                  normalized_list(item.get("windows", [])),
+                  normalized_list(item.get("server", []))
+              )
 
           for item in existing:
               if not isinstance(item, dict):
@@ -76,9 +96,7 @@ jobs:
                   existing_ids.add(item["id"])
 
               if item.get("title"):
-                  existing_titles.add(
-                      item["title"].strip().casefold()
-                  )
+                  existing_title_keys.add(title_scope_key(item))
 
           required_common = [
               "id", "type", "title", "code",
@@ -88,7 +106,7 @@ jobs:
           ]
 
           new_ids = set()
-          new_titles = set()
+          new_title_keys = set()
 
           for i, item in enumerate(additions, 1):
 
@@ -163,16 +181,16 @@ jobs:
               if item["id"] in new_ids:
                   fail(f"登録対象内でIDが重複しています: {item['id']}")
 
-              normalized_title = item["title"].strip().casefold()
+              normalized_title_key = title_scope_key(item)
 
-              if normalized_title in existing_titles:
-                  fail(f"既存タイトルと重複しています: {item['title']}")
+              if normalized_title_key in existing_title_keys:
+                  fail(f"同一OS・メーカー・コード範囲のタイトルが既存データと重複しています: {item['title']}")
 
-              if normalized_title in new_titles:
-                  fail(f"登録対象内でタイトルが重複しています: {item['title']}")
+              if normalized_title_key in new_title_keys:
+                  fail(f"同一OS・メーカー・コード範囲のタイトルが登録対象内で重複しています: {item['title']}")
 
               new_ids.add(item["id"])
-              new_titles.add(normalized_title)
+              new_title_keys.add(normalized_title_key)
 
           # 全件の検証が完了してから追加する
           new_main = dict(main)
