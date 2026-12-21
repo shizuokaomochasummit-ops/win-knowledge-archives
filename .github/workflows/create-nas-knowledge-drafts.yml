@@ -4434,6 +4434,37 @@ jobs:
               )
               return re.sub(r"\s+", " ", text_value).strip().casefold()
 
+          # 既存NAS正式データに同一メーカー・同一コードが全て登録済みの
+          # 一覧ページは、新たな障害下書きとして重複登録しない。
+          nas_knowledge_path = Path("data/nas/knowledge.json")
+          existing_nas_codes = set()
+          if nas_knowledge_path.exists():
+              with nas_knowledge_path.open("r", encoding="utf-8") as f:
+                  nas_data = json.load(f)
+              for item in nas_data.get("knowledge", []):
+                  if not isinstance(item, dict):
+                      continue
+                  manufacturer_key = clean(item.get("manufacturer", "")).casefold()
+                  code_value = clean(item.get("code", "")).upper()
+                  if manufacturer_key and code_value:
+                      existing_nas_codes.add((manufacturer_key, code_value))
+
+          before_existing_code_filter = len(drafts)
+          filtered_drafts = []
+          for draft in drafts:
+              text_value = clean(draft.get("_sourceCodeText") or draft.get("description", ""))
+              codes_in_source = set(re.findall(r"\\b[IE]\\d{2}\\b", text_value.upper()))
+              manufacturer_key = clean(draft.get("manufacturer", "")).casefold()
+              if (
+                  codes_in_source
+                  and all((manufacturer_key, code) in existing_nas_codes for code in codes_in_source)
+              ):
+                  print("既存NASコードのみの一覧候補を除外:", draft.get("title", ""), sorted(codes_in_source))
+                  continue
+              filtered_drafts.append(draft)
+          drafts = filtered_drafts
+          print("既存NASコード重複一覧の除外:", before_existing_code_filter - len(drafts), "件")
+
           # Syslogの一般的な転送仕様ページは障害事例ではないため、
           # 個別コード・個別症状の候補に混ぜず、レビュー出典としてのみ保持する。
           before_issue_filter = len(drafts)
