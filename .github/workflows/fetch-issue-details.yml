@@ -22,12 +22,16 @@ permissions:
 
 jobs:
   fetch:
+    env:
+      TARGET_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
 
       - name: Fetch candidate page contents
         run: |
@@ -1249,9 +1253,9 @@ jobs:
             # Discoveryなど別ワークフローの同時pushと競合した場合は、
             # 最新mainを取り込んでから再pushする。
             for attempt in 1 2 3; do
-              git fetch origin "$GITHUB_REF_NAME"
+              git fetch origin "$TARGET_BRANCH"
               git rebase "origin/$GITHUB_REF_NAME"
-              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              if git push origin "HEAD:$TARGET_BRANCH"; then
                 break
               fi
               if [ "$attempt" -eq 3 ]; then
