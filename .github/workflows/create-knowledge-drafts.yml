@@ -4496,8 +4496,24 @@ jobs:
           previous_nas = nas_draft_data.get("knowledge", [])
           if not isinstance(previous_nas, list):
               raise RuntimeError("既存NAS下書きデータの形式が不正です。")
-          nas_items = [x for x in drafts if isinstance(x, dict) and str(x.get("deviceCategory", "")).strip().lower() == "nas"]
-          windows_drafts = [x for x in drafts if not (isinstance(x, dict) and str(x.get("deviceCategory", "")).strip().lower() == "nas")]
+          def is_nas_candidate(item):
+              if not isinstance(item, dict):
+                  return False
+              markers = (
+                  item.get("deviceCategory", ""),
+                  item.get("candidateCategory", ""),
+                  item.get("category", "")
+              )
+              return any(
+                  isinstance(value, str) and (
+                      value.strip().lower() == "nas"
+                      or value.strip().lower().startswith("nas_")
+                  )
+                  for value in markers
+              )
+
+          nas_items = [x for x in drafts if is_nas_candidate(x)]
+          windows_drafts = [x for x in drafts if not is_nas_candidate(x)]
           nas_by_id = {}
           for item in previous_nas + nas_items:
               if not isinstance(item, dict):
