@@ -4478,6 +4478,51 @@ jobs:
           existing = main_data.get("knowledge", [])
           drafts = draft_data.get("knowledge", [])
 
+          # 詳細取得・レビュー工程で分類メタデータが省略されても、
+          # URLをキーに発見候補／取得キューから分類情報を復元する。
+          metadata_by_url = {}
+          for metadata_path in (
+              Path("data/discovery-candidates.json"),
+              Path("data/review-queue.json")
+          ):
+              if not metadata_path.exists():
+                  continue
+              metadata_data = json.loads(metadata_path.read_text(encoding="utf-8"))
+              metadata_items = (
+                  metadata_data.get("candidates", [])
+                  if metadata_path.name == "discovery-candidates.json"
+                  else metadata_data.get("items", [])
+              )
+              if not isinstance(metadata_items, list):
+                  raise RuntimeError(str(metadata_path) + " の形式が不正です。")
+              for metadata in metadata_items:
+                  if not isinstance(metadata, dict):
+                      continue
+                  for url_key in ("url", "finalUrl"):
+                      normalized_url = str(metadata.get(url_key, "")).strip().rstrip("/").lower()
+                      if normalized_url:
+                          metadata_by_url[normalized_url] = metadata
+
+          for draft in drafts:
+              if not isinstance(draft, dict):
+                  continue
+              source_urls = (
+                  draft.get("sourceUrl", ""),
+                  draft.get("parentSourceUrl", "")
+              )
+              for source_url in source_urls:
+                  normalized_url = str(source_url or "").strip().rstrip("/").lower()
+                  metadata = metadata_by_url.get(normalized_url)
+                  if not metadata:
+                      continue
+                  for field in ("deviceCategory", "candidateCategory", "category"):
+                      if not draft.get(field) and metadata.get(field):
+                          draft[field] = metadata[field]
+                  for field in ("manufacturer", "sourceType", "sourceLabel"):
+                      if not draft.get(field) and metadata.get(field):
+                          draft[field] = metadata[field]
+                  break
+
           # NAS候補はWindows用draft/mainデータから分離し、将来統合用の専用ファイルへ保持する。
           nas_draft_path = Path("data/nas/knowledge-drafts.json")
           nas_draft_path.parent.mkdir(parents=True, exist_ok=True)
