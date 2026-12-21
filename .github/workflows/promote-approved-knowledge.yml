@@ -95,6 +95,21 @@ jobs:
               if not isinstance(item, dict):
                   fail(f"{i}件目がオブジェクトではありません")
 
+              # NAS knowledge must never enter the Windows release dataset.
+              category_markers = (
+                  item.get("deviceCategory", ""),
+                  item.get("candidateCategory", ""),
+                  item.get("category", "")
+              )
+              if any(
+                  isinstance(value, str) and (
+                      value.strip().lower() == "nas"
+                      or value.strip().lower().startswith("nas_")
+                  )
+                  for value in category_markers
+              ):
+                  fail(f"{i}件目はNASデータのためWindows正式データへ登録できません")
+
               for key in required_common:
                   if key not in item:
                       fail(f"{i}件目に {key} がありません")
