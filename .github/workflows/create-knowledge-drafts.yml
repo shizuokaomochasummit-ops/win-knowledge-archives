@@ -4534,8 +4534,52 @@ jobs:
                   parts.append(event_provider(item))
               return "|".join(parts)
 
+          # Separate manufacturer pre-boot / firmware hardware diagnostics from Windows OS issues.
+          # Keep broad mixed-topic articles and recovery-only guides in their existing category.
+          hardware_diagnostic_pattern = re.compile(
+              r"epsa|\\bpsa\\b|hardware diagnostics? failure id|failure id.*diagnostic|"
+              r"myasus.*(system diagnosis|component test)|uefi bios system diagnostics|"
+              r"ez debug led|簡易診断.*エラーコード|ハードウェア診断エラーコード|"
+              r"サービスステーション.*ハードウェア診断",
+              re.I
+          )
+          for item in drafts:
+              if not isinstance(item, dict):
+                  continue
+              title = as_text(item.get("title"))
+              if (
+                  item.get("type") == "windows_issue"
+                  and item.get("sourceType") == "manufacturer_official"
+                  and hardware_diagnostic_pattern.search(title)
+                  and not re.search(r"factory restore|factory recovery|工場出荷状態|windows error codes", title, re.I)
+              ):
+                  item["type"] = "hardware_diagnostic"
+                  item["knowledgeCategory"] = "manufacturer_hardware_diagnostic"
+
+          # Cloud execution environment is not a Windows Server OS version.
+          # Keep OS family / Windows Server scope separate from provider environment.
+          for item in drafts:
+              if not isinstance(item, dict):
+                  continue
+              item_id = str(item.get("id", ""))
+              if item_id.startswith("DRAFT-MS-AZURE-BOOT-"):
+                  env = []
+                  for field in ("windows", "server"):
+                      value = item.get(field, [])
+                      env.extend(value if isinstance(value, list) else ([value] if value else []))
+                  item["osFamily"] = ["Windows"]
+                  item["executionEnvironment"] = sorted(set(str(v).strip() for v in env if str(v).strip())) or ["Azure Virtual Machine"]
+                  item["windows"] = []
+                  item["server"] = []
+              elif item_id.startswith("DRAFT-GCP-BOOT-"):
+                  value = item.get("server", [])
+                  env = value if isinstance(value, list) else ([value] if value else [])
+                  item["osFamily"] = ["Windows"]
+                  item["executionEnvironment"] = sorted(set(str(v).strip() for v in env if str(v).strip())) or ["Google Cloud Compute Engine"]
+                  item["server"] = []
+
           def is_complete(item):
-              if not isinstance(item, dict) or item.get("type") not in ("stopcode", "eventid", "windows_issue"):
+              if not isinstance(item, dict) or item.get("type") not in ("stopcode", "eventid", "windows_issue", "hardware_diagnostic"):
                   return False
               # Stop Codeの索引レコードは、公式一覧で番号・名称・出典が
               # 確認できていれば原因未記載でも収録する。原因を推測で補わない。
@@ -4623,7 +4667,7 @@ jobs:
           print("既存ナレッジへのコントローラ情報追記フィールド数:", enriched_existing)
           print("自動登録件数:", len(additions))
           print("登録後の正式ナレッジ総数:", len(main_data.get("knowledge", [])))
-          for kind in ("stopcode", "eventid", "windows_issue"):
+          for kind in ("stopcode", "eventid", "windows_issue", "hardware_diagnostic"):
               print(kind, sum(1 for x in additions if x.get("type") == kind))
           print("未確認・未検証の属性を維持。不完全な下書きは保持。")
           PY
