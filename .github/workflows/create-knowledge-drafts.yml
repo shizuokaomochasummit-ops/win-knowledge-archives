@@ -725,9 +725,21 @@ jobs:
                   if not re.fullmatch(r"azure\s+windows\s+vm", clean(value), re.I)
               ]
 
+              # 環境名の表記揺れを統一する。
+              normalized_environments = []
+              for value in environments:
+                  value_text = clean(value)
+                  lower_value = value_text.lower()
+                  if re.search(r"azure", lower_value) and re.search(r"\\bvm\\b|virtual machine", lower_value):
+                      value_text = "Microsoft Azure Virtual Machines"
+                  elif "google cloud" in lower_value or "compute engine" in lower_value:
+                      value_text = "Google Cloud Compute Engine"
+                  if value_text:
+                      normalized_environments.append(value_text)
+
               draft["windows"] = list(dict.fromkeys(windows))
               draft["server"] = list(dict.fromkeys(remaining_servers))
-              draft["executionEnvironment"] = list(dict.fromkeys(environments))
+              draft["executionEnvironment"] = list(dict.fromkeys(normalized_environments))
               draft["serverRole"] = list(dict.fromkeys(roles))
               return draft
 
