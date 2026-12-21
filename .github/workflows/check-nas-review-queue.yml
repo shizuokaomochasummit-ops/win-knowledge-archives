@@ -58,7 +58,22 @@ jobs:
               "network attached storage", "secure data storage solutions",
               "個人向け商品", "hdd/ssd", "ファームウェア"
           )
-          reject_exact_titles = {"products", "product", "cookie policy"}
+          reject_exact_titles = {"products", "product", "cookie policy", "hdd/ssd"}
+          reject_exact_urls = {
+              "https://www.iodata.jp/ssp/nas/2016eos/index.htm",
+              "https://www.synology.com/en-global/security/compatibility?search_by=drives",
+              "https://www.asustor.com/product/product_list?use_type=personal",
+              "https://www.asustor.com/en/product?p_id=85",
+              "https://buffaloamericas.com/news/php2shell-vulnerability",
+              "https://www.buffalo.jp/product/category/wireless-lan.html",
+              "https://www.buffalo.jp/product/category/wired-lan.html",
+              "https://www.buffalo.jp/product/category/hdd.html",
+              "https://www.buffalo.jp/product/category/ssd.html"
+          }
+          reject_title_fragments = (
+              "windows server", "storage server 2016", "migration is",
+              "migration", "compatibility", "product list", "firmware"
+          )
           filtered_items = []
           rejected = []
           for item in items:
@@ -67,7 +82,9 @@ jobs:
               category = (item.get("candidateCategory") or item.get("category") or "").lower()
               reject = (
                   any(fragment in url for fragment in reject_url_fragments)
+                  or url.split("#", 1)[0].rstrip("/") in {u.rstrip("/") for u in reject_exact_urls}
                   or any(term in title for term in reject_titles)
+                  or any(term in title for term in reject_title_fragments)
                   or title in reject_exact_titles
                   or category == "windows_issue"
               )
