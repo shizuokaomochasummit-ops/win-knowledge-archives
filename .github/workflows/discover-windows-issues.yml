@@ -4,9 +4,9 @@ name: Discover Windows and Manufacturer Issues
 # Scheduled and push-triggered discovery continues to collect official and relevant non-official sources.
 
 on:
-  schedule:
-    - cron: "17 2 * * *"
   push:
+    branches:
+      - release/windows-first
     paths:
       - ".github/workflows/discover-windows-issues.yml"
   workflow_dispatch:
@@ -22,10 +22,14 @@ permissions:
 jobs:
   discover:
     runs-on: ubuntu-latest
+    env:
+      TARGET_BRANCH: ${{ github.ref_name }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Discover official Microsoft and manufacturer pages
         run: |
@@ -2378,9 +2382,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Improve Windows issue candidate discovery"
             for attempt in 1 2 3; do
-              git fetch origin "$GITHUB_REF_NAME"
-              git rebase "origin/$GITHUB_REF_NAME"
-              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              git fetch origin "$TARGET_BRANCH"
+              git rebase "origin/$TARGET_BRANCH"
+              if git push origin "HEAD:$TARGET_BRANCH"; then
                 break
               fi
               if [ "$attempt" -eq 3 ]; then
