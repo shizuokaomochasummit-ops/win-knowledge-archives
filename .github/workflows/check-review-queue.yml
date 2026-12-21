@@ -14,12 +14,16 @@ permissions:
 
 jobs:
   check:
+    env:
+      TARGET_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
 
       - name: Check collected information
         run: |
@@ -321,9 +325,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Preserve detailed source metadata in review report"
             for attempt in 1 2 3; do
-              git fetch origin "$GITHUB_REF_NAME"
+              git fetch origin "$TARGET_BRANCH"
               git rebase "origin/$GITHUB_REF_NAME"
-              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              if git push origin "HEAD:$TARGET_BRANCH"; then
                 break
               fi
               if [ "$attempt" -eq 3 ]; then
