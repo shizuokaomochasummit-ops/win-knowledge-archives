@@ -47,6 +47,37 @@ jobs:
 
           items = source.get("items", [])
 
+          # NASレビュー候補でも、実体が商品一覧・一般案内・Windows案件なら除外。
+          reject_url_fragments = (
+              "/privacy", "/product/product_list", "/product/category/",
+              "/products/category/", "/products/for-business",
+              "/select-your-region/", "/lib/firmware/"
+          )
+          reject_titles = (
+              "cookie policy", "personal to home", "drivestor 2 lite",
+              "network attached storage", "secure data storage solutions",
+              "個人向け商品", "hdd/ssd", "ファームウェア"
+          )
+          filtered_items = []
+          rejected = []
+          for item in items:
+              url = (item.get("url") or "").lower()
+              title = (item.get("title") or "").strip().lower()
+              category = (item.get("candidateCategory") or item.get("category") or "").lower()
+              reject = (
+                  any(fragment in url for fragment in reject_url_fragments)
+                  or any(term in title for term in reject_titles)
+                  or category == "windows_issue"
+              )
+              if "iodata.jp/support/information/2024/07_landisk" in url:
+                  reject = True
+              if reject:
+                  rejected.append(item)
+              else:
+                  filtered_items.append(item)
+          items = filtered_items
+          print("NAS対象外候補を除外:", len(rejected))
+
           if not isinstance(items, list):
               raise SystemExit("data/nas/review-queue.json の items が配列ではありません")
 
