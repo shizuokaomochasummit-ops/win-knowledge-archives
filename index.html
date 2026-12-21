@@ -2035,8 +2035,16 @@
       }
 
       // Windows先行版では、更新データにNASタグ付きレコードが混在しても端末へ取り込まない。
+      const isNasKnowledge = x => {
+        const markers = [x.deviceCategory, x.candidateCategory, x.category];
+        return markers.some(value => {
+          if (typeof value !== "string") return false;
+          const normalized = value.trim().toLowerCase();
+          return normalized === "nas" || normalized.startsWith("nas_");
+        });
+      };
       const registeredKnowledge = data.knowledge.filter(x =>
-        x.type !== "command" && String(x.deviceCategory || "").trim().toLowerCase() !== "nas"
+        x.type !== "command" && !isNasKnowledge(x)
       );
       const integratedDrafts = [
         ...draftData.knowledge,
@@ -2044,7 +2052,7 @@
         ...networkEventRecords,
         ...dedicatedEventRecords,
         ...errorCodeRecords
-      ].filter(x => String(x.deviceCategory || "").trim().toLowerCase() !== "nas");
+      ].filter(x => !isNasKnowledge(x));
       const allIds = integratedDrafts.map(x => x.id);
       // 未確認データ内の内部ID重複は不正として停止する。
       // 登録済みデータとの同一IDは許可し、allItems()側で同一内容を統合する。
