@@ -287,7 +287,7 @@
       <option value="client">Windows 10 / 11（未特定を含む）</option>
       <option value="server">Windows Server（未特定を含む）</option>
     </select>
-    <div class="status">OS情報が登録されていないEvent IDは、絞り込み時にも候補から除外しません。</div>
+    <div class="status">OS未特定の共通イベントは候補に含め、メーカー機器固有イベントはWindows OS別の絞り込みから除外します。</div>
   </div>
 
   <label for="keyword">検索キーワード</label>
@@ -465,6 +465,7 @@
     if (hasClientScope && hasServerScope) return "Windows 10 / 11・Windows Server";
     if (hasClientScope) return "Windows 10 / 11";
     if (hasServerScope) return "Windows Server";
+    if (String(item.manufacturer || "").trim()) return "メーカー機器固有";
     return "OS未特定・共通";
   }
 
@@ -472,14 +473,16 @@
     if (item.type !== "eventid" || eventOsFilter === "all") return true;
 
     const scope = eventOsClassification(item);
+    // メーカー固有イベントはWindows OS別の検索結果に混在させない。
+    if (scope === "メーカー機器固有") return false;
     if (eventOsFilter === "client") return scope !== "Windows Server";
     if (eventOsFilter === "server") return scope !== "Windows 10 / 11";
     return true;
   }
 
   function eventOsLabel() {
-    if (eventOsFilter === "client") return "Windows 10 / 11（OS未特定を含む）";
-    if (eventOsFilter === "server") return "Windows Server（OS未特定を含む）";
+    if (eventOsFilter === "client") return "Windows 10 / 11（OS未特定を含む・メーカー固有を除く）";
+    if (eventOsFilter === "server") return "Windows Server（OS未特定を含む・メーカー固有を除く）";
     return "すべてのOS";
   }
 
