@@ -2118,13 +2118,24 @@
 
       // 旧バージョンのknowledge保存領域に残るコマンドを新しい領域へ移行する。
       const legacyCommands = savedKnowledge.filter(item => item && item.type === "command");
-      knowledge = savedKnowledge.filter(item => item && item.type !== "command");
-      drafts = savedDrafts;
+      // 旧バージョンから残った端末内データもWindows版起動時にNASを除外する。
+      knowledge = savedKnowledge.filter(item =>
+        item && item.type !== "command" &&
+        String(item.deviceCategory || "").trim().toLowerCase() !== "nas"
+      );
+      drafts = savedDrafts.filter(item =>
+        item && String(item.deviceCategory || "").trim().toLowerCase() !== "nas"
+      );
       commands = savedCommands.length ? savedCommands : legacyCommands;
 
-      if (commands.length && savedCommands.length === 0) {
+      const removedLegacyNas =
+        knowledge.length !== savedKnowledge.filter(item => item && item.type !== "command").length ||
+        drafts.length !== savedDrafts.length;
+
+      if (removedLegacyNas || (commands.length && savedCommands.length === 0)) {
         await saveLocalBatch([
           { key: "knowledge", items: knowledge },
+          { key: "drafts", items: drafts },
           { key: "commands", items: commands }
         ]);
       }
