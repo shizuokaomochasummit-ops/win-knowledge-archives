@@ -4356,21 +4356,36 @@ jobs:
           ]
           # 既存下書きのうち今回のNASレビュー出典に一致しないものは削除せず隔離保存する。
           quarantined_path = OUTPUT.with_name("knowledge-drafts-quarantine.json")
-          quarantined = []
+          quarantined_by_id = {}
           if OUTPUT.exists():
               with OUTPUT.open("r", encoding="utf-8") as f:
                   old_data = json.load(f)
               old_items = old_data.get("knowledge", []) if isinstance(old_data, dict) else []
-              quarantined = [
-                  item for item in old_items
-                  if isinstance(item, dict)
-                  and canonical_nas_source(item.get("sourceUrl", "")) not in allowed_nas_sources
-              ]
+              for item in old_items:
+                  if (
+                      isinstance(item, dict)
+                      and canonical_nas_source(item.get("sourceUrl", "")) not in allowed_nas_sources
+                  ):
+                      key = clean(item.get("id", "")) or hashlib.sha256(
+                          json.dumps(item, ensure_ascii=False, sort_keys=True).encode("utf-8")
+                      ).hexdigest()
+                      quarantined_by_id[key] = item
+          if quarantined_path.exists():
+              with quarantined_path.open("r", encoding="utf-8") as f:
+                  prior_quarantine = json.load(f)
+              prior_items = prior_quarantine.get("knowledge", []) if isinstance(prior_quarantine, dict) else []
+              for item in prior_items:
+                  if isinstance(item, dict):
+                      key = clean(item.get("id", "")) or hashlib.sha256(
+                          json.dumps(item, ensure_ascii=False, sort_keys=True).encode("utf-8")
+                      ).hexdigest()
+                      quarantined_by_id[key] = item
+          quarantined = list(quarantined_by_id.values())
           if quarantined:
               quarantine_data = {
                   "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
                   "count": len(quarantined),
-                  "notice": "NASレビュー出典と一致しなかった旧下書き。削除せず隔離。",
+                  "notice": "NASレビュー出典と一致しなかった旧下書き。削除せず累積隔離。",
                   "knowledge": quarantined
               }
               with quarantined_path.open("w", encoding="utf-8") as f:
