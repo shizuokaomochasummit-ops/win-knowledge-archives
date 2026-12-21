@@ -740,7 +740,18 @@ jobs:
 
           # NAS候補はWindows枠を消費させず、別枠で詳細取得する。
           def is_nas_source(item):
-              return str(item.get("deviceCategory", "")).strip().lower() == "nas"
+              markers = (
+                  item.get("deviceCategory", ""),
+                  item.get("candidateCategory", ""),
+                  item.get("category", "")
+              )
+              return any(
+                  isinstance(value, str) and (
+                      value.strip().lower() == "nas"
+                      or value.strip().lower().startswith("nas_")
+                  )
+                  for value in markers
+              )
           nas_candidates = [item for item in candidates if is_nas_source(item)]
           candidates = [item for item in candidates if not is_nas_source(item)]
 
@@ -1200,14 +1211,22 @@ jobs:
               time.sleep(0.25)
 
           # NAS詳細取得結果はWindowsレビューキューと別ファイルに分離する。
-          nas_results = [
-              item for item in results
-              if str(item.get("deviceCategory", "")).strip().lower() == "nas"
-          ]
-          windows_results = [
-              item for item in results
-              if str(item.get("deviceCategory", "")).strip().lower() != "nas"
-          ]
+          def is_nas_result(item):
+              markers = (
+                  item.get("deviceCategory", ""),
+                  item.get("candidateCategory", ""),
+                  item.get("category", "")
+              )
+              return any(
+                  isinstance(value, str) and (
+                      value.strip().lower() == "nas"
+                      or value.strip().lower().startswith("nas_")
+                  )
+                  for value in markers
+              )
+
+          nas_results = [item for item in results if is_nas_result(item)]
+          windows_results = [item for item in results if not is_nas_result(item)]
 
           def write_queue(path, items, notice):
               os.makedirs(os.path.dirname(path), exist_ok=True)
