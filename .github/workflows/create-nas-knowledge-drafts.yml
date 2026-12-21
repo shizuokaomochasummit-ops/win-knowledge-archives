@@ -449,6 +449,58 @@ jobs:
               if security_only_signal.search(record_title):
                   return []
 
+              source_body = " ".join(section.get("text", "") for section in sections)
+              if (
+                  "iodata.jp/support/information/2024/07_landisk" in record_url
+                  and "懸念はなくなりました" in source_body
+              ):
+                  return []
+
+              if (
+                  "buffalo.jp/support/faq/detail/10169" in record_url
+                  or "TeraStationのインフォメーションコード、エラーコード" in record_title
+              ):
+                  return []
+
+              if (
+                  "buffalo.jp/support/faq/detail/124161806" in record_url
+                  and "TS3030" in record_title
+              ):
+                  code_groups = []
+                  seen_codes = set()
+                  row_pattern = re.compile(
+                      r"^\\s*((?:I\\d{2}(?:-\\d)?|E\\d{2}))\\s*\\|\\s*(.*?)\\s*\\|\\s*(.*)$",
+                      re.I
+                  )
+                  for section in sections:
+                      if section.get("type") != "table_row":
+                          continue
+                      row_text = clean(section.get("text", ""))
+                      match = row_pattern.match(row_text)
+                      if not match:
+                          continue
+                      code = match.group(1).upper()
+                      if code in seen_codes:
+                          continue
+                      seen_codes.add(code)
+                      meaning = clean(match.group(2))
+                      action = clean(match.group(3))
+                      if not meaning:
+                          continue
+                      code_groups.append({
+                          "title": "BUFFALO TeraStation TS3030 " + code + "：" + meaning[:100],
+                          "sections": [
+                              {"type": "p", "text": meaning},
+                              {"type": "p", "text": action}
+                          ],
+                          "nas_code": code,
+                          "nas_meaning": meaning,
+                          "nas_action": action,
+                          "nas_model_scope": "BUFFALO TeraStation TS3030シリーズ"
+                      })
+                  if code_groups:
+                      return code_groups
+
               # メーカー共通の診断コード一覧は、機種別見出しに分割せず
               # ページ全体を1つの未確認下書きとして保持する。
               diagnostic_catalog_title = bool(re.search(
@@ -1039,6 +1091,14 @@ jobs:
               extracted_codes.extend(
                   value.upper()
                   for value in stop_name_pattern.findall(code_source)
+              )
+              extracted_codes.extend(
+                  value.upper()
+                  for value in re.findall(
+                      r"(?<![A-Z0-9])(?:I\\d{2}(?:-\\d)?|E\\d{2})(?![A-Z0-9])",
+                      code_source,
+                      re.I
+                  )
               )
               extracted_codes.extend(
                   "Code " + value
@@ -1717,6 +1777,40 @@ jobs:
               for group in groups:
                   draft = make_draft(record, group)
                   draft = normalize_execution_scope(draft)
+
+                  if group.get("nas_code"):
+                      code = clean(group["nas_code"]).upper()
+                      meaning = clean(group.get("nas_meaning", ""))
+                      action = clean(group.get("nas_action", ""))
+                      model_scope = clean(group.get("nas_model_scope", ""))
+                      draft["type"] = "windows_issue"
+                      draft["deviceCategory"] = "nas"
+                      draft["candidateCategory"] = "nas_code_reference"
+                      draft["code"] = code
+                      draft["title"] = "BUFFALO TeraStation " + code + "：" + meaning[:100]
+                      draft["description"] = (
+                          model_scope + "向けのメーカー公式コード表に掲載された"
+                          + code + "の説明です。意味：" + meaning
+                      )
+                      draft["cause"] = (
+                          "メーカー公式資料に記載されたコードの意味：" + meaning
+                          + "。個別の故障原因や影響範囲は、型番・ファームウェア・"
+                          "前後のログを確認しないと特定できません。"
+                      )
+                      draft["solution"] = (
+                          action or "対象型番の公式取扱説明書で表示内容を確認してください。"
+                      )
+                      draft["steps"] = [
+                          "対象機器がTeraStation TS3030シリーズであることを確認する。",
+                          "本体表示またはNAS Navigator2でコードと発生時刻を記録する。",
+                          "バックアップ状態と前後のシステムログを確認する。",
+                          "公式資料に記載された対応を確認し、RAID操作やドライブ交換は型番別手順に従う。"
+                      ]
+                      draft["status"] = "未確認"
+                      draft["reviewStatus"] = "未確認"
+                      draft["verificationStatus"] = "unverified"
+                      draft["reliability"] = "unassessed"
+                      draft["modelScope"] = [model_scope]
 
                   # 診断コード一覧ページの表本文もコード抽出対象として保持する。
                   # 症状説明へ混ぜず、検索コード抽出専用の内部項目にする。
