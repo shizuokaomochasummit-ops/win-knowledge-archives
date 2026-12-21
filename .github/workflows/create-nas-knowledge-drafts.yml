@@ -4327,6 +4327,37 @@ jobs:
                   "などが使われる可能性があります。実機のイベントビューアーに表示されたSource名を確認してください。"
               )
 
+          # NASレビュー報告に含まれる出典URLだけを許可し、Windows固定データや
+          # 汎用Stop Code/Event IDリストがNAS専用ファイルへ混入するのを防ぐ。
+          def canonical_nas_source(value):
+              value = clean(value).split("#", 1)[0].split("?", 1)[0]
+              return value.rstrip("/").casefold()
+
+          allowed_nas_sources = {
+              canonical_nas_source(
+                  record.get("finalUrl") or record.get("url", "")
+              )
+              for record in records
+              if isinstance(record, dict)
+              and canonical_nas_source(record.get("finalUrl") or record.get("url", ""))
+          }
+          drafts_before_nas_filter = len(drafts)
+          drafts = [
+              draft for draft in drafts
+              if canonical_nas_source(draft.get("sourceUrl", "")) in allowed_nas_sources
+          ]
+          for draft in drafts:
+              draft["deviceCategory"] = "nas"
+              draft["candidateCategory"] = "nas"
+              draft["category"] = "nas"
+
+          print(
+              "NAS出典URLで絞り込み:",
+              drafts_before_nas_filter,
+              "->",
+              len(drafts)
+          )
+
           # 手動生成・公式追加分も含め、最終出力前に全下書きの環境情報を正規化する。
           for draft in drafts:
               normalize_execution_scope(draft)
