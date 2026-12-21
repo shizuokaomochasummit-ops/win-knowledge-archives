@@ -347,34 +347,7 @@
     <h2 style="font-size:17px;margin:0 0 6px;">メーカー別</h2>
     <p style="font-size:12px;color:#475569;line-height:1.6;margin:0 0 10px;">メーカーを選択してください。</p>
     <div id="biosList" style="margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;"></div>
-    <div id="nasWindowsBiosGuide" style="display:none;margin-top:14px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;line-height:1.7;">
-      <h3 style="font-size:14px;margin:0 0 8px;">Windows搭載NASのBIOS表示方法</h3>
-      <strong>I-O DATA LAN DISK HDL-Zシリーズ（Windows Storage Server搭載モデルを含む）</strong>
-      <ol style="font-size:12px;padding-left:20px;margin:7px 0;">
-        <li>NAS本体の電源を切ります。</li>
-        <li>本体にディスプレイとUSBキーボードを直接接続します。</li>
-        <li>電源を入れ、I-O DATAロゴが表示されたら［Delete（DEL）］キーを押し続けます。</li>
-        <li>BIOS画面が表示されないシリーズでは［F2］キーを押し続けてください。</li>
-      </ol>
-      <p style="font-size:12px;margin:6px 0;">※公式案内ではHDL-Zシリーズが対象です。シリーズ・型番によりDEL／F2が異なります。HDL-ZWS系の一部ではDEL、別の対象機種ではF2を使う公式手順があります。BIOSの設定変更は、該当機種の管理マニュアルに記載された操作だけを行ってください。</p>
-      <p style="font-size:12px;margin:6px 0;"><strong>注意：</strong>Windows Boot Managerの選択や起動デバイスメニューはBIOS設定画面とは別です。起動トラブル時に表示される［F7］のブートデバイス選択画面と混同しないでください。</p>
-      <a href="https://www.iodata.jp/support/qanda/answer/s16893.htm" target="_blank" rel="noopener noreferrer" style="font-size:12px;">I-O DATA公式：HDL-Zシリーズ BIOSの起動方法</a>
-      <hr style="border:0;border-top:1px solid #cbd5e1;margin:10px 0;">
-      <strong>I-O DATA LAN DISK HDL-ZWPIシリーズ（Windows Server搭載モデル）</strong>
-      <ol style="font-size:12px;padding-left:20px;margin:7px 0;">
-        <li>本体の電源投入直後から［F2］キーを押し続け、BIOS設定画面を起動します。</li>
-        <li>起動デバイスを変更する必要がある場合は、対象機種の管理マニュアルに記載された手順だけを実施してください。</li>
-      </ol>
-      <a href="https://www.iodata.jp/lib/manual/pdf2/hdl-zwpi_kanri_b-manu202460.pdf" target="_blank" rel="noopener noreferrer" style="font-size:12px;">I-O DATA公式：HDL-ZWPI 管理マニュアル（BIOS・リカバリー手順）</a>
-      <hr style="border:0;border-top:1px solid #cbd5e1;margin:10px 0;">
-      <strong>BUFFALO TeraStation WS5020シリーズ／WSH5610シリーズ</strong>
-      <p style="font-size:12px;margin:6px 0;">これらはWindows搭載モデルの復旧手順が公開されています。WS5020では起動時［F11］でUSB等の起動デバイス選択メニューを表示します。WSH5610では起動時［F11］でリカバリーUSBの起動デバイスを選択します。いずれも［F11］はBIOS設定画面を開くキーではなく、ブートメニュー用です。</p>
-      <a href="https://buffaloamericas.com/knowledge-base/KB6127" target="_blank" rel="noopener noreferrer" style="font-size:12px;">BUFFALO公式：WS5020 Recovery Procedure</a><br>
-      <a href="https://buffaloamericas.com/knowledge-base/KB5135" target="_blank" rel="noopener noreferrer" style="font-size:12px;">BUFFALO公式：WSH5610 Recovery Procedure</a>
-      <p style="font-size:12px;margin:6px 0 0;color:#b45309;"><strong>重要：</strong>上記の復旧手順にはOS領域やディスクのデータを消去する操作が含まれる場合があります。データ保全を優先し、型番と公式手順を確認せずに初期化・再構築・リカバリーを実行しないでください。</p>
-      <strong>BUFFALO・Synology・QNAP・ASUSTOR</strong>
-      <p style="font-size:12px;margin:6px 0 0;">一般向けNASは独自OS／ファームウェアで動作する機種が多く、Windows PCと同じBIOS画面をユーザーが表示・操作できるとは限りません。Windows Storage Server等を搭載する機種も含め、型番別の公式マニュアルで起動キーと保守手順が確認できた場合のみ案内します。共通キーは推測で表示しません。</p>
-    </div>
+
     <div id="windowsUefiHelp" style="font-size:12px;line-height:1.6;color:#64748b;margin-top:10px;">
       <strong>全メーカー共通：Windows 11からUEFIを開く方法</strong><br>
       設定 → システム → 回復 → PCの起動をカスタマイズする「今すぐ再起動」→ トラブルシューティング → 詳細オプション → UEFIファームウェアの設定 → 再起動。
@@ -2136,16 +2109,39 @@
     }
 
     try {
-      const [savedKnowledge, savedDrafts, savedCommands, savedSyncMeta] = await Promise.all([
+      const [savedKnowledge, savedDrafts, savedCommands, savedSyncMeta, savedNasKnowledge, savedNasDrafts] = await Promise.all([
         readLocal("knowledge"),
         readLocal("drafts"),
         readLocal("commands"),
-        readLocal("syncMeta")
+        readLocal("syncMeta"),
+        readLocal("nasKnowledge"),
+        readLocal("nasDrafts")
       ]);
 
       // 旧バージョンのknowledge保存領域に残るコマンドを新しい領域へ移行する。
       const legacyCommands = savedKnowledge.filter(item => item && item.type === "command");
-      // 旧バージョンから残った端末内データもWindows版起動時にNASを除外する。
+      // 旧バージョンの端末内NASデータは削除せず、NAS専用キーへ退避して将来の統合に備える。
+      const legacyNasKnowledge = savedKnowledge.filter(item =>
+        item && String(item.deviceCategory || "").trim().toLowerCase() === "nas"
+      );
+      const legacyNasDrafts = savedDrafts.filter(item =>
+        item && String(item.deviceCategory || "").trim().toLowerCase() === "nas"
+      );
+      const mergePreservedNas = (existing, legacy) => {
+        const merged = [...existing];
+        const keys = new Set(existing.map(item => item && item.id ? "id:" + item.id : "json:" + JSON.stringify(item)));
+        for (const item of legacy) {
+          const key = item && item.id ? "id:" + item.id : "json:" + JSON.stringify(item);
+          if (!keys.has(key)) {
+            merged.push(item);
+            keys.add(key);
+          }
+        }
+        return merged;
+      };
+      const nasKnowledge = mergePreservedNas(savedNasKnowledge, legacyNasKnowledge);
+      const nasDrafts = mergePreservedNas(savedNasDrafts, legacyNasDrafts);
+
       knowledge = savedKnowledge.filter(item =>
         item && item.type !== "command" &&
         String(item.deviceCategory || "").trim().toLowerCase() !== "nas"
@@ -2155,15 +2151,15 @@
       );
       commands = savedCommands.length ? savedCommands : legacyCommands;
 
-      const removedLegacyNas =
-        knowledge.length !== savedKnowledge.filter(item => item && item.type !== "command").length ||
-        drafts.length !== savedDrafts.length;
-
-      if (removedLegacyNas || (commands.length && savedCommands.length === 0)) {
+      const migratedNas =
+        legacyNasKnowledge.length > 0 || legacyNasDrafts.length > 0;
+      if (migratedNas || (commands.length && savedCommands.length === 0)) {
         await saveLocalBatch([
           { key: "knowledge", items: knowledge },
           { key: "drafts", items: drafts },
-          { key: "commands", items: commands }
+          { key: "commands", items: commands },
+          { key: "nasKnowledge", items: nasKnowledge },
+          { key: "nasDrafts", items: nasDrafts }
         ]);
       }
 
