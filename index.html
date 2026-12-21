@@ -2012,7 +2012,6 @@
       ]);
       showImportProgress("登録済みデータを確認中...", 62, "1 / 6ファイルを解析しています。");
       const data = JSON.parse(dataText);
-      const registeredCount = Array.isArray(data.knowledge) ? data.knowledge.filter(x => x && x.type !== "command").length : 0;
       showImportProgress("未確認データを確認中...", 72, "2 / 6ファイルを解析しています。");
       const draftData = JSON.parse(draftText);
       const networkData = JSON.parse(networkText);
@@ -2023,9 +2022,6 @@
       const networkEventRecords = Array.isArray(networkEventData.records) ? networkEventData.records : [];
       const dedicatedEventRecords = Array.isArray(eventCollectionData.records) ? eventCollectionData.records : [];
       const errorCodeRecords = Array.isArray(errorCodeData.records) ? errorCodeData.records : [];
-      const unverifiedCount = (Array.isArray(draftData.knowledge) ? draftData.knowledge.length : 0) + networkDiagnosticRecords.length + networkEventRecords.length + dedicatedEventRecords.length + errorCodeRecords.length;
-      showImportProgress("取得データを確認しました。", 92, "登録済み " + registeredCount.toLocaleString("ja-JP") + "件 ／ 未確認 " + unverifiedCount.toLocaleString("ja-JP") + "件（ネットワーク診断 " + networkDiagnosticRecords.length.toLocaleString("ja-JP") + "件・イベント " + networkEventRecords.length.toLocaleString("ja-JP") + "件・Event ID専用 " + dedicatedEventRecords.length.toLocaleString("ja-JP") + "件・エラーコード " + errorCodeRecords.length.toLocaleString("ja-JP") + "件）／ 合計 " + (registeredCount + unverifiedCount).toLocaleString("ja-JP") + "件");
-
       const validItems = value =>
         Array.isArray(value) && value.every(
           x => x && typeof x.id === "string" && typeof x.type === "string"
@@ -2057,6 +2053,9 @@
         throw new Error("未確認データ内に重複IDがあります。保存を中止しました。");
       }
       const totalItems = registeredKnowledge.length + integratedDrafts.length;
+      const registeredCount = registeredKnowledge.length;
+      const unverifiedCount = integratedDrafts.length;
+      showImportProgress("取得データを確認しました。", 92, "登録済み " + registeredCount.toLocaleString("ja-JP") + "件 ／ 未確認 " + unverifiedCount.toLocaleString("ja-JP") + "件（NAS除外後）／ 合計 " + totalItems.toLocaleString("ja-JP") + "件");
       showImportProgress(
         "データ取得完了。端末に保存しています...",
         96,
