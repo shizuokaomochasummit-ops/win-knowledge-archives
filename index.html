@@ -32,6 +32,16 @@
     }
 
     h1 { font-size: 21px; margin: 0 0 7px; }
+    .header-title-row { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; }
+    .header-title-row h1 { margin:0 0 7px; }
+    #qrOpenBtn { flex:0 0 auto; padding:8px 10px; font-size:12px; background:#dbeafe; color:#172554; }
+    .qr-modal { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:#0f172acc; }
+    .qr-modal[hidden] { display:none; }
+    .qr-dialog { width:min(100%,360px); padding:20px; border-radius:16px; background:#fff; color:#172033; text-align:center; box-shadow:0 12px 40px #0005; }
+    .qr-dialog h2 { margin:0 0 12px; font-size:18px; }
+    .qr-image { display:block; width:min(100%,280px); height:auto; margin:0 auto 12px; border:8px solid #fff; }
+    .qr-url { margin:0 0 14px; font-size:11px; color:#475569; overflow-wrap:anywhere; }
+    .qr-dialog button { width:100%; }
     header p { margin: 0; font-size: 12px; color: #dbeafe; }
 
     .panel, .item {
@@ -260,9 +270,21 @@
 <body>
 
 <header>
-  <h1>Win Trouble Navigator</h1>
+  <div class="header-title-row">
+    <h1>Win Trouble Navigator</h1>
+    <button id="qrOpenBtn" type="button" aria-label="アプリのQRコードを拡大表示">QRコード</button>
+  </div>
   <p>Windows・PC・サーバーの障害調査ナレッジ / オフライン対応</p>
 </header>
+
+<div id="qrModal" class="qr-modal" hidden>
+  <div class="qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <h2 id="qrTitle">Win Trouble Navigator</h2>
+    <img class="qr-image" alt="Win Trouble Navigatorを開くQRコード" src="./qr.svg">
+    <p class="qr-url">https://shizuokaomochasummit-ops.github.io/win-knowledge-archives/</p>
+    <button id="qrCloseBtn" type="button">閉じる</button>
+  </div>
+</div>
 
 <main id="mainView">
 <section class="panel">
@@ -460,6 +482,11 @@
   let eventOsFilter = "all";
 
   const $ = id => document.getElementById(id);
+  const qrModal = $("qrModal");
+  $("qrOpenBtn").addEventListener("click", () => { qrModal.hidden = false; $("qrCloseBtn").focus(); });
+  $("qrCloseBtn").addEventListener("click", () => { qrModal.hidden = true; $("qrOpenBtn").focus(); });
+  qrModal.addEventListener("click", event => { if (event.target === qrModal) qrModal.hidden = true; });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && !qrModal.hidden) qrModal.hidden = true; });
 
   function eventOsClassification(item) {
     const windowsText = toSearchText(item.windows).toLowerCase();
