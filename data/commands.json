@@ -725,8 +725,8 @@
       "title": "Windowsイベントログの検索・取得",
       "description": "WindowsイベントログやETWログからイベントを取得します。ログ名、イベントID、レベル、Provider、期間、XPathなどで絞り込めます。",
       "syntax": "Get-WinEvent [[-LogName] <String[]>] [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-FilterXPath <String>] [-Force] [-Oldest]\nGet-WinEvent -FilterHashtable <Hashtable[]> [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-Force] [-Oldest]\nGet-WinEvent -FilterXml <XmlDocument> [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-Oldest]\nGet-WinEvent -ListLog <String[]> [-ComputerName <String>] [-Credential <PSCredential>] [-Force]\nGet-WinEvent -ListProvider <String[]> [-ComputerName <String>] [-Credential <PSCredential>]\nGet-WinEvent -ProviderName <String[]> [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-FilterXPath <String>] [-Force] [-Oldest]\nGet-WinEvent -Path <String[]> [-MaxEvents <Int64>] [-Credential <PSCredential>] [-FilterXPath <String>] [-Oldest]",
-      "usage": "System・Applicationログのエラーや警告をイベントID・期間で調査。",
-      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddHours(-24)} -MaxEvents 100",
+      "usage": "System・Applicationログに加え、Microsoft-Windows-PrintService/Operationalログを確認して印刷エラーやスプーラー関連イベントを調査します。",
+      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddHours(-24)} -MaxEvents 100\nGet-WinEvent -LogName 'Microsoft-Windows-PrintService/Operational' -MaxEvents 100",
       "caution": "大量取得時は期間・ID・Providerで絞り込んでください。Securityなど一部ログは管理者権限が必要です。-ComputerNameによるリモート取得はPowerShellリモート処理とは別のイベントログ接続を使用し、接続先のイベントログサービスへのリモートアクセス許可とファイアウォール設定が必要です。-FilterHashtable、-FilterXml、-FilterXPathは異なるパラメーターセットなので同時指定できません。",
       "privilege": "対象イベントログの読み取り権限。ログによって管理者権限が必要です。",
       "windows": [
@@ -749,7 +749,11 @@
         "Event ID",
         "System",
         "Application",
-        "troubleshooting"
+        "troubleshooting",
+        "PrintService",
+        "印刷ログ",
+        "スプーラー",
+        "印刷障害"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
@@ -789,6 +793,11 @@
           "parameter": "-ComputerName",
           "description": "イベントログを取得するリモートコンピューターを指定します。",
           "example": "Get-WinEvent -LogName System -ComputerName SERVER01"
+        },
+        {
+          "parameter": "-LogName",
+          "description": "調査するイベントログ名を指定します。印刷関連ではMicrosoft-Windows-PrintService/Operationalなどを指定します。",
+          "example": "Get-WinEvent -LogName 'Microsoft-Windows-PrintService/Operational' -MaxEvents 100"
         }
       ]
     },
@@ -5280,13 +5289,28 @@
       "options": [
         {
           "parameter": "-Name",
-          "description": "プリンター名を指定して取得します。",
-          "example": "Get-Printer -Name 'Office Printer'"
+          "description": "取得対象のプリンター名を指定します。ワイルドカードを使用できます。",
+          "example": "Get-Printer -Name '*Office*'"
         },
         {
           "parameter": "-ComputerName",
-          "description": "リモートコンピューターのプリンターを取得します。",
+          "description": "プリンター情報を取得するコンピューター名を指定します。",
           "example": "Get-Printer -ComputerName 'PRINT01'"
+        },
+        {
+          "parameter": "-Full",
+          "description": "RenderingModeやPermissionSDDLを含むすべてのプリンター情報を取得します。",
+          "example": "Get-Printer -Name 'Office Printer' -Full | Format-List"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッションを使用してリモートコンピューターの情報を取得します。",
+          "example": "$s = New-CimSession -ComputerName 'PRINT01'; Get-Printer -CimSession $s"
+        },
+        {
+          "parameter": "-AsJob",
+          "description": "コマンドをバックグラウンドジョブとして実行します。",
+          "example": "Get-Printer -AsJob"
         }
       ]
     },
