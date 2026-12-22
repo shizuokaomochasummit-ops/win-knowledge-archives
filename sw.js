@@ -1,4 +1,4 @@
-const CACHE_NAME = "win-trouble-navigator-v51";
+const CACHE_NAME = "win-trouble-navigator-v52";
 
 const OLD_CACHE_PREFIXES = [
   "windows-knowledge-",
@@ -10,6 +10,9 @@ const APP_FILES = [
   "./index.html",
   "./manifest.webmanifest",
   "./data/commands.json",
+  "./data/windows/knowledge.json",
+  "./data/nas/knowledge.json",
+  "./data/windows/knowledge-drafts.json",
   "./data/nas/knowledge-drafts.json"
 ];
 
@@ -71,7 +74,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (url.pathname.endsWith("/data/knowledge.json")) {
+  if (url.pathname.endsWith("/data/windows/knowledge.json") || url.pathname.endsWith("/data/nas/knowledge.json") || url.pathname.endsWith("/data/windows/knowledge-drafts.json")) {
     event.respondWith(
       fetch(event.request)
         .then(response => {

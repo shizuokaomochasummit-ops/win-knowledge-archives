@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/nas-production-integration
+      - refactor/separate-windows-nas-data
     paths:
       - "index.html"
       - "manifest.webmanifest"
@@ -41,7 +42,7 @@ jobs:
           import os
           import sys
 
-          files = sorted(glob.glob("data/*.json"))
+          files = sorted(glob.glob("data/*.json") + glob.glob("data/windows/*.json") + glob.glob("data/nas/*.json"))
           if not files:
               raise SystemExit("data/*.json が見つかりません")
 
@@ -58,7 +59,7 @@ jobs:
           if failed:
               sys.exit(1)
 
-          path = "data/knowledge.json"
+          path = "data/windows/knowledge.json"
           with open(path, "r", encoding="utf-8") as f:
               data = json.load(f)
 
@@ -158,14 +159,9 @@ jobs:
               with Path(path).open(encoding="utf-8") as f:
                   return json.load(f)
 
-          main = load("data/knowledge.json").get("knowledge", [])
+          windows = load("data/windows/knowledge.json").get("knowledge", [])
           formal = load("data/nas/knowledge.json").get("knowledge", [])
           drafts = load("data/nas/knowledge-drafts.json").get("knowledge", [])
-
-          main_nas = {
-              x.get("id"): x for x in main
-              if isinstance(x, dict) and x.get("deviceCategory") == "nas"
-          }
           formal_ids = [x.get("id") for x in formal]
           draft_ids = [x.get("id") for x in drafts]
 
@@ -173,9 +169,11 @@ jobs:
               raise SystemExit("NAS正式アーカイブに重複IDがあります")
           if len(draft_ids) != len(set(draft_ids)):
               raise SystemExit("NAS未確認ドラフトに重複IDがあります")
-          if set(formal_ids) != set(main_nas):
-              raise SystemExit("NAS正式アーカイブとアプリ正式データのIDが一致しません")
-          if set(draft_ids) & (set(formal_ids) | {x.get("id") for x in main}):
+          if any(not isinstance(x, dict) or x.get("deviceCategory") == "nas" for x in windows):
+              raise SystemExit("Windows正式データにNASレコードが混在しています")
+          if any(not isinstance(x, dict) or x.get("deviceCategory") != "nas" for x in formal):
+              raise SystemExit("NAS正式データにNAS以外のレコードが混在しています")
+          if set(draft_ids) & (set(formal_ids) | {x.get("id") for x in windows}):
               raise SystemExit("NAS未確認ドラフトに正式データとのID重複があります")
 
           required = ("id", "title", "description", "manufacturer", "sourceUrl")
@@ -194,8 +192,8 @@ jobs:
               if item.get("sourceType") != "manufacturer_official":
                   raise SystemExit(f"NASドラフト出典区分が不正: {item.get('id')}")
 
+          print("Windows正式データ件数:", len(windows))
           print("NAS正式データ件数:", len(formal))
-          print("NASアプリ登録件数:", len(main_nas))
           print("NAS未確認ドラフト件数:", len(drafts))
           print("NASアーカイブ・重複・未確認状態の検査成功")
           PY
@@ -236,5 +234,6 @@ jobs:
           test -f index.html
           test -f manifest.webmanifest
           test -f sw.js
-          test -f data/knowledge.json
+          test -f data/windows/knowledge.json
+          test -f data/nas/knowledge.json
           echo "オフラインアプリ必須ファイルの存在確認成功"
