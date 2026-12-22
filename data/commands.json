@@ -450,9 +450,9 @@
       "name": "tasklist",
       "title": "実行中プロセスの一覧",
       "description": "実行中のプロセス、PID、実行ファイル名、セッション情報などを表示します。/svcで関連サービス、/mで読み込まれたDLLも確認できます。",
-      "syntax": "tasklist /v",
+      "syntax": "tasklist [/s <コンピューター> [/u [<ドメイン>\\\\]<ユーザー名> [/p <パスワード>]]] [{/m <モジュール> | /svc | /v}] [/fo {table | list | csv}] [/nh] [/fi <条件> [/fi <条件> [...]]]",
       "usage": "プロセスの特定、サービスとの対応確認、特定PIDやイメージ名による絞り込み。",
-      "example": "tasklist /svc",
+      "example": "tasklist /v\ntasklist /svc\ntasklist /fi \"PID eq 1234\" /fo LIST\ntasklist /s SERVER01 /svc",
       "caution": "プロセス情報にはユーザー名や実行ファイルパスなどが含まれる場合があります。リモート照会には適切な権限とファイアウォール設定が必要です。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
@@ -507,10 +507,10 @@
       "name": "taskkill",
       "title": "プロセスの終了",
       "description": "ローカルまたはリモートコンピューター上のプロセスをPIDまたはイメージ名で終了します。",
-      "syntax": "taskkill /PID <PID>",
+      "syntax": "taskkill [/s <コンピューター> [/u [<ドメイン>\\\\]<ユーザー名> [/p [<パスワード>]]]] {[/fi <条件>] [...] [/pid <PID> | /im <イメージ名>]} [/f] [/t]",
       "usage": "応答しないアプリケーションや不要プロセスの終了。",
-      "example": "taskkill /PID <PID>",
-      "caution": "プロセスを強制終了すると未保存データを失う可能性があります。/Fの使用は慎重にしてください。",
+      "example": "taskkill /PID 1234\ntaskkill /IM notepad.exe\ntaskkill /F /T /PID 1234\ntaskkill /FI \"IMAGENAME eq notepad.exe\" /IM *",
+      "caution": "プロセス終了により未保存データや処理中データを失う可能性があります。/Fは強制終了、/Tは子プロセスも終了します。リモートプロセスは/Fの指定有無にかかわらず強制終了されます。対象PID・イメージ名・ユーザーをtasklistで確認してから実行してください。",
       "privilege": "対象プロセスにより管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -2594,10 +2594,10 @@
       "name": "shutdown",
       "title": "Windowsの再起動・シャットダウン管理",
       "description": "ローカルまたはリモートコンピューターのシャットダウンや再起動を実行します。",
-      "syntax": "shutdown /r /t 60",
+      "syntax": "shutdown [/i | /l | /s | /sg | /r | /g | /a | /p | /h | /e | /o] [/hybrid] [/fw] [/f] [/m \\\\<コンピューター>] [/t <秒>] [/d [p|u:]<主因>:<副因> [/c \"コメント\"]]",
       "usage": "保守作業での再起動予約や再起動要求。",
-      "example": "shutdown /r /t 60 /c \"保守作業\"",
-      "caution": "実行するとユーザー作業やサービスに影響します。対象端末、猶予時間、保存状況を必ず確認してください。",
+      "example": "shutdown /r /t 60 /c \"保守作業\"\nshutdown /s /t 0\nshutdown /a\nshutdown /r /o /t 0",
+      "caution": "実行するとユーザー作業やサービスに影響します。対象端末、猶予時間、保存状況を必ず確認してください。/fはアプリを警告なしで強制終了し、未保存データを失う可能性があります。/mはリモート端末を指定します。/lは他のオプションと併用できません。/aは待機中のシャットダウンを取り消します。",
       "privilege": "通常は管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -2614,24 +2614,34 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/shutdown",
       "options": [
         {
-          "parameter": "/r",
-          "description": "再起動します。",
-          "example": "shutdown /r /t 60"
-        },
-        {
-          "parameter": "/s",
-          "description": "シャットダウンします。",
-          "example": "shutdown /s /t 60"
-        },
-        {
-          "parameter": "/t <秒>",
-          "description": "実行までの待ち時間を指定します。",
-          "example": "shutdown /r /t 120"
+          "parameter": "/s /r /g /sg",
+          "description": "シャットダウン、再起動、登録済みアプリの再起動を伴う再起動、Automatic Restart Sign-Onを利用したシャットダウンを指定します。",
+          "example": "shutdown /s /t 60\nshutdown /r /t 60\nshutdown /g /t 0"
         },
         {
           "parameter": "/a",
-          "description": "待機中のシャットダウンを中止します。",
+          "description": "タイムアウト中のシャットダウン・再起動を取り消します。",
           "example": "shutdown /a"
+        },
+        {
+          "parameter": "/t <秒>",
+          "description": "実行までの待ち時間を秒単位で指定します。",
+          "example": "shutdown /r /t 120"
+        },
+        {
+          "parameter": "/m \\\\<コンピューター>",
+          "description": "シャットダウンまたは再起動するリモートコンピューターを指定します。",
+          "example": "shutdown /r /m \\\\SERVER01 /t 60"
+        },
+        {
+          "parameter": "/f",
+          "description": "実行中アプリケーションを警告なしで強制終了します。未保存データを失う可能性があります。",
+          "example": "shutdown /s /f /t 60"
+        },
+        {
+          "parameter": "/h /hybrid /o /fw",
+          "description": "休止状態、ハイブリッドシャットダウン、詳細ブートオプション、ファームウェアUI起動を指定します。",
+          "example": "shutdown /h\nshutdown /s /hybrid /t 0\nshutdown /r /o /t 0"
         }
       ]
     },
