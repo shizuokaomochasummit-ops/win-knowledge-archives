@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-22",
   "commands": [
     {
       "id": "CMD-001",
@@ -4164,9 +4164,9 @@
       "name": "Get-StoragePool",
       "title": "記憶域プールの状態確認",
       "description": "Windows記憶域スペースの記憶域プール情報を取得します。",
-      "syntax": "Get-StoragePool",
+      "syntax": "Get-StoragePool [-FriendlyName <名前>] [-HealthStatus <状態>] [-IsPrimordial <True|False>]",
       "usage": "記憶域スペースやプール障害の初期調査。",
-      "example": "Get-StoragePool | Format-Table FriendlyName,HealthStatus,OperationalStatus,Size",
+      "example": "Get-StoragePool\nGet-StoragePool -IsPrimordial $false\nGet-StoragePool -HealthStatus Warning",
       "caution": "表示結果だけで物理ディスクの健全性を断定しないでください。修復・リセット操作の前に構成とバックアップを確認します。",
       "privilege": "管理者権限を推奨",
       "windows": [
@@ -4185,9 +4185,24 @@
       "sourceUrl": "https://learn.microsoft.com/powershell/module/storage/get-storagepool",
       "options": [
         {
-          "parameter": "-IsPrimordial",
-          "description": "プライマリ記憶域プールを含めるかどうかを指定します。",
+          "parameter": "-FriendlyName <名前>",
+          "description": "ストレージプールの表示名で対象を絞り込みます。ワイルドカードも使用できます。",
+          "example": "Get-StoragePool -FriendlyName 'Pool*'"
+        },
+        {
+          "parameter": "-IsPrimordial <True|False>",
+          "description": "Primordialプールかどうかで絞り込みます。通常の作成済みプールを確認する場合は $false を指定します。",
           "example": "Get-StoragePool -IsPrimordial $false"
+        },
+        {
+          "parameter": "-HealthStatus <状態>",
+          "description": "Healthy、Warning、Unhealthy、未知などの正常性状態で絞り込みます。",
+          "example": "Get-StoragePool -HealthStatus Warning"
+        },
+        {
+          "parameter": "-CimSession <セッション>",
+          "description": "CIMセッションを介してリモートコンピューターのストレージプールを取得します。",
+          "example": "$s = New-CimSession -ComputerName SERVER01; Get-StoragePool -CimSession $s"
         }
       ]
     },
@@ -4198,9 +4213,9 @@
       "name": "Get-VirtualDisk",
       "title": "仮想ディスクの状態確認",
       "description": "記憶域スペースの仮想ディスク構成と状態を取得します。",
-      "syntax": "Get-VirtualDisk",
+      "syntax": "Get-VirtualDisk [-FriendlyName <名前>] [-HealthStatus <状態>] [-IsSnapshot <True|False>]",
       "usage": "仮想ディスクの正常性や冗長性の調査。",
-      "example": "Get-VirtualDisk | Format-Table FriendlyName,HealthStatus,OperationalStatus,ResiliencySettingName",
+      "example": "Get-VirtualDisk\nGet-VirtualDisk -HealthStatus Warning\nGet-VirtualDisk -FriendlyName 'VDisk01'",
       "caution": "異常時に削除・修復・再構成を急がず、物理ディスクとプールの状態、バックアップを先に確認してください。",
       "privilege": "管理者権限を推奨",
       "windows": [
@@ -4219,9 +4234,24 @@
       "sourceUrl": "https://learn.microsoft.com/powershell/module/storage/get-virtualdisk",
       "options": [
         {
-          "parameter": "-FriendlyName",
-          "description": "仮想ディスクの表示名で絞り込みます。",
-          "example": "Get-VirtualDisk -FriendlyName 'Data*'"
+          "parameter": "-FriendlyName <名前>",
+          "description": "仮想ディスクの表示名で対象を絞り込みます。",
+          "example": "Get-VirtualDisk -FriendlyName 'VDisk01'"
+        },
+        {
+          "parameter": "-HealthStatus <状態>",
+          "description": "仮想ディスクの正常性状態で絞り込みます。",
+          "example": "Get-VirtualDisk -HealthStatus Warning"
+        },
+        {
+          "parameter": "-IsSnapshot <True|False>",
+          "description": "スナップショット仮想ディスクかどうかで絞り込みます。",
+          "example": "Get-VirtualDisk -IsSnapshot $true"
+        },
+        {
+          "parameter": "-CimSession <セッション>",
+          "description": "CIMセッション経由でリモートコンピューターの仮想ディスクを取得します。",
+          "example": "$s = New-CimSession -ComputerName SERVER01; Get-VirtualDisk -CimSession $s"
         }
       ]
     },
@@ -4536,9 +4566,9 @@
       "name": "Get-StorageJob",
       "title": "記憶域ジョブの進行状況確認",
       "description": "記憶域サブシステムで実行中のジョブと進行状況を取得します。",
-      "syntax": "Get-StorageJob",
+      "syntax": "Get-StorageJob [-Name <名前>] [-JobState <状態>] [-StoragePool <プール>] [-VirtualDisk <仮想ディスク>]",
       "usage": "記憶域の最適化・修復・再構築などの進行状況確認。",
-      "example": "Get-StorageJob | Format-Table Name,JobState,PercentComplete,ElapsedTime",
+      "example": "Get-StorageJob\nGet-StorageJob -JobState Running\nGet-StorageJob -StoragePool (Get-StoragePool -FriendlyName 'Pool01')",
       "caution": "ジョブの停止やストレージ構成変更を急がず、対象プール・ディスクの状態とベンダー手順を確認してください。",
       "privilege": "管理者権限を推奨",
       "windows": [
@@ -4557,9 +4587,24 @@
       "sourceUrl": "https://learn.microsoft.com/powershell/module/storage/get-storagejob",
       "options": [
         {
-          "parameter": "-Name",
-          "description": "記憶域ジョブ名で対象を絞り込みます。",
-          "example": "Get-StorageJob -Name '*Repair*'"
+          "parameter": "-Name <名前>",
+          "description": "ストレージジョブ名で対象を絞り込みます。",
+          "example": "Get-StorageJob -Name 'Repair*'"
+        },
+        {
+          "parameter": "-JobState <状態>",
+          "description": "ジョブの状態（実行中・一時停止・完了など）で絞り込みます。",
+          "example": "Get-StorageJob -JobState Running"
+        },
+        {
+          "parameter": "-StoragePool <プール>",
+          "description": "指定したストレージプールに関連するジョブを取得します。",
+          "example": "Get-StorageJob -StoragePool (Get-StoragePool -FriendlyName 'Pool01')"
+        },
+        {
+          "parameter": "-VirtualDisk <仮想ディスク>",
+          "description": "指定した仮想ディスクに関連するジョブを取得します。",
+          "example": "Get-StorageJob -VirtualDisk (Get-VirtualDisk -FriendlyName 'VDisk01')"
         }
       ]
     },
