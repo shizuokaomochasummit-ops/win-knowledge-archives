@@ -305,7 +305,6 @@
     <option value="all">すべて</option>
     <option value="stopcode">Stop Code</option>
     <option value="eventid">Windowsイベントビューアー（Event ID）</option>
-    <option value="manufacturer_event">メーカー独自イベントコード</option>
     <option value="errorcode">Windowsエラーコード</option>
     <option value="windows_issue">Windows障害情報（メーカー情報含む）</option>
     <option value="nas">NAS障害情報（BUFFALO／I-O DATA等）</option>
@@ -2025,7 +2024,8 @@
         if (!maker || !tokens.some(token => maker.includes(token.toLowerCase()))) return false;
         if (excluded.test(String(record.title || ""))) return false;
         if (record.sourceType !== "manufacturer_official" && record.sourceType !== "web_unclassified") return false;
-        return record.type === "windows_issue" || record.type === "stopcode" || record.type === "eventid" || record.type === "troubleshooting";
+        return record.type === "windows_issue" || record.type === "stopcode" || record.type === "troubleshooting" ||
+          (record.type === "eventid" && record.eventIdCategory === "manufacturer_event");
       });
 
       const heading = document.createElement("p");
@@ -2094,12 +2094,11 @@
 
     const items = allItems().filter(item => {
       const categoryMatch =
-        category === "all" ||
+        (category === "all" && item.eventIdCategory !== "manufacturer_event") ||
         (category === "drafts" && item._verificationStatus === "unverified") ||
         (category === "nas" && String(item.deviceCategory || "").toLowerCase() === "nas") ||
         (category === "eventid" && item.type === "eventid" && item.eventIdCategory !== "manufacturer_event") ||
-        (category === "manufacturer_event" && item.type === "eventid" && item.eventIdCategory === "manufacturer_event") ||
-        (!["drafts", "nas", "eventid", "manufacturer_event"].includes(category) && item.type === category);
+        (!["drafts", "nas", "eventid"].includes(category) && item.type === category);
 
       const osMatch = category !== "eventid" || eventOsMatch(item);
       const wordMatch = !word || normalize(item).includes(word);
@@ -2108,7 +2107,7 @@
     });
 
     const categoryLabels = {
-      all: "全ナレッジ", stopcode: "Stop Code", eventid: "Windowsイベントビューアー（Event ID）", manufacturer_event: "メーカー独自イベントコード",
+      all: "全ナレッジ", stopcode: "Stop Code", eventid: "Windowsイベントビューアー（Event ID）",
       errorcode: "Windowsエラーコード", windows_issue: "Windows障害情報",
       nas: "NAS障害情報", troubleshooting_reference: "対処・トラシュー",
       eventlog_reference: "イベントログ診断", drafts: "未確認情報"
