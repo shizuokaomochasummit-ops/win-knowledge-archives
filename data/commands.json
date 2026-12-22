@@ -290,10 +290,10 @@
       "name": "sfc",
       "title": "システムファイルチェッカー",
       "description": "保護されたWindowsシステムファイルを検査・修復します。",
-      "syntax": "sfc /scannow",
+      "syntax": "sfc [/scannow] [/verifyonly] [/scanfile=<ファイル>] [/verifyfile=<ファイル>] [/offwindir=<オフラインWindowsフォルダー> /offbootdir=<オフライン起動フォルダー> [/offlogfile=<ログファイル>]]",
       "usage": "システムファイル破損が疑われる場合。",
-      "example": "sfc /scannow",
-      "caution": "修復処理を行います。管理者として実行し、完了まで中断しないでください。",
+      "example": "sfc /scannow\nsfc /verifyonly\nsfc /scanfile=C:\\Windows\\System32\\kernel32.dll\nsfc /scannow /offbootdir=D:\\ /offwindir=D:\\Windows",
+      "caution": "管理者権限が必要です。/scannowや/scanfileは修復を試みます。オフライン修復ではWinRE等で対象Windowsのドライブ文字を確認してから/offbootdirと/offwindirを指定してください。検査完了までウィンドウを閉じないでください。",
       "privilege": "管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -338,10 +338,10 @@
       "name": "DISM",
       "title": "Windowsイメージの検査・修復",
       "description": "Windowsコンポーネントストアの状態を確認・修復します。",
-      "syntax": "DISM /Online /Cleanup-Image /RestoreHealth",
+      "syntax": "DISM.exe {/Online | /Image:<オフラインイメージのパス>} /Cleanup-Image {/CheckHealth | /ScanHealth | /RestoreHealth} [/Source:<修復ソース>] [/LimitAccess]",
       "usage": "SFCで修復できない場合などの調査・修復。",
-      "example": "DISM /Online /Cleanup-Image /CheckHealth\nDISM /Online /Cleanup-Image /ScanHealth\nDISM /Online /Cleanup-Image /RestoreHealth",
-      "caution": "RestoreHealthは修復処理です。環境によりWindows Updateや修復ソースへのアクセスが必要です。",
+      "example": "DISM.exe /Online /Cleanup-Image /CheckHealth\nDISM.exe /Online /Cleanup-Image /ScanHealth\nDISM.exe /Online /Cleanup-Image /RestoreHealth\nDISM.exe /Online /Cleanup-Image /RestoreHealth /Source:C:\\RepairSource\\Windows /LimitAccess",
+      "caution": "管理者として実行します。RestoreHealthは修復処理で、通常はWindows Update等から修復ファイルを取得します。取得できない場合は、対象OS・エディション・アーキテクチャに合う修復ソースを指定します。/LimitAccessはWindows Updateへの接続を禁止します。",
       "privilege": "管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -359,18 +359,8 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/dism",
       "options": [
         {
-          "parameter": "/Online",
-          "description": "現在起動しているWindowsを対象に操作します。",
-          "example": "DISM /Online /Cleanup-Image /CheckHealth"
-        },
-        {
-          "parameter": "/Cleanup-Image",
-          "description": "Windowsイメージのコンポーネントストアを対象にします。",
-          "example": "DISM /Online /Cleanup-Image /ScanHealth"
-        },
-        {
           "parameter": "/CheckHealth",
-          "description": "コンポーネントストアに破損フラグがあるかを素早く確認します。",
+          "description": "コンポーネントストアに破損フラグがあるかを確認します。",
           "example": "DISM /Online /Cleanup-Image /CheckHealth"
         },
         {
@@ -380,8 +370,18 @@
         },
         {
           "parameter": "/RestoreHealth",
-          "description": "コンポーネントストアの破損を検出・修復します。修復ソースが必要な場合があります。",
+          "description": "コンポーネントストアの破損を検出して修復を試みます。",
           "example": "DISM /Online /Cleanup-Image /RestoreHealth"
+        },
+        {
+          "parameter": "/Source",
+          "description": "修復に使用するファイルの場所を指定します。",
+          "example": "DISM /Online /Cleanup-Image /RestoreHealth /Source:C:\\RepairSource\\Windows"
+        },
+        {
+          "parameter": "/LimitAccess",
+          "description": "修復時にWindows Updateへ接続しないようにします。",
+          "example": "DISM /Online /Cleanup-Image /RestoreHealth /Source:C:\\RepairSource\\Windows /LimitAccess"
         }
       ]
     },
@@ -9859,10 +9859,10 @@
       "name": "reagentc",
       "title": "Windows回復環境（WinRE）の構成管理",
       "description": "Windows回復環境の状態確認、有効・無効化、回復イメージの場所設定などを行います。",
-      "syntax": "reagentc /info | /enable | /disable | /boottore",
+      "syntax": "reagentc.exe {/info [/target <オフラインWindows>] | /enable [/auditmode] [/osguid <BCD GUID>] | /disable | /boottore | /setreimage /path <WinREイメージの場所> [/target <オフラインWindows>]}",
       "usage": "WinREが有効かどうか、回復環境の配置先、回復起動設定の確認。",
-      "example": "reagentc /info",
-      "caution": "WinREの無効化やイメージ配置変更は回復機能に影響します。BitLockerや回復パーティション構成も確認し、変更前に回復手段を確保してください。",
+      "example": "reagentc /info\nreagentc /boottore\nreagentc /enable",
+      "caution": "/infoで現在のWinRE状態と場所を確認してから操作します。/disableは回復環境を無効化し、回復機能が使えなくなる場合があります。/setreimageは指定先のWinREイメージを登録するため、パスとイメージの正当性を確認してください。BitLocker/デバイス暗号化環境では回復キーを事前に確保してください。",
       "privilege": "管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -9884,28 +9884,28 @@
       "options": [
         {
           "parameter": "/info",
-          "description": "Windows回復環境の状態と構成情報を表示します。",
+          "description": "Windows REの状態と構成情報を表示します。",
           "example": "reagentc /info"
         },
         {
           "parameter": "/enable",
-          "description": "Windows回復環境を有効にします。",
+          "description": "Windows REを有効にします。",
           "example": "reagentc /enable"
         },
         {
           "parameter": "/disable",
-          "description": "Windows回復環境を無効にします。",
+          "description": "Windows REを無効にします。",
           "example": "reagentc /disable"
         },
         {
           "parameter": "/boottore",
-          "description": "次回起動時にWindows回復環境へ移行するよう設定します。",
+          "description": "次回起動時にWindows REへ移行するよう設定します。",
           "example": "reagentc /boottore"
         },
         {
-          "parameter": "/setreimage /path <パス>",
-          "description": "回復環境イメージの場所を設定します。",
-          "example": "reagentc /setreimage /path C:\\Recovery\\WindowsRE"
+          "parameter": "/setreimage",
+          "description": "Windows RE起動イメージの場所を登録します。",
+          "example": "reagentc /setreimage /path S:\\Recovery\\WindowsRE"
         }
       ]
     },
@@ -9977,8 +9977,8 @@
       "description": "Windows回復環境（WinRE）から、MBR、ブートセクター、BCDストア、Windowsインストールの検出などブート関連の修復を行います。",
       "syntax": "bootrec /FixMbr | /FixBoot | /ScanOs | /RebuildBcd",
       "usage": "Windowsが起動しない場合のブート構成トラブル調査・修復。",
-      "example": "bootrec /ScanOs",
-      "caution": "Windows 回復環境（WinRE）のコマンドプロンプトで使用します。/FixMbr はMBRブートコードを書き換え、/FixBoot はシステムパーティションのブートセクターを書き換えます。UEFI/GPT構成や現在の起動方式を確認し、ディスク・BCDをバックアップしてから実行してください。状況によってはStartup Repairやbcdboot等が適切です。",
+      "example": "bootrec /ScanOs\nbootrec /RebuildBcd",
+      "caution": "Windows回復環境（WinRE）のコマンドプロンプトで使用します。/FixMbrはMBRブートコード、/FixBootはシステムパーティションのブートセクターを書き換えます。UEFI/GPT環境では適用可否や復旧方法が異なるため、起動方式・パーティション構成・BitLocker回復キーを確認し、安易に実行しないでください。",
       "privilege": "Windows回復環境で管理者相当の操作が必要",
       "windows": [
         "Windows 10",
@@ -10002,12 +10002,12 @@
       "options": [
         {
           "parameter": "/FixMbr",
-          "description": "互換性のあるMBRを書き込みます。既存のパーティションテーブルは上書きしません。",
+          "description": "互換性のあるMBRを書き込みます。パーティションテーブルは変更しません。",
           "example": "bootrec /FixMbr"
         },
         {
           "parameter": "/FixBoot",
-          "description": "システムパーティションへ新しいブートセクターを書き込みます。",
+          "description": "システムパーティションに新しいブートセクターを書き込みます。",
           "example": "bootrec /FixBoot"
         },
         {
