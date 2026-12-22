@@ -736,7 +736,10 @@
       ],
       "keywords": [
         "service",
-        "status"
+        "status",
+        "dependency",
+        "spooler",
+        "start type"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
@@ -756,6 +759,21 @@
           "parameter": "-ComputerName",
           "description": "リモートコンピューターのサービスを取得します。",
           "example": "Get-Service -ComputerName SERVER01"
+        },
+        {
+          "parameter": "-DependentServices",
+          "description": "指定サービスに依存するサービスを含めて表示します。",
+          "example": "Get-Service -Name \"Spooler\" -DependentServices"
+        },
+        {
+          "parameter": "-RequiredServices",
+          "description": "指定サービスが依存しているサービスを含めて表示します。",
+          "example": "Get-Service -Name \"Spooler\" -RequiredServices"
+        },
+        {
+          "parameter": "-DisplayName <表示名>",
+          "description": "サービスの表示名で対象を指定します。",
+          "example": "Get-Service -DisplayName \"*Print*\""
         }
       ]
     },
@@ -6794,6 +6812,93 @@
           "parameter": "-InstanceId <GUID>",
           "description": "CIMセッションのインスタンスIDで絞り込みます。",
           "example": "Get-CimSession -InstanceId $session.InstanceId"
+        }
+      ]
+    },
+    {
+      "id": "PS-109",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-CimClass",
+      "title": "CIMクラス・プロパティ定義の確認",
+      "description": "CIMリポジトリで利用可能なクラス定義を取得します。",
+      "syntax": "Get-CimClass -ClassName <クラス名>",
+      "usage": "CIM/WMIで参照可能なクラス、メソッド、プロパティの調査。",
+      "example": "Get-CimClass -ClassName Win32_Service | Select-Object CimClassName,CimClassProperties",
+      "caution": "クラス定義を取得するコマンドであり、対象機器の実データを取得するものではありません。実データにはGet-CimInstanceを使用します。",
+      "privilege": "通常は不要。リモート接続では接続権限が必要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "cim",
+        "wmi",
+        "class",
+        "property",
+        "win32"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-cimclass",
+      "options": [
+        {
+          "parameter": "-ClassName <名前>",
+          "description": "取得するCIMクラス名を指定します。ワイルドカードを使用できます。",
+          "example": "Get-CimClass -ClassName \"Win32_*Service*\""
+        },
+        {
+          "parameter": "-Namespace <名前空間>",
+          "description": "検索対象のCIM名前空間を指定します。",
+          "example": "Get-CimClass -Namespace \"root/cimv2\" -ClassName Win32_Service"
+        },
+        {
+          "parameter": "-CimSession <セッション>",
+          "description": "既存のCIMセッションを使用してリモートクラス定義を取得します。",
+          "example": "Get-CimClass -CimSession $session -ClassName Win32_OperatingSystem"
+        }
+      ]
+    },
+    {
+      "id": "PS-110",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-CimAssociatedInstance",
+      "title": "CIM関連インスタンスの確認",
+      "description": "指定したCIMインスタンスに関連付けられたインスタンスを取得します。",
+      "syntax": "Get-CimAssociatedInstance -InputObject <CIMインスタンス>",
+      "usage": "CIM/WMIの関連付けをたどり、関連する機器情報や構成情報を参照します。",
+      "example": "$os = Get-CimInstance Win32_OperatingSystem\nGet-CimAssociatedInstance -InputObject $os",
+      "caution": "取得結果はCIMプロバイダーが公開する関連付けに依存します。大量の関連情報をたどる場合は対象を絞ってください。",
+      "privilege": "対象クラス・プロバイダーに応じた読み取り権限",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "cim",
+        "wmi",
+        "association",
+        "related instance"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-cimassociatedinstance",
+      "options": [
+        {
+          "parameter": "-InputObject <CIMインスタンス>",
+          "description": "関連付けを調べる起点のCIMインスタンスを指定します。",
+          "example": "Get-CimInstance Win32_Service | Select-Object -First 1 | Get-CimAssociatedInstance"
+        },
+        {
+          "parameter": "-Association <クラス名>",
+          "description": "使用する関連付けクラスを指定します。",
+          "example": "Get-CimAssociatedInstance -InputObject $instance -Association Win32_DependentService"
+        },
+        {
+          "parameter": "-ResultClassName <クラス名>",
+          "description": "取得結果のクラスを指定して絞り込みます。",
+          "example": "Get-CimAssociatedInstance -InputObject $instance -ResultClassName Win32_Service"
         }
       ]
     }
