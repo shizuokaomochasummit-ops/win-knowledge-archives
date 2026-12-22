@@ -4179,7 +4179,7 @@
       "name": "Get-NetRoute",
       "title": "Windowsルーティングテーブルの確認",
       "description": "IPv4・IPv6のルーティングテーブルを取得します。宛先プレフィックス、メトリック、インターフェイス、NextHopを確認し、経路選択の問題を調査します。",
-      "syntax": "Get-NetRoute [-AddressFamily <AddressFamily>] [-DestinationPrefix <String>]",
+      "syntax": "Get-NetRoute [[-DestinationPrefix] <String[]>] [-InterfaceIndex <UInt32[]>] [-InterfaceAlias <String[]>] [-NextHop <String[]>] [-AddressFamily <AddressFamily[]>] [-RouteMetric <UInt16[]>] [-PolicyStore <String>] [-IncludeAllCompartments]",
       "usage": "複数NIC・VPN・デフォルトゲートウェイの経路選択問題を調査。",
       "example": "Get-NetRoute -AddressFamily IPv4 | Sort-Object RouteMetric | Format-Table DestinationPrefix,NextHop,InterfaceAlias,RouteMetric -AutoSize",
       "caution": "複数のルートが存在する場合はプレフィックス長とメトリックなどにより選択されます。表示順だけで実際の経路を断定しないでください。",
@@ -4202,24 +4202,44 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netroute",
       "options": [
         {
-          "parameter": "-AddressFamily",
-          "description": "IPv4またはIPv6を指定します。",
-          "example": "Get-NetRoute -AddressFamily IPv4"
-        },
-        {
           "parameter": "-DestinationPrefix",
           "description": "宛先ネットワークプレフィックスで絞り込みます。",
           "example": "Get-NetRoute -DestinationPrefix '0.0.0.0/0'"
         },
         {
           "parameter": "-InterfaceAlias",
-          "description": "インターフェイス名で絞り込みます。",
+          "description": "ネットワークインターフェイス名で絞り込みます。",
           "example": "Get-NetRoute -InterfaceAlias Ethernet"
         },
         {
+          "parameter": "-InterfaceIndex",
+          "description": "ネットワークインターフェイス番号で絞り込みます。",
+          "example": "Get-NetRoute -InterfaceIndex 12"
+        },
+        {
+          "parameter": "-NextHop",
+          "description": "次ホップのIPアドレスで絞り込みます。",
+          "example": "Get-NetRoute -NextHop 192.0.2.1"
+        },
+        {
+          "parameter": "-AddressFamily",
+          "description": "IPv4またはIPv6で絞り込みます。",
+          "example": "Get-NetRoute -AddressFamily IPv6"
+        },
+        {
+          "parameter": "-RouteMetric",
+          "description": "ルートメトリックで絞り込みます。",
+          "example": "Get-NetRoute -RouteMetric 25"
+        },
+        {
           "parameter": "-PolicyStore",
-          "description": "ActiveStoreやPersistentStoreなど、取得するルートストアを指定します。",
+          "description": "ActiveStoreまたはPersistentStoreを指定します。",
           "example": "Get-NetRoute -PolicyStore ActiveStore"
+        },
+        {
+          "parameter": "-IncludeAllCompartments",
+          "description": "すべてのネットワークコンパートメントのルートを含めます。",
+          "example": "Get-NetRoute -IncludeAllCompartments"
         }
       ]
     },
@@ -5808,7 +5828,7 @@
       "name": "Get-DnsClientCache",
       "title": "Windows DNSクライアントキャッシュの確認",
       "description": "ローカルDNSリゾルバーキャッシュに保存されている名前解決情報を取得します。",
-      "syntax": "Get-DnsClientCache [-Entry <String>] [-Type <UInt32>]",
+      "syntax": "Get-DnsClientCache [[-Entry] <String[]>] [-Name <String[]>] [-Type <Type[]>] [-Status <Status[]>] [-Section <Section[]>] [-TimeToLive <UInt32[]>] [-Data <String[]>]",
       "usage": "特定端末だけ名前解決結果が異なる場合や古いDNS情報が残る場合の調査。",
       "example": "Get-DnsClientCache | Sort-Object Entry | Format-Table Entry,RecordName,RecordType,Status,Data -AutoSize",
       "caution": "クライアント側キャッシュです。DNSサーバー側キャッシュや権威ゾーンとは別物として確認してください。",
@@ -5833,8 +5853,33 @@
       "options": [
         {
           "parameter": "-Entry",
-          "description": "キャッシュエントリの種類で絞り込みます。",
-          "example": "Get-DnsClientCache -Entry *"
+          "description": "DNSキャッシュエントリ名で絞り込みます。",
+          "example": "Get-DnsClientCache -Entry example.com"
+        },
+        {
+          "parameter": "-Name",
+          "description": "レコード名で絞り込みます。",
+          "example": "Get-DnsClientCache -Name host.example.com"
+        },
+        {
+          "parameter": "-Type",
+          "description": "A、AAAA、MX、PTRなどのレコード種別で絞り込みます。",
+          "example": "Get-DnsClientCache -Type A"
+        },
+        {
+          "parameter": "-Status",
+          "description": "Success、NotExist、NoRecordsなどの状態で絞り込みます。",
+          "example": "Get-DnsClientCache -Status Success"
+        },
+        {
+          "parameter": "-Section",
+          "description": "Answer、Authority、Additionalのセクションで絞り込みます。",
+          "example": "Get-DnsClientCache -Section Answer"
+        },
+        {
+          "parameter": "-TimeToLive",
+          "description": "残存TTL（秒）で絞り込みます。",
+          "example": "Get-DnsClientCache -TimeToLive 300"
         }
       ]
     },
@@ -15004,7 +15049,7 @@
       "name": "Get-NetIPAddress",
       "title": "IPアドレス設定の確認",
       "description": "ローカルコンピューターのIPv4・IPv6アドレスと、インターフェイスやアドレス状態などの情報を取得します。",
-      "syntax": "Get-NetIPAddress [-AddressFamily <AddressFamily>] [-InterfaceAlias <String>]",
+      "syntax": "Get-NetIPAddress [[-IPAddress] <String[]>] [-InterfaceIndex <UInt32[]>] [-InterfaceAlias <String[]>] [-AddressFamily <AddressFamily[]>] [-Type <Type[]>] [-PrefixLength <Byte[]>] [-AddressState <AddressState[]>]",
       "usage": "IPアドレスの重複・未設定・誤ったインターフェイス割当ての調査。",
       "example": "Get-NetIPAddress | Format-Table InterfaceAlias,AddressFamily,IPAddress,PrefixLength,AddressState -AutoSize",
       "caution": "一時アドレスやリンクローカルアドレスも表示されます。アドレス状態と利用中のインターフェイスを併せて確認してください。",
@@ -15023,7 +15068,38 @@
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netipaddress",
-      "options": []
+      "options": [
+        {
+          "parameter": "-IPAddress",
+          "description": "取得対象のIPアドレスを指定します。",
+          "example": "Get-NetIPAddress -IPAddress 192.0.2.10"
+        },
+        {
+          "parameter": "-InterfaceAlias",
+          "description": "ネットワークインターフェイス名で絞り込みます。",
+          "example": "Get-NetIPAddress -InterfaceAlias Ethernet"
+        },
+        {
+          "parameter": "-InterfaceIndex",
+          "description": "ネットワークインターフェイス番号で絞り込みます。",
+          "example": "Get-NetIPAddress -InterfaceIndex 12"
+        },
+        {
+          "parameter": "-AddressFamily",
+          "description": "IPv4またはIPv6で絞り込みます。",
+          "example": "Get-NetIPAddress -AddressFamily IPv4"
+        },
+        {
+          "parameter": "-PrefixLength",
+          "description": "サブネットプレフィックス長で絞り込みます。",
+          "example": "Get-NetIPAddress -PrefixLength 24"
+        },
+        {
+          "parameter": "-AddressState",
+          "description": "重複アドレス検出などのアドレス状態で絞り込みます。",
+          "example": "Get-NetIPAddress -AddressState Preferred"
+        }
+      ]
     },
     {
       "id": "PS-247",
@@ -15796,7 +15872,7 @@
       "name": "Set-DnsClientServerAddress",
       "title": "DNSサーバーアドレスの設定",
       "description": "ネットワークインターフェイスに関連付けられたDNSサーバーIPアドレスを設定またはDHCP指定値へリセットします。",
-      "syntax": "Set-DnsClientServerAddress [-InterfaceAlias] <String[]> [-ServerAddresses <String[]>] [-ResetServerAddresses] [-Validate] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob] [-WhatIf] [-Confirm]\nSet-DnsClientServerAddress -InterfaceIndex <UInt32[]> [-ServerAddresses <String[]>] [-ResetServerAddresses] [-Validate] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob] [-WhatIf] [-Confirm]",
+      "syntax": "Set-DnsClientServerAddress [-InterfaceAlias] <String[]> [-ServerAddresses <String[]>] [-Validate] [-ResetServerAddresses] [-PassThru] [-WhatIf] [-Confirm]\nSet-DnsClientServerAddress -InterfaceIndex <UInt32[]> [-ServerAddresses <String[]>] [-Validate] [-ResetServerAddresses] [-PassThru] [-WhatIf] [-Confirm]\nSet-DnsClientServerAddress -InputObject <CimInstance[]> [-ServerAddresses <String[]>] [-Validate] [-ResetServerAddresses] [-PassThru] [-WhatIf] [-Confirm]",
       "usage": "NICの優先・代替DNSサーバーを設定。",
       "example": "Set-DnsClientServerAddress -InterfaceAlias 'Ethernet' -ServerAddresses ('192.0.2.10','192.0.2.11') -WhatIf",
       "caution": "静的DNS設定はDHCP構成を上書きします。誤設定で名前解決やドメインログオンに影響するため、変更前の値を記録してください。-WhatIfで確認してから実行し、VPN・NIC・GPOの設定との整合を確認してください。",
@@ -15815,7 +15891,38 @@
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dnsclient/set-dnsclientserveraddress",
-      "options": []
+      "options": [
+        {
+          "parameter": "-InterfaceAlias",
+          "description": "DNSサーバーを設定するネットワークインターフェイス名を指定します。",
+          "example": "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 192.0.2.53 -WhatIf"
+        },
+        {
+          "parameter": "-InterfaceIndex",
+          "description": "ネットワークインターフェイス番号で対象を指定します。",
+          "example": "Set-DnsClientServerAddress -InterfaceIndex 12 -ResetServerAddresses -WhatIf"
+        },
+        {
+          "parameter": "-ServerAddresses",
+          "description": "設定するDNSサーバーのIPアドレスを指定します。",
+          "example": "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses ('192.0.2.53','192.0.2.54') -WhatIf"
+        },
+        {
+          "parameter": "-ResetServerAddresses",
+          "description": "DNSサーバーアドレスを既定値（通常はDHCPから取得する値）に戻します。",
+          "example": "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ResetServerAddresses -WhatIf"
+        },
+        {
+          "parameter": "-Validate",
+          "description": "設定するDNSサーバーアドレスが応答するか検証します。-ServerAddressesと併用します。",
+          "example": "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 192.0.2.53 -Validate -WhatIf"
+        },
+        {
+          "parameter": "-PassThru",
+          "description": "変更後のDNSクライアント設定オブジェクトを出力します。",
+          "example": "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 192.0.2.53 -PassThru -WhatIf"
+        }
+      ]
     },
     {
       "id": "PS-279",
