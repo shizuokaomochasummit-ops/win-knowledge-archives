@@ -4275,7 +4275,7 @@ jobs:
               "count": len(drafts),
               "notice": (
                   "これは自動生成された確認用下書きです。"
-                  "正式ナレッジには自動登録されません。"
+                  "自動監査に合格した項目のみ正式データへ登録されます。"
               ),
               "excluded": excluded,
               "knowledge": drafts
@@ -4534,32 +4534,67 @@ jobs:
                   parts.append(event_provider(item))
               return "|".join(parts)
 
-          def is_complete(item):
-              if not isinstance(item, dict) or item.get("type") not in ("stopcode", "eventid", "windows_issue"):
-                  return False
-              # Stop Codeの索引レコードは、公式一覧で番号・名称・出典が
-              # 確認できていれば原因未記載でも収録する。原因を推測で補わない。
-              required_fields = ["id", "title", "code", "description", "sourceUrl"]
-              is_index = item.get("knowledgeLevel") == "index"
-              if item.get("type") in ("stopcode", "eventid") and not is_index:
-                  required_fields.extend(["solution", "cause", "steps"])
-              elif item.get("type") == "windows_issue":
-                  required_fields.extend(["solution", "cause", "steps"])
-              for field in required_fields:
-                  value = item.get(field)
-                  if field == "steps":
-                      if not isinstance(value, list) or not value:
-                          return False
-                  elif not as_text(value):
-                      return False
-              if not as_text(item.get("sourceUrl")).startswith("https://"):
-                  return False
-              if is_index:
-                  if item.get("type") == "stopcode" and item.get("sourceType") != "microsoft_official":
-                      return False
-                  if item.get("type") == "eventid" and item.get("sourceType") not in ("microsoft_official", "manufacturer_official"):
-                      return False
-              return True
+          def has_scope(item):
+              def present(value):
+                  if isinstance(value, list):
+                      return any(str(v).strip() for v in value)
+                  return bool(str(value or "").strip())
+              return present(item.get("windows")) or present(item.get("server"))
+
+          def audit_reason(item):
+              if not isinstance(item, dict):
+                  return "不正なレコード形式"
+              kind = item.get("type")
+              if kind not in ("stopcode", "eventid", "windows_issue"):
+                  return "未対応のデータ種別"
+              source_type = str(item.get("sourceType") or "").strip().lower()
+              if source_type not in ("microsoft_official", "manufacturer_official"):
+                  return "公式情報源としての分類が未確定"
+              source_url = as_text(item.get("sourceUrl"))
+              parsed = urlparse(source_url)
+              if parsed.scheme != "https" or not parsed.hostname:
+                  return "HTTPSの出典URLがない"
+              host = parsed.hostname.lower()
+              if source_type == "microsoft_official" and not (
+                  host == "microsoft.com" or host.endswith(".microsoft.com")
+                  or host == "windows.com" or host.endswith(".windows.com")
+              ):
+                  return "Microsoft公式ドメインとURLが一致しない"
+              if source_type == "manufacturer_official" and not as_text(item.get("manufacturer")):
+                  return "メーカー公式情報だがメーカー名がない"
+              for field in ("id", "title", "description"):
+                  if not as_text(item.get(field)):
+                      return field + " が空欄"
+              if len(as_text(item.get("description"))) < 30:
+                  return "障害内容の説明が短すぎる"
+              if not has_scope(item):
+                  return "Windows Client／Serverの適用範囲が不明"
+              if kind == "stopcode":
+                  if not re.search(r"0x[0-9a-f]{8}", as_text(item.get("code")), re.I):
+                      return "Stop Codeのコード形式が不正"
+              elif kind == "eventid":
+                  if not re.search(r"\b\d{1,6}\b", as_text(item.get("code"))):
+                      return "Event ID番号が確認できない"
+                  if not event_provider(item):
+                      return "Providerを特定できない"
+              elif kind == "windows_issue":
+                  if not as_text(item.get("cause")):
+                      return "原因の記載がない"
+                  if not as_text(item.get("solution")):
+                      return "対処方法の記載がない"
+                  if not as_text(item.get("steps")):
+                      return "具体的な手順がない"
+              if kind in ("stopcode", "eventid"):
+                  for field in ("cause", "solution", "steps"):
+                      if not as_text(item.get(field)):
+                          return field + " が空欄"
+              if len(as_text(item.get("cause"))) < 15:
+                  return "原因の根拠説明が短すぎる"
+              if len(as_text(item.get("solution"))) < 15:
+                  return "対処方法の説明が短すぎる"
+              if not as_text(item.get("steps")):
+                  return "具体的な手順がない"
+              return ""
 
           # 同一IDの既存ナレッジにも、今回確認したコントローラ参照情報を追記する。
           drafts_by_id = {
@@ -4584,33 +4619,88 @@ jobs:
 
           existing_ids = {str(x.get("id", "")) for x in existing if isinstance(x, dict)}
           existing_keys = {identity(x) for x in existing if isinstance(x, dict)}
+          existing_titles = {
+              norm(x.get("title")) for x in existing
+              if isinstance(x, dict) and norm(x.get("title"))
+          }
+          audit_counts = {"合格": 0, "要確認": 0, "重複": 0}
+          audit_reasons = {}
           selected = {}
           for item in drafts:
-              if not is_complete(item):
+              reason = audit_reason(item)
+              if reason:
+                  audit_counts["要確認"] += 1
+                  audit_reasons[reason] = audit_reasons.get(reason, 0) + 1
                   continue
-              item_id = str(item["id"]).strip()
               key = identity(item)
-              if item_id in existing_ids or key in existing_keys:
+              title_key = norm(item.get("title"))
+              if str(item.get("id", "")).strip() in existing_ids or key in existing_keys or title_key in existing_titles:
+                  audit_counts["重複"] += 1
                   continue
-              score = (len(as_text(item.get("cause"))), len(as_text(item.get("solution"))), len(as_text(item.get("steps"))))
+              score = (
+                  len(as_text(item.get("cause"))),
+                  len(as_text(item.get("solution"))),
+                  len(as_text(item.get("steps")))
+              )
               if key not in selected or score > selected[key][0]:
                   selected[key] = (score, item)
 
           additions = []
           today = datetime.now(timezone.utc).date().isoformat()
+          next_numbers = {"stopcode": 1, "eventid": 1, "windows_issue": 1}
+          prefixes = {"stopcode": "SC", "eventid": "EV", "windows_issue": "WI"}
+          for current in existing:
+              if not isinstance(current, dict):
+                  continue
+              kind = current.get("type")
+              prefix = prefixes.get(kind)
+              match = re.fullmatch(r"(" + prefix + r")-(\d{4})", str(current.get("id", ""))) if prefix else None
+              if match:
+                  next_numbers[kind] = max(next_numbers[kind], int(match.group(2)) + 1)
+
           for _, source in selected.values():
               item = dict(source)
+              kind = item["type"]
+              prefix = prefixes[kind]
+              item["id"] = f"{prefix}-{next_numbers[kind]:04d}"
+              next_numbers[kind] += 1
               item["steps"] = as_text(item.get("steps"))
               item["windows"] = as_text(item.get("windows"))
               item["server"] = as_text(item.get("server"))
               item["keywords"] = item.get("keywords") or item.get("matchedKeywords") or [item["title"], item["code"]]
+              item["autoAuditStatus"] = "passed"
+              item["autoAuditAt"] = today
               item["reviewStatus"] = "未確認"
               item["verificationStatus"] = "unverified"
               item["reliability"] = item.get("reliability") or "unassessed"
-              item["updatedAt"] = item.get("updatedAt") or today
+              item["updatedAt"] = today
               additions.append(item)
+              audit_counts["合格"] += 1
               existing_ids.add(str(item["id"]))
               existing_keys.add(identity(item))
+              existing_titles.add(norm(item.get("title")))
+
+          audit_report = {
+              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "draftCount": len(drafts),
+              "passedCount": len(additions),
+              "heldCount": audit_counts["要確認"],
+              "duplicateCount": audit_counts["重複"],
+              "registeredCount": len(additions),
+              "registeredTotal": len(existing) + len(additions),
+              "counts": audit_counts,
+              "holdReasons": audit_reasons,
+              "policy": {
+                  "officialSourcesOnly": True,
+                  "requiresExplicitClientOrServerScope": True,
+                  "eventIdRequiresProvider": True,
+                  "keepsReviewStatusUnconfirmed": True,
+                  "keepsVerificationStatusUnverified": True
+              }
+          }
+          audit_path = Path("data/windows/auto-registration-audit.json")
+          audit_path.write_text(json.dumps(audit_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          json.loads(audit_path.read_text(encoding="utf-8"))
 
           if additions or enriched_existing:
               main_data["knowledge"] = existing + additions
@@ -4631,7 +4721,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/windows/knowledge-drafts.json data/windows/knowledge.json
+          git add data/windows/knowledge-drafts.json data/windows/knowledge.json data/windows/auto-registration-audit.json
 
           if git diff --cached --quiet; then
             echo "変更がないためコミットをスキップします"
