@@ -4619,10 +4619,6 @@ jobs:
 
           existing_ids = {str(x.get("id", "")) for x in existing if isinstance(x, dict)}
           existing_keys = {identity(x) for x in existing if isinstance(x, dict)}
-          existing_titles = {
-              norm(x.get("title")) for x in existing
-              if isinstance(x, dict) and norm(x.get("title"))
-          }
           audit_counts = {"合格": 0, "要確認": 0, "重複": 0}
           audit_reasons = {}
           selected = {}
@@ -4634,7 +4630,7 @@ jobs:
                   continue
               key = identity(item)
               title_key = norm(item.get("title"))
-              if str(item.get("id", "")).strip() in existing_ids or key in existing_keys or title_key in existing_titles:
+              if str(item.get("id", "")).strip() in existing_ids or key in existing_keys:
                   audit_counts["重複"] += 1
                   continue
               score = (
@@ -4678,7 +4674,6 @@ jobs:
               audit_counts["合格"] += 1
               existing_ids.add(str(item["id"]))
               existing_keys.add(identity(item))
-              existing_titles.add(norm(item.get("title")))
 
           audit_report = {
               "updatedAt": datetime.now(timezone.utc).isoformat(),
