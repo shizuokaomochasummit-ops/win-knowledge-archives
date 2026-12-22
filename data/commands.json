@@ -12297,7 +12297,7 @@
       "name": "Get-PrinterDriver",
       "title": "プリンタードライバー情報の取得",
       "description": "印刷サーバーに登録されたプリンタードライバーの情報を取得します。",
-      "syntax": "Get-PrinterDriver [-Name <String[]>] [-ComputerName <String>]",
+      "syntax": "Get-PrinterDriver [[-Name] <String[]>] [-PrinterEnvironment <String[]>] [-ComputerName <String>] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]",
       "usage": "印刷障害時にドライバー名やバージョン、環境情報を確認します。",
       "example": "Get-PrinterDriver | Format-Table Name, Manufacturer, MajorVersion, DriverVersion -AutoSize",
       "caution": "利用可能なプロパティはWindowsのバージョンやドライバーにより異なります。リモート印刷サーバーを調査する場合は接続先を明示してください。",
@@ -12320,13 +12320,23 @@
       "options": [
         {
           "parameter": "-Name",
-          "description": "取得対象のプリンタードライバー名を指定します。",
+          "description": "取得対象のプリンタードライバー名を指定します。ワイルドカードを使用できます。",
           "example": "Get-PrinterDriver -Name '*Universal*'"
         },
         {
+          "parameter": "-PrinterEnvironment",
+          "description": "対象のプリンター環境（例: Windows x64）を指定します。",
+          "example": "Get-PrinterDriver -PrinterEnvironment 'Windows x64'"
+        },
+        {
           "parameter": "-ComputerName",
-          "description": "印刷サーバー名を指定します。",
-          "example": "Get-PrinterDriver -ComputerName PrintServer01"
+          "description": "ドライバーを取得するコンピューター名を指定します。",
+          "example": "Get-PrinterDriver -ComputerName 'PrintServer01'"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッションを使用してリモートコンピューターに接続します。",
+          "example": "$s = New-CimSession -ComputerName 'PrintServer01'; Get-PrinterDriver -CimSession $s"
         }
       ]
     },
@@ -12337,7 +12347,7 @@
       "name": "Get-PrinterPort",
       "title": "プリンターポート設定の取得",
       "description": "印刷サーバーに登録されたプリンターポートの構成情報を取得します。",
-      "syntax": "Get-PrinterPort [-Name <String[]>] [-ComputerName <String>]",
+      "syntax": "Get-PrinterPort [[-Name] <String[]>] [-ComputerName <String>] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]",
       "usage": "ネットワークプリンターの接続先IPアドレスやポート設定を確認し、印刷できない問題を調査します。",
       "example": "Get-PrinterPort | Format-Table Name, PrinterHostAddress, PortNumber, Protocol -AutoSize",
       "caution": "ポート種別によって取得できるプロパティが異なります。表示されたIPアドレスやポート番号が実際のプリンター設定と一致するか確認してください。",
@@ -12360,13 +12370,18 @@
       "options": [
         {
           "parameter": "-Name",
-          "description": "取得対象のポート名を指定します。",
-          "example": "Get-PrinterPort -Name 'IP_192.0.2.10'"
+          "description": "取得対象のポート名を指定します。ワイルドカードを使用できます。",
+          "example": "Get-PrinterPort -Name 'IP_*'"
         },
         {
           "parameter": "-ComputerName",
-          "description": "印刷サーバー名を指定します。",
-          "example": "Get-PrinterPort -ComputerName PrintServer01"
+          "description": "ポート情報を取得するコンピューター名を指定します。",
+          "example": "Get-PrinterPort -ComputerName 'PrintServer01'"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッションを使用してリモートコンピューターのポート情報を取得します。",
+          "example": "$s = New-CimSession -ComputerName 'PrintServer01'; Get-PrinterPort -CimSession $s"
         }
       ]
     },
@@ -12536,7 +12551,7 @@
       "name": "Get-PrintConfiguration",
       "title": "プリンターの印刷設定取得",
       "description": "指定したプリンターの印刷構成設定を取得します。両面印刷、カラー、用紙、解像度などの設定確認に使用します。",
-      "syntax": "Get-PrintConfiguration [-PrinterName] <String[]>",
+      "syntax": "Get-PrintConfiguration [-PrinterName] <String> [-ComputerName <String>] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-PrintConfiguration [-PrinterObject] <CimInstance> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]",
       "usage": "特定プリンターだけ印刷設定が異なる、両面印刷やカラー設定が反映されないなどの問題を調査します。",
       "example": "Get-Printer | ForEach-Object { Get-PrintConfiguration -PrinterName $_.Name } | Format-List",
       "caution": "取得される設定項目はプリンタードライバーと機器の機能に依存します。アプリケーション側の印刷設定とは異なる場合があります。",
@@ -12559,13 +12574,23 @@
       "options": [
         {
           "parameter": "-PrinterName",
-          "description": "設定を取得するプリンター名を指定します。",
+          "description": "設定を取得するプリンター名を指定します。ワイルドカードは使用できません。",
           "example": "Get-PrintConfiguration -PrinterName 'Office Printer'"
         },
         {
+          "parameter": "-PrinterObject",
+          "description": "Get-Printerなどから取得したプリンターのCIMオブジェクトを指定します。",
+          "example": "Get-Printer -Name 'Office Printer' | Get-PrintConfiguration"
+        },
+        {
           "parameter": "-ComputerName",
-          "description": "プリンターを管理するリモートコンピューターを指定します。",
+          "description": "プリンター構成情報を取得するリモートコンピューター名を指定します（PrinterNameパラメーターセット）。",
           "example": "Get-PrintConfiguration -ComputerName 'PRINT01' -PrinterName 'Office Printer'"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッションを使用してリモートコンピューターで処理します。",
+          "example": "$s = New-CimSession -ComputerName 'PRINT01'; Get-PrintConfiguration -PrinterName 'Office Printer' -CimSession $s"
         }
       ]
     },
@@ -14783,10 +14808,10 @@
       "name": "Get-PrinterProperty",
       "title": "プリンター詳細プロパティの確認",
       "description": "指定したプリンターの詳細プロパティを取得します。",
-      "syntax": "Get-PrinterProperty -PrinterName <String> [-PropertyName <String[]>]",
+      "syntax": "Get-PrinterProperty [[-PropertyName] <String[]>] [-ComputerName <String>] [-PrinterName] <String> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]",
       "usage": "プリンター固有のプロパティ値を確認する詳細調査。",
       "example": "Get-PrinterProperty -PrinterName 'Office Printer'",
-      "caution": "ワイルドカードは使用できません。Microsoft Learnでは管理者資格情報が必要とされています。",
+      "caution": "PropertyNameにワイルドカードは使用できません。詳細プロパティの取得には管理者資格情報が必要です。",
       "privilege": "管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -14809,8 +14834,18 @@
         },
         {
           "parameter": "-PropertyName",
-          "description": "取得するプロパティ名を指定します。",
-          "example": "Get-PrinterProperty -PrinterName 'Office Printer' -PropertyName 'Config:*'"
+          "description": "取得するプロパティ名を1つ以上指定します。ワイルドカードは使用できません。",
+          "example": "Get-PrinterProperty -PrinterName 'Office Printer' -PropertyName 'Config:Duplex'"
+        },
+        {
+          "parameter": "-ComputerName",
+          "description": "プロパティを取得するリモートコンピューター名を指定します。",
+          "example": "Get-PrinterProperty -ComputerName 'PRINT01' -PrinterName 'Office Printer'"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッションを使用してリモートコンピューターで処理します。",
+          "example": "$s = New-CimSession -ComputerName 'PRINT01'; Get-PrinterProperty -PrinterName 'Office Printer' -CimSession $s"
         }
       ]
     },
