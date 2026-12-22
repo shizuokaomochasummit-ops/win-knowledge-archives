@@ -300,9 +300,9 @@
       "name": "sfc",
       "title": "システムファイルチェッカー",
       "description": "保護されたWindowsシステムファイルを検査・修復します。",
-      "syntax": "sfc [/scannow] [/verifyonly] [/scanfile=<ファイル>] [/verifyfile=<ファイル>] [/offwindir=<オフラインWindowsフォルダー> /offbootdir=<オフライン起動フォルダー> [/offlogfile=<ログファイル>]]",
+      "syntax": "sfc /scannow\nsfc /verifyonly\nsfc /scanfile=<ファイル>\nsfc /verifyfile=<ファイル>\nsfc /offbootdir=<オフライン起動フォルダー> /offwindir=<オフラインWindowsフォルダー> [/offlogfile=<ログファイル>]",
       "usage": "システムファイル破損が疑われる場合。",
-      "example": "sfc /scannow\nsfc /verifyonly\nsfc /scanfile=C:\\Windows\\System32\\kernel32.dll\nsfc /scannow /offbootdir=D:\\ /offwindir=D:\\Windows",
+      "example": "sfc /scannow\nsfc /verifyonly\nsfc /scanfile=C:\\Windows\\System32\\kernel32.dll\nsfc /offbootdir=D:\\ /offwindir=D:\\Windows /offlogfile=D:\\sfc-offline.log",
       "caution": "管理者権限が必要です。/scannowや/scanfileは修復を試みます。オフライン修復ではWinRE等で対象Windowsのドライブ文字を確認してから/offbootdirと/offwindirを指定してください。検査完了までウィンドウを閉じないでください。",
       "privilege": "管理者権限が必要",
       "windows": [
@@ -338,6 +338,11 @@
           "parameter": "/verifyfile=<パス>",
           "description": "指定したファイルを検査しますが、修復は行いません。",
           "example": "sfc /verifyfile=C:\\Windows\\System32\\kernel32.dll"
+        },
+        {
+          "parameter": "/offbootdir /offwindir /offlogfile",
+          "description": "オフラインWindowsの起動ディレクトリ、Windowsディレクトリ、ログファイルを指定します。WinREでは実際のドライブ文字を確認して指定してください。",
+          "example": "sfc /offbootdir=D:\\ /offwindir=D:\\Windows /offlogfile=D:\\sfc-offline.log"
         }
       ]
     },
@@ -4462,7 +4467,7 @@
       "name": "bcdedit",
       "title": "ブート構成データの確認",
       "description": "Windows Boot Configuration Data（BCD）ストアのブートエントリや起動設定を表示・変更します。OS選択、既定エントリ、タイムアウト、セーフモード関連設定などを管理できます。",
-      "syntax": "bcdedit [/store <ファイル>] /enum [<種類>|<ID>] [/v]\nbcdedit /export <ファイル>\nbcdedit /import <ファイル>\nbcdedit /set <ID> <オプション> <値>",
+      "syntax": "bcdedit [/store <ファイル>] /enum [<種類>|<ID>] [/v]\nbcdedit [/store <ファイル>] /export <ファイル>\nbcdedit [/store <ファイル>] /import <ファイル>\nbcdedit [/store <ファイル>] /set <ID> <要素> <値>\nbcdedit [/store <ファイル>] /deletevalue <ID> <要素>\nbcdedit [/store <ファイル>] /copy <ID> /d <説明>",
       "usage": "起動構成の調査、デュアルブート設定の確認、起動トラブル時のBCDバックアップと構成確認。",
       "example": "bcdedit /enum all\nbcdedit /export D:\\\\Backup\\\\BCD",
       "caution": "/setや/importは起動構成を変更し、起動不能につながる場合があります。変更前に/exportでバックアップし、UEFI/GPT・BIOS/MBRの構成と対象IDを確認してください。BCDの表示にも管理者権限が必要です。",
@@ -4496,6 +4501,26 @@
           "parameter": "/set",
           "description": "指定エントリのブートオプションを変更します。慎重な作業が必要です。",
           "example": "bcdedit /set {current} description \"Windows\""
+        },
+        {
+          "parameter": "/store <ファイル>",
+          "description": "操作対象のBCDストアファイルを指定します。指定しない場合はシステムストアを使用します。",
+          "example": "bcdedit /store S:\\EFI\\Microsoft\\Boot\\BCD /enum"
+        },
+        {
+          "parameter": "/import <ファイル>",
+          "description": "バックアップファイルからシステムBCDストアを復元します。既存のシステムストアのエントリは置き換えられます。",
+          "example": "bcdedit /import D:\\Backup\\BCD"
+        },
+        {
+          "parameter": "/deletevalue",
+          "description": "指定したブートエントリ要素を削除します。",
+          "example": "bcdedit /deletevalue {current} safeboot"
+        },
+        {
+          "parameter": "/copy",
+          "description": "既存のブートエントリを複製します。",
+          "example": "bcdedit /copy {current} /d 'Windows test'"
         }
       ]
     },
@@ -10148,9 +10173,9 @@
       "name": "reagentc",
       "title": "Windows回復環境（WinRE）の構成管理",
       "description": "Windows回復環境の状態確認、有効・無効化、回復イメージの場所設定などを行います。",
-      "syntax": "reagentc.exe {/info [/target <オフラインWindows>] | /enable [/auditmode] [/osguid <BCD GUID>] | /disable | /boottore | /setreimage /path <WinREイメージの場所> [/target <オフラインWindows>]}",
+      "syntax": "reagentc /info [/target <オフラインWindows>]\nreagentc /enable [/auditmode] [/osguid <BCD GUID>]\nreagentc /disable\nreagentc /boottore\nreagentc /setreimage /path <WinREイメージの場所> [/target <オフラインWindows>]\nreagentc /setbootshelllink [/configfile <BootShell XML>] [/target <オフラインWindows>]",
       "usage": "WinREが有効かどうか、回復環境の配置先、回復起動設定の確認。",
-      "example": "reagentc /info\nreagentc /boottore\nreagentc /enable",
+      "example": "reagentc /info\nreagentc /info /target D:\\Windows\nreagentc /boottore\nreagentc /setreimage /path S:\\Recovery\\WindowsRE\nreagentc /enable",
       "caution": "/infoで現在のWinRE状態と場所を確認してから操作します。/disableは回復環境を無効化し、回復機能が使えなくなる場合があります。/setreimageは指定先のWinREイメージを登録するため、パスとイメージの正当性を確認してください。BitLocker/デバイス暗号化環境では回復キーを事前に確保してください。",
       "privilege": "管理者権限が必要",
       "windows": [
@@ -10195,6 +10220,26 @@
           "parameter": "/setreimage",
           "description": "Windows RE起動イメージの場所を登録します。",
           "example": "reagentc /setreimage /path S:\\Recovery\\WindowsRE"
+        },
+        {
+          "parameter": "/target <オフラインWindows>",
+          "description": "オフラインで操作するWindowsイメージのWindowsフォルダーを指定します。",
+          "example": "reagentc /info /target D:\\Windows"
+        },
+        {
+          "parameter": "/auditmode",
+          "description": "監査モード中にWinREを有効化する場合に指定します。",
+          "example": "reagentc /enable /auditmode"
+        },
+        {
+          "parameter": "/osguid <BCD GUID>",
+          "description": "有効化対象のOSローダーGUIDを指定します。",
+          "example": "reagentc /enable /osguid {GUID}"
+        },
+        {
+          "parameter": "/setbootshelllink",
+          "description": "WinREの詳細オプションメニューに表示するカスタムツールへのリンクを登録します。",
+          "example": "reagentc /setbootshelllink /configfile C:\\BootMenu\\Tool.xml"
         }
       ]
     },
@@ -13040,10 +13085,10 @@
       "name": "bcdboot",
       "title": "Windowsブート環境の修復・再構成",
       "description": "Windowsのシステムパーティションにブート環境ファイルをコピーして起動環境を構成します。",
-      "syntax": "bcdboot <Windowsフォルダー> [/l <ロケール>] [/s <システムパーティション>]",
+      "syntax": "bcdboot <Windowsフォルダー> [/l <ロケール>] [/s <システムパーティション> [/f UEFI|BIOS|ALL]] [/v] [/m [{OS Loader GUID}]] [/addlast | /p] [/d] [/c]",
       "usage": "起動ファイルやBCD構成の修復・再構成。",
-      "example": "bcdboot C:\\Windows",
-      "caution": "起動方式とシステムパーティションを確認してください。誤った対象への操作は起動不能につながる可能性があります。",
+      "example": "bcdboot C:\\Windows\nbcdboot C:\\Windows /l ja-jp\nbcdboot C:\\Windows /s S: /f UEFI\nbcdboot C:\\Windows /s S: /f ALL",
+      "caution": "Windows回復環境などではWindowsフォルダーとEFIシステムパーティションのドライブ文字を事前に確認してください。/fを指定する場合は/sも必要です。/sを指定したUEFI環境では通常のNVRAMブートエントリ作成が行われない点に注意してください。/pは既存のUEFIブート順序を保持し、/addlastは末尾へ追加します。",
       "privilege": "管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -13061,19 +13106,49 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/bcdboot",
       "options": [
         {
-          "parameter": "/l <ロケール>",
-          "description": "ブート環境のロケールを指定します。",
-          "example": "bcdboot C:\\Windows /l ja-JP"
+          "parameter": "<Windowsフォルダー>",
+          "description": "ブート環境ファイルのコピー元となるWindowsディレクトリを指定します。",
+          "example": "bcdboot C:\\Windows"
         },
         {
-          "parameter": "/s <ドライブ>",
-          "description": "システムパーティションを指定します。",
-          "example": "bcdboot C:\\Windows /s S:"
+          "parameter": "/l <ロケール>",
+          "description": "ブート環境のロケールを指定します。",
+          "example": "bcdboot C:\\Windows /l ja-jp"
+        },
+        {
+          "parameter": "/s <ボリューム>",
+          "description": "システムパーティションのボリューム文字を指定します。",
+          "example": "bcdboot C:\\Windows /s S: /f UEFI"
         },
         {
           "parameter": "/f UEFI|BIOS|ALL",
-          "description": "作成するファームウェア向けブートファイルの種類を指定します。",
-          "example": "bcdboot C:\\Windows /f UEFI"
+          "description": "作成するファームウェア向けブートファイルの種類を指定します。/sと併用します。",
+          "example": "bcdboot C:\\Windows /s S: /f UEFI"
+        },
+        {
+          "parameter": "/m [<OS Loader GUID>]",
+          "description": "既存のブートエントリの値を新しいブートエントリにマージします。GUIDを省略すると既定のOSローダーエントリが対象です。",
+          "example": "bcdboot C:\\Windows /m"
+        },
+        {
+          "parameter": "/p /addlast",
+          "description": "UEFIブート順序を保持するか、新しいWindows Boot Managerエントリを末尾に追加します。",
+          "example": "bcdboot C:\\Windows /p"
+        },
+        {
+          "parameter": "/d",
+          "description": "既存のWindows Boot Managerの表示順序を保持します。",
+          "example": "bcdboot C:\\Windows /d"
+        },
+        {
+          "parameter": "/c",
+          "description": "既存の設定を保持せず、新しいBCDストアで開始します。",
+          "example": "bcdboot C:\\Windows /c"
+        },
+        {
+          "parameter": "/v",
+          "description": "詳細なログ情報を表示します。",
+          "example": "bcdboot C:\\Windows /v"
         }
       ]
     },
