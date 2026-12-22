@@ -710,10 +710,10 @@
       "title": "Windowsイベントログの検索・取得",
       "description": "WindowsイベントログやETWログからイベントを取得します。ログ名、イベントID、レベル、Provider、期間、XPathなどで絞り込めます。",
       "syntax": "Get-WinEvent -LogName <ログ名> | -FilterHashtable <条件> | -FilterXPath <XPath> | -ListLog <名前> | -ListProvider <名前>",
-      "usage": "システム・アプリケーション・セットアップなどのイベント調査に使用します。",
-      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=41; StartTime=(Get-Date).AddDays(-7)}",
+      "usage": "System・Applicationログのエラーや警告をイベントID・期間で調査。",
+      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddHours(-24)} -MaxEvents 100",
       "caution": "大量取得時は期間・ID・Providerで絞り込んでください。Securityなど一部ログは管理者権限が必要です。",
-      "privilege": "ログ参照は権限・ログ設定による",
+      "privilege": "対象イベントログの読み取り権限。ログによって管理者権限が必要です。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -729,11 +729,16 @@
         "障害調査",
         "FilterHashtable",
         "FilterXPath",
-        "Provider"
+        "Provider",
+        "event log",
+        "Event ID",
+        "System",
+        "Application",
+        "troubleshooting"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.diagnostics/get-winevent?view=powershell-7.5",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent",
       "options": [
         {
           "parameter": "-LogName",
@@ -777,13 +782,13 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-Service",
-      "title": "サービス状態の一覧",
-      "description": "ローカルまたはリモートコンピューターのサービス名、表示名、状態、依存関係を取得します。",
-      "syntax": "Get-Service",
-      "usage": "サービス起動状態の確認。",
-      "example": "Get-Service | Where-Object Status -ne 'Running'",
-      "caution": "停止中であること自体が異常とは限りません。サービスの役割を確認してください。",
-      "privilege": "一般ユーザーで実行可能",
+      "title": "Windowsサービス一覧の取得",
+      "description": "ローカルコンピューター上のWindowsサービスについて、サービス名、表示名、実行状態などを取得します。",
+      "syntax": "Get-Service [[-Name] <String[]>] [-DependentServices] [-RequiredServices]",
+      "usage": "停止中サービスや特定サービスの状態、依存関係を調査。",
+      "example": "Get-Service | Sort-Object Status,Name | Format-Table Status,Name,DisplayName -AutoSize",
+      "caution": "サービスの状態表示は取得時点の情報です。サービスが停止している理由や依存アプリケーションへの影響は別途確認してください。",
+      "privilege": "参照対象サービスの照会権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -794,11 +799,13 @@
         "status",
         "dependency",
         "spooler",
-        "start type"
+        "start type",
+        "Windows service",
+        "troubleshooting"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-service?view=powershell-7.5",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-service",
       "options": [
         {
           "parameter": "-Name",
@@ -847,13 +854,13 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-Process",
-      "title": "プロセス情報の取得",
-      "description": "実行中プロセスのID、CPU時間、メモリ使用量、開始時刻、実行ユーザーなどを取得します。",
+      "title": "実行中プロセスの確認",
+      "description": "ローカルコンピューターで実行中のプロセスと、ID、CPU使用時間、メモリ使用量などを取得します。",
       "syntax": "Get-Process | Sort-Object CPU -Descending | Select-Object -First 10",
-      "usage": "CPU・メモリ負荷の調査。",
-      "example": "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name,Id,CPU,WorkingSet64",
+      "usage": "CPUやメモリを多く使用しているプロセス、プロセスIDの確認。",
+      "example": "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 15 Name,Id,CPU,@{N='MemoryMB';E={[math]::Round($_.WorkingSet64/1MB,1)}}",
       "caution": "CPU値はプロセス開始後の累積CPU時間で、瞬間的な使用率ではありません。他ユーザーのプロセス情報には管理者権限が必要な場合があります。終了操作はStop-Process等の別コマンドであり、データ消失に注意してください。",
-      "privilege": "一般ユーザーで実行可能",
+      "privilege": "通常は一般ユーザー権限。全プロセスの詳細取得には追加権限が必要な場合があります。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -862,11 +869,13 @@
       "keywords": [
         "process",
         "cpu",
-        "memory"
+        "memory",
+        "CPU",
+        "performance"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-process",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-process",
       "options": [
         {
           "parameter": "-Name",
@@ -911,12 +920,12 @@
       "shell": "PowerShell",
       "name": "Test-NetConnection",
       "title": "TCPポート・ネットワーク疎通確認",
-      "description": "宛先への接続性、TCPポート到達性、経路情報、送信元インターフェイスなどを確認します。",
-      "syntax": "Test-NetConnection server01 -Port 443",
-      "usage": "サーバー接続・ファイアウォールの切り分け。",
+      "description": "ICMP疎通、TCPポート接続、経路追跡などを使って接続先とのネットワーク接続を診断します。",
+      "syntax": "Test-NetConnection [-ComputerName] <String> [-Port <Int32>] [-InformationLevel <String>]",
+      "usage": "サーバーへの到達性や特定TCPポートの待受・経路を確認。",
       "example": "Test-NetConnection -ComputerName server01.contoso.local -Port 443 -InformationLevel Detailed",
       "caution": "このコマンドのTCP確認は指定ポートへの接続テストです。ICMP応答が遮断されていてもTCP接続が成功する場合があります。失敗時はDNS・経路・FW・待受サービスを個別に確認してください。",
-      "privilege": "一般ユーザーで実行可能",
+      "privilege": "ネットワーク接続が可能なユーザー権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -925,11 +934,14 @@
       "keywords": [
         "network",
         "tcp",
-        "port"
+        "port",
+        "TCP",
+        "ping",
+        "troubleshooting"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/nettcpip/test-netconnection?view=windowsserver2022-ps",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection",
       "options": [
         {
           "parameter": "-ComputerName",
@@ -1011,13 +1023,13 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-Disk",
-      "title": "物理ディスク情報",
-      "description": "ディスク番号、状態、容量、パーティション形式などを表示します。",
-      "syntax": "Get-Disk",
-      "usage": "ディスク認識・状態の調査。",
-      "example": "Get-Disk | Format-Table Number,FriendlyName,OperationalStatus,HealthStatus,Size",
-      "caution": "RAIDコントローラー配下では物理ドライブの状態がOSから直接見えない場合があります。",
-      "privilege": "一般ユーザーで実行可能",
+      "title": "ディスク情報の確認",
+      "description": "OSから認識されているディスクの番号、状態、容量、パーティション形式などを取得します。",
+      "syntax": "Get-Disk [-Number <UInt32[]>]",
+      "usage": "ディスクが認識されているか、オンライン状態や初期化状態を確認。",
+      "example": "Get-Disk | Format-Table Number,FriendlyName,OperationalStatus,PartitionStyle,Size -AutoSize",
+      "caution": "情報取得用です。初期化やパーティション変更は別コマンドで行うため、対象ディスク番号を取り違えないよう確認してください。",
+      "privilege": "ローカルディスク情報の参照権限。詳細操作は管理者権限が必要な場合があります",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -1026,11 +1038,13 @@
       "keywords": [
         "disk",
         "storage",
-        "raid"
+        "raid",
+        "disk health",
+        "partition style"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/storage/get-disk?view=windowsserver2025-ps",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-disk",
       "options": [
         {
           "parameter": "-Number",
@@ -1054,13 +1068,13 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-Volume",
-      "title": "ボリューム情報",
-      "description": "ドライブ文字、ファイルシステム、空き容量などを表示します。",
-      "syntax": "Get-Volume",
-      "usage": "容量不足・ボリューム認識の調査。",
-      "example": "Get-Volume | Format-Table DriveLetter,FileSystemLabel,FileSystem,Size,SizeRemaining",
-      "caution": "ドライブ文字のないシステム領域などは表示形式が異なります。",
-      "privilege": "一般ユーザーで実行可能",
+      "title": "ボリューム情報の確認",
+      "description": "ドライブ文字、ファイルシステム、ラベル、容量、空き容量、ヘルス状態などのボリューム情報を取得します。",
+      "syntax": "Get-Volume [-DriveLetter <Char[]>]",
+      "usage": "空き容量不足やファイルシステム・ボリューム状態の確認。",
+      "example": "Get-Volume | Format-Table DriveLetter,FileSystem,FileSystemLabel,HealthStatus,Size,SizeRemaining -AutoSize",
+      "caution": "ドライブ文字のないボリュームもあります。表示されたサイズや状態だけで物理ディスク故障と断定しないでください。",
+      "privilege": "ローカルボリューム情報の参照権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -1069,11 +1083,14 @@
       "keywords": [
         "volume",
         "disk",
-        "capacity"
+        "capacity",
+        "disk space",
+        "filesystem",
+        "storage"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/storage/get-volume?view=windowsserver2022-ps",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-volume",
       "options": [
         {
           "parameter": "-DriveLetter",
@@ -1098,12 +1115,12 @@
       "shell": "PowerShell",
       "name": "Get-HotFix",
       "title": "インストール済み更新プログラムの確認",
-      "description": "取得可能な更新プログラムの一覧を表示します。",
-      "syntax": "Get-HotFix",
-      "usage": "更新プログラム適用状況の確認。",
-      "example": "Get-HotFix | Sort-Object InstalledOn -Descending",
-      "caution": "すべての更新種別を網羅する一覧ではありません。Windows Update履歴などと併用してください。",
-      "privilege": "一般ユーザーで実行可能",
+      "description": "ローカルまたはリモートコンピューターにインストールされたWindows更新プログラム情報を取得します。",
+      "syntax": "Get-HotFix [-Id <String[]>] [-ComputerName <String[]>]",
+      "usage": "KB番号、説明、インストール日時などを確認。",
+      "example": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 20 HotFixID,Description,InstalledOn",
+      "caution": "全ての更新方式やパッケージがGet-HotFixに表示されるとは限りません。最新の累積更新状態はDISMやWindows Update関連情報も併せて確認してください。",
+      "privilege": "ローカルまたは対象コンピューターの更新情報を参照できる権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -1112,11 +1129,15 @@
       "keywords": [
         "update",
         "kb",
-        "patch"
+        "patch",
+        "Windows Update",
+        "KB",
+        "hotfix",
+        "patch management"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-hotfix?view=powershell-7.6",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-hotfix",
       "options": [
         {
           "parameter": "-Id",
@@ -1140,13 +1161,13 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-ComputerInfo",
-      "title": "OS・ハードウェア情報の取得",
-      "description": "OS情報やコンピューター情報を取得します。",
-      "syntax": "Get-ComputerInfo",
-      "usage": "障害報告時の環境情報採取。",
-      "example": "Get-ComputerInfo | Select-Object WindowsProductName,WindowsVersion,OsBuildNumber,CsName",
-      "caution": "出力に端末名などが含まれるため共有時は確認してください。",
-      "privilege": "一般ユーザーで実行可能",
+      "title": "Windowsコンピューター情報の取得",
+      "description": "OS、BIOS、ハードウェア、ドメイン、Windowsバージョンなどのシステム情報を取得します。",
+      "syntax": "Get-ComputerInfo [-Property <String[]>]",
+      "usage": "OSビルド、BIOSバージョン、メーカー・モデルなどの基本情報を採取。",
+      "example": "Get-ComputerInfo | Select-Object CsName,CsManufacturer,CsModel,WindowsProductName,WindowsVersion,OsBuildNumber,BiosSMBIOSBIOSVersion",
+      "caution": "取得項目が多いため、必要なプロパティに絞ると見やすくなります。機器固有の情報はメーカー診断ツールでも確認してください。",
+      "privilege": "通常は一般ユーザー権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -1155,11 +1176,15 @@
       "keywords": [
         "system",
         "os",
-        "hardware"
+        "hardware",
+        "system information",
+        "OS build",
+        "BIOS",
+        "hardware inventory"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-computerinfo?view=powershell-7.6",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-computerinfo",
       "options": [
         {
           "parameter": "-Property",
@@ -1173,12 +1198,12 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-ScheduledTask",
-      "title": "タスクスケジューラ登録内容の確認",
-      "description": "登録済みタスクと状態を取得します。",
-      "syntax": "Get-ScheduledTask",
-      "usage": "定期処理や起動時処理の失敗調査。",
-      "example": "Get-ScheduledTask | Where-Object State -ne 'Ready'",
-      "caution": "タスクの状態だけで失敗を断定せず、履歴と関連イベントも確認してください。",
+      "title": "タスクスケジューラ登録タスクの確認",
+      "description": "ローカルコンピューターに登録されたスケジュールタスクを取得します。",
+      "syntax": "Get-ScheduledTask [[-TaskName] <String[]>] [[-TaskPath] <String[]>]",
+      "usage": "タスク名、実行状態、登録パス、実行アカウントなどを調査。",
+      "example": "Get-ScheduledTask | Select-Object TaskPath,TaskName,State",
+      "caution": "タスク定義の取得だけでは、直近の実行結果や失敗理由は分かりません。必要に応じてGet-ScheduledTaskInfoやタスク履歴を確認してください。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -1187,11 +1212,15 @@
       ],
       "keywords": [
         "scheduled",
-        "task"
+        "task",
+        "Task Scheduler",
+        "scheduled task",
+        "automation",
+        "startup"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/scheduledtasks/get-scheduledtask",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/get-scheduledtask",
       "options": [
         {
           "parameter": "-TaskName",
@@ -1216,12 +1245,12 @@
       "shell": "PowerShell",
       "name": "Get-WindowsUpdateLog",
       "title": "Windows Updateログの生成",
-      "description": "ETL形式のWindows Updateログから読みやすいログファイルを生成します。",
-      "syntax": "Get-WindowsUpdateLog",
-      "usage": "Windows Update失敗の詳細調査。",
+      "description": "ETW形式で保存されたWindows Updateトレースから読み取り可能なWindowsUpdate.logを生成します。",
+      "syntax": "Get-WindowsUpdateLog [-LogPath <String>] [-ForceFlush]",
+      "usage": "Windows Updateの検索・ダウンロード・インストール失敗をログで調査。",
       "example": "Get-WindowsUpdateLog -LogPath \"$env:USERPROFILE\\Desktop\\WindowsUpdate.log\"",
-      "caution": "ログ生成後に内容を検索します。出力先とファイル共有時の情報に注意してください。",
-      "privilege": "環境により管理者権限が必要",
+      "caution": "生成されるログはトレースデータの変換結果です。調査対象PCのOSビルドやログ採取時点も記録してください。",
+      "privilege": "ローカルのWindows Updateログへアクセスできる権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -1230,11 +1259,15 @@
       "keywords": [
         "windows",
         "update",
-        "log"
+        "log",
+        "Windows Update",
+        "update log",
+        "troubleshooting",
+        "ETW"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/windowsupdate/get-windowsupdatelog?view=windowsserver2025-ps",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/windowsupdate/get-windowsupdatelog",
       "options": [
         {
           "parameter": "-LogPath",
@@ -1302,12 +1335,12 @@
       "shell": "PowerShell",
       "name": "Restart-Service",
       "title": "Windowsサービスの再起動",
-      "description": "指定サービスを再起動します。",
-      "syntax": "Restart-Service -Name Spooler",
-      "usage": "サービス停止・ハング時の復旧操作。",
-      "example": "Restart-Service -Name <サービス名>",
-      "caution": "依存サービスや業務アプリへの影響を確認してください。サービス停止による業務影響があります。",
-      "privilege": "管理者権限が必要",
+      "description": "指定したサービスを停止してから再起動します。",
+      "syntax": "Restart-Service -Name <String> [-Force] [-PassThru]",
+      "usage": "サービスが応答しない場合や設定変更後の再起動。",
+      "example": "Restart-Service -Name Spooler -WhatIf",
+      "caution": "実行すると対象サービスが一時停止し、依存サービスや利用中アプリケーションに影響する場合があります。まず-WhatIfで対象を確認してください。",
+      "privilege": "管理者権限または対象サービスの制御権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -1315,11 +1348,13 @@
       ],
       "keywords": [
         "service",
-        "restart"
+        "restart",
+        "Spooler",
+        "recovery"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/restart-service?view=powershell-7.6",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/restart-service",
       "options": [
         {
           "parameter": "-Name",
@@ -1744,13 +1779,13 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-NetIPConfiguration",
-      "title": "IP構成の詳細確認",
-      "description": "IP構成の詳細確認を確認・調査するためのコマンドです。",
-      "syntax": "Get-NetIPConfiguration -Detailed",
-      "usage": "IP・ゲートウェイ・DNS設定の調査。",
+      "title": "IPネットワーク設定の確認",
+      "description": "ネットワークアダプターのIPアドレス、DNSサーバー、デフォルトゲートウェイなどの構成情報を取得します。",
+      "syntax": "Get-NetIPConfiguration [-InterfaceAlias <String>] [-Detailed]",
+      "usage": "端末のIP設定やDNS・ゲートウェイ設定をまとめて確認。",
       "example": "Get-NetIPConfiguration -Detailed",
-      "caution": "複数NIC・仮想NIC環境では対象インターフェイスを確認。",
-      "privilege": "一般ユーザーで実行可能",
+      "caution": "仮想アダプターやVPNを含む複数インターフェイスが表示される場合があります。対象インターフェイスを確認してください。",
+      "privilege": "ローカルネットワーク構成の参照権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -1760,11 +1795,14 @@
         "network",
         "ip",
         "dns",
-        "gateway"
+        "gateway",
+        "IP configuration",
+        "network adapter",
+        "DNS"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/nettcpip/get-netipconfiguration",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netipconfiguration",
       "options": [
         {
           "parameter": "-InterfaceAlias",
@@ -1785,11 +1823,11 @@
       "name": "Resolve-DnsName",
       "title": "DNS名前解決の詳細確認",
       "description": "DNSサーバーへ問い合わせ、A/AAAA/MX/TXT/PTRなどのDNSレコードと応答を確認します。",
-      "syntax": "Resolve-DnsName example.com",
-      "usage": "DNSレコードやDNSサーバー応答の調査。",
+      "syntax": "Resolve-DnsName <Name> [-Type <RecordType>] [-Server <IPAddress>]",
+      "usage": "名前解決結果や特定DNSサーバーの応答を比較。",
       "example": "Resolve-DnsName server01.contoso.local -Type A -Server 192.0.2.53",
-      "caution": "社内DNSと外部DNSで応答が異なる場合があります。",
-      "privilege": "一般ユーザーで実行可能",
+      "caution": "DNSサーバー指定時はそのサーバーへの到達性が必要です。キャッシュや検索サフィックスの影響を考慮してください。",
+      "privilege": "DNS問い合わせが可能なユーザー権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -1797,11 +1835,15 @@
       ],
       "keywords": [
         "dns",
-        "network"
+        "network",
+        "DNS",
+        "name resolution",
+        "A record",
+        "SRV"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/dnsclient/resolve-dnsname",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname",
       "options": [
         {
           "parameter": "-Name",
@@ -1842,11 +1884,11 @@
       "name": "Get-CimInstance",
       "title": "Windows機器情報の取得",
       "description": "CIMクラスを指定してWindowsのOS、コンピューター、論理ディスク、サービス、プロセスなどの構成・状態情報を取得します。",
-      "syntax": "Get-CimInstance Win32_OperatingSystem",
+      "syntax": "Get-CimInstance [-ClassName] <String> [-ComputerName <String[]>]",
       "usage": "OSの起動時刻、機種・メモリ、ドライブ容量、サービス実行情報、プロセスの親子関係や実行引数などを調査します。",
       "example": "Get-CimInstance -ClassName Win32_OperatingSystem | Select-Object Caption,Version,LastBootUpTime; Get-CimInstance -ClassName Win32_ComputerSystem | Select-Object Manufacturer,Model,TotalPhysicalMemory; Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID,Size,FreeSpace",
-      "caution": "リモート照会には接続方式・FW・権限の設定が必要。",
-      "privilege": "一般ユーザーで取得可能な項目あり",
+      "caution": "クラスによって取得できる情報や必要権限が異なります。リモート照会では接続方式、ファイアウォール、認証設定を確認してください。",
+      "privilege": "照会対象のCIMクラス・名前空間へのアクセス権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -1856,11 +1898,15 @@
         "cim",
         "wmi",
         "system",
-        "hardware"
+        "hardware",
+        "CIM",
+        "WMI",
+        "OS information",
+        "inventory"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/cimcmdlets/get-ciminstance",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-ciminstance",
       "options": [
         {
           "parameter": "-ClassName",
@@ -2005,13 +2051,13 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-FileHash",
-      "title": "ファイルのハッシュ値確認",
-      "description": "ファイルのハッシュ値確認を確認・調査するためのコマンドです。",
-      "syntax": "Get-FileHash .\\setup.exe -Algorithm SHA256",
-      "usage": "ファイル同一性・改変有無の比較。",
-      "example": "Get-FileHash .\\setup.exe -Algorithm SHA256",
-      "caution": "ハッシュ一致は同一性確認に有用ですが安全性を保証しません。",
-      "privilege": "一般ユーザーで実行可能",
+      "title": "ファイルのハッシュ値を取得",
+      "description": "ファイル内容からSHA256などのハッシュ値を計算し、ファイルの同一性や転送前後の整合性確認に利用します。",
+      "syntax": "Get-FileHash [-Path] <String[]> [-Algorithm <String>]",
+      "usage": "ファイル配布元と取得後のハッシュ値を比較。",
+      "example": "Get-FileHash -Path 'C:\\Temp\\setup.exe' -Algorithm SHA256",
+      "caution": "既定のアルゴリズムはSHA256です。ハッシュ一致は内容の一致を示しますが、配布元自体の信頼性を保証するものではありません。",
+      "privilege": "対象ファイルの読み取り権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -2021,11 +2067,14 @@
         "file",
         "hash",
         "integrity",
-        "security"
+        "security",
+        "file hash",
+        "SHA256",
+        "file verification"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.utility/get-filehash",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash",
       "options": [
         {
           "parameter": "-Path",
@@ -2122,12 +2171,12 @@
       "shell": "PowerShell",
       "name": "Get-PhysicalDisk",
       "title": "物理ディスク状態の確認",
-      "description": "物理ディスク状態の確認を確認・調査するためのコマンドです。",
-      "syntax": "Get-PhysicalDisk",
-      "usage": "ディスク故障兆候・ヘルス状態の調査。",
-      "example": "Get-PhysicalDisk | Format-Table FriendlyName,HealthStatus,OperationalStatus,Size",
-      "caution": "RAID/HBA配下ではベンダー管理ツールが必要な場合があります。",
-      "privilege": "環境により管理者権限",
+      "description": "Storage Management Providerから物理ディスクのモデル、製造元、ヘルス状態、プール参加可否などを取得します。",
+      "syntax": "Get-PhysicalDisk [-FriendlyName <String>] [-HealthStatus <PhysicalDiskHealthStatus>]",
+      "usage": "物理ディスクの健康状態やモデル・シリアル番号の確認。",
+      "example": "Get-PhysicalDisk | Format-Table FriendlyName,Manufacturer,Model,HealthStatus,OperationalStatus,Size -AutoSize",
+      "caution": "機器やストレージプロバイダーによって取得できる情報が異なります。Healthy表示だけでSMART等を含む全ての故障可能性を否定できません。",
+      "privilege": "ローカルストレージ情報の参照権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -2137,11 +2186,14 @@
         "disk",
         "storage",
         "raid",
-        "health"
+        "health",
+        "physical disk",
+        "health status",
+        "hardware"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/storage/get-physicaldisk",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-physicaldisk",
       "options": [
         {
           "parameter": "-FriendlyName",
@@ -2166,12 +2218,12 @@
       "shell": "PowerShell",
       "name": "Get-Partition",
       "title": "ディスクパーティション情報の確認",
-      "description": "ディスクパーティション情報の確認を確認・調査するためのコマンドです。",
-      "syntax": "Get-Partition",
-      "usage": "パーティション構成・ドライブ割り当ての調査。",
-      "example": "Get-Partition | Format-Table DiskNumber,PartitionNumber,DriveLetter,Type,Size",
-      "caution": "取得用コマンドです。変更操作は別コマンドとなり、データ損失リスクがあります。",
-      "privilege": "一般ユーザーで可能な項目あり",
+      "description": "ディスク上のパーティション一覧や、指定したディスク・ドライブ文字に対応するパーティション情報を取得します。",
+      "syntax": "Get-Partition [[-DiskNumber] <UInt32[]>] [[-PartitionNumber] <UInt32[]>]",
+      "usage": "ドライブ文字とディスク番号・パーティション番号の対応確認。",
+      "example": "Get-Partition | Format-Table DiskNumber,PartitionNumber,DriveLetter,Type,Size -AutoSize",
+      "caution": "一覧には回復領域やEFIシステム領域なども含まれます。削除・変更前に用途を確認してください。",
+      "privilege": "ローカルディスク情報の参照権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -2180,11 +2232,12 @@
       "keywords": [
         "disk",
         "partition",
-        "storage"
+        "storage",
+        "drive letter"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/storage/get-partition",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-partition",
       "options": [
         {
           "parameter": "-DiskNumber",
@@ -2210,11 +2263,11 @@
       "name": "Get-NetTCPConnection",
       "title": "TCP接続・待受ポートの確認",
       "description": "ローカルコンピューターのTCP接続・待受状態を取得します。ローカル/リモートアドレス、ポート、状態、OwningProcessから接続とプロセスを関連付けられます。",
-      "syntax": "Get-NetTCPConnection",
-      "usage": "ポート競合・待受状態・接続先の調査。",
-      "example": "Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,OwningProcess",
-      "caution": "接続情報には内部ネットワーク情報が含まれます。",
-      "privilege": "一般ユーザーで可能な範囲あり",
+      "syntax": "Get-NetTCPConnection [-State <State>] [-LocalPort <UInt16[]>] [-RemotePort <UInt16[]>]",
+      "usage": "特定ポートの待受やESTABLISHED接続、接続元・接続先の確認。",
+      "example": "Get-NetTCPConnection | Sort-Object State,LocalPort | Format-Table LocalAddress,LocalPort,RemoteAddress,RemotePort,State,OwningProcess -AutoSize",
+      "caution": "瞬間的な接続は取得時点で消えている場合があります。OwningProcessからプロセス名を調べる場合はGet-Processと照合してください。",
+      "privilege": "ローカルTCP接続情報の参照権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -2223,11 +2276,14 @@
       "keywords": [
         "network",
         "tcp",
-        "port"
+        "port",
+        "TCP",
+        "connection",
+        "listening port"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/nettcpip/get-nettcpconnection",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection",
       "options": [
         {
           "parameter": "-State",
@@ -2593,12 +2649,12 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-ADComputer",
-      "title": "Active Directoryコンピューター情報の確認",
-      "description": "Active Directoryに登録されたコンピューターアカウントを取得します。",
-      "syntax": "Get-ADComputer -Identity <コンピューター名>",
-      "usage": "端末アカウントの有効状態、OS属性、最終更新情報の調査。",
-      "example": "Get-ADComputer PC01 -Properties Enabled,OperatingSystem,LastLogonDate",
-      "caution": "属性の更新日時と実際の最終ログオン時刻は意味が異なる場合があります。",
+      "title": "Active Directoryコンピューターアカウントの検索",
+      "description": "Active Directory内のコンピューターアカウントを検索し、既定または指定した属性を取得します。",
+      "syntax": "Get-ADComputer -Filter <String> [-Properties <String[]>] [-SearchBase <String>]",
+      "usage": "コンピューターアカウントの存在、OS情報、最終ログオン関連属性などを確認。",
+      "example": "Get-ADComputer -Filter 'Name -like \"PC-*\"' -Properties OperatingSystem,LastLogonDate | Select-Object Name,OperatingSystem,LastLogonDate",
+      "caution": "LastLogonDateは複製されたlastLogonTimestampを基にするため即時性に限界があります。ActiveDirectoryモジュールとドメイン接続が必要です。",
       "privilege": "ドメイン参照権限およびRSAT/ADモジュールが必要",
       "windows": [
         "Windows 10",
@@ -2609,11 +2665,15 @@
         "active directory",
         "ad",
         "computer",
-        "domain"
+        "domain",
+        "Active Directory",
+        "computer account",
+        "AD",
+        "RSAT"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/activedirectory/get-adcomputer",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-adcomputer",
       "options": [
         {
           "parameter": "-Identity",
@@ -2726,11 +2786,11 @@
       "shell": "PowerShell",
       "name": "Get-DhcpServerv4Scope",
       "title": "DHCP IPv4スコープの確認",
-      "description": "DHCPサーバーに設定されたIPv4スコープを取得します。",
-      "syntax": "Get-DhcpServerv4Scope -ComputerName <サーバー名>",
-      "usage": "配布範囲、サブネット、スコープ状態の調査。",
-      "example": "Get-DhcpServerv4Scope -ComputerName DHCP01",
-      "caution": "DHCP Serverモジュールと管理権限が必要です。スコープ設定変更はIP配布に影響します。",
+      "description": "DHCPサーバー上に構成されたIPv4スコープの範囲、状態、サブネットマスクなどを取得します。",
+      "syntax": "Get-DhcpServerv4Scope [-ComputerName <String>] [-ScopeId <IPAddress[]>]",
+      "usage": "DHCPスコープの有効状態やアドレス範囲の確認。",
+      "example": "Get-DhcpServerv4Scope -ComputerName dhcp01.contoso.com | Format-Table ScopeId,Name,StartRange,EndRange,State -AutoSize",
+      "caution": "DHCP Server PowerShellモジュールと対象DHCPサーバーへの接続が必要です。スコープ情報だけではアドレス枯渇やクライアント側の取得状況は判断できません。",
       "privilege": "DHCP管理権限およびDHCP Server PowerShellモジュールが必要",
       "windows": [
         "Windows 10",
@@ -2741,11 +2801,15 @@
         "dhcp",
         "scope",
         "ip address",
-        "windows server"
+        "windows server",
+        "DHCP",
+        "IPv4 scope",
+        "address pool",
+        "Windows Server"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/dhcpserver/get-dhcpserverv4scope",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dhcpserver/get-dhcpserverv4scope",
       "options": [
         {
           "parameter": "-ComputerName",
@@ -3302,12 +3366,12 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-ADGroupMember",
-      "title": "Active Directoryグループメンバー確認",
-      "description": "指定したActive Directoryグループのメンバーを取得します。",
-      "syntax": "Get-ADGroupMember -Identity <グループ名>",
-      "usage": "アクセス権や管理者グループの所属状況を調査。",
-      "example": "Get-ADGroupMember -Identity 'Domain Admins' -Recursive",
-      "caution": "特権グループのメンバー一覧は機密情報です。必要な範囲で取得・共有してください。",
+      "title": "Active Directoryグループのメンバー確認",
+      "description": "指定したActive Directoryグループに所属するユーザー、グループ、コンピューターなどのメンバーを取得します。",
+      "syntax": "Get-ADGroupMember -Identity <ADGroup> [-Recursive]",
+      "usage": "グループの直接メンバーや入れ子グループを含むメンバー構成の確認。",
+      "example": "Get-ADGroupMember -Identity 'Domain Admins' -Recursive | Select-Object Name,ObjectClass,SamAccountName",
+      "caution": "-Recursiveは子グループ内のメンバーも展開します。大規模グループでは結果が多くなる場合があります。ActiveDirectoryモジュールが必要です。",
       "privilege": "ドメイン参照権限およびActiveDirectoryモジュールが必要",
       "windows": [
         "Windows 10",
@@ -3317,11 +3381,15 @@
       "keywords": [
         "active directory",
         "group member",
-        "permission"
+        "permission",
+        "Active Directory",
+        "group membership",
+        "AD",
+        "security group"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/activedirectory/get-adgroupmember",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-adgroupmember",
       "options": [
         {
           "parameter": "-Identity",
@@ -3432,11 +3500,11 @@
       "shell": "PowerShell",
       "name": "Get-ADDomainController",
       "title": "ドメインコントローラー情報の確認",
-      "description": "ドメインコントローラーのサイト、OS、役割、グローバルカタログ等の情報を取得します。",
-      "syntax": "Get-ADDomainController -Filter *",
-      "usage": "DC探索、サイト構成、FSMO関連の環境調査。",
+      "description": "指定したドメインコントローラーを取得するか、ドメイン名やサービス条件に基づいてDCを検出します。",
+      "syntax": "Get-ADDomainController [-Discover] [-DomainName <String>] [-Service <ADDiscoverableService[]>]",
+      "usage": "利用可能なDCの検出や、特定サイト・サービス条件に合うDCの確認。",
       "example": "Get-ADDomainController -Filter * | Select-Object HostName,Site,IsGlobalCatalog",
-      "caution": "複数サイトや複数ドメインがある環境では検索条件と接続先を確認してください。",
+      "caution": "検出結果はネットワーク、サイト構成、サービス状態に依存します。DCの稼働確認はイベントログやレプリケーション状態も併せて確認してください。ActiveDirectoryモジュールが必要です。",
       "privilege": "ドメイン参照権限およびActiveDirectoryモジュールが必要",
       "windows": [
         "Windows 10",
@@ -3447,11 +3515,14 @@
         "active directory",
         "domain controller",
         "site",
-        "fsmо"
+        "fsmо",
+        "Active Directory",
+        "DC discovery",
+        "AD"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/activedirectory/get-addomaincontroller",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-addomaincontroller",
       "options": [
         {
           "parameter": "-Filter",
@@ -3656,11 +3727,11 @@
       "shell": "PowerShell",
       "name": "Get-WindowsOptionalFeature",
       "title": "Windowsオプション機能の状態確認",
-      "description": "Windowsのオプション機能の有効・無効状態を取得します。",
-      "syntax": "Get-WindowsOptionalFeature -Online -FeatureName *",
-      "usage": "機能追加後の不具合や機能状態の確認。",
-      "example": "Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All",
-      "caution": "Enable/Disable系の変更は再起動や機能停止を伴う場合があります。",
+      "description": "Windowsイメージまたは稼働中OSに含まれるオプション機能と有効・無効状態を取得します。",
+      "syntax": "Get-WindowsOptionalFeature -Online [-FeatureName <String>]",
+      "usage": "WSLや.NET FrameworkなどWindows機能の有効状態を確認。",
+      "example": "Get-WindowsOptionalFeature -Online | Where-Object State -ne 'Disabled' | Select-Object FeatureName,State",
+      "caution": "機能名と状態はOSエディション・ビルドによって異なります。変更前に依存関係と再起動要否を確認してください。",
       "privilege": "DISM PowerShellモジュール・管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -3670,11 +3741,14 @@
       "keywords": [
         "windows feature",
         "optional feature",
-        "dism"
+        "dism",
+        "DISM",
+        "Windows feature",
+        "component"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/dism/get-windowsoptionalfeature",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/get-windowsoptionalfeature",
       "options": [
         {
           "parameter": "-Online",
@@ -4074,11 +4148,11 @@
       "name": "Get-NetRoute",
       "title": "Windowsルーティングテーブルの確認",
       "description": "IPv4・IPv6のルーティングテーブルを取得します。宛先プレフィックス、メトリック、インターフェイス、NextHopを確認し、経路選択の問題を調査します。",
-      "syntax": "Get-NetRoute -AddressFamily IPv4",
+      "syntax": "Get-NetRoute [-AddressFamily <AddressFamily>] [-DestinationPrefix <String>]",
       "usage": "複数NIC・VPN・デフォルトゲートウェイの経路選択問題を調査。",
-      "example": "Get-NetRoute -AddressFamily IPv4 | Sort-Object RouteMetric | Format-Table DestinationPrefix,NextHop,InterfaceAlias,RouteMetric",
-      "caution": "ルート追加・削除は通信経路を変えます。調査時は取得系のみを使用してください。",
-      "privilege": "一般ユーザーで実行可能な範囲あり",
+      "example": "Get-NetRoute -AddressFamily IPv4 | Sort-Object RouteMetric | Format-Table DestinationPrefix,NextHop,InterfaceAlias,RouteMetric -AutoSize",
+      "caution": "複数のルートが存在する場合はプレフィックス長とメトリックなどにより選択されます。表示順だけで実際の経路を断定しないでください。",
+      "privilege": "ローカルルーティング情報の参照権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -4088,11 +4162,13 @@
         "network",
         "route",
         "gateway",
-        "vpn"
+        "vpn",
+        "routing table",
+        "network path"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/nettcpip/get-netroute",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netroute",
       "options": [
         {
           "parameter": "-AddressFamily",
@@ -4318,11 +4394,11 @@
       "shell": "PowerShell",
       "name": "Get-ScheduledTaskInfo",
       "title": "タスクスケジューラ実行結果の確認",
-      "description": "登録済みタスクの最終実行時刻、結果コードなどを取得します。",
-      "syntax": "Get-ScheduledTaskInfo -TaskName <タスク名>",
-      "usage": "定期処理やバックアップタスクの失敗調査。",
-      "example": "Get-ScheduledTask -TaskName * | Get-ScheduledTaskInfo",
-      "caution": "タスクの実行履歴が無効化されている場合、イベントログ等で追加確認が必要です。",
+      "description": "指定したスケジュールタスクの最終実行時刻、次回実行時刻、最終実行結果などを取得します。",
+      "syntax": "Get-ScheduledTaskInfo -TaskName <String> [-TaskPath <String>]",
+      "usage": "タスクが実行されたか、最終結果コードが成功かを確認。",
+      "example": "Get-ScheduledTask -TaskName 'BackupTask' | Get-ScheduledTaskInfo | Format-List *",
+      "caution": "LastTaskResultはタスクアクションの終了コード等を示します。原因特定にはタスク履歴やアクション先のログも確認してください。",
       "privilege": "タスクのアクセス権に依存",
       "windows": [
         "Windows 10",
@@ -4333,11 +4409,15 @@
         "scheduledtask",
         "task",
         "automation",
-        "troubleshooting"
+        "troubleshooting",
+        "Task Scheduler",
+        "last run",
+        "task result",
+        "scheduled task"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/powershell/module/scheduledtasks/get-scheduledtaskinfo",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/get-scheduledtaskinfo",
       "options": [
         {
           "parameter": "-TaskName",
@@ -4384,12 +4464,12 @@
       "shell": "PowerShell",
       "name": "Get-StoragePool",
       "title": "記憶域プールの状態確認",
-      "description": "Windows記憶域スペースの記憶域プール情報を取得します。",
+      "description": "Storage Spacesなどの記憶域プールについて、正常性、運用状態、読み取り専用状態などを取得します。",
       "syntax": "Get-StoragePool [-FriendlyName <名前>] [-HealthStatus <状態>] [-IsPrimordial <True|False>]",
-      "usage": "記憶域スペースやプール障害の初期調査。",
-      "example": "Get-StoragePool\nGet-StoragePool -IsPrimordial $false\nGet-StoragePool -HealthStatus Warning",
-      "caution": "表示結果だけで物理ディスクの健全性を断定しないでください。修復・リセット操作の前に構成とバックアップを確認します。",
-      "privilege": "管理者権限を推奨",
+      "usage": "記憶域スペースのプール状態や異常の有無を確認。",
+      "example": "Get-StoragePool | Format-Table FriendlyName,HealthStatus,OperationalStatus,IsPrimordial,IsReadOnly -AutoSize",
+      "caution": "Primordialは未割り当てディスクを含む基本プールです。プールの構成変更やディスク削除は別コマンドとなるため、誤操作に注意してください。",
+      "privilege": "記憶域構成の参照権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -4399,11 +4479,15 @@
         "storage",
         "pool",
         "disk",
-        "health"
+        "health",
+        "storage pool",
+        "storage spaces",
+        "health status",
+        "server"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/powershell/module/storage/get-storagepool",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-storagepool",
       "options": [
         {
           "parameter": "-FriendlyName <名前>",
@@ -5160,11 +5244,11 @@
       "shell": "PowerShell",
       "name": "Get-Counter",
       "title": "パフォーマンスカウンターの取得",
-      "description": "CPU、メモリ、ディスク、ネットワークなどのパフォーマンスカウンターを取得します。",
-      "syntax": "Get-Counter -Counter <カウンターパス>",
-      "usage": "高負荷、メモリ不足、ディスク遅延、ネットワーク性能低下の調査。",
+      "description": "ローカルまたはリモートコンピューターのWindowsパフォーマンスカウンター値を取得します。",
+      "syntax": "Get-Counter -Counter <String[]> [-SampleInterval <Int32>] [-MaxSamples <Int32>]",
+      "usage": "CPU、メモリ、ディスク、ネットワークなどの性能状況をサンプリング。",
       "example": "Get-Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 2 -MaxSamples 5",
-      "caution": "カウンター名はOS言語や環境で異なる場合があります。長時間・高頻度の収集はログ容量や負荷に注意してください。",
+      "caution": "カウンター名はOS言語や利用可能なカウンターセットに依存します。短時間のサンプルだけで継続的な性能問題を断定しないでください。",
       "privilege": "多くのカウンターは一般権限で参照可能。対象によって権限が必要",
       "windows": [
         "Windows 10",
@@ -5176,11 +5260,14 @@
         "cpu",
         "memory",
         "disk",
-        "network"
+        "network",
+        "performance counter",
+        "CPU",
+        "monitoring"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/powershell/module/microsoft.powershell.diagnostics/get-counter",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-counter",
       "options": [
         {
           "parameter": "-Counter",
@@ -5729,12 +5816,12 @@
       "shell": "PowerShell",
       "name": "Get-DnsClientCache",
       "title": "Windows DNSクライアントキャッシュの確認",
-      "description": "ローカルコンピューターにキャッシュされたDNSレコードを取得します。",
-      "syntax": "Get-DnsClientCache",
+      "description": "ローカルDNSリゾルバーキャッシュに保存されている名前解決情報を取得します。",
+      "syntax": "Get-DnsClientCache [-Entry <String>] [-Type <UInt32>]",
       "usage": "特定端末だけ名前解決結果が異なる場合や古いDNS情報が残る場合の調査。",
-      "example": "Get-DnsClientCache | Format-Table Entry,RecordName,RecordType,Status,Data",
+      "example": "Get-DnsClientCache | Sort-Object Entry | Format-Table Entry,RecordName,RecordType,Status,Data -AutoSize",
       "caution": "クライアント側キャッシュです。DNSサーバー側キャッシュや権威ゾーンとは別物として確認してください。",
-      "privilege": "一般権限で参照可能",
+      "privilege": "ローカルDNSキャッシュの参照権限。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -5743,11 +5830,15 @@
       "keywords": [
         "dns",
         "client-cache",
-        "name-resolution"
+        "name-resolution",
+        "DNS",
+        "cache",
+        "resolver",
+        "name resolution"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/powershell/module/dnsclient/get-dnsclientcache",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dnsclient/get-dnsclientcache",
       "options": [
         {
           "parameter": "-Entry",
@@ -6610,11 +6701,11 @@
       "name": "Get-WindowsDriver",
       "title": "Windowsイメージ内のドライバーパッケージ確認",
       "description": "稼働中またはオフラインのWindowsイメージに含まれるドライバーパッケージ情報を表示します。",
-      "syntax": "Get-WindowsDriver -Online -All",
-      "usage": "導入済みドライバーの公開名・プロバイダー・クラスなどを確認します。",
-      "example": "Get-WindowsDriver -Online -All | Format-Table Driver,OriginalFileName,ProviderName,ClassName,Date,Version",
+      "syntax": "Get-WindowsDriver -Online [-All]",
+      "usage": "Driver INF名、プロバイダー、クラス、バージョンなどを確認。",
+      "example": "Get-WindowsDriver -Online -All | Format-Table Driver,OriginalFileName,ProviderName,ClassName,Date,Version -AutoSize",
       "caution": "一覧表示コマンドです。ドライバーの削除や更新は行いません。オフラインイメージを対象にする場合はマウント済みイメージのパスを指定します。",
-      "privilege": "管理者権限が必要",
+      "privilege": "管理者権限が必要です。",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -6625,11 +6716,14 @@
         "dism",
         "image",
         "oem inf",
-        "device"
+        "device",
+        "DISM",
+        "device driver",
+        "driver inventory"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/dism/get-windowsdriver?view=windowsserver2025-ps",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/get-windowsdriver",
       "options": [
         {
           "parameter": "-Online",
@@ -6659,16 +6753,17 @@
       "shell": "PowerShell",
       "name": "Get-WindowsCapability",
       "title": "Windowsオプション機能の機能単位確認",
-      "description": "稼働中またはオフラインのWindowsイメージに含まれるCapabilitiesの状態を取得します。",
-      "syntax": "Get-WindowsCapability -Online",
+      "description": "Windowsイメージまたは稼働中OSに登録されたCapabilityの名前とインストール状態を取得します。",
+      "syntax": "Get-WindowsCapability -Online [-Name <String>]",
       "usage": "OpenSSH Client、RSATなど機能単位のインストール状態を確認します。",
-      "example": "Get-WindowsCapability -Online | Where-Object Name -like \"OpenSSH*\" | Format-Table Name,State",
+      "example": "Get-WindowsCapability -Online | Where-Object Name -like '*OpenSSH*' | Select-Object Name,State",
       "caution": "機能の状態確認のみを行います。追加・削除はAdd-WindowsCapability／Remove-WindowsCapabilityで別途行うため、誤操作に注意してください。",
-      "privilege": "管理者権限が必要",
+      "privilege": "管理者権限が必要です。",
       "windows": [
         "Windows 10",
         "Windows 11",
-        "Windows Server（対応する機能に依存）"
+        "Windows Server（対応する機能に依存）",
+        "Windows Server"
       ],
       "keywords": [
         "capability",
@@ -6676,11 +6771,15 @@
         "rsat",
         "openssh",
         "dism",
-        "windows update"
+        "windows update",
+        "Windows capability",
+        "Features on Demand",
+        "OpenSSH",
+        "DISM"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/dism/get-windowscapability?view=windowsserver2022-ps",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/get-windowscapability",
       "options": [
         {
           "parameter": "-Online",
@@ -10562,11 +10661,11 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Repair-WindowsImage",
-      "title": "Windowsイメージの修復",
+      "title": "Windowsイメージの修復・正常性確認",
       "description": "DISM PowerShellモジュールを使用して、オンラインまたはオフラインのWindowsイメージの状態確認・修復を行います。",
       "syntax": "Repair-WindowsImage -Online | -Path <イメージパス> [-CheckHealth | -ScanHealth | -RestoreHealth]",
       "usage": "コンポーネントストアの破損確認や修復に使用します。SFCと組み合わせたOS修復調査にも利用できます。",
-      "example": "Repair-WindowsImage -Online -ScanHealth",
+      "example": "Repair-WindowsImage -Online -RestoreHealth",
       "caution": "RestoreHealthは修復処理を実行し、時間や修復ソースを要する場合があります。業務端末では実行前にバックアップ・保守時間・修復ソースを確認してください。",
       "privilege": "管理者として実行する必要があります。",
       "windows": [
@@ -10579,7 +10678,10 @@
         "Windowsイメージ",
         "コンポーネントストア",
         "修復",
-        "破損"
+        "破損",
+        "image repair",
+        "component store",
+        "Windows corruption"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
@@ -11027,11 +11129,11 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-NetUDPEndpoint",
-      "title": "UDP待受ポートの確認",
+      "title": "UDPエンドポイントの確認",
       "description": "ローカルコンピューター上のUDPエンドポイント情報を取得します。UDPを使用するサービスの待受ポートと所有プロセスを確認できます。",
       "syntax": "Get-NetUDPEndpoint [-LocalPort <UInt16[]>] [-LocalAddress <String[]>] [-OwningProcess <UInt32[]>]",
-      "usage": "DNS、DHCP、名前解決、独自UDPサービスなどの待受状態を調査します。",
-      "example": "Get-NetUDPEndpoint | Select-Object LocalAddress,LocalPort,OwningProcess",
+      "usage": "DNSやDHCPなどUDPを利用するサービスのローカルポート使用状況を確認。",
+      "example": "Get-NetUDPEndpoint | Sort-Object LocalPort | Format-Table LocalAddress,LocalPort,OwningProcess -AutoSize",
       "caution": "UDPはTCPのような接続状態を持ちません。表示された待受情報だけで通信の正常性は判断できないため、パケットキャプチャやアプリケーション側ログも併用してください。",
       "privilege": "通常の情報取得は一般ユーザーで可能な範囲があります。全プロセス情報の確認には管理者権限が必要な場合があります。",
       "windows": [
@@ -11045,7 +11147,10 @@
         "待受",
         "DNS",
         "DHCP",
-        "OwningProcess"
+        "OwningProcess",
+        "endpoint",
+        "port",
+        "network"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
@@ -11786,10 +11891,10 @@
       "shell": "PowerShell",
       "name": "Set-Service",
       "title": "Windowsサービスの設定変更",
-      "description": "サービスの開始種類や表示名、説明などのプロパティを変更します。",
+      "description": "サービスの状態、スタートアップ種別、表示名、説明などのプロパティを変更します。",
       "syntax": "Set-Service -Name <String> [-StartupType Automatic|Manual|Disabled] [-Status Running|Stopped] [-DisplayName <String>]",
       "usage": "サービスの起動種類変更やサービス状態の制御に使用します。",
-      "example": "Set-Service -Name Spooler -StartupType Automatic",
+      "example": "Set-Service -Name ExampleSvc -StartupType Manual -WhatIf",
       "caution": "起動種類の変更は再起動後の動作や業務サービスに影響します。Disabledにすると必要なサービスが起動できなくなる場合があるため、変更前の設定を記録してください。",
       "privilege": "管理者権限が必要です。",
       "windows": [
@@ -11803,7 +11908,11 @@
         "起動種類",
         "Automatic",
         "Manual",
-        "Disabled"
+        "Disabled",
+        "service",
+        "startup type",
+        "configuration",
+        "management"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
@@ -12569,7 +12678,7 @@
       "shell": "PowerShell",
       "name": "Clear-DnsClientCache",
       "title": "DNSクライアントキャッシュの消去",
-      "description": "ローカルコンピューターのDNSリゾルバーキャッシュを消去します。",
+      "description": "ローカルDNSリゾルバーキャッシュを消去し、次回の名前解決で新たに問い合わせるようにします。",
       "syntax": "Clear-DnsClientCache",
       "usage": "DNSレコード変更後も古い名前解決結果が使われる場合や、名前解決の不整合を調査する際に使用します。",
       "example": "Get-DnsClientCache; Clear-DnsClientCache; Get-DnsClientCache",
@@ -12584,7 +12693,10 @@
         "DNS",
         "キャッシュ",
         "名前解決",
-        "DNS障害"
+        "DNS障害",
+        "cache",
+        "flush",
+        "name resolution"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
@@ -12740,11 +12852,11 @@
       "shell": "PowerShell",
       "name": "Get-ADObject",
       "title": "Active Directoryオブジェクトの検索",
-      "description": "ユーザー、グループ、コンピューター、OUなどのActive Directoryオブジェクトを取得します。",
-      "syntax": "Get-ADObject -Filter <条件>",
-      "usage": "属性や種類を指定したディレクトリオブジェクト検索。",
-      "example": "Get-ADObject -Filter 'ObjectClass -eq \"computer\"' -Properties whenChanged",
-      "caution": "ActiveDirectoryモジュールと参照権限が必要です。属性情報の取り扱いに注意してください。",
+      "description": "ユーザーやグループ、OUなどを含むActive Directoryオブジェクトを、LDAPフィルターや属性条件で検索します。",
+      "syntax": "Get-ADObject -Filter <String> [-Properties <String[]>] [-SearchBase <String>]",
+      "usage": "特定のDNやGUIDを持つオブジェクトの確認、削除済みオブジェクトの調査。",
+      "example": "Get-ADObject -Filter 'Name -like \"Service*\"' -SearchBase 'DC=contoso,DC=com' -Properties ObjectClass,DistinguishedName",
+      "caution": "既定では全属性を返しません。削除済みオブジェクトの検索には-IncludeDeletedObjectsが必要で、参照範囲や権限に注意してください。ActiveDirectoryモジュールが必要です。",
       "privilege": "該当機能の管理権限とPowerShellモジュールが必要",
       "windows": [
         "Windows 10",
@@ -12755,11 +12867,15 @@
         "active directory",
         "ad",
         "object",
-        "ldap"
+        "ldap",
+        "Active Directory",
+        "AD object",
+        "LDAP",
+        "directory search"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/activedirectory/get-adobject",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-adobject",
       "options": [
         {
           "parameter": "-Filter",
@@ -14873,427 +14989,6 @@
       ]
     },
     {
-      "id": "PS-215",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-Disk",
-      "title": "ディスク情報の確認",
-      "description": "OSから認識されているディスクの番号、状態、容量、パーティション形式などを取得します。",
-      "syntax": "Get-Disk [-Number <UInt32[]>]",
-      "usage": "ディスクが認識されているか、オンライン状態や初期化状態を確認。",
-      "example": "Get-Disk | Format-Table Number,FriendlyName,OperationalStatus,PartitionStyle,Size -AutoSize",
-      "caution": "情報取得用です。初期化やパーティション変更は別コマンドで行うため、対象ディスク番号を取り違えないよう確認してください。",
-      "privilege": "ローカルディスク情報の参照権限。詳細操作は管理者権限が必要な場合があります",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "disk",
-        "storage",
-        "disk health",
-        "partition style"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-disk",
-      "options": []
-    },
-    {
-      "id": "PS-216",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-Partition",
-      "title": "パーティション情報の確認",
-      "description": "ディスク上のパーティション一覧や、指定したディスク・ドライブ文字に対応するパーティション情報を取得します。",
-      "syntax": "Get-Partition [[-DiskNumber] <UInt32[]>] [[-PartitionNumber] <UInt32[]>]",
-      "usage": "ドライブ文字とディスク番号・パーティション番号の対応確認。",
-      "example": "Get-Partition | Format-Table DiskNumber,PartitionNumber,DriveLetter,Type,Size -AutoSize",
-      "caution": "一覧には回復領域やEFIシステム領域なども含まれます。削除・変更前に用途を確認してください。",
-      "privilege": "ローカルディスク情報の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "partition",
-        "disk",
-        "drive letter",
-        "storage"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-partition",
-      "options": []
-    },
-    {
-      "id": "PS-217",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-Volume",
-      "title": "ボリューム情報の確認",
-      "description": "ドライブ文字、ファイルシステム、ラベル、容量、空き容量、ヘルス状態などのボリューム情報を取得します。",
-      "syntax": "Get-Volume [-DriveLetter <Char[]>]",
-      "usage": "空き容量不足やファイルシステム・ボリューム状態の確認。",
-      "example": "Get-Volume | Format-Table DriveLetter,FileSystem,FileSystemLabel,HealthStatus,Size,SizeRemaining -AutoSize",
-      "caution": "ドライブ文字のないボリュームもあります。表示されたサイズや状態だけで物理ディスク故障と断定しないでください。",
-      "privilege": "ローカルボリューム情報の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "volume",
-        "disk space",
-        "filesystem",
-        "storage"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-volume",
-      "options": []
-    },
-    {
-      "id": "PS-218",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-PhysicalDisk",
-      "title": "物理ディスクの状態確認",
-      "description": "Storage Management Providerから物理ディスクのモデル、製造元、ヘルス状態、プール参加可否などを取得します。",
-      "syntax": "Get-PhysicalDisk [-FriendlyName <String>] [-HealthStatus <PhysicalDiskHealthStatus>]",
-      "usage": "物理ディスクの健康状態やモデル・シリアル番号の確認。",
-      "example": "Get-PhysicalDisk | Format-Table FriendlyName,Manufacturer,Model,HealthStatus,OperationalStatus,Size -AutoSize",
-      "caution": "機器やストレージプロバイダーによって取得できる情報が異なります。Healthy表示だけでSMART等を含む全ての故障可能性を否定できません。",
-      "privilege": "ローカルストレージ情報の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "physical disk",
-        "storage",
-        "health status",
-        "hardware"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-physicaldisk",
-      "options": []
-    },
-    {
-      "id": "PS-219",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-StoragePool",
-      "title": "記憶域プール情報の確認",
-      "description": "Storage Spacesなどの記憶域プールについて、正常性、運用状態、読み取り専用状態などを取得します。",
-      "syntax": "Get-StoragePool [-FriendlyName <String[]>] [-HealthStatus <HealthStatus[]>]",
-      "usage": "記憶域スペースのプール状態や異常の有無を確認。",
-      "example": "Get-StoragePool | Format-Table FriendlyName,HealthStatus,OperationalStatus,IsPrimordial,IsReadOnly -AutoSize",
-      "caution": "Primordialは未割り当てディスクを含む基本プールです。プールの構成変更やディスク削除は別コマンドとなるため、誤操作に注意してください。",
-      "privilege": "記憶域構成の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "storage pool",
-        "storage spaces",
-        "health status",
-        "server"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-storagepool",
-      "options": []
-    },
-    {
-      "id": "PS-220",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-FileHash",
-      "title": "ファイルのハッシュ値を取得",
-      "description": "ファイル内容からSHA256などのハッシュ値を計算し、ファイルの同一性や転送前後の整合性確認に利用します。",
-      "syntax": "Get-FileHash [-Path] <String[]> [-Algorithm <String>]",
-      "usage": "ファイル配布元と取得後のハッシュ値を比較。",
-      "example": "Get-FileHash -Path 'C:\\Temp\\setup.exe' -Algorithm SHA256",
-      "caution": "既定のアルゴリズムはSHA256です。ハッシュ一致は内容の一致を示しますが、配布元自体の信頼性を保証するものではありません。",
-      "privilege": "対象ファイルの読み取り権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "file hash",
-        "SHA256",
-        "integrity",
-        "file verification"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash",
-      "options": []
-    },
-    {
-      "id": "PS-221",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-ADComputer",
-      "title": "Active Directoryコンピューターアカウントの検索",
-      "description": "Active Directory内のコンピューターアカウントを検索し、既定または指定した属性を取得します。",
-      "syntax": "Get-ADComputer -Filter <String> [-Properties <String[]>] [-SearchBase <String>]",
-      "usage": "コンピューターアカウントの存在、OS情報、最終ログオン関連属性などを確認。",
-      "example": "Get-ADComputer -Filter 'Name -like \"PC-*\"' -Properties OperatingSystem,LastLogonDate | Select-Object Name,OperatingSystem,LastLogonDate",
-      "caution": "LastLogonDateは複製されたlastLogonTimestampを基にするため即時性に限界があります。ActiveDirectoryモジュールとドメイン接続が必要です。",
-      "privilege": "ドメイン内の対象オブジェクトを参照できる権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "Active Directory",
-        "computer account",
-        "AD",
-        "RSAT"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-adcomputer",
-      "options": []
-    },
-    {
-      "id": "PS-222",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-ADGroupMember",
-      "title": "Active Directoryグループのメンバー確認",
-      "description": "指定したActive Directoryグループに所属するユーザー、グループ、コンピューターなどのメンバーを取得します。",
-      "syntax": "Get-ADGroupMember -Identity <ADGroup> [-Recursive]",
-      "usage": "グループの直接メンバーや入れ子グループを含むメンバー構成の確認。",
-      "example": "Get-ADGroupMember -Identity 'Domain Admins' -Recursive | Select-Object Name,ObjectClass,SamAccountName",
-      "caution": "-Recursiveは子グループ内のメンバーも展開します。大規模グループでは結果が多くなる場合があります。ActiveDirectoryモジュールが必要です。",
-      "privilege": "対象グループのメンバーを参照できるドメイン権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "Active Directory",
-        "group membership",
-        "AD",
-        "security group"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-adgroupmember",
-      "options": []
-    },
-    {
-      "id": "PS-223",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-ADObject",
-      "title": "Active Directoryオブジェクトの検索",
-      "description": "ユーザーやグループ、OUなどを含むActive Directoryオブジェクトを、LDAPフィルターや属性条件で検索します。",
-      "syntax": "Get-ADObject -Filter <String> [-Properties <String[]>] [-SearchBase <String>]",
-      "usage": "特定のDNやGUIDを持つオブジェクトの確認、削除済みオブジェクトの調査。",
-      "example": "Get-ADObject -Filter 'Name -like \"Service*\"' -SearchBase 'DC=contoso,DC=com' -Properties ObjectClass,DistinguishedName",
-      "caution": "既定では全属性を返しません。削除済みオブジェクトの検索には-IncludeDeletedObjectsが必要で、参照範囲や権限に注意してください。ActiveDirectoryモジュールが必要です。",
-      "privilege": "対象OU・オブジェクトの参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "Active Directory",
-        "AD object",
-        "LDAP",
-        "directory search"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-adobject",
-      "options": []
-    },
-    {
-      "id": "PS-224",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-ADDomainController",
-      "title": "ドメインコントローラー情報の確認",
-      "description": "指定したドメインコントローラーを取得するか、ドメイン名やサービス条件に基づいてDCを検出します。",
-      "syntax": "Get-ADDomainController [-Discover] [-DomainName <String>] [-Service <ADDiscoverableService[]>]",
-      "usage": "利用可能なDCの検出や、特定サイト・サービス条件に合うDCの確認。",
-      "example": "Get-ADDomainController -Discover -DomainName 'contoso.com' -Service ADWS",
-      "caution": "検出結果はネットワーク、サイト構成、サービス状態に依存します。DCの稼働確認はイベントログやレプリケーション状態も併せて確認してください。ActiveDirectoryモジュールが必要です。",
-      "privilege": "ドメイン情報の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "Active Directory",
-        "domain controller",
-        "DC discovery",
-        "AD"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-addomaincontroller",
-      "options": []
-    },
-    {
-      "id": "PS-225",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Test-NetConnection",
-      "title": "接続先へのネットワーク疎通確認",
-      "description": "ICMP疎通、TCPポート接続、経路追跡などを使って接続先とのネットワーク接続を診断します。",
-      "syntax": "Test-NetConnection [-ComputerName] <String> [-Port <Int32>] [-InformationLevel <String>]",
-      "usage": "サーバーへの到達性や特定TCPポートの待受・経路を確認。",
-      "example": "Test-NetConnection -ComputerName server01.contoso.com -Port 443 -InformationLevel Detailed",
-      "caution": "Ping成功は対象アプリケーションの正常性を保証しません。TCPポート確認は接続先のファイアウォールやサービス状態にも左右されます。",
-      "privilege": "ネットワーク接続が可能なユーザー権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "network",
-        "TCP",
-        "port",
-        "ping",
-        "troubleshooting"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection",
-      "options": []
-    },
-    {
-      "id": "PS-226",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Resolve-DnsName",
-      "title": "DNS名前解決の確認",
-      "description": "DNSクエリを実行し、A、AAAA、MX、TXT、SRVなどのレコード情報を取得します。",
-      "syntax": "Resolve-DnsName <Name> [-Type <RecordType>] [-Server <IPAddress>]",
-      "usage": "名前解決結果や特定DNSサーバーの応答を比較。",
-      "example": "Resolve-DnsName -Name www.contoso.com -Type A -Server 192.0.2.10",
-      "caution": "DNSサーバー指定時はそのサーバーへの到達性が必要です。キャッシュや検索サフィックスの影響を考慮してください。",
-      "privilege": "DNS問い合わせが可能なユーザー権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "DNS",
-        "name resolution",
-        "A record",
-        "SRV"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname",
-      "options": []
-    },
-    {
-      "id": "PS-227",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-DnsClientCache",
-      "title": "DNSクライアントキャッシュの確認",
-      "description": "ローカルDNSリゾルバーキャッシュに保存されている名前解決情報を取得します。",
-      "syntax": "Get-DnsClientCache [-Entry <String>] [-Type <UInt32>]",
-      "usage": "古い名前解決結果やキャッシュ登録状況の調査。",
-      "example": "Get-DnsClientCache | Sort-Object Entry | Format-Table Entry,RecordName,RecordType,Status,Data -AutoSize",
-      "caution": "キャッシュ内容は時間経過やTTLにより変化します。権威DNSサーバー上のレコード一覧ではありません。",
-      "privilege": "ローカルDNSキャッシュの参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "DNS",
-        "cache",
-        "resolver",
-        "name resolution"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dnsclient/get-dnsclientcache",
-      "options": []
-    },
-    {
-      "id": "PS-228",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Clear-DnsClientCache",
-      "title": "DNSクライアントキャッシュの消去",
-      "description": "ローカルDNSリゾルバーキャッシュを消去し、次回の名前解決で新たに問い合わせるようにします。",
-      "syntax": "Clear-DnsClientCache",
-      "usage": "古いDNSキャッシュが疑われる場合に、キャッシュを消去して再確認。",
-      "example": "Clear-DnsClientCache",
-      "caution": "消去後はDNSサーバーへの再問い合わせが発生します。DNSサーバー側の誤ったレコードやネットワーク障害そのものは修正しません。",
-      "privilege": "通常はローカル端末で実行可能。環境によって管理者権限が必要です。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "DNS",
-        "cache",
-        "flush",
-        "name resolution"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dnsclient/clear-dnsclientcache",
-      "options": []
-    },
-    {
-      "id": "PS-229",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-NetIPConfiguration",
-      "title": "IPネットワーク設定の確認",
-      "description": "ネットワークアダプターのIPアドレス、DNSサーバー、デフォルトゲートウェイなどの構成情報を取得します。",
-      "syntax": "Get-NetIPConfiguration [-InterfaceAlias <String>] [-Detailed]",
-      "usage": "端末のIP設定やDNS・ゲートウェイ設定をまとめて確認。",
-      "example": "Get-NetIPConfiguration -Detailed",
-      "caution": "仮想アダプターやVPNを含む複数インターフェイスが表示される場合があります。対象インターフェイスを確認してください。",
-      "privilege": "ローカルネットワーク構成の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "IP configuration",
-        "network adapter",
-        "gateway",
-        "DNS"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netipconfiguration",
-      "options": []
-    },
-    {
       "id": "PS-230",
       "type": "command",
       "shell": "PowerShell",
@@ -15319,457 +15014,6 @@
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netipaddress",
-      "options": []
-    },
-    {
-      "id": "PS-231",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-NetRoute",
-      "title": "ルーティングテーブルの確認",
-      "description": "IPv4・IPv6のルート情報、宛先プレフィックス、次ホップ、メトリック、インターフェイスを取得します。",
-      "syntax": "Get-NetRoute [-AddressFamily <AddressFamily>] [-DestinationPrefix <String>]",
-      "usage": "通信先への経路やデフォルトルート、VPN経由ルートの確認。",
-      "example": "Get-NetRoute -AddressFamily IPv4 | Sort-Object RouteMetric | Format-Table DestinationPrefix,NextHop,InterfaceAlias,RouteMetric -AutoSize",
-      "caution": "複数のルートが存在する場合はプレフィックス長とメトリックなどにより選択されます。表示順だけで実際の経路を断定しないでください。",
-      "privilege": "ローカルルーティング情報の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "route",
-        "routing table",
-        "gateway",
-        "network path"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netroute",
-      "options": []
-    },
-    {
-      "id": "PS-232",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-NetTCPConnection",
-      "title": "TCP接続状態の確認",
-      "description": "ローカルコンピューターの現在のTCP接続と待受状態、ローカル・リモートアドレスやポート、プロセスIDを取得します。",
-      "syntax": "Get-NetTCPConnection [-State <State>] [-LocalPort <UInt16[]>] [-RemotePort <UInt16[]>]",
-      "usage": "特定ポートの待受やESTABLISHED接続、接続元・接続先の確認。",
-      "example": "Get-NetTCPConnection | Sort-Object State,LocalPort | Format-Table LocalAddress,LocalPort,RemoteAddress,RemotePort,State,OwningProcess -AutoSize",
-      "caution": "瞬間的な接続は取得時点で消えている場合があります。OwningProcessからプロセス名を調べる場合はGet-Processと照合してください。",
-      "privilege": "ローカルTCP接続情報の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "TCP",
-        "connection",
-        "listening port",
-        "network"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection",
-      "options": []
-    },
-    {
-      "id": "PS-233",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-NetUDPEndpoint",
-      "title": "UDPエンドポイントの確認",
-      "description": "ローカルコンピューターで使用されているUDPエンドポイントのアドレス、ポート、プロセスIDを取得します。",
-      "syntax": "Get-NetUDPEndpoint [-LocalPort <UInt16[]>]",
-      "usage": "DNSやDHCPなどUDPを利用するサービスのローカルポート使用状況を確認。",
-      "example": "Get-NetUDPEndpoint | Sort-Object LocalPort | Format-Table LocalAddress,LocalPort,OwningProcess -AutoSize",
-      "caution": "UDPはTCPのような接続状態を持ちません。表示されるのはローカルエンドポイントで、通信相手や通信成功を直接示すものではありません。",
-      "privilege": "ローカルUDPエンドポイント情報の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "UDP",
-        "endpoint",
-        "port",
-        "network"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netudpendpoint",
-      "options": []
-    },
-    {
-      "id": "PS-234",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-DhcpServerv4Scope",
-      "title": "DHCP IPv4スコープの確認",
-      "description": "DHCPサーバー上に構成されたIPv4スコープの範囲、状態、サブネットマスクなどを取得します。",
-      "syntax": "Get-DhcpServerv4Scope [-ComputerName <String>] [-ScopeId <IPAddress[]>]",
-      "usage": "DHCPスコープの有効状態やアドレス範囲の確認。",
-      "example": "Get-DhcpServerv4Scope -ComputerName dhcp01.contoso.com | Format-Table ScopeId,Name,StartRange,EndRange,State -AutoSize",
-      "caution": "DHCP Server PowerShellモジュールと対象DHCPサーバーへの接続が必要です。スコープ情報だけではアドレス枯渇やクライアント側の取得状況は判断できません。",
-      "privilege": "DHCPサーバーの照会権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "DHCP",
-        "IPv4 scope",
-        "address pool",
-        "Windows Server"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dhcpserver/get-dhcpserverv4scope",
-      "options": []
-    },
-    {
-      "id": "PS-235",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-Service",
-      "title": "Windowsサービス一覧の取得",
-      "description": "ローカルコンピューター上のWindowsサービスについて、サービス名、表示名、実行状態などを取得します。",
-      "syntax": "Get-Service [[-Name] <String[]>] [-DependentServices] [-RequiredServices]",
-      "usage": "停止中サービスや特定サービスの状態、依存関係を調査。",
-      "example": "Get-Service | Sort-Object Status,Name | Format-Table Status,Name,DisplayName -AutoSize",
-      "caution": "サービスの状態表示は取得時点の情報です。サービスが停止している理由や依存アプリケーションへの影響は別途確認してください。",
-      "privilege": "参照対象サービスの照会権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "service",
-        "Windows service",
-        "status",
-        "troubleshooting"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-service",
-      "options": []
-    },
-    {
-      "id": "PS-236",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-Process",
-      "title": "実行中プロセスの確認",
-      "description": "ローカルコンピューターで実行中のプロセスと、ID、CPU使用時間、メモリ使用量などを取得します。",
-      "syntax": "Get-Process [[-Name] <String[]>]",
-      "usage": "CPUやメモリを多く使用しているプロセス、プロセスIDの確認。",
-      "example": "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 15 Name,Id,CPU,@{N='MemoryMB';E={[math]::Round($_.WorkingSet64/1MB,1)}}",
-      "caution": "CPU値は累積使用時間であり瞬間的な使用率ではありません。プロセス終了はデータ消失やサービス停止につながるため、用途を確認してください。",
-      "privilege": "通常は一般ユーザー権限。全プロセスの詳細取得には追加権限が必要な場合があります。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "process",
-        "CPU",
-        "memory",
-        "performance"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-process",
-      "options": []
-    },
-    {
-      "id": "PS-237",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-WinEvent",
-      "title": "Windowsイベントログの検索",
-      "description": "WindowsイベントログやETWログからイベントを取得し、ログ名、イベントID、期間などで絞り込みます。",
-      "syntax": "Get-WinEvent -FilterHashtable <Hashtable[]> [-MaxEvents <Int64>]",
-      "usage": "System・Applicationログのエラーや警告をイベントID・期間で調査。",
-      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddHours(-24)} -MaxEvents 100",
-      "caution": "ログによっては管理者権限が必要です。大量ログの全件取得は避け、LogName・ID・期間などで絞り込んでください。",
-      "privilege": "対象イベントログの読み取り権限。ログによって管理者権限が必要です。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "event log",
-        "Event ID",
-        "System",
-        "Application",
-        "troubleshooting"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent",
-      "options": []
-    },
-    {
-      "id": "PS-238",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Restart-Service",
-      "title": "Windowsサービスの再起動",
-      "description": "指定したサービスを停止してから再起動します。",
-      "syntax": "Restart-Service -Name <String> [-Force] [-PassThru]",
-      "usage": "サービスが応答しない場合や設定変更後の再起動。",
-      "example": "Restart-Service -Name Spooler -WhatIf",
-      "caution": "実行すると対象サービスが一時停止し、依存サービスや利用中アプリケーションに影響する場合があります。まず-WhatIfで対象を確認してください。",
-      "privilege": "管理者権限または対象サービスの制御権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "service",
-        "restart",
-        "Spooler",
-        "recovery"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/restart-service",
-      "options": []
-    },
-    {
-      "id": "PS-239",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Set-Service",
-      "title": "Windowsサービス設定の変更",
-      "description": "サービスの状態、スタートアップ種別、表示名、説明などのプロパティを変更します。",
-      "syntax": "Set-Service -Name <String> [-StartupType <ServiceStartMode>] [-Status <String>] [-WhatIf]",
-      "usage": "サービスの起動種類や状態を変更。",
-      "example": "Set-Service -Name ExampleSvc -StartupType Manual -WhatIf",
-      "caution": "変更はサービスの起動・停止や自動起動に影響します。対象名と変更内容を確認し、可能なら-WhatIfで事前確認してください。",
-      "privilege": "管理者権限が必要です。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "service",
-        "startup type",
-        "configuration",
-        "management"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/set-service",
-      "options": []
-    },
-    {
-      "id": "PS-240",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-ScheduledTask",
-      "title": "タスクスケジューラ登録タスクの確認",
-      "description": "ローカルコンピューターに登録されたスケジュールタスクを取得します。",
-      "syntax": "Get-ScheduledTask [[-TaskName] <String[]>] [[-TaskPath] <String[]>]",
-      "usage": "タスク名、実行状態、登録パス、実行アカウントなどを調査。",
-      "example": "Get-ScheduledTask | Select-Object TaskPath,TaskName,State",
-      "caution": "タスク定義の取得だけでは、直近の実行結果や失敗理由は分かりません。必要に応じてGet-ScheduledTaskInfoやタスク履歴を確認してください。",
-      "privilege": "タスク定義の参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "Task Scheduler",
-        "scheduled task",
-        "automation",
-        "startup"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/get-scheduledtask",
-      "options": []
-    },
-    {
-      "id": "PS-241",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-ScheduledTaskInfo",
-      "title": "スケジュールタスクの実行結果確認",
-      "description": "指定したスケジュールタスクの最終実行時刻、次回実行時刻、最終実行結果などを取得します。",
-      "syntax": "Get-ScheduledTaskInfo -TaskName <String> [-TaskPath <String>]",
-      "usage": "タスクが実行されたか、最終結果コードが成功かを確認。",
-      "example": "Get-ScheduledTask -TaskName 'BackupTask' | Get-ScheduledTaskInfo | Format-List *",
-      "caution": "LastTaskResultはタスクアクションの終了コード等を示します。原因特定にはタスク履歴やアクション先のログも確認してください。",
-      "privilege": "対象タスクの参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "Task Scheduler",
-        "last run",
-        "task result",
-        "scheduled task"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/get-scheduledtaskinfo",
-      "options": []
-    },
-    {
-      "id": "PS-242",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-Counter",
-      "title": "パフォーマンスカウンターの取得",
-      "description": "ローカルまたはリモートコンピューターのWindowsパフォーマンスカウンター値を取得します。",
-      "syntax": "Get-Counter -Counter <String[]> [-SampleInterval <Int32>] [-MaxSamples <Int32>]",
-      "usage": "CPU、メモリ、ディスク、ネットワークなどの性能状況をサンプリング。",
-      "example": "Get-Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 2 -MaxSamples 5",
-      "caution": "カウンター名はOS言語や利用可能なカウンターセットに依存します。短時間のサンプルだけで継続的な性能問題を断定しないでください。",
-      "privilege": "パフォーマンスカウンターの参照権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "performance counter",
-        "CPU",
-        "memory",
-        "disk",
-        "monitoring"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-counter",
-      "options": []
-    },
-    {
-      "id": "PS-243",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-CimInstance",
-      "title": "WMI/CIM管理情報の取得",
-      "description": "CIMクラスのインスタンスを取得し、OS、ハードウェア、サービスなどの構成情報を照会します。",
-      "syntax": "Get-CimInstance [-ClassName] <String> [-ComputerName <String[]>]",
-      "usage": "OS情報やサービス構成、ハードウェア情報を照会。",
-      "example": "Get-CimInstance -ClassName Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber,LastBootUpTime",
-      "caution": "クラスによって取得できる情報や必要権限が異なります。リモート照会では接続方式、ファイアウォール、認証設定を確認してください。",
-      "privilege": "照会対象のCIMクラス・名前空間へのアクセス権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "CIM",
-        "WMI",
-        "hardware",
-        "OS information",
-        "inventory"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-ciminstance",
-      "options": []
-    },
-    {
-      "id": "PS-244",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-HotFix",
-      "title": "インストール済み更新プログラムの確認",
-      "description": "ローカルまたはリモートコンピューターにインストールされたWindows更新プログラム情報を取得します。",
-      "syntax": "Get-HotFix [-Id <String[]>] [-ComputerName <String[]>]",
-      "usage": "KB番号、説明、インストール日時などを確認。",
-      "example": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 20 HotFixID,Description,InstalledOn",
-      "caution": "全ての更新方式やパッケージがGet-HotFixに表示されるとは限りません。最新の累積更新状態はDISMやWindows Update関連情報も併せて確認してください。",
-      "privilege": "ローカルまたは対象コンピューターの更新情報を参照できる権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "Windows Update",
-        "KB",
-        "hotfix",
-        "patch management"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-hotfix",
-      "options": []
-    },
-    {
-      "id": "PS-245",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-WindowsUpdateLog",
-      "title": "Windows Updateログの生成",
-      "description": "ETW形式で保存されたWindows Updateトレースから読み取り可能なWindowsUpdate.logを生成します。",
-      "syntax": "Get-WindowsUpdateLog [-LogPath <String>] [-ForceFlush]",
-      "usage": "Windows Updateの検索・ダウンロード・インストール失敗をログで調査。",
-      "example": "Get-WindowsUpdateLog -LogPath \"$env:TEMP\\WindowsUpdate.log\"",
-      "caution": "生成されるログはトレースデータの変換結果です。調査対象PCのOSビルドやログ採取時点も記録してください。",
-      "privilege": "ローカルのWindows Updateログへアクセスできる権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "Windows Update",
-        "update log",
-        "troubleshooting",
-        "ETW"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/windowsupdate/get-windowsupdatelog",
-      "options": []
-    },
-    {
-      "id": "PS-246",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-WindowsOptionalFeature",
-      "title": "Windowsオプション機能の状態確認",
-      "description": "Windowsイメージまたは稼働中OSに含まれるオプション機能と有効・無効状態を取得します。",
-      "syntax": "Get-WindowsOptionalFeature -Online [-FeatureName <String>]",
-      "usage": "WSLや.NET FrameworkなどWindows機能の有効状態を確認。",
-      "example": "Get-WindowsOptionalFeature -Online | Where-Object State -ne 'Disabled' | Select-Object FeatureName,State",
-      "caution": "機能名と状態はOSエディション・ビルドによって異なります。変更前に依存関係と再起動要否を確認してください。",
-      "privilege": "管理者権限が必要です。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "optional feature",
-        "DISM",
-        "Windows feature",
-        "component"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/get-windowsoptionalfeature",
       "options": []
     },
     {
@@ -15829,34 +15073,6 @@
       "options": []
     },
     {
-      "id": "PS-249",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-WindowsCapability",
-      "title": "Windows機能オンデマンドの状態確認",
-      "description": "Windowsイメージまたは稼働中OSに登録されたCapabilityの名前とインストール状態を取得します。",
-      "syntax": "Get-WindowsCapability -Online [-Name <String>]",
-      "usage": "OpenSSHや言語関連機能など、Capabilityの導入状態を確認。",
-      "example": "Get-WindowsCapability -Online | Where-Object Name -like '*OpenSSH*' | Select-Object Name,State",
-      "caution": "Capability名はOSビルドやエディションで異なります。追加元ソースやネットワーク制限も確認してください。",
-      "privilege": "管理者権限が必要です。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "Windows capability",
-        "Features on Demand",
-        "OpenSSH",
-        "DISM"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/get-windowscapability",
-      "options": []
-    },
-    {
       "id": "PS-250",
       "type": "command",
       "shell": "PowerShell",
@@ -15885,62 +15101,6 @@
       "options": []
     },
     {
-      "id": "PS-251",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-WindowsDriver",
-      "title": "Windowsドライバーパッケージの一覧取得",
-      "description": "Windowsイメージまたは稼働中OSのサードパーティードライバーパッケージ情報を取得します。",
-      "syntax": "Get-WindowsDriver -Online [-All]",
-      "usage": "Driver INF名、プロバイダー、クラス、バージョンなどを確認。",
-      "example": "Get-WindowsDriver -Online -All | Format-Table Driver,OriginalFileName,ProviderName,ClassName,Date,Version -AutoSize",
-      "caution": "一覧表示はドライバーの互換性や正常動作を保証しません。削除・入替え前にデバイスIDとメーカー提供情報を照合してください。",
-      "privilege": "管理者権限が必要です。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "driver",
-        "DISM",
-        "device driver",
-        "driver inventory"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/get-windowsdriver",
-      "options": []
-    },
-    {
-      "id": "PS-252",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Repair-WindowsImage",
-      "title": "Windowsイメージの修復・正常性確認",
-      "description": "Windowsイメージのコンポーネントストアをスキャンし、正常性確認や修復を実行します。",
-      "syntax": "Repair-WindowsImage -Online -ScanHealth | -CheckHealth | -RestoreHealth",
-      "usage": "DISMによるコンポーネントストア破損の確認・修復。",
-      "example": "Repair-WindowsImage -Online -RestoreHealth",
-      "caution": "RestoreHealthは修復処理を行い、ソースやWindows Updateへのアクセスが必要な場合があります。処理中断や再起動の影響に注意してください。",
-      "privilege": "管理者権限が必要です。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "DISM",
-        "image repair",
-        "component store",
-        "Windows corruption"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/repair-windowsimage",
-      "options": []
-    },
-    {
       "id": "PS-253",
       "type": "command",
       "shell": "PowerShell",
@@ -15966,34 +15126,6 @@
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/appx/get-appxpackage",
-      "options": []
-    },
-    {
-      "id": "PS-254",
-      "type": "command",
-      "shell": "PowerShell",
-      "name": "Get-ComputerInfo",
-      "title": "Windowsコンピューター情報の取得",
-      "description": "OS、BIOS、ハードウェア、ドメイン、Windowsバージョンなどのシステム情報を取得します。",
-      "syntax": "Get-ComputerInfo [-Property <String[]>]",
-      "usage": "OSビルド、BIOSバージョン、メーカー・モデルなどの基本情報を採取。",
-      "example": "Get-ComputerInfo | Select-Object CsName,CsManufacturer,CsModel,WindowsProductName,WindowsVersion,OsBuildNumber,BiosSMBIOSBIOSVersion",
-      "caution": "取得項目が多いため、必要なプロパティに絞ると見やすくなります。機器固有の情報はメーカー診断ツールでも確認してください。",
-      "privilege": "通常は一般ユーザー権限。",
-      "windows": [
-        "Windows 10",
-        "Windows 11",
-        "Windows Server"
-      ],
-      "keywords": [
-        "system information",
-        "OS build",
-        "BIOS",
-        "hardware inventory"
-      ],
-      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
-      "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-computerinfo",
       "options": []
     },
     {
