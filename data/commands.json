@@ -7728,11 +7728,11 @@
       "shell": "CMD",
       "name": "net user",
       "title": "ローカル・ドメインユーザー情報の確認",
-      "description": "ユーザーアカウントの一覧表示や、指定ユーザーの詳細確認を行います。オプションによってはアカウントを変更します。",
-      "syntax": "net user [<ユーザー名> [<パスワード> | *] [オプション]] [/domain]",
+      "description": "ローカルまたはドメインのユーザーアカウントを一覧表示・照会し、権限に応じて追加・変更・削除します。",
+      "syntax": "net user\nnet user <ユーザー名> [<パスワード | *>] [<オプション>] [/domain]\nnet user <ユーザー名> <パスワード | *> /add [<オプション>] [/domain]\nnet user <ユーザー名> [/delete] [/domain]\nnet user <ユーザー名> [/active:{yes | no}]",
       "usage": "ローカルユーザー一覧、アカウントの有効状態などを確認します。",
       "example": "net user\nnet user administrator",
-      "caution": "パスワードや/add、/delete、/activeなどの指定はアカウント変更を行います。調査時はユーザー名のみを指定してください。",
+      "caution": "/active、/add、/delete、パスワードやログオン時間の指定はアカウント状態を変更します。ドメイン指定時は影響範囲を確認し、パスワードをコマンド履歴や共有ログに残さないでください。",
       "privilege": "一覧・詳細確認は環境のポリシーに依存。変更には管理者または適切なドメイン権限が必要",
       "windows": [
         "Windows 10",
@@ -8466,11 +8466,11 @@
       "shell": "CMD",
       "name": "curl",
       "title": "HTTP通信・API疎通の確認",
-      "description": "URLを指定してHTTP、HTTPSなどの転送を実行します。Webサーバーへの接続確認やAPI応答の調査に利用できます。",
-      "syntax": "curl [オプション] <URL>",
+      "description": "URLを指定してHTTP、HTTPSなどのデータ転送を行います。Webサーバーへの接続確認、API応答の調査、ファイル取得に利用できます。",
+      "syntax": "curl.exe [オプション] <URL>...",
       "usage": "Webサイトや社内APIへの接続、HTTPステータス、応答ヘッダーの確認。",
-      "example": "curl -I https://example.com",
-      "caution": "認証情報やトークンをコマンドラインに直接記述すると履歴やプロセス情報に残る場合があります。送信先URLと実行内容を確認してください。",
+      "example": "curl.exe -I https://example.com",
+      "caution": "Windows PowerShell 5.1では curl が Invoke-WebRequest のエイリアスになるため、実際のcurlを使う場合は curl.exe と指定してください。認証情報や機密データを含むURL・ヘッダーをログへ残さないでください。",
       "privilege": "通常は一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -8486,7 +8486,7 @@
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/curl",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows/curl/",
       "options": [
         {
           "parameter": "-I",
@@ -9603,10 +9603,10 @@
       "name": "eventcreate",
       "title": "イベントログへのイベント登録",
       "description": "指定したイベントログにユーザー定義のイベントを作成します。バッチ処理や運用スクリプトの実行結果をイベントログに記録できます。",
-      "syntax": "eventcreate /T <種類> /ID <ID> /L <ログ名> /D <説明>",
+      "syntax": "eventcreate [/s <コンピューター> [/u <ドメイン\\ユーザー> [/p <パスワード>]]] {[/l {APPLICATION|SYSTEM}]|[/so <ソース名>]} /t {ERROR|WARNING|INFORMATION|SUCCESSAUDIT|FAILUREAUDIT} /id <イベントID> /d <説明>",
       "usage": "バッチ処理の開始・完了・異常などをWindowsイベントログへ記録。",
       "example": "eventcreate /T INFORMATION /ID 100 /L APPLICATION /D \"Backup completed\"",
-      "caution": "イベントログに記録を追加します。実際の障害イベントを偽装する用途ではなく、運用上の識別可能なイベントID・説明を使用してください。",
+      "caution": "管理者権限が必要です。カスタムイベントはSecurityログへ書き込めません。/u と /p を使う場合、パスワードが履歴やプロセス情報に残る可能性があるため慎重に扱ってください。",
       "privilege": "対象ログへの書き込み権限が必要。環境により管理者権限",
       "windows": [
         "Windows 10",
@@ -9624,24 +9624,34 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/eventcreate",
       "options": [
         {
-          "parameter": "/T <種類>",
-          "description": "イベントの種類を INFORMATION、WARNING、ERROR から指定します。",
-          "example": "eventcreate /T ERROR /ID 101 /L APPLICATION /D \"Job failed\""
+          "parameter": "/s <コンピューター>",
+          "description": "イベントを作成するリモートコンピューターを指定します。省略時はローカルです。",
+          "example": "eventcreate /s SERVER01 /t ERROR /id 101 /l APPLICATION /d \"Job failed\""
         },
         {
-          "parameter": "/ID <ID>",
-          "description": "イベントID（1～1000）を指定します。",
-          "example": "eventcreate /T INFORMATION /ID 100 /L APPLICATION /D \"Started\""
+          "parameter": "/l {APPLICATION|SYSTEM}",
+          "description": "書き込み先ログを指定します。/so とどちらかを指定します。",
+          "example": "eventcreate /t INFORMATION /id 100 /l APPLICATION /d \"処理完了\""
         },
         {
-          "parameter": "/L <ログ名>",
-          "description": "イベントを書き込むログ名を指定します。",
-          "example": "eventcreate /T WARNING /ID 102 /L APPLICATION /D \"Warning\""
+          "parameter": "/so <ソース名>",
+          "description": "イベントソース名を指定します。/l とどちらかを指定します。",
+          "example": "eventcreate /t ERROR /id 101 /so MyApp /d \"Job failed\""
         },
         {
-          "parameter": "/D <説明>",
-          "description": "イベントの説明文を指定します。",
-          "example": "eventcreate /T INFORMATION /ID 100 /L APPLICATION /D \"処理完了\""
+          "parameter": "/t <種類>",
+          "description": "ERROR、WARNING、INFORMATION、SUCCESSAUDIT、FAILUREAUDITから指定します。",
+          "example": "eventcreate /t WARNING /id 102 /l SYSTEM /d \"注意事項\""
+        },
+        {
+          "parameter": "/id <イベントID>",
+          "description": "1～1000のイベントIDを指定します。",
+          "example": "eventcreate /t INFORMATION /id 100 /l APPLICATION /d \"Started\""
+        },
+        {
+          "parameter": "/d <説明>",
+          "description": "イベントの説明を指定します。",
+          "example": "eventcreate /t INFORMATION /id 100 /l APPLICATION /d \"処理完了\""
         }
       ]
     },
@@ -10403,10 +10413,10 @@
       "name": "dsacls",
       "title": "Active Directoryオブジェクトのアクセス許可確認・変更",
       "description": "Active Directoryオブジェクトのアクセス制御リスト（ACL）を表示・変更します。",
-      "syntax": "dsacls <オブジェクトDN> [オプション]",
+      "syntax": "dsacls \"[\\\\<コンピューター>\\\\]<オブジェクトDN>\" [/A] [/D <PermissionStatement> ...] [/G <PermissionStatement> ...] [/I:{T|S|P}] [/N] [/P:{Y|N}] [/R {<ユーザー>|<グループ>} ...] [/S [/T]] [/?]",
       "usage": "OU、ユーザー、グループなどの委任権限やアクセス許可の調査に使用します。",
       "example": "dsacls \"OU=Workstations,DC=contoso,DC=com\"",
-      "caution": "権限変更はActive Directoryのセキュリティと管理委任に影響します。変更前にACLを記録し、対象DNと付与・削除する権限を慎重に確認してください。Active Directory Domain Services用管理ツールが必要です。",
+      "caution": "Active Directory Domain Services環境で使用します。ACL変更には対象オブジェクトへの書き込み権限が必要です。/D、/G、/R、/Pはアクセス制御を変更するため、変更前に現在のACLを記録し、権限設計を確認してください。",
       "privilege": "参照は付与済み権限に依存します。ACL変更には対象オブジェクトに対する適切な委任権限が必要です。",
       "windows": [
         "Windows 10",
@@ -10422,7 +10432,7 @@
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/dsacls",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/previous-versions/windows/it-pro/windows-server-2012-R2-and-2012/cc771151(v=ws.11)",
       "options": [
         {
           "parameter": "<オブジェクトDN>",
@@ -13160,10 +13170,10 @@
       "name": "esentutl",
       "title": "ESEデータベースの保守・診断",
       "description": "Extensible Storage Engine（ESE）データベースの整合性確認、修復、ファイル操作などを行うユーティリティです。",
-      "syntax": "esentutl <モード> <オプション>",
+      "syntax": "esentutl /d <データベース名> [オプション]\nesentutl /r <ログファイルのベース名> [オプション]\nesentutl /g <データベース名> [オプション]\nesentutl /k <ファイル名> [オプション]\nesentutl /p <データベース名> [オプション]\nesentutl /m[モード修飾子] <ファイル名>\nesentutl /y <コピー元ファイル> [オプション]",
       "usage": "ESEデータベースを利用するWindowsコンポーネントの保守・障害調査。",
       "example": "esentutl /mh C:\\Path\\database.edb",
-      "caution": "修復・回復・最適化操作はデータ損失やサービス停止につながる可能性があります。対象サービスの公式手順とバックアップを確認し、安易に実行しないでください。",
+      "caution": "ESEデータベース向けの低レベル保守ツールです。/dはオフライン最適化、/rは回復、/pは修復を行い、データベース破損やデータ損失につながる可能性があります。対象サービスを停止し、完全なバックアップと復旧手順を確保してから実行してください。/pによる修復は通常の第一選択にしないでください。",
       "privilege": "管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -13179,7 +13189,7 @@
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/esentutl",
+      "sourceUrl": "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/hh875546(v=ws.11)",
       "options": [
         {
           "parameter": "/mh",
@@ -17105,11 +17115,11 @@
       "shell": "CMD",
       "name": "cscript",
       "title": "WSHスクリプトのコンソール実行",
-      "description": "Windows Script Host のスクリプトをコンソール環境で実行します。",
-      "syntax": "cscript [オプション] <スクリプトファイル>",
+      "description": "Windows Script Hostのスクリプトをコンソール環境で実行します。WSF、VBS、JSなどのスクリプトファイルに対応します。",
+      "syntax": "cscript <スクリプトファイル> [/b] [/d] [/e:<エンジン>] [{/h:cscript|/h:wscript}] [/i] [/job:<識別子>] [{/logo|/nologo}] [/s] [/t:<秒>] [/x] [/u] [/?] [<スクリプト引数>]",
       "usage": "既存のWSHスクリプトをコマンドラインから実行し、出力や終了コードを確認します。",
       "example": "cscript //nologo C:\\Scripts\\check.vbs",
-      "caution": "VBScriptエンジンは機能オンデマンド化・廃止予定の対象です。新規自動化はPowerShellを優先し、出所不明のスクリプトを実行しないでください。",
+      "caution": "実行するスクリプトの内容と入手元を確認してください。管理者権限は通常不要です。VBScriptは将来のWindowsリリースで削除・機能オンデマンド化の対象となるため、長期運用ではPowerShell等への移行を検討してください。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -17126,7 +17136,7 @@
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
-      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cscript",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/cscript",
       "options": []
     },
     {
