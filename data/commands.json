@@ -348,10 +348,10 @@
       "name": "DISM",
       "title": "Windowsイメージの検査・修復",
       "description": "Windowsコンポーネントストアの状態を確認・修復します。",
-      "syntax": "DISM.exe {/Online | /Image:<オフラインイメージのパス>} /Cleanup-Image {/CheckHealth | /ScanHealth | /RestoreHealth} [/Source:<修復ソース>] [/LimitAccess]",
+      "syntax": "DISM.exe {/Online | /Image:<オフラインイメージのパス>} /Cleanup-Image {/CheckHealth | /ScanHealth | /RestoreHealth | /StartComponentCleanup | /RevertPendingActions} [修復オプション]\nDISM.exe {/Online | /Image:<オフラインイメージのパス>} /Cleanup-Image /StartComponentCleanup [/ResetBase]",
       "usage": "SFCで修復できない場合などの調査・修復。",
       "example": "DISM.exe /Online /Cleanup-Image /CheckHealth\nDISM.exe /Online /Cleanup-Image /ScanHealth\nDISM.exe /Online /Cleanup-Image /RestoreHealth\nDISM.exe /Online /Cleanup-Image /RestoreHealth /Source:C:\\RepairSource\\Windows /LimitAccess",
-      "caution": "管理者として実行します。RestoreHealthは修復処理で、通常はWindows Update等から修復ファイルを取得します。取得できない場合は、対象OS・エディション・アーキテクチャに合う修復ソースを指定します。/LimitAccessはWindows Updateへの接続を禁止します。",
+      "caution": "管理者として実行します。RestoreHealthは修復処理で、通常はWindows Update等から修復ファイルを取得します。取得できない場合は、対象OS・エディション・アーキテクチャに合う修復ソースを指定します。/LimitAccessはWindows Updateへの接続を禁止します。 /RevertPendingActionsは起動できないオフラインWindowsイメージの回復用です。実行中のOSを対象に指定しないでください。",
       "privilege": "管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -392,6 +392,21 @@
           "parameter": "/LimitAccess",
           "description": "修復時にWindows Updateへ接続しないようにします。",
           "example": "DISM /Online /Cleanup-Image /RestoreHealth /Source:C:\\RepairSource\\Windows /LimitAccess"
+        },
+        {
+          "parameter": "/RevertPendingActions",
+          "description": "起動に失敗したWindowsイメージに対し、保留中のサービス操作を元に戻します。実行中のオンラインOSではなく、回復環境などから対象のオフラインWindowsイメージを指定して使用します。",
+          "example": "DISM /Image:D:\\ /Cleanup-Image /RevertPendingActions"
+        },
+        {
+          "parameter": "/StartComponentCleanup",
+          "description": "コンポーネントストア内の置き換え済みコンポーネントをクリーンアップします。",
+          "example": "DISM /Online /Cleanup-Image /StartComponentCleanup"
+        },
+        {
+          "parameter": "/ResetBase",
+          "description": "コンポーネントストアのベースをリセットします。実行後は既存の更新プログラムをアンインストールできなくなるため慎重に使用します。",
+          "example": "DISM /Online /Cleanup-Image /StartComponentCleanup /ResetBase"
         }
       ]
     },
@@ -1094,7 +1109,7 @@
       "name": "Get-Volume",
       "title": "ボリューム情報の確認",
       "description": "ドライブ文字、ファイルシステム、ラベル、容量、空き容量、ヘルス状態などのボリューム情報を取得します。",
-      "syntax": "Get-Volume [-DriveLetter <Char[]>]",
+      "syntax": "Get-Volume [[-DriveLetter] <Char[]>] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-Volume -ObjectId <String[]> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-Volume -UniqueId <String[]> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-Volume -Path <String[]> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-Volume -FileSystemLabel <String[]> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-Volume -FileSystem <String[]> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]",
       "usage": "空き容量不足やファイルシステム・ボリューム状態の確認。",
       "example": "Get-Volume | Format-Table DriveLetter,FileSystem,FileSystemLabel,HealthStatus,Size,SizeRemaining -AutoSize",
       "caution": "ドライブ文字のないボリュームもあります。表示されたサイズや状態だけで物理ディスク故障と断定しないでください。",
@@ -1124,12 +1139,27 @@
         {
           "parameter": "-FileSystemLabel",
           "description": "ファイルシステムのボリュームラベルで絞り込みます。",
-          "example": "Get-Volume -FileSystemLabel Data"
+          "example": "Get-Volume -FileSystemLabel 'Data'"
         },
         {
           "parameter": "-FileSystem",
           "description": "ファイルシステム種別で絞り込みます。",
           "example": "Get-Volume -FileSystem NTFS"
+        },
+        {
+          "parameter": "-ObjectId / -UniqueId",
+          "description": "ボリュームのオブジェクトIDまたは一意IDで指定します。",
+          "example": "Get-Volume -UniqueId '<UniqueId>'"
+        },
+        {
+          "parameter": "-Path",
+          "description": "ボリュームに関連付けられたパスで指定します。",
+          "example": "Get-Volume -Path 'C:\\'"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッション経由でリモートコンピューターのボリューム情報を取得します。",
+          "example": "$s = New-CimSession -ComputerName 'SERVER01'; Get-Volume -CimSession $s"
         }
       ]
     },
@@ -2266,7 +2296,7 @@
       "name": "Get-PhysicalDisk",
       "title": "物理ディスク状態の確認",
       "description": "Storage Management Providerから物理ディスクのモデル、製造元、ヘルス状態、プール参加可否などを取得します。",
-      "syntax": "Get-PhysicalDisk [-FriendlyName <String>] [-HealthStatus <PhysicalDiskHealthStatus>]",
+      "syntax": "Get-PhysicalDisk [-UniqueId <String>] [-Usage <PhysicalDiskUsage>] [-Description <String>] [-Manufacturer <String>] [-Model <String>] [-CanPool <Boolean>] [-HealthStatus <PhysicalDiskHealthStatus>] [-CimSession <CimSession>]\nGet-PhysicalDisk [-ObjectId <String>] [-Usage <PhysicalDiskUsage>] [-Description <String>] [-Manufacturer <String>] [-Model <String>] [-CanPool <Boolean>] [-HealthStatus <PhysicalDiskHealthStatus>] [-CimSession <CimSession>]\nGet-PhysicalDisk [[-FriendlyName] <String>] [[-SerialNumber] <String>] [-Usage <PhysicalDiskUsage>] [-Description <String>] [-Manufacturer <String>] [-Model <String>] [-CanPool <Boolean>] [-HealthStatus <PhysicalDiskHealthStatus>] [-CimSession <CimSession>]\nGet-PhysicalDisk -VirtualDisk <CimInstance> [-VirtualRangeMin <UInt64>] [-VirtualRangeMax <UInt64>] [-HasAllocations <Boolean>] [-SelectedForUse <Boolean>] [-NoRedundancy] [-Usage <PhysicalDiskUsage>] [-Description <String>] [-Manufacturer <String>] [-Model <String>] [-CanPool <Boolean>] [-HealthStatus <PhysicalDiskHealthStatus>] [-CimSession <CimSession>]",
       "usage": "物理ディスクの健康状態やモデル・シリアル番号の確認。",
       "example": "Get-PhysicalDisk | Format-Table FriendlyName,Manufacturer,Model,HealthStatus,OperationalStatus,Size -AutoSize",
       "caution": "機器やストレージプロバイダーによって取得できる情報が異なります。Healthy表示だけでSMART等を含む全ての故障可能性を否定できません。",
@@ -2290,19 +2320,39 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-physicaldisk",
       "options": [
         {
-          "parameter": "-FriendlyName",
-          "description": "表示名で絞り込み",
+          "parameter": "-FriendlyName / -SerialNumber",
+          "description": "ディスクの表示名またはシリアル番号で絞り込みます。",
           "example": "Get-PhysicalDisk -FriendlyName '*SSD*'"
         },
         {
+          "parameter": "-UniqueId / -ObjectId",
+          "description": "一意IDまたはオブジェクトIDでディスクを指定します。",
+          "example": "Get-PhysicalDisk -UniqueId '<UniqueId>'"
+        },
+        {
           "parameter": "-CanPool",
-          "description": "プール追加可能かで絞り込み",
+          "description": "ストレージプールへ追加可能なディスクに絞り込みます。",
           "example": "Get-PhysicalDisk -CanPool $true"
         },
         {
           "parameter": "-HealthStatus",
-          "description": "正常性状態で絞り込み",
+          "description": "Healthy、Warning、Unhealthy、Unknownなどの正常性状態で絞り込みます。",
           "example": "Get-PhysicalDisk -HealthStatus Warning"
+        },
+        {
+          "parameter": "-Manufacturer / -Model / -Description",
+          "description": "製造元、モデル、説明で絞り込みます。",
+          "example": "Get-PhysicalDisk -Manufacturer '*Contoso*'"
+        },
+        {
+          "parameter": "-VirtualDisk",
+          "description": "指定した仮想ディスクを構成する物理ディスクを取得します。",
+          "example": "Get-VirtualDisk -FriendlyName 'DataVD' | Get-PhysicalDisk"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッション経由でリモートコンピューターの物理ディスク情報を取得します。",
+          "example": "$s = New-CimSession -ComputerName 'SERVER01'; Get-PhysicalDisk -CimSession $s"
         }
       ]
     },
