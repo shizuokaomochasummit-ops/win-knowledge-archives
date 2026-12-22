@@ -439,11 +439,11 @@
       "shell": "CMD",
       "name": "tasklist",
       "title": "実行中プロセスの一覧",
-      "description": "実行中のプロセスとPIDを表示します。",
+      "description": "実行中のプロセス、PID、実行ファイル名、セッション情報などを表示します。/svcで関連サービス、/mで読み込まれたDLLも確認できます。",
       "syntax": "tasklist /v",
-      "usage": "プロセス停止・高負荷調査の前段階。",
+      "usage": "プロセスの特定、サービスとの対応確認、特定PIDやイメージ名による絞り込み。",
       "example": "tasklist /svc",
-      "caution": "サービスとの対応を確認できます。",
+      "caution": "プロセス情報にはユーザー名や実行ファイルパスなどが含まれる場合があります。リモート照会には適切な権限とファイアウォール設定が必要です。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -477,6 +477,16 @@
           "parameter": "/fo <形式>",
           "description": "出力形式を TABLE、LIST、CSV から指定します。",
           "example": "tasklist /fo LIST"
+        },
+        {
+          "parameter": "/m [モジュール]",
+          "description": "各プロセスが読み込んでいるDLL等のモジュールを表示します。",
+          "example": "tasklist /m kernel32.dll"
+        },
+        {
+          "parameter": "/s <コンピューター>",
+          "description": "リモートコンピューターを指定します。",
+          "example": "tasklist /s SERVER01 /u DOMAIN\\Admin"
         }
       ]
     },
@@ -486,9 +496,9 @@
       "shell": "CMD",
       "name": "taskkill",
       "title": "プロセスの終了",
-      "description": "PIDまたはイメージ名を指定してプロセスを終了します。",
+      "description": "ローカルまたはリモートコンピューター上のプロセスをPIDまたはイメージ名で終了します。",
       "syntax": "taskkill /PID <PID>",
-      "usage": "応答しないアプリケーションの終了。",
+      "usage": "応答しないアプリケーションや不要プロセスの終了。",
       "example": "taskkill /PID <PID>",
       "caution": "プロセスを強制終了すると未保存データを失う可能性があります。/Fの使用は慎重にしてください。",
       "privilege": "対象プロセスにより管理者権限が必要",
@@ -524,6 +534,16 @@
           "parameter": "/T",
           "description": "指定プロセスと、そのプロセスが開始した子プロセスも終了対象にします。",
           "example": "taskkill /T /PID 1234"
+        },
+        {
+          "parameter": "/S <コンピューター>",
+          "description": "接続先のリモートコンピューターを指定します。",
+          "example": "taskkill /S SERVER01 /PID 1234"
+        },
+        {
+          "parameter": "/FI <条件>",
+          "description": "ユーザー名、状態、PID、イメージ名などの条件で対象を絞ります。",
+          "example": "taskkill /FI \"IMAGENAME eq notepad.exe\""
         }
       ]
     },
@@ -9268,6 +9288,110 @@
           "parameter": "/M <メッセージ>",
           "description": "ユーザーに表示するメッセージを指定します。",
           "example": "choice /C YN /M \"実行しますか\""
+        }
+      ]
+    },
+    {
+      "id": "CMD-101",
+      "type": "command",
+      "shell": "CMD",
+      "name": "eventcreate",
+      "title": "イベントログへのイベント登録",
+      "description": "指定したイベントログにユーザー定義のイベントを作成します。バッチ処理や運用スクリプトの実行結果をイベントログに記録できます。",
+      "syntax": "eventcreate /T <種類> /ID <ID> /L <ログ名> /D <説明>",
+      "usage": "バッチ処理の開始・完了・異常などをWindowsイベントログへ記録。",
+      "example": "eventcreate /T INFORMATION /ID 100 /L APPLICATION /D \"Backup completed\"",
+      "caution": "イベントログに記録を追加します。実際の障害イベントを偽装する用途ではなく、運用上の識別可能なイベントID・説明を使用してください。",
+      "privilege": "対象ログへの書き込み権限が必要。環境により管理者権限",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "event log",
+        "eventcreate",
+        "logging",
+        "batch"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/eventcreate",
+      "options": [
+        {
+          "parameter": "/T <種類>",
+          "description": "イベントの種類を INFORMATION、WARNING、ERROR から指定します。",
+          "example": "eventcreate /T ERROR /ID 101 /L APPLICATION /D \"Job failed\""
+        },
+        {
+          "parameter": "/ID <ID>",
+          "description": "イベントID（1～1000）を指定します。",
+          "example": "eventcreate /T INFORMATION /ID 100 /L APPLICATION /D \"Started\""
+        },
+        {
+          "parameter": "/L <ログ名>",
+          "description": "イベントを書き込むログ名を指定します。",
+          "example": "eventcreate /T WARNING /ID 102 /L APPLICATION /D \"Warning\""
+        },
+        {
+          "parameter": "/D <説明>",
+          "description": "イベントの説明文を指定します。",
+          "example": "eventcreate /T INFORMATION /ID 100 /L APPLICATION /D \"処理完了\""
+        }
+      ]
+    },
+    {
+      "id": "CMD-102",
+      "type": "command",
+      "shell": "CMD",
+      "name": "logman",
+      "title": "パフォーマンスログ・データコレクター管理",
+      "description": "パフォーマンスカウンターやトレースのデータコレクターセットを作成・開始・停止・照会します。",
+      "syntax": "logman [create|query|start|stop|delete|update] [options]",
+      "usage": "一定期間のCPU・メモリ・ディスク等の性能データ収集やトレース調査。",
+      "example": "logman query",
+      "caution": "データコレクターの開始・変更はログファイルの容量やシステム負荷に影響します。保存先、収集間隔、停止条件を事前に確認してください。",
+      "privilege": "操作対象やデータコレクター構成により管理者権限が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "performance",
+        "data collector",
+        "logging",
+        "trace",
+        "monitoring"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/logman",
+      "options": [
+        {
+          "parameter": "query",
+          "description": "データコレクターセットやプロバイダーなどを照会します。",
+          "example": "logman query"
+        },
+        {
+          "parameter": "create counter",
+          "description": "パフォーマンスカウンター収集用のデータコレクターセットを作成します。",
+          "example": "logman create counter PerfLog -c \"\\Processor(_Total)\\% Processor Time\""
+        },
+        {
+          "parameter": "start <名前>",
+          "description": "指定したデータコレクターセットを開始します。",
+          "example": "logman start PerfLog"
+        },
+        {
+          "parameter": "stop <名前>",
+          "description": "指定したデータコレクターセットを停止します。",
+          "example": "logman stop PerfLog"
+        },
+        {
+          "parameter": "delete <名前>",
+          "description": "データコレクターセットを削除します。",
+          "example": "logman delete PerfLog"
         }
       ]
     }
