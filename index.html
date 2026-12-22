@@ -433,7 +433,8 @@
 (() => {
   "use strict";
 
-  const DATA_URL = "./data/knowledge.json";
+  const DATA_URL = "./data/windows/knowledge.json";
+  const NAS_DATA_URL = "./data/nas/knowledge.json";
   const NAS_DRAFTS_URL = "./data/nas/knowledge-drafts.json";
   const DRAFTS_URL = "./data/knowledge-drafts.json";
   const NETWORK_DIAGNOSTICS_URL = "./data/network-diagnostic-drafts.json";
@@ -446,6 +447,7 @@
   const PAGE_SIZE = 50;
 
   let knowledge = [];
+  let nasKnowledge = [];
   let drafts = [];
   let nasDrafts = [];
   let commands = [];
@@ -566,7 +568,7 @@
   }
 
   function renderLocalDataStatus(meta = null) {
-    const nasRegisteredCount = knowledge.filter(item => String(item.deviceCategory || "").toLowerCase() === "nas").length;
+    const nasRegisteredCount = nasKnowledge.length;
     const updatedAt = meta && meta.lastUpdatedAt ? new Date(meta.lastUpdatedAt) : null;
     const validDate = updatedAt && !Number.isNaN(updatedAt.getTime());
     const updatedLabel = validDate
@@ -574,7 +576,7 @@
       : "記録なし（まだナレッジ更新が成功していません）";
     $("localDataStatus").textContent =
       "【このiPhoneに保存されているデータ】\n" +
-      "登録済み：" + knowledge.length.toLocaleString("ja-JP") + "件（NAS " + nasRegisteredCount.toLocaleString("ja-JP") + "件） ／ 未確認：" + drafts.length.toLocaleString("ja-JP") + "件（NAS " + nasDrafts.length.toLocaleString("ja-JP") + "件） ／ コマンド：" + commands.length.toLocaleString("ja-JP") + "件\n" +
+      "登録済み：" + (knowledge.length + nasKnowledge.length).toLocaleString("ja-JP") + "件（Windows " + knowledge.length.toLocaleString("ja-JP") + "件・NAS " + nasRegisteredCount.toLocaleString("ja-JP") + "件） ／ 未確認：" + drafts.length.toLocaleString("ja-JP") + "件（NAS " + nasDrafts.length.toLocaleString("ja-JP") + "件） ／ コマンド：" + commands.length.toLocaleString("ja-JP") + "件\n" +
       "最終更新成功日時：" + updatedLabel + "\n" +
       "※件数は端末内の保存データを表示しています。更新に失敗した場合、最終更新日時は変わりません。";
   }
@@ -731,6 +733,7 @@
     // 同一IDでもProvider・メーカー・対象OSが異なるEvent IDは別レコードとして保持する。
     // 同一レコードの正式データと下書きは、正式データを優先しつつ検索語と候補情報のみ補完する。
     addItems(knowledge);
+    addItems(nasKnowledge);
     addItems(drafts);
     addItems(nasDrafts);
 
@@ -739,7 +742,7 @@
 
   function updateCounts() {
     const searchCount = allItems().length;
-    const rawCount = knowledge.length + drafts.length + nasDrafts.length;
+    const rawCount = knowledge.length + nasKnowledge.length + drafts.length + nasDrafts.length;
     const duplicateCount = rawCount - searchCount;
 
     $("status").textContent =
@@ -2007,8 +2010,9 @@
     showImportProgress("データファイルに接続しています...", 0, "準備中：登録済み・未確認・ネットワーク診断・ネットワークイベント・Event ID専用・エラーコード・NAS未確認情報の7ファイル", true);
 
     try {
-      const [response, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse] = await Promise.all([
+      const [response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse] = await Promise.all([
         fetch(DATA_URL, { cache: "no-store" }),
+        fetch(NAS_DATA_URL, { cache: "no-store" }),
         fetch(DRAFTS_URL, { cache: "no-store" }),
         fetch(NETWORK_DIAGNOSTICS_URL, { cache: "no-store" }),
         fetch(NETWORK_EVENTS_URL, { cache: "no-store" }),
@@ -2017,12 +2021,13 @@
         fetch(NAS_DRAFTS_URL, { cache: "no-store" })
       ]);
 
-      if (![response, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse].every(x => x.ok)) {
+      if (![response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse].every(x => x.ok)) {
         throw new Error("ナレッジ6ファイルのいずれかの取得に失敗しました。");
       }
 
       const responseTotal =
         Number(response.headers.get("content-length") || 0) +
+        Number(nasResponse.headers.get("content-length") || 0) +
         Number(draftResponse.headers.get("content-length") || 0) +
         Number(networkResponse.headers.get("content-length") || 0) +
         Number(networkEventResponse.headers.get("content-length") || 0) +
@@ -2035,8 +2040,9 @@
         showImportProgress("ナレッジデータを受信中...", responseTotal > 0 ? receivedBytes / responseTotal * 100 : 0, "受信済み " + Math.round(receivedBytes / 1024).toLocaleString("ja-JP") + " KB" + (responseTotal > 0 ? " / " + Math.round(responseTotal / 1024).toLocaleString("ja-JP") + " KB" : " ・ 全体量を取得中"), responseTotal <= 0);
       };
 
-      const [dataText, draftText, networkText, networkEventText, eventCollectionText, errorCodeText, nasDraftText] = await Promise.all([
+      const [dataText, nasDataText, draftText, networkText, networkEventText, eventCollectionText, errorCodeText, nasDraftText] = await Promise.all([
         readResponseTextWithProgress(response, onBytes),
+        readResponseTextWithProgress(nasResponse, onBytes),
         readResponseTextWithProgress(draftResponse, onBytes),
         readResponseTextWithProgress(networkResponse, onBytes),
         readResponseTextWithProgress(networkEventResponse, onBytes),
@@ -2046,6 +2052,7 @@
       ]);
       showImportProgress("登録済みデータを確認中...", 62, "1 / 5ファイルを解析しています。");
       const data = JSON.parse(dataText);
+      const nasData = JSON.parse(nasDataText);
       const registeredCount = Array.isArray(data.knowledge) ? data.knowledge.filter(x => x && x.type !== "command").length : 0;
       showImportProgress("未確認データを確認中...", 72, "2 / 5ファイルを解析しています。");
       const draftData = JSON.parse(draftText);
@@ -2067,7 +2074,7 @@
           x => x && typeof x.id === "string" && typeof x.type === "string"
         );
 
-      if (!validItems(data.knowledge) || !validItems(draftData.knowledge) ||
+      if (!validItems(data.knowledge) || !validItems(nasData.knowledge) || nasData.knowledge.some(x => x.deviceCategory !== "nas") || data.knowledge.some(x => x.deviceCategory === "nas") || !validItems(draftData.knowledge) ||
           !validItems(networkDiagnosticRecords) || !validItems(networkEventRecords) ||
           !validItems(dedicatedEventRecords) || dedicatedEventRecords.some(x => x.type !== "eventid") ||
           !validItems(errorCodeRecords) || errorCodeRecords.some(x => x.type !== "errorcode") ||
@@ -2076,9 +2083,10 @@
       }
 
       const registeredKnowledge = data.knowledge.filter(x => x.type !== "command");
+      const registeredNasKnowledge = nasData.knowledge;
       const integratedDrafts = [...draftData.knowledge, ...networkDiagnosticRecords, ...networkEventRecords, ...dedicatedEventRecords, ...errorCodeRecords];
       const allIds = integratedDrafts.map(x => x.id);
-      const registeredIds = new Set(registeredKnowledge.map(x => x.id));
+      const registeredIds = new Set([...registeredKnowledge, ...registeredNasKnowledge].map(x => x.id));
       const nasDraftIds = nasDraftRecords.map(x => x.id);
       if (new Set(nasDraftIds).size !== nasDraftIds.length || nasDraftIds.some(id => registeredIds.has(id) || allIds.includes(id))) {
         throw new Error("NAS未確認情報にID重複があります。保存を中止しました。");
@@ -2089,7 +2097,7 @@
       if (new Set(allIds).size !== allIds.length) {
         throw new Error("未確認データ内に重複IDがあります。保存を中止しました。");
       }
-      const totalItems = registeredKnowledge.length + integratedDrafts.length + nasDraftRecords.length;
+      const totalItems = registeredKnowledge.length + registeredNasKnowledge.length + integratedDrafts.length + nasDraftRecords.length;
       showImportProgress(
         "データ取得完了。端末に保存しています...",
         96,
@@ -2103,12 +2111,14 @@
       const savedAt = new Date().toISOString();
       await saveLocalBatch([
         { key: "knowledge", items: registeredKnowledge },
+        { key: "nasKnowledge", items: registeredNasKnowledge },
         { key: "drafts", items: integratedDrafts },
         { key: "nasDrafts", items: nasDraftRecords },
         { key: "syncMeta", items: { lastUpdatedAt: savedAt, registeredCount: registeredKnowledge.length, draftCount: integratedDrafts.length, nasDraftCount: nasDraftRecords.length } }
       ]);
 
       knowledge = registeredKnowledge;
+      nasKnowledge = registeredNasKnowledge;
       drafts = integratedDrafts;
       nasDrafts = nasDraftRecords;
       updateCounts();
@@ -2146,8 +2156,9 @@
     }
 
     try {
-      const [savedKnowledge, savedDrafts, savedCommands, savedSyncMeta, savedNasDrafts] = await Promise.all([
+      const [savedKnowledge, savedNasKnowledge, savedDrafts, savedCommands, savedSyncMeta, savedNasDrafts] = await Promise.all([
         readLocal("knowledge"),
+        readLocal("nasKnowledge"),
         readLocal("drafts"),
         readLocal("commands"),
         readLocal("syncMeta"),
@@ -2157,6 +2168,7 @@
       // 旧バージョンのknowledge保存領域に残るコマンドを新しい領域へ移行する。
       const legacyCommands = savedKnowledge.filter(item => item && item.type === "command");
       knowledge = savedKnowledge.filter(item => item && item.type !== "command");
+      nasKnowledge = savedNasKnowledge;
       drafts = savedDrafts;
       nasDrafts = savedNasDrafts;
       commands = savedCommands.length ? savedCommands : legacyCommands;
@@ -2187,7 +2199,7 @@
 
       // 初回起動など、端末にナレッジデータがない場合だけ取得する。
       // 保存済みデータがある場合はオフライン利用を優先して自動通信しない。
-      if (knowledge.length === 0 && drafts.length === 0 && nasDrafts.length === 0) {
+      if (knowledge.length === 0 && nasKnowledge.length === 0 && drafts.length === 0 && nasDrafts.length === 0) {
         $("status").textContent = "初回データを取得しています...";
         await updateKnowledge();
       }
