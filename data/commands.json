@@ -20277,6 +20277,133 @@
           "example": "1..10 | ForEach-Object -Parallel {$_ * 2} -AsJob"
         }
       ]
+    },
+    {
+      "id": "PS-361",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Compare-Object",
+      "title": "2つのデータセット・設定内容の差分比較",
+      "description": "参照側と比較側の2つのオブジェクト集合を比較し、片側だけに存在する項目や一致項目を検出します。設定一覧、サービス状態、ファイル一覧、調査前後の情報比較に利用できます。",
+      "syntax": "Compare-Object [-ReferenceObject] <PSObject[]> [-DifferenceObject] <PSObject[]> [-SyncWindow <Int32>] [-Property <Object[]>] [-ExcludeDifferent] [-IncludeEqual] [-PassThru] [-Culture <String>] [-CaseSensitive]",
+      "usage": "基準データと現在データを比較し、追加・削除・変更の候補を確認します。オブジェクト全体ではなく比較対象のプロパティを明示すると、意図しない差分を減らせます。",
+      "example": "$before = Get-Service | Select-Object Name, Status\n$after = Get-Service | Select-Object Name, Status\nCompare-Object -ReferenceObject $before -DifferenceObject $after -Property Name,Status\n\n# 2つのフォルダーのファイル名を比較\n$a = Get-ChildItem C:\\Logs -File | Select-Object -ExpandProperty Name\n$b = Get-ChildItem D:\\Backup\\Logs -File | Select-Object -ExpandProperty Name\nCompare-Object $a $b\n\n# 一致項目も含めて比較\nCompare-Object $a $b -IncludeEqual",
+      "caution": "SideIndicator の <= は ReferenceObject 側だけ、=> は DifferenceObject 側だけに存在することを示します。比較するプロパティを指定しない場合、オブジェクトの比較方法やToString()結果に依存することがあります。-PassThru使用時は既定の表示形式でSideIndicatorが見えない場合があるため、Select-Objectで明示してください。-ExcludeDifferent単独では出力されず、-IncludeEqualとの併用が必要です。",
+      "privilege": "比較対象データを読み取れる権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Compare-Object",
+        "差分",
+        "比較",
+        "設定比較",
+        "ファイル比較",
+        "サービス比較",
+        "障害調査",
+        "ReferenceObject",
+        "DifferenceObject"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/compare-object",
+      "options": [
+        {
+          "parameter": "-ReferenceObject / -DifferenceObject",
+          "description": "比較の基準となる集合と、比較対象の集合を指定します。",
+          "example": "Compare-Object (1,2,3) (2,3,4)"
+        },
+        {
+          "parameter": "-Property",
+          "description": "オブジェクト全体ではなく、指定したプロパティ値で比較します。複数指定できます。",
+          "example": "Compare-Object $old $new -Property Name,Status"
+        },
+        {
+          "parameter": "-IncludeEqual",
+          "description": "一致した項目も結果に含めます。一致行のSideIndicatorは == です。",
+          "example": "Compare-Object $old $new -Property Name -IncludeEqual"
+        },
+        {
+          "parameter": "-ExcludeDifferent",
+          "description": "差分を除外し、一致項目だけを表示します。-IncludeEqualと併用します。",
+          "example": "Compare-Object $old $new -Property Name -IncludeEqual -ExcludeDifferent"
+        },
+        {
+          "parameter": "-PassThru",
+          "description": "差分ラッパーではなく元のオブジェクトを返し、SideIndicatorプロパティを追加します。",
+          "example": "Compare-Object $old $new -Property Name -PassThru | Select-Object Name,SideIndicator"
+        },
+        {
+          "parameter": "-CaseSensitive",
+          "description": "文字列比較で大文字と小文字を区別します。",
+          "example": "Compare-Object 'abc' 'ABC' -CaseSensitive"
+        },
+        {
+          "parameter": "-Culture",
+          "description": "文字列比較に使用するカルチャを指定します。",
+          "example": "Compare-Object $old $new -Property Name -Culture ja-JP"
+        }
+      ]
+    },
+    {
+      "id": "PS-362",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-Member",
+      "title": "オブジェクトのプロパティ・メソッド確認",
+      "description": "パイプラインに流れるオブジェクトが持つプロパティやメソッドを調べます。イベントログやサービスなど、取得結果の構造が分からない場合の確認に役立ちます。",
+      "syntax": "Get-Member [-InputObject <PSObject>] [[-Name] <String[]>] [-MemberType <PSMemberTypes>] [-View <PSMemberViewTypes>] [-Static] [-Force]",
+      "usage": "取得したオブジェクトの利用可能な項目を調べ、Select-ObjectやWhere-Objectで指定する正しいプロパティ名を確認します。",
+      "example": "Get-WinEvent -LogName System -MaxEvents 1 | Get-Member\nGet-Service | Get-Member -MemberType Property\nGet-Process | Get-Member -Name ProcessName,Id\n\n# 配列そのもののメンバーを確認\nGet-Member -InputObject (Get-Service)",
+      "caution": "パイプラインでコレクションを渡す場合は各要素のメンバーを調べます。一方、-InputObjectにコレクションを渡すとコレクション自体のメンバーを調べるため、結果が異なります。型そのものの静的メンバーを調べる場合は-Staticを使用します。",
+      "privilege": "通常は特別な権限不要。対象オブジェクトを取得するための権限は必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Get-Member",
+        "プロパティ",
+        "メソッド",
+        "オブジェクト",
+        "型確認",
+        "PowerShell",
+        "イベントログ",
+        "障害調査"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/get-member",
+      "options": [
+        {
+          "parameter": "-Name",
+          "description": "調べるプロパティ名またはメソッド名を指定します。",
+          "example": "Get-Process | Get-Member -Name ProcessName,Id"
+        },
+        {
+          "parameter": "-MemberType",
+          "description": "Property、Method、NotePropertyなど、メンバーの種類で絞り込みます。",
+          "example": "Get-Service | Get-Member -MemberType Property"
+        },
+        {
+          "parameter": "-View",
+          "description": "Base、Adapted、Extended、Allのビューを指定します。",
+          "example": "Get-Process | Get-Member -View Base"
+        },
+        {
+          "parameter": "-Static",
+          "description": "インスタンスではなく型に定義された静的メンバーを取得します。",
+          "example": "[datetime] | Get-Member -Static"
+        },
+        {
+          "parameter": "-Force",
+          "description": "通常は表示されないメンバーも含めて取得します。",
+          "example": "Get-Process | Get-Member -Force"
+        }
+      ]
     }
   ],
   "recipes": [
