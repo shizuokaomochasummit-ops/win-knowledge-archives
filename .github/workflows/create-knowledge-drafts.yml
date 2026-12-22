@@ -409,13 +409,19 @@ jobs:
                           }
                       continue
 
-                  if current:
-                      current["sections"].append(section)
-                  elif is_issue_title(section):
+                  # Microsoftのリリース正常性ページでは、個別障害タイトルが
+                  # 見出しタグではなく通常の段落(p)として取得される場合がある。
+                  # 次の障害タイトルを検出したら新しいグループを開始し、
+                  # 後続障害の説明が先頭レコードへ混入することを防ぐ。
+                  if is_issue_title(section):
+                      if current:
+                          groups.append(current)
                       current = {
                           "title": text,
                           "sections": []
                       }
+                  elif current:
+                      current["sections"].append(section)
 
               if current:
                   groups.append(current)
