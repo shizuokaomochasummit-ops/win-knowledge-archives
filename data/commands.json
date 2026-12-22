@@ -825,9 +825,9 @@
       "title": "Windowsイベントログの検索・取得",
       "description": "WindowsイベントログやETWログからイベントを取得します。ログ名、イベントID、レベル、Provider、期間、XPathなどで絞り込めます。",
       "syntax": "Get-WinEvent [[-LogName] <String[]>] [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-FilterXPath <String>] [-Force] [-Oldest]\nGet-WinEvent -FilterHashtable <Hashtable[]> [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-Force] [-Oldest]\nGet-WinEvent -FilterXml <XmlDocument> [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-Oldest]\nGet-WinEvent -ListLog <String[]> [-ComputerName <String>] [-Credential <PSCredential>] [-Force]\nGet-WinEvent -ListProvider <String[]> [-ComputerName <String>] [-Credential <PSCredential>]\nGet-WinEvent -ProviderName <String[]> [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-FilterXPath <String>] [-Force] [-Oldest]\nGet-WinEvent -Path <String[]> [-MaxEvents <Int64>] [-Credential <PSCredential>] [-FilterXPath <String>] [-Oldest]",
-      "usage": "System・Applicationログに加え、Microsoft-Windows-PrintService/Operationalログを確認して印刷エラーやスプーラー関連イベントを調査します。",
-      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddHours(-24)} -MaxEvents 100\nGet-WinEvent -LogName 'Microsoft-Windows-PrintService/Operational' -MaxEvents 100",
-      "caution": "大量取得時は期間・ID・Providerで絞り込んでください。Securityなど一部ログは管理者権限が必要です。-ComputerNameによるリモート取得はPowerShellリモート処理とは別のイベントログ接続を使用し、接続先のイベントログサービスへのリモートアクセス許可とファイアウォール設定が必要です。-FilterHashtable、-FilterXml、-FilterXPathは異なるパラメーターセットなので同時指定できません。",
+      "usage": "障害発生時刻・イベントID・レベル・Providerでイベントを効率よく抽出します。取得結果はCSVに保存でき、保存済みEVTXファイルも読み込めます。",
+      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=41; StartTime=(Get-Date).AddDays(-7)} -MaxEvents 100\nGet-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddHours(-24)} | Select-Object TimeCreated, Id, ProviderName, LevelDisplayName, Message | Export-Csv .\\SystemErrors.csv -NoTypeInformation -Encoding UTF8\nGet-WinEvent -LogName 'Microsoft-Windows-PrintService/Operational' -MaxEvents 100\nGet-WinEvent -Path 'D:\\Backup\\System.evtx' -MaxEvents 50",
+      "caution": "大量取得時は期間・ID・Providerで絞り込んでください。Securityなど一部ログは管理者権限が必要です。-ComputerNameによるリモート取得はPowerShellリモート処理とは別のイベントログ接続を使用し、接続先のイベントログサービスへのリモートアクセス許可とファイアウォール設定が必要です。-FilterHashtable、-FilterXml、-FilterXPathは異なるパラメーターセットなので同時指定できません。-FilterHashtableのキーはId（EventIDではない）、Level、ProviderName、StartTime、EndTimeなどです。-Pathは.evtx、.evt、.etlファイルを対象にします。",
       "privilege": "対象イベントログの読み取り権限。ログによって管理者権限が必要です。",
       "windows": [
         "Windows 10",
@@ -861,23 +861,58 @@
       "options": [
         {
           "parameter": "-LogName",
-          "description": "取得対象のイベントログ名を指定します。",
+          "description": "取得対象のイベントログ名を指定します。複数指定やワイルドカードも使用できます。",
           "example": "Get-WinEvent -LogName System -MaxEvents 50"
         },
         {
           "parameter": "-FilterHashtable",
-          "description": "ログ名、ID、レベル、Provider、開始・終了時刻などで効率的に絞り込みます。",
+          "description": "ログ名、イベントID、レベル、Provider、開始・終了時刻などで取得時点から絞り込みます。Where-Objectで後から絞るより効率的です。",
           "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=41; StartTime=(Get-Date).AddDays(-7)}"
         },
         {
+          "parameter": "FilterHashtable: Id",
+          "description": "イベントIDを指定します。キー名はEventIDではなくIdです。複数IDも指定できます。",
+          "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=41,6008}"
+        },
+        {
+          "parameter": "FilterHashtable: Level",
+          "description": "イベントレベルを指定します。代表値は1=重大、2=エラー、3=警告、4=情報、5=詳細です。",
+          "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2}"
+        },
+        {
+          "parameter": "FilterHashtable: ProviderName",
+          "description": "イベントプロバイダー名で絞り込みます。",
+          "example": "Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-Kernel-Power'}"
+        },
+        {
+          "parameter": "FilterHashtable: StartTime / EndTime",
+          "description": "イベントの開始日時・終了日時を指定します。",
+          "example": "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddHours(-24); EndTime=(Get-Date)}"
+        },
+        {
+          "parameter": "FilterHashtable: Data",
+          "description": "イベントデータの名前なしフィールドに含まれる文字列で絞り込みます。",
+          "example": "Get-WinEvent -FilterHashtable @{LogName='Application'; Data='application.exe'}"
+        },
+        {
           "parameter": "-FilterXPath",
-          "description": "XPath式でイベントを絞り込みます。",
+          "description": "XPath式を使ってイベントを絞り込みます。",
           "example": "Get-WinEvent -LogName System -FilterXPath '*[System[(EventID=41)]]'"
+        },
+        {
+          "parameter": "-FilterXml",
+          "description": "イベントビューアー形式の構造化XMLクエリを指定します。",
+          "example": "Get-WinEvent -FilterXml $xmlQuery"
         },
         {
           "parameter": "-MaxEvents",
           "description": "取得するイベントの最大件数を指定します。",
           "example": "Get-WinEvent -LogName System -MaxEvents 100"
+        },
+        {
+          "parameter": "-Oldest",
+          "description": "古いイベントから順に取得します。既定は新しい順です。",
+          "example": "Get-WinEvent -LogName System -Oldest -MaxEvents 20"
         },
         {
           "parameter": "-ListLog",
@@ -890,14 +925,19 @@
           "example": "Get-WinEvent -ListProvider Microsoft-Windows-Kernel-Power"
         },
         {
-          "parameter": "-ComputerName",
-          "description": "イベントログを取得するリモートコンピューターを指定します。",
-          "example": "Get-WinEvent -LogName System -ComputerName SERVER01"
+          "parameter": "-ProviderName",
+          "description": "指定したイベントプロバイダーからイベントを取得します。",
+          "example": "Get-WinEvent -ProviderName Microsoft-Windows-Kernel-Power -MaxEvents 50"
         },
         {
-          "parameter": "-LogName",
-          "description": "調査するイベントログ名を指定します。印刷関連ではMicrosoft-Windows-PrintService/Operationalなどを指定します。",
-          "example": "Get-WinEvent -LogName 'Microsoft-Windows-PrintService/Operational' -MaxEvents 100"
+          "parameter": "-ComputerName",
+          "description": "イベントログを取得するリモートコンピューターを指定します。PowerShell Remotingは必須ではありません。",
+          "example": "Get-WinEvent -LogName System -ComputerName SERVER01 -MaxEvents 50"
+        },
+        {
+          "parameter": "-Path",
+          "description": "保存済みの.evtx、.evt、.etlファイルからイベントを取得します。",
+          "example": "Get-WinEvent -Path 'D:\\Backup\\System.evtx' -MaxEvents 50"
         }
       ]
     },
