@@ -911,7 +911,7 @@
       "name": "Test-NetConnection",
       "title": "TCPポート・ネットワーク疎通確認",
       "description": "ICMP疎通、TCPポート接続、経路追跡などを使って接続先とのネットワーク接続を診断します。",
-      "syntax": "Test-NetConnection [-ComputerName] <String> [-Port <Int32>] [-InformationLevel <String>]",
+      "syntax": "Test-NetConnection [[-ComputerName] <String>] [-TraceRoute] [-Hops <Int32>] [-InformationLevel <String>]\nTest-NetConnection [[-ComputerName] <String>] -CommonTCPPort <String> [-InformationLevel <String>]\nTest-NetConnection [[-ComputerName] <String>] -Port <Int32> [-InformationLevel <String>]\nTest-NetConnection [[-ComputerName] <String>] [-DiagnoseRouting] [-ConstrainSourceAddress <String>] [-ConstrainInterface <UInt32>] [-InformationLevel <String>]",
       "usage": "サーバーへの到達性や特定TCPポートの待受・経路を確認。",
       "example": "Test-NetConnection -ComputerName server01.contoso.local -Port 443 -InformationLevel Detailed",
       "caution": "このコマンドのTCP確認は指定ポートへの接続テストです。ICMP応答が遮断されていてもTCP接続が成功する場合があります。失敗時はDNS・経路・FW・待受サービスを個別に確認してください。",
@@ -944,19 +944,39 @@
           "example": "Test-NetConnection server01 -Port 443"
         },
         {
-          "parameter": "-InformationLevel",
-          "description": "BasicまたはDetailedで出力の詳細度を指定します。",
-          "example": "Test-NetConnection server01 -Port 443 -InformationLevel Detailed"
+          "parameter": "-CommonTCPPort",
+          "description": "HTTP、RDP、などの定義済みTCPサービス名を指定します。",
+          "example": "Test-NetConnection server01 -CommonTCPPort RDP"
         },
         {
           "parameter": "-TraceRoute",
-          "description": "接続先までの経路を調査します。",
+          "description": "接続先までの経路を追跡します。",
           "example": "Test-NetConnection server01 -TraceRoute"
         },
         {
+          "parameter": "-Hops",
+          "description": "TraceRouteで使用する最大ホップ数を指定します。",
+          "example": "Test-NetConnection server01 -TraceRoute -Hops 20"
+        },
+        {
           "parameter": "-DiagnoseRouting",
-          "description": "ルーティング診断を実行します。",
+          "description": "送信元アドレスやインターフェイスを含むルート選択を診断します。",
           "example": "Test-NetConnection server01 -DiagnoseRouting"
+        },
+        {
+          "parameter": "-ConstrainSourceAddress",
+          "description": "ルート診断で使用する送信元IPアドレスを指定します。",
+          "example": "Test-NetConnection server01 -DiagnoseRouting -ConstrainSourceAddress 192.0.2.10"
+        },
+        {
+          "parameter": "-ConstrainInterface",
+          "description": "ルート診断で使用するインターフェイスのインデックスを指定します。",
+          "example": "Test-NetConnection server01 -DiagnoseRouting -ConstrainInterface 12"
+        },
+        {
+          "parameter": "-InformationLevel",
+          "description": "BasicまたはDetailedで出力の詳細度を指定します。",
+          "example": "Test-NetConnection server01 -Port 443 -InformationLevel Detailed"
         }
       ]
     },
@@ -2105,7 +2125,7 @@
       "name": "Get-SmbConnection",
       "title": "SMB共有接続状態の確認",
       "description": "現在のSMB共有接続について、接続先サーバー、共有名、ユーザー名、SMBダイアレクトなどを取得します。",
-      "syntax": "Get-SmbConnection",
+      "syntax": "Get-SmbConnection [[-ServerName] <String[]>] [[-UserName] <String[]>] [-SmbInstance <SmbInstance>]",
       "usage": "NAS・ファイルサーバー接続の調査。",
       "example": "Get-SmbConnection | Format-Table ServerName,ShareName,UserName,Dialect",
       "caution": "接続先名やユーザー名が表示される場合があります。",
@@ -2126,14 +2146,19 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/smbshare/get-smbconnection",
       "options": [
         {
-          "parameter": "(引数なし)",
-          "description": "現在のSMB接続を一覧表示",
-          "example": "Get-SmbConnection"
+          "parameter": "-ServerName",
+          "description": "接続先SMBサーバー名で絞り込みます。",
+          "example": "Get-SmbConnection -ServerName NAS01"
         },
         {
-          "parameter": "-ServerName",
-          "description": "指定サーバーに絞り込み",
-          "example": "Get-SmbConnection -ServerName NAS01"
+          "parameter": "-UserName",
+          "description": "接続に使用しているユーザー名で絞り込みます。",
+          "example": "Get-SmbConnection -UserName 'CONTOSO\\user01'"
+        },
+        {
+          "parameter": "-SmbInstance",
+          "description": "SMBインスタンスを指定します。",
+          "example": "Get-SmbConnection -SmbInstance Default"
         }
       ]
     },
