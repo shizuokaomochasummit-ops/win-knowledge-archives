@@ -4648,18 +4648,22 @@ jobs:
           existing_keys = {identity(x) for x in existing if isinstance(x, dict)}
           audit_counts = {"合格": 0, "要確認": 0, "重複": 0}
           audit_reasons = {}
+          audit_status_by_id = {}
           selected = {}
           for item in drafts:
               reason = audit_reason(item)
               if reason:
                   audit_counts["要確認"] += 1
                   audit_reasons[reason] = audit_reasons.get(reason, 0) + 1
+                  audit_status_by_id[str(item.get("id", ""))] = "要確認"
                   continue
               key = identity(item)
               title_key = norm(item.get("title"))
               if str(item.get("id", "")).strip() in existing_ids or key in existing_keys:
                   audit_counts["重複"] += 1
+                  audit_status_by_id[str(item.get("id", ""))] = "重複"
                   continue
+              audit_status_by_id[str(item.get("id", ""))] = "合格"
               score = (
                   len(as_text(item.get("cause"))),
                   len(as_text(item.get("solution"))),
@@ -4703,6 +4707,47 @@ jobs:
               audit_counts["合格"] += 1
               existing_ids.add(str(item["id"]))
               existing_keys.add(identity(item))
+
+          # ChatGPTが後から監査できるよう、下書き全件を専用キューに出力する。
+          # 自動監査の判定と手動監査の未完了状態は別々に保持する。
+          manual_audit_queue = []
+          queue_fields = (
+              "id", "type", "title", "code", "description", "cause",
+              "solution", "steps", "windows", "server", "manufacturer",
+              "sourceType", "sourceLabel", "sourceUrl", "sourceTitle",
+              "collectionMethod", "manualAuditStatus", "verificationStatus",
+              "reliability", "reviewStatus"
+          )
+          for draft in drafts:
+              if not isinstance(draft, dict):
+                  continue
+              queue_item = {
+                  key: draft[key]
+                  for key in queue_fields
+                  if key in draft
+              }
+              queue_item["autoAuditStatus"] = audit_status_by_id.get(
+                  str(draft.get("id", "")), "未判定"
+              )
+              manual_audit_queue.append(queue_item)
+
+          queue_data = {
+              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "count": len(manual_audit_queue),
+              "status": "手動監査未完",
+              "notice": (
+                  "自動収集された下書きの監査待ち一覧です。"
+                  "autoAuditStatusは一次自動監査の結果であり、"
+                  "ChatGPTによる手動監査の完了を意味しません。"
+              ),
+              "knowledge": manual_audit_queue
+          }
+          queue_path = Path("data/windows/chatgpt-audit-queue.json")
+          queue_path.write_text(
+              json.dumps(queue_data, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          json.loads(queue_path.read_text(encoding="utf-8"))
 
           audit_report = {
               "updatedAt": datetime.now(timezone.utc).isoformat(),
@@ -4751,7 +4796,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/windows/knowledge-drafts.json data/windows/knowledge.json data/windows/auto-registration-audit.json
+          git add data/windows/knowledge-drafts.json data/windows/knowledge.json data/windows/auto-registration-audit.json data/windows/chatgpt-audit-queue.json
 
           if git diff --cached --quiet; then
             echo "変更がないためコミットをスキップします"
