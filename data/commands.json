@@ -8,10 +8,10 @@
       "name": "ipconfig",
       "title": "IPアドレス・DNS・DHCP情報の確認",
       "description": "ネットワークアダプターのIP設定を確認します。",
-      "syntax": "ipconfig /all",
+      "syntax": "ipconfig [/allcompartments] [/all] [/release [<アダプター>]] [/renew [<アダプター>]] [/release6 [<アダプター>]] [/renew6 [<アダプター>]] [/flushdns] [/displaydns] [/registerdns] [/showclassid <アダプター>] [/setclassid <アダプター> [<クラスID>]]",
       "usage": "ネットワーク設定の基本調査。",
-      "example": "ipconfig /all",
-      "caution": "ipconfig /release と /renew は通信を一時切断・再取得します。",
+      "example": "ipconfig /all\nipconfig /displaydns\nipconfig /flushdns\nipconfig /registerdns\nipconfig /renew \"イーサネット\"",
+      "caution": "/release・/renewはDHCP構成を解放・再取得するため通信が一時切断されます。固定IPアドレスのアダプターには通常適用しません。/flushdnsはDNSキャッシュを消去し、/registerdnsはDNS登録を再実行します。リモート接続中の実行は接続断に注意してください。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -30,28 +30,33 @@
       "options": [
         {
           "parameter": "/all",
-          "description": "全ネットワークアダプターの詳細なTCP/IP構成を表示します。",
+          "description": "全アダプターの詳細なTCP/IP構成を表示します。",
           "example": "ipconfig /all"
         },
         {
           "parameter": "/displaydns",
-          "description": "DNSクライアントの名前解決キャッシュを表示します。",
+          "description": "DNSクライアントリゾルバーキャッシュを表示します。",
           "example": "ipconfig /displaydns"
         },
         {
           "parameter": "/flushdns",
-          "description": "DNSクライアントのキャッシュを消去します。",
+          "description": "DNSクライアントリゾルバーキャッシュを消去します。",
           "example": "ipconfig /flushdns"
         },
         {
-          "parameter": "/release",
-          "description": "DHCPで取得したIPv4アドレス構成を解放します。通信が一時的に切断されます。",
-          "example": "ipconfig /release"
+          "parameter": "/registerdns",
+          "description": "コンピューターのDNS名とIPアドレスを登録し直します。",
+          "example": "ipconfig /registerdns"
         },
         {
-          "parameter": "/renew",
-          "description": "DHCPからIPv4アドレス構成を再取得します。",
-          "example": "ipconfig /renew"
+          "parameter": "/release /renew",
+          "description": "DHCPで取得したIPv4アドレス構成を解放・再取得します。",
+          "example": "ipconfig /release\nipconfig /renew"
+        },
+        {
+          "parameter": "/release6 /renew6",
+          "description": "DHCPv6で取得したIPv6アドレス構成を解放・再取得します。",
+          "example": "ipconfig /release6\nipconfig /renew6"
         }
       ]
     },
@@ -109,10 +114,10 @@
       "name": "tracert",
       "title": "通信経路の確認",
       "description": "宛先までのルーター経由を調査します。",
-      "syntax": "tracert -d example.com",
+      "syntax": "tracert [/d] [/h <最大ホップ数>] [/j <ホストリスト>] [/w <タイムアウト>] [/R] [/S <送信元アドレス>] [/4] [/6] <宛先>",
       "usage": "通信遅延・経路上の停止箇所の参考情報。",
-      "example": "tracert -d <宛先>",
-      "caution": "途中のタイムアウトはルーターが応答を返さない設定の場合もあります。",
+      "example": "tracert /d example.com\ntracert /h 20 /w 2000 192.0.2.10\ntracert /4 example.com",
+      "caution": "経路上の各ルーターの応答を調べます。*（タイムアウト）はICMP応答が制限されている場合にも表示され、必ずしも通信断を意味しません。/wは各応答の待ち時間、/hは最大ホップ数です。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -128,24 +133,24 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/tracert",
       "options": [
         {
-          "parameter": "-d",
-          "description": "経路上のルーターアドレスをホスト名に名前解決しないため、表示が速くなる場合があります。",
-          "example": "tracert -d example.com"
+          "parameter": "/d",
+          "description": "中間ルーターのIPアドレスをホスト名に名前解決しません。",
+          "example": "tracert /d example.com"
         },
         {
-          "parameter": "-h <最大ホップ数>",
-          "description": "経路探索で許可する最大ホップ数を指定します。",
-          "example": "tracert -h 20 example.com"
+          "parameter": "/h <最大ホップ数>",
+          "description": "経路探索の最大ホップ数を指定します。",
+          "example": "tracert /h 20 example.com"
         },
         {
-          "parameter": "-w <ミリ秒>",
+          "parameter": "/w <ミリ秒>",
           "description": "各応答の待ち時間をミリ秒で指定します。",
-          "example": "tracert -w 3000 example.com"
+          "example": "tracert /w 2000 example.com"
         },
         {
-          "parameter": "-4 / -6",
-          "description": "IPv4またはIPv6を使用します。",
-          "example": "tracert -4 example.com"
+          "parameter": "/4 / /6",
+          "description": "IPv4またはIPv6を使用して経路を調査します。",
+          "example": "tracert /4 example.com"
         }
       ]
     },
@@ -3199,10 +3204,10 @@
       "name": "netsh",
       "title": "ネットワーク設定・状態の確認",
       "description": "Windowsのネットワーク構成、インターフェイス、無線LAN、ファイアウォール等を確認・管理します。",
-      "syntax": "netsh interface ip show config",
+      "syntax": "netsh [-a <エイリアスファイル>] [-c <コンテキスト>] [-r <リモート>] [-u <ドメイン>\\\\<ユーザー>] [-p <パスワード>|*] [コマンド|-f <スクリプト>]",
       "usage": "IP設定、無線LAN、ファイアウォールの状態確認。",
-      "example": "netsh wlan show interfaces",
-      "caution": "設定変更コマンドも含みます。調査時は show 系を使い、set/reset は変更影響を確認してください。",
+      "example": "netsh interface ip show config\nnetsh wlan show interfaces\nnetsh advfirewall show allprofiles\nnetsh trace show status",
+      "caution": "ネットワーク設定やファイアウォールの変更も可能な管理ツールです。調査時はshow・dump等の参照系を優先してください。set・add・delete・resetは通信断やセキュリティ設定変更につながる場合があります。netsh trace startはトレースファイルを作成するため、採取内容に通信・端末情報が含まれる点に注意してください。",
       "privilege": "表示は一般ユーザーで可能な項目あり、変更は管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -3220,24 +3225,29 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/netsh",
       "options": [
         {
+          "parameter": "interface ip show config",
+          "description": "TCP/IPインターフェイスの構成を表示します。",
+          "example": "netsh interface ip show config"
+        },
+        {
           "parameter": "wlan show interfaces",
           "description": "無線LANインターフェイスの状態を表示します。",
           "example": "netsh wlan show interfaces"
         },
         {
-          "parameter": "wlan show profiles",
-          "description": "保存済み無線LANプロファイル名を表示します。",
-          "example": "netsh wlan show profiles"
-        },
-        {
-          "parameter": "interface ip show config",
-          "description": "TCP/IP構成を表示します。",
-          "example": "netsh interface ip show config"
-        },
-        {
           "parameter": "advfirewall show allprofiles",
-          "description": "ファイアウォール各プロファイルの状態を表示します。",
+          "description": "Windows Defenderファイアウォールの全プロファイル状態を表示します。",
           "example": "netsh advfirewall show allprofiles"
+        },
+        {
+          "parameter": "trace show status",
+          "description": "ネットワークトレースの状態を表示します。",
+          "example": "netsh trace show status"
+        },
+        {
+          "parameter": "trace start / trace stop",
+          "description": "ネットワークトレースの採取を開始・終了します。",
+          "example": "netsh trace start capture=yes report=yes tracefile=C:\\\\Temp\\\\nettrace.etl\nnetsh trace stop"
         }
       ]
     },
@@ -5700,10 +5710,10 @@
       "name": "pathping",
       "title": "経路上のパケット損失調査",
       "description": "宛先までの経路を調べ、各中継点への通信遅延やパケット損失を分析します。",
-      "syntax": "pathping <宛先>",
+      "syntax": "pathping [/n] [/h <最大ホップ数>] [/g <ホストリスト>] [/p <間隔>] [/q <問い合わせ回数>] [/w <タイムアウト>] [/i <IPアドレス>] [/4] [/6] <宛先>",
       "usage": "特定拠点やサーバーへの通信が不安定な場合に、経路上の損失箇所を調査します。",
-      "example": "pathping -n 192.0.2.10",
-      "caution": "完了まで時間がかかることがあります。ルーターがICMPに応答しない環境では損失のように見える場合があり、結果だけで機器故障と断定しないでください。",
+      "example": "pathping /n 192.0.2.10\npathping /q 20 /h 20 example.com",
+      "caution": "経路上の各ホップに複数回問い合わせて統計を作成するため、完了まで数分かかることがあります。ルーターがICMPに応答しない場合やICMPを優先制御している場合、実際の転送損失と異なる値に見えることがあります。",
       "privilege": "一般権限で実行可能",
       "windows": [
         "Windows 10",
@@ -5721,19 +5731,24 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/pathping",
       "options": [
         {
-          "parameter": "-n",
-          "description": "ホスト名をIPアドレスに解決せず表示します。",
-          "example": "pathping -n example.com"
+          "parameter": "/n",
+          "description": "中間ルーターのIPアドレスをホスト名に名前解決しません。",
+          "example": "pathping /n example.com"
         },
         {
-          "parameter": "-q <数>",
-          "description": "各ホップへの問い合わせ回数を指定します。",
-          "example": "pathping -q 20 192.0.2.10"
-        },
-        {
-          "parameter": "-h <最大ホップ数>",
+          "parameter": "/h <最大ホップ数>",
           "description": "経路探索の最大ホップ数を指定します。",
-          "example": "pathping -h 20 192.0.2.10"
+          "example": "pathping /h 20 example.com"
+        },
+        {
+          "parameter": "/q <回数>",
+          "description": "各ホップへの問い合わせ回数を指定します。",
+          "example": "pathping /q 20 example.com"
+        },
+        {
+          "parameter": "/w <ミリ秒>",
+          "description": "各応答の待ち時間を指定します。",
+          "example": "pathping /w 2000 example.com"
         }
       ]
     },
