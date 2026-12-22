@@ -1590,9 +1590,9 @@
       "shell": "CMD",
       "name": "driverquery",
       "title": "ドライバー一覧の確認",
-      "description": "ドライバー一覧の確認を確認・調査するためのコマンドです。",
+      "description": "インストールされているデバイスドライバーの一覧を表示し、モジュール名、表示名、種類、リンク日時などを確認します。",
       "syntax": "driverquery /v /fo csv",
-      "usage": "ドライバー競合・更新前後の確認。",
+      "usage": "ドライバー構成の棚卸し、更新前後の比較、署名情報や状態の確認。",
       "example": "driverquery /v /fo csv",
       "caution": "出力には端末構成情報が含まれます。",
       "privilege": "一般ユーザーで実行可能",
@@ -4749,9 +4749,9 @@
       "shell": "CMD",
       "name": "pnputil",
       "title": "デバイスドライバーの確認・管理",
-      "description": "PnPデバイスとドライバーパッケージを列挙・追加・削除するWindows標準ツールです。",
+      "description": "PnPデバイスとドライバーパッケージを列挙・追加・削除・エクスポートし、対応するWindowsバージョンではデバイスの再スキャンや有効・無効化なども行います。",
       "syntax": "pnputil /enum-drivers",
-      "usage": "ドライバー競合、更新後のデバイス不具合、ドライバーパッケージの確認。",
+      "usage": "ドライバー競合、更新後のデバイス不具合、ドライバーパッケージのバックアップや入れ替え。",
       "example": "pnputil /enum-drivers",
       "caution": "/delete-driver、/remove-device、/disable-device等はデバイスや起動・ネットワーク機能に影響する場合があります。まず列挙系オプションで確認してください。",
       "privilege": "列挙は一般権限で可能な場合あり。変更には管理者権限が必要",
@@ -4784,6 +4784,26 @@
           "parameter": "/export-driver",
           "description": "ドライバーパッケージを指定先へエクスポートします。",
           "example": "pnputil /export-driver * C:\\DriverBackup"
+        },
+        {
+          "parameter": "/add-driver <INF> [/install]",
+          "description": "指定INFのドライバーパッケージをドライバーストアへ追加し、/install指定時は対応デバイスへインストールを試みます。",
+          "example": "pnputil /add-driver C:\\Drivers\\*.inf /subdirs /install"
+        },
+        {
+          "parameter": "/delete-driver <oem#.inf> [/uninstall] [/force]",
+          "description": "指定ドライバーパッケージを削除します。/uninstallや/forceは稼働デバイスに影響する可能性があります。",
+          "example": "pnputil /delete-driver oem42.inf"
+        },
+        {
+          "parameter": "/scan-devices",
+          "description": "ハードウェア変更をスキャンしてデバイスを再検出します。",
+          "example": "pnputil /scan-devices"
+        },
+        {
+          "parameter": "/enum-devices /problem",
+          "description": "問題が報告されているデバイスを列挙します。",
+          "example": "pnputil /enum-devices /problem"
         }
       ]
     },
@@ -9515,6 +9535,175 @@
           "parameter": "ipv4 set address",
           "description": "IPv4アドレス構成を変更します。実行前に対象名と接続方式を確認してください。",
           "example": "netsh interface ipv4 set address name=\"Ethernet\" source=dhcp"
+        }
+      ]
+    },
+    {
+      "id": "CMD-105",
+      "type": "command",
+      "shell": "CMD",
+      "name": "wusa",
+      "title": "Windows Updateスタンドアロンインストーラー",
+      "description": "Microsoft Update Standalone Package（.msu）をインストールまたはアンインストールします。",
+      "syntax": "wusa <更新プログラム.msu> [/quiet] [/norestart] または wusa /uninstall /kb:<番号>",
+      "usage": "個別MSU更新プログラムの適用、対象KBのアンインストール。",
+      "example": "wusa C:\\Updates\\windows-update.msu /quiet /norestart",
+      "caution": "更新の適用・削除は再起動やサービス停止を伴う場合があります。対象OS・適用条件・保留中の再起動を確認し、業務端末では保守時間帯に実施してください。",
+      "privilege": "管理者権限が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server 2016",
+        "Windows Server 2019",
+        "Windows Server 2022",
+        "Windows Server 2025"
+      ],
+      "keywords": [
+        "windows update",
+        "msu",
+        "kb",
+        "uninstall",
+        "patch"
+      ],
+      "sourceType": "Microsoft公式",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://support.microsoft.com/ja-jp/topic/windows-update-standalone-installer-wusa-exe-description-9a1e7d3a-3d3d-4b6b-9a7a-8b8c4e4f2f3b",
+      "options": [
+        {
+          "parameter": "/quiet",
+          "description": "ユーザー操作を求めずにインストールします。",
+          "example": "wusa update.msu /quiet"
+        },
+        {
+          "parameter": "/norestart",
+          "description": "インストール後の自動再起動を抑止します。再起動が不要になるわけではありません。",
+          "example": "wusa update.msu /quiet /norestart"
+        },
+        {
+          "parameter": "/uninstall /kb:<番号>",
+          "description": "指定KBの更新プログラムをアンインストールします。",
+          "example": "wusa /uninstall /kb:5031234"
+        },
+        {
+          "parameter": "/log:<パス>",
+          "description": "インストールログの出力先を指定します。利用可否や構文は対象環境のWUSAヘルプで確認してください。",
+          "example": "wusa update.msu /log:C:\\Temp\\wusa.log"
+        }
+      ]
+    },
+    {
+      "id": "CMD-106",
+      "type": "command",
+      "shell": "CMD",
+      "name": "reagentc",
+      "title": "Windows回復環境（WinRE）の構成管理",
+      "description": "Windows回復環境の状態確認、有効・無効化、回復イメージの場所設定などを行います。",
+      "syntax": "reagentc /info | /enable | /disable | /boottore",
+      "usage": "WinREが有効かどうか、回復環境の配置先、回復起動設定の確認。",
+      "example": "reagentc /info",
+      "caution": "WinREの無効化やイメージ配置変更は回復機能に影響します。BitLockerや回復パーティション構成も確認し、変更前に回復手段を確保してください。",
+      "privilege": "管理者権限が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server 2016",
+        "Windows Server 2019",
+        "Windows Server 2022",
+        "Windows Server 2025"
+      ],
+      "keywords": [
+        "winre",
+        "recovery environment",
+        "recovery partition",
+        "boot"
+      ],
+      "sourceType": "Microsoft公式",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/manufacture/desktop/reagentc-command-line-options",
+      "options": [
+        {
+          "parameter": "/info",
+          "description": "Windows回復環境の状態と構成情報を表示します。",
+          "example": "reagentc /info"
+        },
+        {
+          "parameter": "/enable",
+          "description": "Windows回復環境を有効にします。",
+          "example": "reagentc /enable"
+        },
+        {
+          "parameter": "/disable",
+          "description": "Windows回復環境を無効にします。",
+          "example": "reagentc /disable"
+        },
+        {
+          "parameter": "/boottore",
+          "description": "次回起動時にWindows回復環境へ移行するよう設定します。",
+          "example": "reagentc /boottore"
+        },
+        {
+          "parameter": "/setreimage /path <パス>",
+          "description": "回復環境イメージの場所を設定します。",
+          "example": "reagentc /setreimage /path C:\\Recovery\\WindowsRE"
+        }
+      ]
+    },
+    {
+      "id": "CMD-107",
+      "type": "command",
+      "shell": "CMD",
+      "name": "fltmc",
+      "title": "ファイルシステムフィルタードライバーの確認",
+      "description": "ファイルシステムのミニフィルタードライバー、インスタンス、ボリューム関連情報を表示・管理します。",
+      "syntax": "fltmc [filters|instances|volumes|attach|detach|load|unload]",
+      "usage": "ウイルス対策、バックアップ、暗号化ソフトなどが導入するファイルシステムフィルターの調査。",
+      "example": "fltmc filters",
+      "caution": "load、unload、attach、detachはファイルアクセスやセキュリティ・バックアップ製品の動作に影響する可能性があります。原則として表示系コマンドで状態を確認し、製品ベンダーの手順に従ってください。",
+      "privilege": "一覧表示も含め管理者権限が必要な操作があります",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server 2016",
+        "Windows Server 2019",
+        "Windows Server 2022",
+        "Windows Server 2025"
+      ],
+      "keywords": [
+        "minifilter",
+        "filesystem",
+        "driver",
+        "storage",
+        "antivirus",
+        "backup"
+      ],
+      "sourceType": "Microsoft公式",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ifs/development-and-testing-tools",
+      "options": [
+        {
+          "parameter": "filters",
+          "description": "ロードされているミニフィルタードライバーを表示します。",
+          "example": "fltmc filters"
+        },
+        {
+          "parameter": "instances",
+          "description": "フィルターインスタンスを表示します。",
+          "example": "fltmc instances"
+        },
+        {
+          "parameter": "volumes",
+          "description": "フィルター関連のボリューム情報を表示します。",
+          "example": "fltmc volumes"
+        },
+        {
+          "parameter": "load <ドライバー名>",
+          "description": "ミニフィルタードライバーをロードします。",
+          "example": "fltmc load ExampleFilter"
+        },
+        {
+          "parameter": "unload <ドライバー名>",
+          "description": "ミニフィルタードライバーをアンロードします。影響範囲を確認してください。",
+          "example": "fltmc unload ExampleFilter"
         }
       ]
     }
