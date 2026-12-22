@@ -19567,6 +19567,233 @@
           "example": "'文字列' | Out-File .\\value.txt -NoNewline"
         }
       ]
+    },
+    {
+      "id": "PS-351",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Set-Content",
+      "title": "ファイル内容を新規作成・上書き",
+      "description": "指定ファイルやプロバイダー項目の内容を書き込みます。既存ファイルがある場合は内容を置き換えます。",
+      "syntax": "Set-Content [-Path] <String[]> [-Value] <Object[]> [-NoNewline] [-Encoding <Encoding>] [-Force] [-PassThru] [-WhatIf] [-Confirm]\nSet-Content -LiteralPath <String[]> [-Value] <Object[]> [-NoNewline] [-Encoding <Encoding>] [-Force] [-PassThru] [-WhatIf] [-Confirm]",
+      "usage": "設定ファイルや調査メモを新規作成・上書きします。既存内容を残して追加する場合はAdd-Contentを使用します。",
+      "example": "'調査開始: ' + (Get-Date) | Set-Content .\\investigation.txt -Encoding UTF8\nGet-ComputerInfo | Select-Object CsName,WindowsVersion | ConvertTo-Json -Depth 3 | Set-Content .\\computer.json -Encoding UTF8\nSet-Content -Path .\\status.txt -Value '確認済み' -WhatIf",
+      "caution": "既存ファイルの内容を置き換えるため、重要なログや設定ファイルに使用する前に保存先を確認してください。-WhatIfで実行内容を事前確認できます。-Encodingの指定可能な値や既定値はWindows PowerShell 5.1とPowerShell 7で異なります。-NoNewlineは末尾の改行を付けません。",
+      "privilege": "保存先への書き込み権限が必要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "file",
+        "write",
+        "overwrite",
+        "設定ファイル",
+        "ログ初期化"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/set-content",
+      "options": [
+        {
+          "parameter": "-Path / -LiteralPath",
+          "description": "書き込み先の項目を指定します。LiteralPathはワイルドカードを展開しません。",
+          "example": "Set-Content -LiteralPath '.\\my[1].txt' -Value 'text'"
+        },
+        {
+          "parameter": "-Value",
+          "description": "書き込む内容を指定します。オブジェクトは文字列として書き込まれます。",
+          "example": "Set-Content .\\status.txt -Value '正常'"
+        },
+        {
+          "parameter": "-Encoding",
+          "description": "出力文字コードを指定します。利用可能な値と既定値はPowerShellのバージョンに依存します。",
+          "example": "Set-Content .\\memo.txt -Value '確認済み' -Encoding UTF8"
+        },
+        {
+          "parameter": "-NoNewline",
+          "description": "書き込んだ内容の末尾に改行を追加しません。",
+          "example": "Set-Content .\\value.txt -Value 'ABC' -NoNewline"
+        },
+        {
+          "parameter": "-WhatIf / -Confirm",
+          "description": "実際に変更する前に操作内容を確認します。",
+          "example": "Set-Content .\\config.txt -Value 'test' -WhatIf"
+        },
+        {
+          "parameter": "-PassThru",
+          "description": "書き込んだ内容をパイプラインへ出力します。",
+          "example": "Set-Content .\\memo.txt -Value 'saved' -PassThru"
+        }
+      ]
+    },
+    {
+      "id": "PS-352",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Add-Content",
+      "title": "ファイル末尾に内容を追記",
+      "description": "既存ファイルやプロバイダー項目の末尾に内容を追加します。作業履歴や簡易ログの追記に使用します。",
+      "syntax": "Add-Content [-Path] <String[]> [-Value] <Object[]> [-NoNewline] [-Encoding <Encoding>] [-Force] [-PassThru] [-WhatIf] [-Confirm]\nAdd-Content -LiteralPath <String[]> [-Value] <Object[]> [-NoNewline] [-Encoding <Encoding>] [-Force] [-PassThru] [-WhatIf] [-Confirm]",
+      "usage": "既存の調査ログを残したまま、新しい記録を追加します。ファイル全体を置き換えるSet-Contentとは使い分けます。",
+      "example": "'[' + (Get-Date -Format s) + '] 調査開始' | Add-Content .\\investigation.log -Encoding UTF8\nGet-WinEvent -LogName System -MaxEvents 10 | Select-Object TimeCreated,Id,ProviderName | Format-Table -AutoSize | Out-String | Add-Content .\\investigation.log -Encoding UTF8\nAdd-Content .\\status.txt -Value '追加記録' -WhatIf",
+      "caution": "追記先が存在しない場合はファイルが作成されます。-NoNewlineを指定しない場合は通常、各入力内容の後に改行が付加されます。既存ファイルと文字コードを揃えてください。重要なログへの書き込みでは保存先とアクセス権を確認してください。",
+      "privilege": "保存先への書き込み権限が必要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "file",
+        "append",
+        "log",
+        "追記",
+        "作業履歴"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/add-content",
+      "options": [
+        {
+          "parameter": "-Path / -LiteralPath",
+          "description": "追記先の項目を指定します。LiteralPathはワイルドカードを展開しません。",
+          "example": "Add-Content -LiteralPath '.\\log[1].txt' -Value 'entry'"
+        },
+        {
+          "parameter": "-Value",
+          "description": "追記する内容を指定します。",
+          "example": "Add-Content .\\log.txt -Value '処理完了'"
+        },
+        {
+          "parameter": "-Encoding",
+          "description": "追記時の文字コードを指定します。既存ファイルと一致させてください。",
+          "example": "Add-Content .\\log.txt -Value '追記' -Encoding UTF8"
+        },
+        {
+          "parameter": "-NoNewline",
+          "description": "追記内容の末尾に改行を追加しません。",
+          "example": "Add-Content .\\values.txt -Value 'ABC' -NoNewline"
+        },
+        {
+          "parameter": "-WhatIf / -Confirm",
+          "description": "追記操作の実行前に内容を確認します。",
+          "example": "Add-Content .\\log.txt -Value 'test' -WhatIf"
+        },
+        {
+          "parameter": "-PassThru",
+          "description": "追加した内容をパイプラインへ出力します。",
+          "example": "Add-Content .\\log.txt -Value 'saved' -PassThru"
+        }
+      ]
+    },
+    {
+      "id": "PS-353",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Tee-Object",
+      "title": "出力を画面表示しながらファイル・変数に保存",
+      "description": "パイプラインのオブジェクトをファイルまたは変数に保存しつつ、後続コマンドにも渡します。",
+      "syntax": "Tee-Object [-FilePath] <String> [-Encoding <Encoding>] [-Append]\nTee-Object -LiteralPath <String> [-Encoding <Encoding>]\nTee-Object -Variable <String>",
+      "usage": "調査結果をファイルへ保存しながら、画面表示や後続の集計処理にも利用します。",
+      "example": "Get-Service | Tee-Object -FilePath .\\services.txt\nGet-WinEvent -LogName System -MaxEvents 30 | Tee-Object -FilePath .\\system-events.txt | Where-Object LevelDisplayName -eq 'Error'\nGet-Process | Tee-Object -Variable processList | Measure-Object",
+      "caution": "ファイル保存時の文字コード既定値はWindows PowerShell 5.1とPowerShell 6以降で異なります。Windows PowerShell 5.1ではUnicode（UTF-16LE）、PowerShell 6以降ではBOMなしUTF-8です。ファイル出力と変数保存は別のパラメーターセットです。",
+      "privilege": "保存先への書き込み権限が必要（変数保存のみなら通常不要）",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "tee",
+        "pipeline",
+        "logging",
+        "output",
+        "画面表示",
+        "同時保存"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.utility/tee-object",
+      "options": [
+        {
+          "parameter": "-FilePath",
+          "description": "出力を保存するファイルを指定します。",
+          "example": "Get-Process | Tee-Object -FilePath .\\processes.txt"
+        },
+        {
+          "parameter": "-LiteralPath",
+          "description": "ワイルドカードを展開せず、指定したパスへ保存します。",
+          "example": "Get-Process | Tee-Object -LiteralPath '.\\process[1].txt'"
+        },
+        {
+          "parameter": "-Variable",
+          "description": "出力オブジェクトを指定した変数に保存します。変数名に$は付けません。",
+          "example": "Get-Service | Tee-Object -Variable services"
+        },
+        {
+          "parameter": "-Append",
+          "description": "ファイルへの出力を既存ファイル末尾へ追加します。",
+          "example": "Get-Process | Tee-Object -FilePath .\\processes.txt -Append"
+        },
+        {
+          "parameter": "-Encoding",
+          "description": "PowerShell 6以降でファイル出力の文字コードを指定します。Windows PowerShell 5.1の構文にはありません。",
+          "example": "Get-Process | Tee-Object -FilePath .\\processes.txt -Encoding utf8"
+        }
+      ]
+    },
+    {
+      "id": "PS-354",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Clear-Content",
+      "title": "ファイルの内容だけを消去",
+      "description": "ファイルやプロバイダー項目の内容を空にします。ファイル自体は削除しません。",
+      "syntax": "Clear-Content [-Path] <String[]> [-Filter <String>] [-Include <String[]>] [-Exclude <String[]>] [-Force] [-WhatIf] [-Confirm] [-Stream <String>]\nClear-Content -LiteralPath <String[]> [-Filter <String>] [-Include <String[]>] [-Exclude <String[]>] [-Force] [-WhatIf] [-Confirm] [-Stream <String>]",
+      "usage": "テスト用ファイルや一時ログの内容を空にする場合に使用します。通常の障害調査ではログ保全を優先し、安易に実行しないでください。",
+      "example": "Clear-Content .\\temporary.log -WhatIf\nClear-Content .\\temporary.log -Confirm\nGet-Item .\\temporary.log | Select-Object Name,Length",
+      "caution": "ファイルの内容は元に戻せません。ファイル自体は残りますがサイズ0になります。監査ログ・障害調査ログ・証跡には使用しないでください。-WhatIfや-Confirmで対象を確認してから実行してください。-StreamはWindowsのFileSystemプロバイダーで利用できる代替データストリーム用です。",
+      "privilege": "対象項目への書き込み権限が必要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "clear",
+        "content",
+        "empty file",
+        "ログ消去",
+        "ファイル初期化"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/clear-content",
+      "options": [
+        {
+          "parameter": "-Path / -LiteralPath",
+          "description": "内容を消去するファイルなどの項目を指定します。LiteralPathはワイルドカードを展開しません。",
+          "example": "Clear-Content -LiteralPath .\\temporary.log"
+        },
+        {
+          "parameter": "-WhatIf",
+          "description": "実際に消去せず、実行した場合の動作を表示します。",
+          "example": "Clear-Content .\\temporary.log -WhatIf"
+        },
+        {
+          "parameter": "-Confirm",
+          "description": "消去前に確認を求めます。",
+          "example": "Clear-Content .\\temporary.log -Confirm"
+        },
+        {
+          "parameter": "-Force",
+          "description": "読み取り専用など通常の制約がある項目に対して強制的に処理します。",
+          "example": "Clear-Content .\\readonly.log -Force"
+        },
+        {
+          "parameter": "-Stream",
+          "description": "Windowsの代替データストリームを指定します。ダウンロードファイルのセキュリティ確認を回避する目的で使用しないでください。",
+          "example": "Get-Content .\\file.txt -Stream Zone.Identifier"
+        }
+      ]
     }
   ],
   "recipes": [
