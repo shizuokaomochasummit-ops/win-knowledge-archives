@@ -5975,6 +5975,188 @@
           "example": "openfiles /disconnect /id 12345"
         }
       ]
+    },
+    {
+      "id": "PS-090",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-StorageReliabilityCounter",
+      "title": "ストレージの信頼性・劣化情報の確認",
+      "description": "指定したディスクの温度、エラー、摩耗、使用時間などの信頼性カウンターを取得します。",
+      "syntax": "Get-StorageReliabilityCounter -PhysicalDisk <物理ディスク>\nGet-StorageReliabilityCounter -Disk <ディスク>",
+      "usage": "対応するストレージデバイスから取得できる健康・信頼性情報を参照するときに使用します。",
+      "example": "Get-PhysicalDisk | Get-StorageReliabilityCounter | Format-List",
+      "caution": "取得できる項目はデバイスやドライバーに依存します。値が空・未対応でも正常とは断定できず、SMARTやメーカー診断情報と併せて確認してください。",
+      "privilege": "環境・デバイスによって管理者権限が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "storage",
+        "disk",
+        "reliability",
+        "temperature",
+        "wear"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/storage/get-storagereliabilitycounter?view=windowsserver2025-ps",
+      "options": [
+        {
+          "parameter": "-PhysicalDisk <CimInstance>",
+          "description": "Get-PhysicalDiskなどで取得した物理ディスクを指定します。",
+          "example": "Get-PhysicalDisk -FriendlyName 'PhysicalDisk0' | Get-StorageReliabilityCounter"
+        },
+        {
+          "parameter": "-Disk <CimInstance>",
+          "description": "Get-Diskで取得したディスクオブジェクトを指定します。",
+          "example": "Get-Disk -Number 0 | Get-StorageReliabilityCounter"
+        },
+        {
+          "parameter": "-CimSession <セッション>",
+          "description": "CIMセッションを使用してリモートコンピューターのディスク情報を取得します。",
+          "example": "$s = New-CimSession -ComputerName SERVER01; Get-StorageReliabilityCounter -PhysicalDisk (Get-PhysicalDisk -CimSession $s)[0] -CimSession $s"
+        },
+        {
+          "parameter": "-AsJob",
+          "description": "コマンドをバックグラウンドジョブとして実行します。",
+          "example": "Get-StorageReliabilityCounter -PhysicalDisk (Get-PhysicalDisk)[0] -AsJob"
+        },
+        {
+          "parameter": "-ThrottleLimit <数>",
+          "description": "同時に実行するCIM操作の最大数を指定します。",
+          "example": "Get-StorageReliabilityCounter -PhysicalDisk (Get-PhysicalDisk)[0] -ThrottleLimit 4"
+        }
+      ]
+    },
+    {
+      "id": "PS-091",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-WBPolicy",
+      "title": "Windows Server Backupポリシーの確認",
+      "description": "現在のコンピューターに設定されたWindows Server Backupポリシーを取得します。バックアップ対象・スケジュール・保存先などの確認に利用します。",
+      "syntax": "Get-WBPolicy [-Editable]",
+      "usage": "Windows Server Backupの現在のバックアップ構成を参照するときに使用します。",
+      "example": "$Policy = Get-WBPolicy\n$Policy | Format-List *",
+      "caution": "-Editableはポリシーを編集モードで取得する指定です。取得しただけでバックアップ設定が変更されるわけではありません。Windows Server Backup機能と対応モジュールが必要です。",
+      "privilege": "AdministratorsまたはBackup Operatorsグループのメンバーが必要",
+      "windows": [
+        "Windows Server"
+      ],
+      "keywords": [
+        "backup",
+        "windows-server-backup",
+        "policy",
+        "schedule"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/windowsserverbackup/get-wbpolicy?view=windowsserver2025-ps",
+      "options": [
+        {
+          "parameter": "-Editable",
+          "description": "編集モードでバックアップポリシーオブジェクトを取得します。",
+          "example": "$Policy = Get-WBPolicy -Editable"
+        }
+      ]
+    },
+    {
+      "id": "PS-092",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-WBBackupSet",
+      "title": "Windows Server Backupのバックアップ世代確認",
+      "description": "システムカタログまたは指定した保存先から、バックアップ日時・対象コンピューター・バックアップ種別などのバックアップセット情報を取得します。",
+      "syntax": "Get-WBBackupSet [[-BackupTarget] <WBBackupTarget>] [[-MachineName] <String>]",
+      "usage": "利用可能なバックアップ世代や、特定保存先に存在するバックアップの情報を参照するときに使用します。",
+      "example": "Get-WBBackupSet\n$Target = New-WBBackupTarget -VolumePath D:\nGet-WBBackupSet -BackupTarget $Target",
+      "caution": "バックアップカタログの情報を取得するコマンドです。バックアップデータそのものの完全性や復元可能性を保証するものではありません。",
+      "privilege": "AdministratorsまたはBackup Operatorsグループのメンバーが必要",
+      "windows": [
+        "Windows Server"
+      ],
+      "keywords": [
+        "backup",
+        "backup-set",
+        "catalog",
+        "restore"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/windowsserverbackup/get-wbbackupset?view=windowsserver2025-ps",
+      "options": [
+        {
+          "parameter": "-BackupTarget <WBBackupTarget>",
+          "description": "バックアップセットを検索する保存先オブジェクトを指定します。ローカルディスクやリモート共有フォルダーなどを指定できます。",
+          "example": "$Target = New-WBBackupTarget -VolumePath D:; Get-WBBackupSet -BackupTarget $Target"
+        },
+        {
+          "parameter": "-MachineName <コンピューター名>",
+          "description": "バックアップ対象コンピューター名を指定します。保存先に複数コンピューターのバックアップがある場合などに使用します。",
+          "example": "Get-WBBackupSet -BackupTarget $Target -MachineName SERVER01"
+        }
+      ]
+    },
+    {
+      "id": "PS-093",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-WBBackupTarget",
+      "title": "Windows Server Backupの保存先確認",
+      "description": "バックアップポリシーに登録されているバックアップ保存先（ディスク・ボリューム・リモート共有フォルダー）を取得します。",
+      "syntax": "Get-WBBackupTarget -Policy <WBPolicy>",
+      "usage": "現在のバックアップポリシーで指定されている保存先を確認するときに使用します。",
+      "example": "$Policy = Get-WBPolicy\nGet-WBBackupTarget -Policy $Policy",
+      "caution": "ポリシーに登録された保存先を表示するコマンドです。保存先が現在接続可能か、空き容量が十分か、バックアップが成功しているかは別途確認してください。",
+      "privilege": "AdministratorsまたはBackup Operatorsグループのメンバーが必要",
+      "windows": [
+        "Windows Server"
+      ],
+      "keywords": [
+        "backup",
+        "target",
+        "destination",
+        "windows-server-backup"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/windowsserverbackup/get-wbbackuptarget?view=windowsserver2025-ps",
+      "options": [
+        {
+          "parameter": "-Policy <WBPolicy>",
+          "description": "保存先を確認するバックアップポリシーオブジェクトを指定します。必須パラメーターです。",
+          "example": "Get-WBBackupTarget -Policy (Get-WBPolicy)"
+        }
+      ]
+    },
+    {
+      "id": "PS-094",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-WBSummary",
+      "title": "Windows Server Backupの実行履歴確認",
+      "description": "コンピューターのバックアップ実行履歴を取得します。次回予定、直近のバックアップ、最後に成功したバックアップなどを確認できます。",
+      "syntax": "Get-WBSummary",
+      "usage": "Windows Server Backupの実行状況や最終成功日時を参照するときに使用します。",
+      "example": "Get-WBSummary | Format-List *",
+      "caution": "概要情報だけでは個々のバックアップ対象の復元可能性までは判断できません。必要に応じてバックアップセットやイベントログも確認してください。",
+      "privilege": "AdministratorsまたはBackup Operatorsグループのメンバーが必要",
+      "windows": [
+        "Windows Server"
+      ],
+      "keywords": [
+        "backup",
+        "history",
+        "schedule",
+        "windows-server-backup"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/windowsserverbackup/get-wbsummary?view=windowsserver2025-ps",
+      "options": []
     }
   ],
   "recipes": [
