@@ -240,7 +240,7 @@
     .sort-controls button { flex: 1; }
     .sort-controls button.active { background: #1e40af; }
     @keyframes importPulse { from { transform: translateX(-45%); opacity: .55; } to { transform: translateX(185%); opacity: 1; } }
-    .hidden { display: none; }
+    .hidden { display: none; }\n    .category-option { display:flex;align-items:center;gap:7px;margin:0;padding:9px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:12px;line-height:1.35; }\n    .category-option input { width:18px;height:18px;flex:0 0 auto;margin:0; }
 
     .empty {
       text-align: center;
@@ -267,19 +267,20 @@
 <main id="mainView">
 <section class="panel">
 
-  <label for="category">検索対象</label>
-
-  <select id="category">
-    <option value="all">すべて</option>
-    <option value="stopcode">Stop Code</option>
-    <option value="eventid">Event ID</option>
-    <option value="errorcode">Windowsエラーコード</option>
-    <option value="windows_issue">Windows障害情報（メーカー情報含む）</option>
-    <option value="nas">NAS障害情報（BUFFALO／I-O DATA等）</option>
-    <option value="troubleshooting_reference">対処・トラシュー</option>
-    <option value="eventlog_reference">イベントログ診断</option>
-    <option value="drafts">未確認情報のみ</option>
-  </select>
+  <div class="category-filter">
+    <div style="font-size:13px;font-weight:700;margin:10px 0 7px;">検索対象（複数選択可）</div>
+    <div id="categoryOptions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <label class="category-option"><input type="checkbox" value="stopcode" checked> Stop Code</label>
+      <label class="category-option"><input type="checkbox" value="eventid" checked> Event ID</label>
+      <label class="category-option"><input type="checkbox" value="errorcode" checked> Windowsエラーコード</label>
+      <label class="category-option"><input type="checkbox" value="windows_issue" checked> Windows障害情報</label>
+      <label class="category-option"><input type="checkbox" value="nas" checked> NAS障害情報</label>
+      <label class="category-option"><input type="checkbox" value="troubleshooting_reference" checked> 対処・トラシュー</label>
+      <label class="category-option"><input type="checkbox" value="eventlog_reference" checked> イベントログ診断</label>
+      <label class="category-option"><input type="checkbox" value="drafts" checked> 未確認情報のみ</label>
+    </div>
+    <div class="status">チェックした対象だけを一覧・検索します。複数選択できます。</div>
+  </div>
 
   <div id="eventOsFilterWrap" class="hidden">
     <label for="eventOsFilter">Event IDの対象OS</label>
@@ -457,9 +458,51 @@
   let unsortedItems = [];
   let codeSortMode = "original";
   let page = 1;
-  let eventOsFilter = "all";
+  let eventOsFilter = "all";\n  let listModeActive = false;
 
   const $ = id => document.getElementById(id);
+  const CATEGORY_LABELS = {
+    stopcode: "Stop Code", eventid: "Event ID", errorcode: "Windowsエラーコード",
+    windows_issue: "Windows障害情報", nas: "NAS障害情報",
+    troubleshooting_reference: "対処・トラシュー", eventlog_reference: "イベントログ診断",
+    drafts: "未確認情報"
+  };
+
+  function selectedCategories() {
+    return [...document.querySelectorAll('#categoryOptions input[type="checkbox"]:checked')].map(input => input.value);
+  }
+
+  function setCategorySelection(category) {
+    document.querySelectorAll('#categoryOptions input[type="checkbox"]').forEach(input => {
+      input.checked = category === "all" || input.value === category;
+    });
+    $("eventOsFilterWrap").classList.toggle("hidden", !selectedCategories().includes("eventid"));
+  }
+
+  function categoryMatches(item, categories) {
+    return categories.some(category =>
+      (category === "drafts" && item._verificationStatus === "unverified") ||
+      (category === "nas" && String(item.deviceCategory || "").toLowerCase() === "nas") ||
+      (category !== "drafts" && category !== "nas" && item.type === category)
+    );
+  }
+
+  function renderSelectedList() {
+    const categories = selectedCategories();
+    if (!categories.length) {
+      showItems([], "検索対象が選択されていません");
+      return;
+    }
+    const items = allItems().filter(item =>
+      categoryMatches(item, categories) &&
+      (!categories.includes("eventid") || item.type !== "eventid" || eventOsMatch(item))
+    );
+    const label = categories.length === Object.keys(CATEGORY_LABELS).length
+      ? "全ナレッジ一覧"
+      : categories.map(category => CATEGORY_LABELS[category]).join("・") + "一覧";
+    showItems(items, label);
+  }
+
 
   function eventOsClassification(item) {
     const windowsText = toSearchText(item.windows).toLowerCase();
@@ -1065,7 +1108,7 @@
       knowledgeButton.addEventListener("click",()=>{
         const category=r.id.startsWith("RECIPE-BSOD")?"stopcode":r.id.startsWith("RECIPE-EVENT")?"eventid":r.id.startsWith("RECIPE-NAS")?"nas":"all";
         $("commandPanel").classList.add("hidden");$("mainView").classList.remove("hidden");
-        $("category").value=category;
+        $("categoryOptions").querySelectorAll("input").forEach(input=>input.checked=input.value===category);
         $("keyword").value=r.id.startsWith("RECIPE-BSOD")?"":r.id.startsWith("RECIPE-EVENT")?"":r.id.startsWith("RECIPE-NAS")?"NAS":r.title;
         $("eventOsFilterWrap").classList.toggle("hidden",category!=="eventid");
         search();window.scrollTo(0,0);
@@ -1729,7 +1772,7 @@
       button.style.cssText = "width:100%;min-width:0;min-height:48px;text-align:center;padding:8px 4px;font-size:12px;overflow-wrap:anywhere;";
       button.textContent = item.name;
       button.addEventListener("click", () => {
-        $("category").value = "nas";
+        setCategorySelection("nas");
         $("keyword").value = item.keyword;
         $("biosPanel").classList.add("hidden");
         $("mainView").classList.remove("hidden");
@@ -1942,33 +1985,18 @@
     });
   }
   function search() {
+    listModeActive = false;
     const word = $("keyword").value.trim().toLowerCase();
-    const category = $("category").value;
-
-    const items = allItems().filter(item => {
-      const categoryMatch =
-        category === "all" ||
-        (category === "drafts" && item._verificationStatus === "unverified") ||
-        (category === "nas" && String(item.deviceCategory || "").toLowerCase() === "nas") ||
-        (category !== "drafts" && category !== "nas" && item.type === category);
-
-      const osMatch = category !== "eventid" || eventOsMatch(item);
-      const wordMatch = !word || normalize(item).includes(word);
-
-      return categoryMatch && osMatch && wordMatch;
-    });
-
-    const categoryLabels = {
-      all: "全ナレッジ", stopcode: "Stop Code", eventid: "Event ID",
-      errorcode: "Windowsエラーコード", windows_issue: "Windows障害情報",
-      nas: "NAS障害情報", troubleshooting_reference: "対処・トラシュー",
-      eventlog_reference: "イベントログ診断", drafts: "未確認情報"
-    };
-    const categoryLabel = categoryLabels[category] || "ナレッジ";
-    const label = category === "eventid"
-      ? categoryLabel + "検索結果（" + eventOsLabel() + "）"
-      : categoryLabel + "検索結果";
-    showItems(items, label);
+    const categories = selectedCategories();
+    const items = allItems().filter(item =>
+      categoryMatches(item, categories) &&
+      (!categories.includes("eventid") || item.type !== "eventid" || eventOsMatch(item)) &&
+      (!word || normalize(item).includes(word))
+    );
+    const label = categories.length
+      ? categories.map(category => CATEGORY_LABELS[category]).join("・") + "検索結果"
+      : "検索対象未選択";
+    showItems(items, categories.includes("eventid") ? label + "（" + eventOsLabel() + "）" : label);
   }
 
   async function readResponseTextWithProgress(response, onBytes) {
@@ -2269,17 +2297,17 @@
 
   $("searchBtn").addEventListener("click", search);
 
-  $("category").addEventListener("change", () => {
-    $("eventOsFilterWrap").classList.toggle(
-      "hidden",
-      $("category").value !== "eventid"
-    );
+  $("categoryOptions").addEventListener("change", () => {
+    const categories = selectedCategories();
+    $("eventOsFilterWrap").classList.toggle("hidden", !categories.includes("eventid"));
+    if (listModeActive && !$("results").classList.contains("hidden")) renderSelectedList();
   });
 
   $("eventOsFilter").addEventListener("change", e => {
     eventOsFilter = e.target.value;
-    if (!$("results").classList.contains("hidden") && $("category").value === "eventid") {
-      search();
+    if (!$("results").classList.contains("hidden")) {
+      if (listModeActive) renderSelectedList();
+      else search();
     }
   });
 
@@ -2288,27 +2316,9 @@
   });
 
   $("listBtn").addEventListener("click", () => {
-    const category = $("category").value;
-
-    const items = allItems().filter(x =>
-      (category === "all" ||
-      (category === "drafts" && x._verificationStatus === "unverified") ||
-      (category === "nas" && String(x.deviceCategory || "").toLowerCase() === "nas") ||
-      (category !== "drafts" && category !== "nas" && x.type === category)) &&
-      (category !== "eventid" || eventOsMatch(x))
-    );
-
-    const categoryLabels = {
-      all: "全ナレッジ", stopcode: "Stop Code", eventid: "Event ID",
-      errorcode: "Windowsエラーコード", windows_issue: "Windows障害情報",
-      nas: "NAS障害情報", troubleshooting_reference: "対処・トラシュー",
-      eventlog_reference: "イベントログ診断", drafts: "未確認情報"
-    };
-    const categoryLabel = categoryLabels[category] || "ナレッジ";
-    const label = category === "eventid"
-      ? categoryLabel + "一覧（" + eventOsLabel() + "）"
-      : categoryLabel + "一覧";
-    showItems(items, label);
+    listModeActive = true;
+    $("keyword").value = "";
+    renderSelectedList();
   });
 
   $("updateBtn").addEventListener(
