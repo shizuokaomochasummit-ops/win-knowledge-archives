@@ -304,7 +304,8 @@
   <select id="category">
     <option value="all">すべて</option>
     <option value="stopcode">Stop Code</option>
-    <option value="eventid">Event ID</option>
+    <option value="eventid">Windowsイベントビューアー（Event ID）</option>
+    <option value="manufacturer_event">メーカー独自イベントコード</option>
     <option value="errorcode">Windowsエラーコード</option>
     <option value="windows_issue">Windows障害情報（メーカー情報含む）</option>
     <option value="nas">NAS障害情報（BUFFALO／I-O DATA等）</option>
@@ -1495,6 +1496,7 @@
         }
         metaParts.push("OS: " + eventOsClassification(item));
         if (item.manufacturer) metaParts.push("メーカー: " + toSearchText(item.manufacturer));
+        if (item.eventIdCategory === "manufacturer_event") metaParts.push("分類: メーカー独自イベントコード（WindowsイベントビューアーのEvent IDではありません）");
         if (item.product) metaParts.push("製品: " + toSearchText(item.product));
         const modelValue = item.model || item.models;
         if (modelValue) metaParts.push("機種: " + toSearchText(modelValue));
@@ -2095,7 +2097,9 @@
         category === "all" ||
         (category === "drafts" && item._verificationStatus === "unverified") ||
         (category === "nas" && String(item.deviceCategory || "").toLowerCase() === "nas") ||
-        (category !== "drafts" && category !== "nas" && item.type === category);
+        (category === "eventid" && item.type === "eventid" && item.eventIdCategory !== "manufacturer_event") ||
+        (category === "manufacturer_event" && item.type === "eventid" && item.eventIdCategory === "manufacturer_event") ||
+        (!["drafts", "nas", "eventid", "manufacturer_event"].includes(category) && item.type === category);
 
       const osMatch = category !== "eventid" || eventOsMatch(item);
       const wordMatch = !word || normalize(item).includes(word);
@@ -2104,7 +2108,7 @@
     });
 
     const categoryLabels = {
-      all: "全ナレッジ", stopcode: "Stop Code", eventid: "Event ID",
+      all: "全ナレッジ", stopcode: "Stop Code", eventid: "Windowsイベントビューアー（Event ID）", manufacturer_event: "メーカー独自イベントコード",
       errorcode: "Windowsエラーコード", windows_issue: "Windows障害情報",
       nas: "NAS障害情報", troubleshooting_reference: "対処・トラシュー",
       eventlog_reference: "イベントログ診断", drafts: "未確認情報"
