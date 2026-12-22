@@ -5146,10 +5146,10 @@
       "name": "pnputil",
       "title": "デバイスドライバーの確認・管理",
       "description": "PnPデバイスとドライバーパッケージを列挙・追加・削除・エクスポートし、対応するWindowsバージョンではデバイスの再スキャンや有効・無効化なども行います。",
-      "syntax": "pnputil /add-driver <ファイル.inf | *.inf> [/subdirs] [/install] [/reboot]\npnputil /delete-driver <oem#.inf> [/uninstall] [/force] [/reboot]\npnputil /export-driver <oem#.inf | *> <保存先>\npnputil /enum-drivers [/class <名前|GUID>] [/files]\npnputil /enum-devices [オプション]\npnputil /disable-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /enable-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /restart-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /scan-devices\npnputil /?",
+      "syntax": "pnputil /add-driver <ファイル.inf | *.inf> [/subdirs] [/install] [/reboot]\npnputil /delete-driver <oem#.inf> [/uninstall] [/force] [/reboot]\npnputil /export-driver <oem#.inf | *> <保存先>\npnputil /enum-drivers [/class <名前|GUID>] [/files]\npnputil /enum-devices [オプション]\npnputil /enum-devicetree [オプション]\npnputil /disable-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /enable-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /restart-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /remove-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /scan-devices [オプション]\npnputil /enum-classes [オプション]\npnputil /enum-interfaces [オプション]\npnputil /enum-containers [オプション]\npnputil /?",
       "usage": "ドライバー競合、更新後のデバイス不具合、ドライバーパッケージのバックアップや入れ替え。",
-      "example": "pnputil /enum-devices /problem\npnputil /enum-drivers\npnputil /scan-devices",
-      "caution": "管理者権限で実行してください。/disable-device、/enable-device、/restart-deviceなどの対応オプションや利用可能な機能はWindowsのバージョンにより異なります。/forceは重要なシステム機能を提供するデバイスにも影響するため慎重に使用してください。",
+      "example": "pnputil /enum-devices /problem\npnputil /enum-devicetree\npnputil /enum-drivers\npnputil /export-driver * D:\\DriverBackup\npnputil /scan-devices",
+      "caution": "管理者権限で実行してください。デバイス操作や各オプションの利用可否はWindowsのバージョンにより異なります。/disable-device、/enable-device、/restart-deviceはWindows 10 version 2004以降、/remove-deviceもWindows 10 version 2004以降で使用できます。/enum-classesはWindows 11 version 22H2以降、/enum-containersはWindows 11 version 23H2以降など、コマンド・フラグごとに対応バージョンが異なります。/forceは重要なシステム機能を提供するデバイスにも影響するため慎重に使用してください。",
       "privilege": "列挙は一般権限で可能な場合あり。変更には管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -5173,18 +5173,48 @@
         },
         {
           "parameter": "/enum-devices",
-          "description": "デバイスを列挙します。接続状態や問題の有無等で絞り込めます。",
-          "example": "pnputil /enum-devices /connected"
+          "description": "デバイスを列挙します。/connected、/disconnected、/problemなどで絞り込めます。",
+          "example": "pnputil /enum-devices /problem"
+        },
+        {
+          "parameter": "/enum-devicetree",
+          "description": "デバイスの親子関係をツリー形式で表示します。",
+          "example": "pnputil /enum-devicetree"
         },
         {
           "parameter": "/export-driver",
           "description": "ドライバーパッケージを指定先へエクスポートします。",
-          "example": "pnputil /export-driver * D:\\\\DriverBackup"
+          "example": "pnputil /export-driver * D:\\DriverBackup"
+        },
+        {
+          "parameter": "/add-driver",
+          "description": "INF形式のドライバーパッケージをドライバーストアへ追加します。/installを指定すると一致するデバイスへのインストールも試みます。",
+          "example": "pnputil /add-driver C:\\Drivers\\*.inf /subdirs /install"
         },
         {
           "parameter": "/delete-driver",
-          "description": "ドライバーパッケージを削除します。",
-          "example": "pnputil /delete-driver oem42.inf"
+          "description": "指定したoem#.infのドライバーパッケージを削除します。必要に応じて/uninstallや/forceを指定します。",
+          "example": "pnputil /delete-driver oem42.inf /uninstall"
+        },
+        {
+          "parameter": "/disable-device /enable-device /restart-device",
+          "description": "指定デバイスを無効化、有効化、再起動します。対応Windowsバージョンを確認して使用してください。",
+          "example": "pnputil /restart-device \"<InstanceId>\""
+        },
+        {
+          "parameter": "/remove-device",
+          "description": "デバイスの削除を試みます。/subtree、/reboot、/forceなどのオプションがあります。",
+          "example": "pnputil /remove-device \"<InstanceId>\""
+        },
+        {
+          "parameter": "/scan-devices",
+          "description": "ハードウェア変更をスキャンし、デバイスを再検出します。",
+          "example": "pnputil /scan-devices"
+        },
+        {
+          "parameter": "/enum-classes /enum-interfaces /enum-containers",
+          "description": "デバイスクラス、デバイスインターフェイス、デバイスコンテナーを列挙します。対応バージョンや追加オプションを確認してください。",
+          "example": "pnputil /enum-classes"
         }
       ]
     },
