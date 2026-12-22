@@ -2684,7 +2684,10 @@
         "acl",
         "permission",
         "ntfs",
-        "security"
+        "security",
+        "inheritance",
+        "access rule",
+        "owner"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
@@ -2704,6 +2707,11 @@
           "parameter": "-Audit",
           "description": "監査情報を取得します。必要な権限が必要です。",
           "example": "Get-Acl D:\\Data -Audit"
+        },
+        {
+          "parameter": "-InputObject <オブジェクト>",
+          "description": "対象のファイルシステム項目などをオブジェクトで指定します。",
+          "example": "Get-Item \"C:\\Data\" | Get-Acl"
         }
       ]
     },
@@ -6899,6 +6907,146 @@
           "parameter": "-ResultClassName <クラス名>",
           "description": "取得結果のクラスを指定して絞り込みます。",
           "example": "Get-CimAssociatedInstance -InputObject $instance -ResultClassName Win32_Service"
+        }
+      ]
+    },
+    {
+      "id": "PS-112",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-ChildItem",
+      "title": "ファイル・フォルダー一覧の取得",
+      "description": "指定した場所のファイルやフォルダー、レジストリ項目などを列挙します。",
+      "syntax": "Get-ChildItem -LiteralPath <パス>",
+      "usage": "ファイル名・サイズ・更新日時・属性の一覧表示や、再帰的なファイル検索に使用します。",
+      "example": "Get-ChildItem -LiteralPath \"C:\\Logs\" -File -Recurse | Select-Object FullName,Length,LastWriteTime",
+      "caution": "-Recurseは対象範囲によって大量の結果を返します。アクセス拒否や長いパス等で一部の項目を取得できない場合があります。",
+      "privilege": "対象フォルダーの読み取り権限",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "file",
+        "folder",
+        "directory",
+        "list",
+        "size",
+        "lastwrite",
+        "recurse"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-childitem",
+      "options": [
+        {
+          "parameter": "-LiteralPath <パス>",
+          "description": "ワイルドカードとして解釈せず指定したパスを使用します。",
+          "example": "Get-ChildItem -LiteralPath \"C:\\Data\\[old]\""
+        },
+        {
+          "parameter": "-Filter <条件>",
+          "description": "プロバイダー側でファイル名等を絞り込みます。",
+          "example": "Get-ChildItem -Path \"C:\\Logs\" -Filter \"*.log\""
+        },
+        {
+          "parameter": "-Recurse",
+          "description": "指定場所のサブフォルダーも再帰的に列挙します。",
+          "example": "Get-ChildItem -Path \"C:\\Logs\" -File -Recurse"
+        },
+        {
+          "parameter": "-File / -Directory",
+          "description": "ファイルのみ、またはディレクトリのみを取得します。",
+          "example": "Get-ChildItem -Path \"C:\\Data\" -Directory"
+        },
+        {
+          "parameter": "-Force",
+          "description": "隠し項目など通常表示されない項目も含めます。",
+          "example": "Get-ChildItem -Path \"C:\\Data\" -Force"
+        }
+      ]
+    },
+    {
+      "id": "PS-113",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-Item",
+      "title": "ファイル・フォルダー・レジストリ項目の情報取得",
+      "description": "指定した項目そのもののオブジェクト情報を取得します。",
+      "syntax": "Get-Item -LiteralPath <パス>",
+      "usage": "単一ファイルやフォルダーの属性、更新日時、サイズなどを参照します。",
+      "example": "Get-Item -LiteralPath \"C:\\Logs\\system.log\" | Format-List FullName,Length,Attributes,CreationTime,LastWriteTime",
+      "caution": "Get-Itemは指定項目そのものを取得します。フォルダー内の一覧にはGet-ChildItemを使用してください。",
+      "privilege": "対象項目の読み取り権限",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "file",
+        "folder",
+        "item",
+        "attributes",
+        "metadata",
+        "registry"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-item",
+      "options": [
+        {
+          "parameter": "-LiteralPath <パス>",
+          "description": "ワイルドカードを展開せず指定した項目を取得します。",
+          "example": "Get-Item -LiteralPath \"C:\\Data\\[old].txt\""
+        },
+        {
+          "parameter": "-Stream <名前>",
+          "description": "NTFS代替データストリームを指定して取得します。",
+          "example": "Get-Item -LiteralPath \"C:\\Data\\sample.txt\" -Stream *"
+        }
+      ]
+    },
+    {
+      "id": "PS-114",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-ItemProperty",
+      "title": "ファイル・レジストリ項目のプロパティ取得",
+      "description": "指定した項目のプロパティ値を取得します。レジストリ確認にも使用できます。",
+      "syntax": "Get-ItemProperty -Path <パス>",
+      "usage": "レジストリ値やファイルシステム項目のプロパティ参照。",
+      "example": "Get-ItemProperty -Path \"HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\" | Select-Object ProductName,DisplayVersion,CurrentBuild",
+      "caution": "レジストリの読み取りはできますが、設定変更は行いません。機密情報を含む可能性がある出力を共有する際は注意してください。",
+      "privilege": "対象レジストリキー・項目の読み取り権限",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x（Windows）"
+      ],
+      "keywords": [
+        "registry",
+        "regedit",
+        "property",
+        "file",
+        "configuration"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-itemproperty",
+      "options": [
+        {
+          "parameter": "-Path <パス>",
+          "description": "対象の項目パスを指定します。",
+          "example": "Get-ItemProperty -Path \"HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\""
+        },
+        {
+          "parameter": "-Name <プロパティ名>",
+          "description": "取得するプロパティ名を指定します。",
+          "example": "Get-ItemProperty -Path \"HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\" -Name ProductName"
+        },
+        {
+          "parameter": "-LiteralPath <パス>",
+          "description": "ワイルドカードとして解釈せず項目パスを指定します。",
+          "example": "Get-ItemProperty -LiteralPath \"HKLM:\\SOFTWARE\\Example[1]\""
         }
       ]
     }
