@@ -3839,10 +3839,10 @@
       "name": "schtasks",
       "title": "タスクスケジューラの確認・管理",
       "description": "スケジュールされたタスクの一覧、詳細、実行履歴の確認や管理を行います。",
-      "syntax": "schtasks /query /fo LIST /v",
+      "syntax": "schtasks /query [/fo {TABLE|LIST|CSV}] [/nh] [/v] [/tn <タスク名>] [/s <コンピューター> ...]\nschtasks /create /sc <スケジュール> /tn <タスク名> /tr <実行内容> [オプション]\nschtasks /change /tn <タスク名> [オプション]\nschtasks /run|/end|/delete /tn <タスク名>",
       "usage": "バックアップや定期処理が実行されない問題の調査。",
-      "example": "schtasks /query /fo LIST /v",
-      "caution": "/run、/end、/change、/delete はタスク実行や設定に影響します。まず /query で確認してください。",
+      "example": "schtasks /query /fo LIST /v\nschtasks /query /tn \"\\\\Microsoft\\\\Windows\\\\Defrag\\\\ScheduledDefrag\"",
+      "caution": "/createは指定プログラムをスケジュール登録し、/runは直ちに実行します。/endはタスクが開始したプログラムを停止し、/deleteは登録を削除します。実行ユーザー・権限・実行ファイルのパス・実行時刻を確認してください。パスワードをコマンドラインへ直接記述すると履歴等に残るおそれがあります。",
       "privilege": "タスクの参照・管理範囲により権限が必要",
       "windows": [
         "Windows 10",
@@ -3864,19 +3864,14 @@
           "example": "schtasks /query /fo TABLE"
         },
         {
-          "parameter": "/fo LIST|TABLE|CSV",
-          "description": "表示形式を指定します。",
-          "example": "schtasks /query /fo CSV"
+          "parameter": "/create",
+          "description": "指定したスケジュールでタスクを登録します。",
+          "example": "schtasks /create /sc daily /tn \"DailyReport\" /tr \"C:\\\\Scripts\\\\report.cmd\" /st 09:00"
         },
         {
-          "parameter": "/v",
-          "description": "詳細情報を表示します。",
-          "example": "schtasks /query /fo LIST /v"
-        },
-        {
-          "parameter": "/tn",
-          "description": "タスク名を指定して照会します。",
-          "example": "schtasks /query /tn '\\Microsoft\\Windows\\Defrag\\ScheduledDefrag'"
+          "parameter": "/run",
+          "description": "登録済みタスクをスケジュールに関係なく直ちに実行します。",
+          "example": "schtasks /run /tn \"DailyReport\""
         }
       ]
     },
@@ -4288,10 +4283,10 @@
       "name": "bcdedit",
       "title": "ブート構成データの確認",
       "description": "Windows Boot Configuration Data（BCD）ストアのブートエントリや起動設定を表示・変更します。OS選択、既定エントリ、タイムアウト、セーフモード関連設定などを管理できます。",
-      "syntax": "bcdedit /enum",
+      "syntax": "bcdedit [/store <ファイル>] /enum [<種類>|<ID>] [/v]\nbcdedit /export <ファイル>\nbcdedit /import <ファイル>\nbcdedit /set <ID> <オプション> <値>",
       "usage": "起動構成の調査、デュアルブート設定の確認、起動トラブル時のBCDバックアップと構成確認。",
-      "example": "bcdedit /enum all",
-      "caution": "/delete、/set、/importなどの変更操作は起動不能につながる場合があります。変更前にBCDをバックアップし、対象を確認してください。",
+      "example": "bcdedit /enum all\nbcdedit /export D:\\\\Backup\\\\BCD",
+      "caution": "/setや/importは起動構成を変更し、起動不能につながる場合があります。変更前に/exportでバックアップし、UEFI/GPT・BIOS/MBRの構成と対象IDを確認してください。BCDの表示にも管理者権限が必要です。",
       "privilege": "表示は環境による。変更には管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -4310,38 +4305,18 @@
       "options": [
         {
           "parameter": "/enum",
-          "description": "BCDストア内のエントリを列挙します。",
+          "description": "BCDストア内のブートエントリを表示します。",
           "example": "bcdedit /enum all"
         },
         {
-          "parameter": "/export <ファイル>",
-          "description": "システムストアの内容をファイルにエクスポートします。",
-          "example": "bcdedit /export C:\\BCD-backup"
+          "parameter": "/export",
+          "description": "システムBCDストアをファイルへバックアップします。",
+          "example": "bcdedit /export D:\\\\Backup\\\\BCD"
         },
         {
-          "parameter": "/v",
-          "description": "識別子を完全な形式で表示します。",
-          "example": "bcdedit /enum /v"
-        },
-        {
-          "parameter": "/set <識別子> <オプション> <値>",
-          "description": "指定したブートエントリの設定値を変更します。誤設定でWindowsが起動できなくなる可能性があります。",
-          "example": "bcdedit /set {current} bootmenupolicy standard"
-        },
-        {
-          "parameter": "/deletevalue <識別子> <オプション>",
-          "description": "指定したブートエントリから設定値を削除します。",
-          "example": "bcdedit /deletevalue {current} safeboot"
-        },
-        {
-          "parameter": "/timeout <秒数>",
-          "description": "ブートマネージャーのOS選択メニュー表示待ち時間を設定します。",
-          "example": "bcdedit /timeout 10"
-        },
-        {
-          "parameter": "/default <識別子>",
-          "description": "既定で起動するブートエントリを指定します。",
-          "example": "bcdedit /default {current}"
+          "parameter": "/set",
+          "description": "指定エントリのブートオプションを変更します。慎重な作業が必要です。",
+          "example": "bcdedit /set {current} description \"Windows\""
         }
       ]
     },
@@ -16628,7 +16603,7 @@
       "syntax": "sc.exe [\\\\<servername>] <command> [<servicename>] [<option> ...]",
       "usage": "サービスの状態、起動方式、依存関係、障害時の動作を調査・管理します。",
       "example": "sc.exe query type= service state= all\nsc.exe qc Spooler\nsc.exe config Spooler start= demand",
-      "caution": "config・create・delete・sdsetなどはサービス構成やアクセス制御を変更します。構文では start= のように等号の後に空白が必要です。対象サービスと変更内容を確認してから実行してください。",
+      "caution": "config・create・delete・sdsetなどはサービス構成やアクセス制御を変更します。start= のようなパラメーターは等号の後に空白が必要です。停止・無効化するとOSやアプリの機能に影響するため、依存サービスと復旧手段を確認してください。",
       "privilege": "照会は通常ユーザーで可能。変更操作は管理者権限が必要です。",
       "windows": [
         "Windows 10",
@@ -16644,7 +16619,23 @@
       "sourceType": "Microsoft公式SC.exeコマンド資料を基にした要約",
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/en-us/windows/win32/services/configuring-a-service-using-sc",
-      "options": []
+      "options": [
+        {
+          "parameter": "query",
+          "description": "サービスやドライバーの状態を照会します。",
+          "example": "sc.exe query Spooler"
+        },
+        {
+          "parameter": "qc",
+          "description": "サービスの構成情報を表示します。",
+          "example": "sc.exe qc Spooler"
+        },
+        {
+          "parameter": "config",
+          "description": "サービスの起動方式や実行アカウント等を変更します。",
+          "example": "sc.exe config Spooler start= demand"
+        }
+      ]
     },
     {
       "id": "PS-306",
