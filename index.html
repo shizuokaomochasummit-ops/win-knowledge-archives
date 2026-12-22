@@ -280,7 +280,7 @@
 <div id="qrModal" class="qr-modal" hidden>
   <div class="qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
     <h2 id="qrTitle">Win Trouble Navigator</h2>
-    <img class="qr-image" alt="Win Trouble Navigatorを開くQRコード" src="./qr.svg">
+    <img id="qrImage" class="qr-image" alt="Win Trouble Navigatorを開くQRコード" src="./qr.svg">
     <p class="qr-url">https://shizuokaomochasummit-ops.github.io/win-knowledge-archives/</p>
     <button id="qrCloseBtn" type="button">閉じる</button>
   </div>
@@ -482,6 +482,30 @@
   let eventOsFilter = "all";
 
   const $ = id => document.getElementById(id);
+  const qrBitsBase64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+i5dEKL+AQSe2J5/QQC6ppMlga6AXRYK+L6XQC61IvojC6AQS4XEJEQQD+qqqqqr+AAGVVGv2AAAGGN/qz6qANJ6Unv//ABTdcmg6oiAILr05nEcgD+8HJsm0wAMtxtcMozAAToXnCz4aAUpgJFqISQBLirGN+nWAOmSuZfsdAA79z/J7qaARJIpDtsegADGwGLH7MAOjG5XrX0ACf9gvqI/uAfEU/GLlGABKtCKpr62ARHQXGarHwAvigvqa/iAQLKIZ1CvwBbkcEp/caAdkFK+Ep/ABGkMJMWLCAZnLwpifOgBL1IaLkzuAKA0xADOuAASitEz8jGAesc8ZLrCwAHhL8jzRUAfsFz8r7IgBHG+twWrmAOK04ERnNwDjgDvpHfgAAH1VHQjGAD+Xa60oq6AQU7FFlNGwC6DKP/f/uAXTcE/zdZQC6ai33vtGAQT1E13h+QD+T+5iqkSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+  function renderQrCode() {
+    const bytes = Uint8Array.from(atob(qrBitsBase64), char => char.charCodeAt(0));
+    const size = 57;
+    let path = "";
+    for (let y = 0; y < size; y++) {
+      let x = 0;
+      while (x < size) {
+        const index = y * size + x;
+        const black = (bytes[index >> 3] & (1 << (7 - (index & 7)))) !== 0;
+        if (!black) { x++; continue; }
+        const start = x;
+        while (x < size) {
+          const i = y * size + x;
+          if ((bytes[i >> 3] & (1 << (7 - (i & 7)))) === 0) break;
+          x++;
+        }
+        path += "M" + start + "," + y + "h" + (x - start) + "v1h-" + (x - start) + "z";
+      }
+    }
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 57 57" shape-rendering="crispEdges"><rect width="57" height="57" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
+    $("qrImage").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  renderQrCode();
   const qrModal = $("qrModal");
   $("qrOpenBtn").addEventListener("click", () => { qrModal.hidden = false; $("qrCloseBtn").focus(); });
   $("qrCloseBtn").addEventListener("click", () => { qrModal.hidden = true; $("qrOpenBtn").focus(); });
