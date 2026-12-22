@@ -15553,11 +15553,11 @@
       "shell": "PowerShell",
       "name": "Enable-PSRemoting",
       "title": "PowerShellリモート管理の有効化",
-      "description": "コンピューターをPowerShellリモート接続用に構成し、WinRMサービスやリスナー、ファイアウォール例外などを設定します。",
-      "syntax": "Enable-PSRemoting [-Force] [-SkipNetworkProfileCheck]",
+      "description": "WS-Managementを使用したPowerShellリモートコマンドを受信できるよう、WinRMサービス、リスナー、セッション構成、ファイアウォール規則などを構成します。",
+      "syntax": "Enable-PSRemoting [-Force] [-SkipNetworkProfileCheck] [-WhatIf] [-Confirm]",
       "usage": "PowerShellリモート管理を有効化。",
       "example": "Enable-PSRemoting -Force",
-      "caution": "WinRMの待受とファイアウォール規則を変更します。信頼できるネットワークでのみ有効化し、認証・接続元制限・GPO設定を確認してください。",
+      "caution": "WinRMの待受やファイアウォール規則を変更します。必要な端末だけで実行し、ネットワークプロファイルと接続元範囲を確認してください。公開ネットワークでの有効化は特に慎重に判断してください。",
       "privilege": "管理者権限が必要です。",
       "windows": [
         "Windows 10",
@@ -15572,7 +15572,23 @@
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/enable-psremoting",
-      "options": []
+      "options": [
+        {
+          "parameter": "-Force",
+          "description": "確認メッセージを表示せずに処理します。",
+          "example": "Enable-PSRemoting -Force"
+        },
+        {
+          "parameter": "-SkipNetworkProfileCheck",
+          "description": "Windowsクライアントのパブリックネットワークでも、同一サブネットからのリモート接続を許可するファイアウォール規則を構成します。",
+          "example": "Enable-PSRemoting -SkipNetworkProfileCheck -Force"
+        },
+        {
+          "parameter": "-WhatIf",
+          "description": "実際に変更せず、実行内容を表示します。",
+          "example": "Enable-PSRemoting -WhatIf"
+        }
+      ]
     },
     {
       "id": "PS-268",
@@ -15607,11 +15623,11 @@
       "shell": "PowerShell",
       "name": "Invoke-Command",
       "title": "リモートコンピューターでのコマンド実行",
-      "description": "PowerShellセッションを通じてローカルまたはリモートコンピューター上でコマンドを実行します。",
-      "syntax": "Invoke-Command -ComputerName <String[]> -ScriptBlock <ScriptBlock>",
-      "usage": "リモート端末で管理・診断コマンドを実行。",
-      "example": "Invoke-Command -ComputerName server01 -ScriptBlock { Get-Service -Name Spooler }",
-      "caution": "リモート側でコマンドが実行されます。実行権限・対象ホスト・スクリプト内容を確認してください。",
+      "description": "ローカルまたはリモートコンピューター上でコマンドやスクリプトブロックを実行します。ComputerNameで一時的な接続を指定する方法と、New-PSSessionで作成したセッションを再利用する方法があります。",
+      "syntax": "Invoke-Command [[-ComputerName] <String[]>] [-ScriptBlock] <ScriptBlock> [-Credential <PSCredential>] [-Port <Int32>] [-UseSSL] [-ConfigurationName <String>] [-ApplicationName <String>] [-ThrottleLimit <Int32>] [-AsJob] [-InDisconnectedSession] [-SessionName <String[]>] [-HideComputerName] [-JobName <String>] [-SessionOption <PSSessionOption>] [-Authentication <AuthenticationMechanism>] [-EnableNetworkAccess] [-InputObject <PSObject>] [-ArgumentList <Object[]>] [-CertificateThumbprint <String>]\nInvoke-Command [[-Session] <PSSession[]>] [-ScriptBlock] <ScriptBlock> [-ThrottleLimit <Int32>] [-AsJob] [-HideComputerName] [-JobName <String>] [-InputObject <PSObject>] [-ArgumentList <Object[]>]",
+      "usage": "複数端末への一括診断、サービス状態やイベントログの遠隔確認。",
+      "example": "Invoke-Command -ComputerName 'server01','server02' -ScriptBlock { Get-Service -Name Spooler }",
+      "caution": "接続先で指定したコードが実行されます。対象ホスト、資格情報、実行内容を確認してください。CredSSPなど資格情報委任を伴う認証はリスクを理解したうえで必要時のみ使用してください。",
       "privilege": "リモート接続先でコマンドを実行できる認証・権限が必要です。",
       "windows": [
         "Windows 10",
@@ -15626,7 +15642,38 @@
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/invoke-command",
-      "options": []
+      "options": [
+        {
+          "parameter": "-ComputerName",
+          "description": "接続先のコンピューター名を指定します。",
+          "example": "Invoke-Command -ComputerName server01 -ScriptBlock { hostname }"
+        },
+        {
+          "parameter": "-Session",
+          "description": "既存のPSSessionを指定して接続設定を再利用します。",
+          "example": "Invoke-Command -Session $s -ScriptBlock { Get-Service }"
+        },
+        {
+          "parameter": "-Credential",
+          "description": "接続に使用する資格情報を指定します。",
+          "example": "Invoke-Command -ComputerName server01 -Credential (Get-Credential) -ScriptBlock { hostname }"
+        },
+        {
+          "parameter": "-FilePath",
+          "description": "ローカルにあるスクリプトファイルをリモートコンピューターで実行します。",
+          "example": "Invoke-Command -ComputerName server01 -FilePath .\\Check.ps1"
+        },
+        {
+          "parameter": "-AsJob",
+          "description": "リモートコマンドをバックグラウンドジョブとして実行します。",
+          "example": "Invoke-Command -ComputerName server01 -ScriptBlock { Get-Service } -AsJob"
+        },
+        {
+          "parameter": "-UseSSL",
+          "description": "WinRM接続でHTTPSを使用します。",
+          "example": "Invoke-Command -ComputerName server01 -UseSSL -ScriptBlock { hostname }"
+        }
+      ]
     },
     {
       "id": "PS-270",
