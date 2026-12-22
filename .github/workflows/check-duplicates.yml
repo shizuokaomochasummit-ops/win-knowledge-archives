@@ -38,7 +38,7 @@ jobs:
 
           MAIN = "data/windows/knowledge.json"
           DRAFT = "data/windows/knowledge-drafts.json"
-          OUTPUT = "data/deduplication-report.json"
+          OUTPUT = "data/windows/deduplication-report.json"
 
           for path in (MAIN, DRAFT):
               if not os.path.exists(path):
@@ -416,7 +416,7 @@ jobs:
           print("新規候補:", report["newCandidateCount"])
           print("保存先:", OUTPUT)
 
-          os.makedirs("data", exist_ok=True)
+          os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
 
           with open(OUTPUT, "w", encoding="utf-8") as f:
               json.dump(report, f, ensure_ascii=False, indent=2)
@@ -432,8 +432,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/deduplication-report.json
-          git diff --cached --quiet || (
-            git commit -m "Create knowledge duplicate report"
-            git push
-          )
+          git add data/windows/deduplication-report.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Create Windows knowledge duplicate report"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
