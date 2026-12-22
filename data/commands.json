@@ -15557,7 +15557,7 @@
       "syntax": "Enable-PSRemoting [-Force] [-SkipNetworkProfileCheck] [-WhatIf] [-Confirm]",
       "usage": "PowerShellリモート管理を有効化。",
       "example": "Enable-PSRemoting -Force",
-      "caution": "WinRMの待受やファイアウォール規則を変更します。必要な端末だけで実行し、ネットワークプロファイルと接続元範囲を確認してください。公開ネットワークでの有効化は特に慎重に判断してください。",
+      "caution": "WinRMの待受やファイアウォール規則、セッション構成を変更します。必要な端末だけで実行してください。クライアントOSのパブリックネットワークで-SkipNetworkProfileCheckを使う場合、許可範囲は同一サブネットに制限されます。",
       "privilege": "管理者権限が必要です。",
       "windows": [
         "Windows 10",
@@ -15580,7 +15580,7 @@
         },
         {
           "parameter": "-SkipNetworkProfileCheck",
-          "description": "Windowsクライアントのパブリックネットワークでも、同一サブネットからのリモート接続を許可するファイアウォール規則を構成します。",
+          "description": "クライアントOSのパブリックネットワークで、同一ローカルサブネットからのリモート接続を許可するファイアウォール規則を有効にします。",
           "example": "Enable-PSRemoting -SkipNetworkProfileCheck -Force"
         },
         {
@@ -15624,7 +15624,7 @@
       "name": "Invoke-Command",
       "title": "リモートコンピューターでのコマンド実行",
       "description": "ローカルまたはリモートコンピューター上でコマンドやスクリプトブロックを実行します。ComputerNameで一時的な接続を指定する方法と、New-PSSessionで作成したセッションを再利用する方法があります。",
-      "syntax": "Invoke-Command [[-ComputerName] <String[]>] [-ScriptBlock] <ScriptBlock> [-Credential <PSCredential>] [-Port <Int32>] [-UseSSL] [-ConfigurationName <String>] [-ApplicationName <String>] [-ThrottleLimit <Int32>] [-AsJob] [-InDisconnectedSession] [-SessionName <String[]>] [-HideComputerName] [-JobName <String>] [-SessionOption <PSSessionOption>] [-Authentication <AuthenticationMechanism>] [-EnableNetworkAccess] [-InputObject <PSObject>] [-ArgumentList <Object[]>] [-CertificateThumbprint <String>]\nInvoke-Command [[-Session] <PSSession[]>] [-ScriptBlock] <ScriptBlock> [-ThrottleLimit <Int32>] [-AsJob] [-HideComputerName] [-JobName <String>] [-InputObject <PSObject>] [-ArgumentList <Object[]>]",
+      "syntax": "Invoke-Command [-ComputerName] <String[]> [-ScriptBlock] <ScriptBlock> [-Credential <PSCredential>] [-Port <Int32>] [-UseSSL] [-ConfigurationName <String>] [-ApplicationName <String>] [-ThrottleLimit <Int32>] [-AsJob] [-SessionOption <PSSessionOption>] [-Authentication <AuthenticationMechanism>] [-ArgumentList <Object[]>] [-CertificateThumbprint <String>]\nInvoke-Command [-ComputerName] <String[]> [-FilePath] <String> [-Credential <PSCredential>] [-Port <Int32>] [-UseSSL] [-ConfigurationName <String>] [-ApplicationName <String>] [-ThrottleLimit <Int32>] [-AsJob] [-SessionOption <PSSessionOption>] [-Authentication <AuthenticationMechanism>]\nInvoke-Command [-Session] <PSSession[]> [-ScriptBlock] <ScriptBlock> [-ThrottleLimit <Int32>] [-AsJob] [-HideComputerName] [-JobName <String>] [-InputObject <PSObject>] [-ArgumentList <Object[]>]\nInvoke-Command [-Session] <PSSession[]> [-FilePath] <String> [-ThrottleLimit <Int32>] [-AsJob] [-HideComputerName] [-JobName <String>]",
       "usage": "複数端末への一括診断、サービス状態やイベントログの遠隔確認。",
       "example": "Invoke-Command -ComputerName 'server01','server02' -ScriptBlock { Get-Service -Name Spooler }",
       "caution": "接続先で指定したコードが実行されます。対象ホスト、資格情報、実行内容を確認してください。CredSSPなど資格情報委任を伴う認証はリスクを理解したうえで必要時のみ使用してください。",
@@ -15649,11 +15649,6 @@
           "example": "Invoke-Command -ComputerName server01 -ScriptBlock { hostname }"
         },
         {
-          "parameter": "-Session",
-          "description": "既存のPSSessionを指定して接続設定を再利用します。",
-          "example": "Invoke-Command -Session $s -ScriptBlock { Get-Service }"
-        },
-        {
           "parameter": "-Credential",
           "description": "接続に使用する資格情報を指定します。",
           "example": "Invoke-Command -ComputerName server01 -Credential (Get-Credential) -ScriptBlock { hostname }"
@@ -15669,9 +15664,9 @@
           "example": "Invoke-Command -ComputerName server01 -ScriptBlock { Get-Service } -AsJob"
         },
         {
-          "parameter": "-UseSSL",
-          "description": "WinRM接続でHTTPSを使用します。",
-          "example": "Invoke-Command -ComputerName server01 -UseSSL -ScriptBlock { hostname }"
+          "parameter": "-FilePath",
+          "description": "ローカルにあるスクリプトファイルをリモートコンピューターで実行します。",
+          "example": "Invoke-Command -ComputerName server01 -FilePath .\\Check.ps1"
         }
       ]
     },
