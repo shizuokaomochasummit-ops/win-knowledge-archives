@@ -588,7 +588,10 @@
       "keywords": [
         "event",
         "log",
-        "export"
+        "export",
+        "evtx",
+        "log list",
+        "archive"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
@@ -618,6 +621,16 @@
           "parameter": "/q:<XPath>",
           "description": "XPath形式のクエリでイベントを絞り込みます。",
           "example": "wevtutil qe System /q:\"*[System[(EventID=41)]]\""
+        },
+        {
+          "parameter": "epl <ログ名> <ファイル>",
+          "description": "イベントログをEVTXファイルにエクスポートします。",
+          "example": "wevtutil epl System C:\\Temp\\System.evtx"
+        },
+        {
+          "parameter": "el",
+          "description": "利用可能なイベントログ名を一覧表示します。",
+          "example": "wevtutil el"
         }
       ]
     },
@@ -7718,6 +7731,198 @@
           "parameter": "server",
           "description": "Serverサービスの構成情報を表示します。",
           "example": "net config server"
+        }
+      ]
+    },
+    {
+      "id": "CMD-066",
+      "type": "command",
+      "shell": "CMD",
+      "name": "forfiles",
+      "title": "更新日時・条件を指定したファイル検索",
+      "description": "ファイルを条件で列挙し、条件に一致したファイルに対してコマンドを実行できます。",
+      "syntax": "forfiles [/p <パス>] [/m <検索マスク>] [/s] [/c <コマンド>]",
+      "usage": "古いログや一定期間更新されていないファイルの調査、対象ファイルの一覧化。",
+      "example": "forfiles /p C:\\Logs /s /m *.log /d -30 /c \"cmd /c echo @path\"",
+      "caution": "/cでdelなどを指定するとファイル削除等の操作が実行されます。まずechoで対象一覧を確認し、削除・変更コマンドは慎重に使用してください。",
+      "privilege": "対象フォルダーの読み取り権限。変更コマンド実行時は対象操作に応じた権限",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "file",
+        "date",
+        "old files",
+        "log",
+        "cleanup",
+        "search"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/forfiles",
+      "options": [
+        {
+          "parameter": "/p <パス>",
+          "description": "検索を開始するフォルダーを指定します。",
+          "example": "forfiles /p C:\\Logs /m *.log"
+        },
+        {
+          "parameter": "/m <検索マスク>",
+          "description": "ファイル名の検索パターンを指定します。",
+          "example": "forfiles /p C:\\Logs /m *.log"
+        },
+        {
+          "parameter": "/s",
+          "description": "サブディレクトリも検索します。",
+          "example": "forfiles /p C:\\Logs /s /m *.log"
+        },
+        {
+          "parameter": "/d <日付>",
+          "description": "指定日付または指定日数より古い／新しいファイルを対象にします。",
+          "example": "forfiles /p C:\\Logs /m *.log /d -30"
+        },
+        {
+          "parameter": "/c <コマンド>",
+          "description": "一致した各ファイルに対して実行するコマンドを指定します。",
+          "example": "forfiles /p C:\\Logs /m *.log /c \"cmd /c echo @path\""
+        }
+      ]
+    },
+    {
+      "id": "CMD-067",
+      "type": "command",
+      "shell": "CMD",
+      "name": "fsutil",
+      "title": "NTFS・ボリューム・ファイルシステム情報確認",
+      "description": "ファイルシステム、ボリューム、ディスク関連の高度な情報を表示・管理します。",
+      "syntax": "fsutil <サブコマンド> <引数>",
+      "usage": "ボリューム空き容量、NTFS情報、ファイルシステム動作などの確認。",
+      "example": "fsutil volume diskfree C:\nfsutil fsinfo volumeinfo C:",
+      "caution": "サブコマンドには設定変更やファイルシステムへの影響を伴うものがあります。ここではdiskfree、fsinfo等の参照用途を優先し、変更系サブコマンドは内容を確認してから使用してください。",
+      "privilege": "参照内容により管理者権限が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "fsutil",
+        "ntfs",
+        "volume",
+        "disk free",
+        "filesystem",
+        "storage"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/fsutil",
+      "options": [
+        {
+          "parameter": "volume diskfree <ボリューム>",
+          "description": "ボリュームの合計容量と空き容量を表示します。",
+          "example": "fsutil volume diskfree C:"
+        },
+        {
+          "parameter": "fsinfo volumeinfo <ボリューム>",
+          "description": "ファイルシステムやボリューム情報を表示します。",
+          "example": "fsutil fsinfo volumeinfo C:"
+        },
+        {
+          "parameter": "fsinfo drives",
+          "description": "システム上のドライブ一覧を表示します。",
+          "example": "fsutil fsinfo drives"
+        },
+        {
+          "parameter": "fsinfo ntfsinfo <ボリューム>",
+          "description": "NTFSボリュームの内部情報を表示します。",
+          "example": "fsutil fsinfo ntfsinfo C:"
+        }
+      ]
+    },
+    {
+      "id": "CMD-068",
+      "type": "command",
+      "shell": "CMD",
+      "name": "defrag",
+      "title": "ドライブの分析・最適化状態確認",
+      "description": "ドライブの断片化を分析し、必要に応じて最適化を実行します。",
+      "syntax": "defrag <ボリューム> [/A] [/V] [/O]",
+      "usage": "ドライブの分析結果や最適化対象の状態を確認します。",
+      "example": "defrag C: /A /V",
+      "caution": "/Aは分析のみですが、/Oや/Xなどは最適化・統合処理を実行します。SSDではWindowsのストレージ最適化機能が媒体に応じた処理を選択します。手動実行前に対象と影響を確認してください。",
+      "privilege": "分析・最適化には管理者権限が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "disk",
+        "defrag",
+        "optimize",
+        "fragmentation",
+        "ssd",
+        "hdd"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/defrag",
+      "options": [
+        {
+          "parameter": "/A",
+          "description": "指定ドライブを分析し、最適化は実行しません。",
+          "example": "defrag C: /A"
+        },
+        {
+          "parameter": "/V",
+          "description": "分析・処理の詳細情報を表示します。",
+          "example": "defrag C: /A /V"
+        },
+        {
+          "parameter": "/O",
+          "description": "媒体に適した最適化を実行します。変更操作です。",
+          "example": "defrag C: /O"
+        },
+        {
+          "parameter": "/X",
+          "description": "指定ボリュームの空き領域を統合します。変更操作です。",
+          "example": "defrag C: /X"
+        }
+      ]
+    },
+    {
+      "id": "CMD-069",
+      "type": "command",
+      "shell": "CMD",
+      "name": "vol",
+      "title": "ボリュームラベル・シリアル番号確認",
+      "description": "指定ドライブのボリュームラベルとシリアル番号を表示します。",
+      "syntax": "vol [<ドライブ>:]",
+      "usage": "ドライブ識別情報やボリュームラベルの確認。",
+      "example": "vol C:",
+      "caution": "ボリュームの物理ディスク識別や一意な資産識別を保証するものではありません。",
+      "privilege": "一般ユーザーで実行可能",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "volume",
+        "label",
+        "serial number",
+        "disk"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/vol",
+      "options": [
+        {
+          "parameter": "<ドライブ>:",
+          "description": "情報を表示するドライブを指定します。省略時は現在のドライブです。",
+          "example": "vol D:"
         }
       ]
     }
