@@ -1380,7 +1380,7 @@
       "name": "Get-MpComputerStatus",
       "title": "Microsoft Defender状態確認",
       "description": "Defender Antivirusの保護状態・定義更新状況などを取得します。",
-      "syntax": "Get-MpComputerStatus",
+      "syntax": "Get-MpComputerStatus [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]",
       "usage": "Defender関連の状態確認。",
       "example": "Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated",
       "caution": "組織ポリシーや他社製セキュリティ製品により状態が異なる場合があります。",
@@ -2943,13 +2943,13 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/defender/get-mpthreatdetection",
       "options": [
         {
-          "parameter": "(引数なし)",
-          "description": "検出履歴を取得します。",
+          "parameter": "（引数なし）",
+          "description": "Microsoft Defender Antivirusの検出履歴を取得します。",
           "example": "Get-MpThreatDetection"
         },
         {
-          "parameter": "-ThreatID",
-          "description": "特定の脅威IDに関連する検出を絞り込みます。",
+          "parameter": "Where-Object ThreatID",
+          "description": "ThreatIDプロパティをWhere-Objectで絞り込みます。これはGet-MpThreatDetection自体のパラメーターではありません。",
           "example": "Get-MpThreatDetection | Where-Object ThreatID -eq 123456"
         }
       ]
@@ -3587,7 +3587,7 @@
       "name": "Get-NetFirewallRule",
       "title": "Windowsファイアウォール規則の確認",
       "description": "Windows Defenderファイアウォールの規則を取得します。規則本体に加え、関連するポート・アプリケーション・サービス・インターフェイスのフィルター情報も確認してください。",
-      "syntax": "Get-NetFirewallRule -Enabled True",
+      "syntax": "Get-NetFirewallRule [-All] [-PolicyStore <String>] [-TracePolicyStore] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-NetFirewallRule [-Name] <String[]> [-PolicyStore <String>] [-CimSession <CimSession[]>] [-AsJob]\nGet-NetFirewallRule -DisplayName <String[]> [-PolicyStore <String>] [-CimSession <CimSession[]>] [-AsJob]\nGet-NetFirewallRule [-Enabled <Enabled>] [-Direction <Direction>] [-Action <Action>] [-Profile <Profile>] [-PolicyStore <String>] [-CimSession <CimSession[]>]",
       "usage": "特定ポートやアプリケーションの通信許可・遮断を調査。",
       "example": "Get-NetFirewallRule -Enabled True -Direction Inbound -Action Block | Select-Object DisplayName,Profile",
       "caution": "規則を無効化・変更すると通信許可範囲が変わります。適用プロファイルとポート条件も確認してください。",
@@ -10606,18 +10606,18 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/defender/get-mppreference",
       "options": [
         {
-          "parameter": "（パラメーターなし）",
-          "description": "Defender Antivirusの構成全体を取得します。",
+          "parameter": "（引数なし）",
+          "description": "Microsoft Defender Antivirusの設定を取得します。",
           "example": "Get-MpPreference"
         },
         {
-          "parameter": "Select-Object ExclusionPath",
-          "description": "フォルダー除外の設定を抽出します。",
+          "parameter": "ExclusionPathプロパティ",
+          "description": "フォルダー除外設定をプロパティとして抽出します。",
           "example": "(Get-MpPreference).ExclusionPath"
         },
         {
-          "parameter": "Select-Object ExclusionProcess",
-          "description": "プロセス除外の設定を抽出します。",
+          "parameter": "ExclusionProcessプロパティ",
+          "description": "プロセス除外設定をプロパティとして抽出します。",
           "example": "(Get-MpPreference).ExclusionProcess"
         }
       ]
@@ -11499,7 +11499,7 @@
       "name": "New-NetFirewallRule",
       "title": "ファイアウォール規則の新規作成",
       "description": "Windows Defenderファイアウォールに受信または送信の規則を作成します。",
-      "syntax": "New-NetFirewallRule -DisplayName <String> [-Direction Inbound|Outbound] [-Action Allow|Block] [-Protocol <String>] [-LocalPort <String>] [-RemoteAddress <String>]",
+      "syntax": "New-NetFirewallRule [-PolicyStore <String>] [-Name <String>] -DisplayName <String> [-Group <String>] [-Enabled <Enabled>] [-Profile <Profile>] [-Platform <String[]>] [-Direction <Direction>] [-Action <Action>] [-EdgeTraversalPolicy <EdgeTraversal>] [-LocalAddress <String[]>] [-RemoteAddress <String[]>] [-Protocol <String>] [-LocalPort <String[]>] [-RemotePort <String[]>] [-Program <String>] [-Service <String>] [-Description <String>] [-WhatIf] [-Confirm]",
       "usage": "特定ポートや接続元に対する通信許可・遮断規則を作成する際に使用します。",
       "example": "New-NetFirewallRule -DisplayName 'Allow-App-TCP-8443' -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow -Profile Domain",
       "caution": "規則の追加は通信可否を直接変更します。適用プロファイル、リモート範囲、既存規則との競合を確認し、変更管理下で実施してください。",
@@ -15806,10 +15806,10 @@
       "name": "Set-DnsClientServerAddress",
       "title": "DNSサーバーアドレスの設定",
       "description": "ネットワークインターフェイスに関連付けられたDNSサーバーIPアドレスを設定またはDHCP指定値へリセットします。",
-      "syntax": "Set-DnsClientServerAddress -InterfaceAlias <String[]> [-ServerAddresses <String[]>] [-ResetServerAddresses]",
+      "syntax": "Set-DnsClientServerAddress [-InterfaceAlias] <String[]> [-ServerAddresses <String[]>] [-ResetServerAddresses] [-Validate] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob] [-WhatIf] [-Confirm]\nSet-DnsClientServerAddress -InterfaceIndex <UInt32[]> [-ServerAddresses <String[]>] [-ResetServerAddresses] [-Validate] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob] [-WhatIf] [-Confirm]",
       "usage": "NICの優先・代替DNSサーバーを設定。",
       "example": "Set-DnsClientServerAddress -InterfaceAlias 'Ethernet' -ServerAddresses ('192.0.2.10','192.0.2.11') -WhatIf",
-      "caution": "静的DNS設定はDHCP構成を上書きします。誤設定で名前解決やドメインログオンに影響するため、変更前の値を記録してください。",
+      "caution": "静的DNS設定はDHCP構成を上書きします。誤設定で名前解決やドメインログオンに影響するため、変更前の値を記録してください。-WhatIfで確認してから実行し、VPN・NIC・GPOの設定との整合を確認してください。",
       "privilege": "管理者権限が必要です。",
       "windows": [
         "Windows 10",
