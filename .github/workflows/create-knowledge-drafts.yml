@@ -4718,6 +4718,7 @@ jobs:
               "collectionMethod", "manualAuditStatus", "verificationStatus",
               "reliability", "reviewStatus"
           )
+          queued_ids = set()
           for draft in drafts:
               if not isinstance(draft, dict):
                   continue
@@ -4730,6 +4731,28 @@ jobs:
                   str(draft.get("id", "")), "未判定"
               )
               manual_audit_queue.append(queue_item)
+              queued_ids.add(str(draft.get("id", "")))
+
+          # 既に正式データへ登録済みの自動収集レコードも監査待ちに含める。
+          # 出自が明確なものだけを対象とし、他の既存レコードには触れない。
+          for record in existing:
+              if not isinstance(record, dict):
+                  continue
+              if record.get("manualAuditStatus") != "手動監査未完":
+                  continue
+              record_id = str(record.get("id", ""))
+              if not record_id or record_id in queued_ids:
+                  continue
+              queue_item = {
+                  key: record[key]
+                  for key in queue_fields
+                  if key in record
+              }
+              queue_item["autoAuditStatus"] = record.get(
+                  "autoAuditStatus", "過去の自動監査結果なし"
+              )
+              manual_audit_queue.append(queue_item)
+              queued_ids.add(record_id)
 
           queue_data = {
               "updatedAt": datetime.now(timezone.utc).isoformat(),
