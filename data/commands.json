@@ -1361,10 +1361,10 @@
       "name": "Restart-Service",
       "title": "Windowsサービスの再起動",
       "description": "指定したサービスを停止してから再起動します。",
-      "syntax": "Restart-Service [-Name] <String[]> [-Force] [-PassThru] [-WhatIf] [-Confirm]\nRestart-Service -InputObject <ServiceController[]> [-Force] [-PassThru] [-WhatIf] [-Confirm]",
+      "syntax": "Restart-Service [-Name] <String[]> [-Force] [-PassThru] [-Include <String[]>] [-Exclude <String[]>] [-WhatIf] [-Confirm]\nRestart-Service -DisplayName <String[]> [-Force] [-PassThru] [-Include <String[]>] [-Exclude <String[]>] [-WhatIf] [-Confirm]\nRestart-Service -InputObject <ServiceController[]> [-Force] [-PassThru] [-Include <String[]>] [-Exclude <String[]>] [-WhatIf] [-Confirm]",
       "usage": "サービスが応答しない場合や設定変更後の再起動。",
-      "example": "Restart-Service -Name Spooler -WhatIf",
-      "caution": "実行すると対象サービスが一時停止し、依存サービスや利用中アプリケーションに影響する場合があります。まず-WhatIfで対象を確認してください。",
+      "example": "Restart-Service -Name Spooler; Get-Service -Name Spooler",
+      "caution": "実行すると対象サービスを停止して再起動します。印刷中のジョブや利用者に影響する場合があります。実行前に対象サービスを確認し、必要に応じてRestart-Service -Name Spooler -WhatIfで動作を確認してください。",
       "privilege": "管理者権限または対象サービスの制御権限。",
       "windows": [
         "Windows 10",
@@ -1387,24 +1387,34 @@
           "example": "Restart-Service -Name Spooler"
         },
         {
+          "parameter": "-DisplayName",
+          "description": "サービスの表示名を指定します。",
+          "example": "Restart-Service -DisplayName 'Print Spooler'"
+        },
+        {
+          "parameter": "-InputObject",
+          "description": "再起動するServiceControllerオブジェクトを指定します。",
+          "example": "Get-Service -Name Spooler | Restart-Service"
+        },
+        {
           "parameter": "-Force",
-          "description": "依存関係などにより必要な場合、強制的に再起動を進めます。業務影響に注意してください。",
+          "description": "依存関係などにより必要な場合、強制的に再起動を進めます。影響に注意してください。",
           "example": "Restart-Service -Name Spooler -Force"
         },
         {
+          "parameter": "-Include / -Exclude",
+          "description": "Nameで指定したサービス名に対して、対象に含める・除外するパターンを指定します。",
+          "example": "Restart-Service -Name 'Spooler','Spooler2' -Include 'Spooler'"
+        },
+        {
           "parameter": "-WhatIf",
-          "description": "実際の変更を行わず、実行予定の操作を表示します。",
+          "description": "実際には再起動せず、実行される操作を表示します。",
           "example": "Restart-Service -Name Spooler -WhatIf"
         },
         {
           "parameter": "-PassThru",
-          "description": "再起動したサービスを表すオブジェクトを返します。",
+          "description": "再起動したサービスオブジェクトを出力します。",
           "example": "Restart-Service -Name Spooler -PassThru"
-        },
-        {
-          "parameter": "-Confirm",
-          "description": "サービス再起動の前に確認を求めます。",
-          "example": "Restart-Service -Name Spooler -Confirm"
         }
       ]
     },
@@ -5309,8 +5319,28 @@
       "options": [
         {
           "parameter": "-PrinterName",
-          "description": "印刷ジョブを確認するプリンター名を指定します。",
-          "example": "Get-PrintJob -PrinterName 'Microsoft Print to PDF'"
+          "description": "印刷ジョブを確認するプリンター名を指定します。ワイルドカードは使用できません。",
+          "example": "Get-PrintJob -PrinterName 'Office Printer'"
+        },
+        {
+          "parameter": "-PrinterObject",
+          "description": "Get-Printerなどで取得したプリンターのCIMオブジェクトを指定します。",
+          "example": "$p = Get-Printer -Name 'Office Printer'; Get-PrintJob -PrinterObject $p"
+        },
+        {
+          "parameter": "-ID",
+          "description": "取得対象の印刷ジョブIDを指定します。",
+          "example": "Get-PrintJob -PrinterName 'Office Printer' -ID 12"
+        },
+        {
+          "parameter": "-ComputerName",
+          "description": "印刷ジョブ情報を取得するリモートコンピューター名を指定します（PrinterNameパラメーターセット）。",
+          "example": "Get-PrintJob -PrinterName 'Office Printer' -ComputerName 'PRINT01'"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッションを使用してリモートコンピューターの印刷ジョブ情報を取得します。",
+          "example": "$s = New-CimSession -ComputerName 'PRINT01'; Get-PrintJob -PrinterName 'Office Printer' -CimSession $s"
         }
       ]
     },
