@@ -19300,6 +19300,273 @@
           "example": "$s = New-CimSession -ComputerName 'PC01'; Enable-PnpDevice -InstanceId '<InstanceId>' -CimSession $s -WhatIf"
         }
       ]
+    },
+    {
+      "id": "PS-346",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Export-Csv",
+      "title": "オブジェクトをCSVファイルに出力",
+      "description": "PowerShellオブジェクトのプロパティをCSV形式で保存します。イベントログや端末情報の一覧を表計算ソフトで確認する際に便利です。",
+      "syntax": "Export-Csv [[-Path] <String>] [[-Delimiter] <Char>] -InputObject <PSObject> [-LiteralPath <String>] [-Force] [-NoClobber] [-Encoding <String>] [-Append] [-NoTypeInformation]\nExport-Csv [[-Path] <String>] -InputObject <PSObject> [-UseCulture] [-Append] [-NoTypeInformation]",
+      "usage": "Get-WinEventやGet-Serviceなどの取得結果をCSVで保存・共有します。",
+      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddDays(-1)} | Select-Object TimeCreated,Id,ProviderName,Message | Export-Csv .\\SystemErrors.csv -NoTypeInformation -Encoding UTF8\nGet-Service | Export-Csv .\\Services.csv -NoTypeInformation -Encoding UTF8",
+      "caution": "既定では既存ファイルを警告なく置き換えます。既存ファイルを保護する場合は-NoClobberを使用してください。-Appendで追記する場合は既存CSVとプロパティ名を揃えてください。PowerShell 6以降では-NoTypeInformationが既定動作です。",
+      "privilege": "保存先フォルダーへの書き込み権限が必要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "csv",
+        "export",
+        "event log",
+        "ログ保存",
+        "表計算",
+        "diagnostics"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/export-csv",
+      "options": [
+        {
+          "parameter": "-Path / -LiteralPath",
+          "description": "CSVファイルの保存先を指定します。LiteralPathはワイルドカードを展開しません。",
+          "example": "Get-Service | Export-Csv -Path .\\services.csv -NoTypeInformation"
+        },
+        {
+          "parameter": "-Delimiter",
+          "description": "列の区切り文字を指定します。既定はカンマです。",
+          "example": "Get-Service | Export-Csv .\\services.csv -Delimiter ';' -NoTypeInformation"
+        },
+        {
+          "parameter": "-UseCulture",
+          "description": "現在のカルチャで定義されたリスト区切り文字を使用します。-Delimiterとは別のパラメーターセットです。",
+          "example": "Get-Service | Export-Csv .\\services.csv -UseCulture -NoTypeInformation"
+        },
+        {
+          "parameter": "-Append",
+          "description": "既存CSVの末尾に行を追加します。",
+          "example": "Get-Service | Export-Csv .\\services.csv -Append -NoTypeInformation"
+        },
+        {
+          "parameter": "-NoClobber",
+          "description": "同名ファイルが存在する場合に上書きを防ぎます。",
+          "example": "Get-Service | Export-Csv .\\services.csv -NoClobber"
+        },
+        {
+          "parameter": "-NoTypeInformation",
+          "description": "CSV先頭への#TYPE行の出力を抑止します。PowerShell 6以降では既定です。",
+          "example": "Get-Service | Export-Csv .\\services.csv -NoTypeInformation"
+        },
+        {
+          "parameter": "-Encoding",
+          "description": "出力ファイルの文字コードを指定します。",
+          "example": "Get-Service | Export-Csv .\\services.csv -Encoding UTF8 -NoTypeInformation"
+        }
+      ]
+    },
+    {
+      "id": "PS-347",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Import-Csv",
+      "title": "CSVファイルをオブジェクトとして読み込み",
+      "description": "CSVの各行をPowerShellオブジェクトに変換して読み込みます。CSVに保存した調査結果の再集計や比較に使用します。",
+      "syntax": "Import-Csv [[-Path] <String[]>] [[-Delimiter] <Char>] [-Header <String[]>] [-LiteralPath <String[]>] [-Encoding <String>] \nImport-Csv [[-Path] <String[]>] [-UseCulture] [-Header <String[]>] [-LiteralPath <String[]>] [-Encoding <String>]",
+      "usage": "過去に保存したイベントログ一覧や端末情報CSVを読み込み、検索・集計します。",
+      "example": "$events = Import-Csv .\\SystemErrors.csv\n$events | Group-Object ProviderName | Sort-Object Count -Descending\nImport-Csv .\\devices.csv -Encoding UTF8 | Where-Object Status -eq 'Error'",
+      "caution": "CSVの各値は通常文字列として読み込まれます。日時や数値として比較する場合は適切な型へ変換してください。-Headerを指定すると先頭行をデータとして扱います。",
+      "privilege": "読み込み元ファイルへの読み取り権限が必要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "csv",
+        "import",
+        "ログ解析",
+        "集計",
+        "データ読み込み"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/import-csv",
+      "options": [
+        {
+          "parameter": "-Path / -LiteralPath",
+          "description": "読み込むCSVファイルを指定します。LiteralPathはワイルドカードを展開しません。",
+          "example": "Import-Csv -Path .\\SystemErrors.csv"
+        },
+        {
+          "parameter": "-Delimiter",
+          "description": "列の区切り文字を指定します。既定はカンマです。",
+          "example": "Import-Csv .\\data.csv -Delimiter ';'"
+        },
+        {
+          "parameter": "-UseCulture",
+          "description": "現在のカルチャのリスト区切り文字を使用します。-Delimiterとは同時に使用しません。",
+          "example": "Import-Csv .\\data.csv -UseCulture"
+        },
+        {
+          "parameter": "-Header",
+          "description": "列名を独自に指定します。指定時は元ファイルの先頭行がデータとして読み込まれます。",
+          "example": "Import-Csv .\\data.csv -Header Name,Status,Detail"
+        },
+        {
+          "parameter": "-Encoding",
+          "description": "入力ファイルの文字コードを指定します。",
+          "example": "Import-Csv .\\data.csv -Encoding UTF8"
+        }
+      ]
+    },
+    {
+      "id": "PS-348",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "ConvertTo-Json",
+      "title": "オブジェクトをJSON形式に変換",
+      "description": "PowerShellオブジェクトをJSON文字列へ変換します。設定情報や診断結果の保存、API連携に使用します。",
+      "syntax": "ConvertTo-Json [-InputObject] <Object> [-Depth <Int32>] [-Compress]",
+      "usage": "取得した診断情報をJSONとして保存・連携します。",
+      "example": "$info = Get-ComputerInfo | Select-Object CsName,WindowsProductName,WindowsVersion\n$info | ConvertTo-Json -Depth 4 | Set-Content .\\computer-info.json -Encoding UTF8\nGet-WinEvent -LogName System -MaxEvents 20 | Select-Object TimeCreated,Id,ProviderName | ConvertTo-Json -Depth 3",
+      "caution": "-Depthの既定値は2です。階層の深いオブジェクトは必要な深さを指定してください。PowerShell 7では-AsArrayなど追加パラメーターがありますが、Windows PowerShell 5.1にはありません。",
+      "privilege": "通常は不要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "json",
+        "convert",
+        "serialize",
+        "api",
+        "設定保存",
+        "診断結果"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertto-json",
+      "options": [
+        {
+          "parameter": "-InputObject",
+          "description": "JSONへ変換するオブジェクトを指定します。",
+          "example": "Get-Service | Select-Object -First 3 | ConvertTo-Json"
+        },
+        {
+          "parameter": "-Depth",
+          "description": "変換対象に含めるオブジェクト階層の深さを指定します。既定値は2です。",
+          "example": "$obj | ConvertTo-Json -Depth 5"
+        },
+        {
+          "parameter": "-Compress",
+          "description": "空白やインデントを省略したJSON文字列を出力します。",
+          "example": "$obj | ConvertTo-Json -Depth 4 -Compress"
+        }
+      ]
+    },
+    {
+      "id": "PS-349",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "ConvertFrom-Json",
+      "title": "JSON文字列をオブジェクトに変換",
+      "description": "JSON形式の文字列をPowerShellオブジェクトへ変換し、プロパティ参照や条件検索を可能にします。",
+      "syntax": "ConvertFrom-Json [-InputObject] <String> [-AsHashtable] [-NoEnumerate] [-DateKind <DateKind>]",
+      "usage": "保存済みJSONの設定値や診断データを読み込み、PowerShellで解析します。",
+      "example": "$data = Get-Content .\\computer-info.json -Raw | ConvertFrom-Json\n$data | Format-List *\n$data | Select-Object CsName,WindowsVersion",
+      "caution": "-AsHashtableや-DateKindなどはPowerShellのバージョンによって利用可否が異なります。Windows PowerShell 5.1向けスクリプトでは使用可能なパラメーターを確認してください。JSONとして不正な文字列は変換できません。",
+      "privilege": "通常は不要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "json",
+        "parse",
+        "convert",
+        "設定読み込み",
+        "診断データ"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertfrom-json",
+      "options": [
+        {
+          "parameter": "-InputObject",
+          "description": "変換するJSON文字列を指定します。",
+          "example": "'{\"Computer\":\"PC01\"}' | ConvertFrom-Json"
+        },
+        {
+          "parameter": "-AsHashtable",
+          "description": "Hashtableとして結果を返します。",
+          "example": "$json | ConvertFrom-Json -AsHashtable"
+        },
+        {
+          "parameter": "-NoEnumerate",
+          "description": "配列をパイプラインへ展開せず、配列として保持します。",
+          "example": "'[1]' | ConvertFrom-Json -NoEnumerate"
+        }
+      ]
+    },
+    {
+      "id": "PS-350",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Out-File",
+      "title": "コマンド出力をテキストファイルに保存",
+      "description": "PowerShellの表示形式に整形した出力をテキストファイルへ書き込みます。調査記録や作業ログの保存に使用します。",
+      "syntax": "Out-File [-FilePath] <String> [[-Encoding] <String>] [-Append] [-Force] [-NoClobber] [-Width <Int32>] [-NoNewline]\nOut-File [-LiteralPath] <String> [[-Encoding] <String>] [-Append] [-Force] [-NoClobber] [-Width <Int32>] [-NoNewline]",
+      "usage": "コマンドの画面表示をテキストで保存します。構造化データの保存にはExport-CsvやConvertTo-Jsonを使用します。",
+      "example": "Get-ComputerInfo | Out-File .\\computer-info.txt -Encoding UTF8 -Width 300\nGet-WinEvent -LogName System -MaxEvents 50 | Format-List * | Out-File .\\system-events.txt -Encoding UTF8\n'調査開始' | Out-File .\\investigation.log -Append -Encoding UTF8",
+      "caution": "Out-FileはPowerShellの書式設定を適用するため、オブジェクトの全プロパティを機械処理用に保存する用途には適しません。既定では既存ファイルを上書きします。-Append使用時は既存ファイルと文字コードを揃えてください。-Widthで表示幅を十分に確保しないと内容が折り返されたり切り詰められたりします。",
+      "privilege": "保存先への書き込み権限が必要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "text",
+        "file",
+        "output",
+        "ログ保存",
+        "調査記録"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/out-file",
+      "options": [
+        {
+          "parameter": "-FilePath / -LiteralPath",
+          "description": "出力先ファイルを指定します。",
+          "example": "Get-Service | Out-File -FilePath .\\services.txt"
+        },
+        {
+          "parameter": "-Append",
+          "description": "既存ファイルの末尾へ出力を追加します。",
+          "example": "'追加記録' | Out-File .\\investigation.log -Append"
+        },
+        {
+          "parameter": "-Encoding",
+          "description": "出力ファイルの文字コードを指定します。Windows PowerShell 5.1とPowerShell 7で既定値が異なります。",
+          "example": "Get-Service | Out-File .\\services.txt -Encoding UTF8"
+        },
+        {
+          "parameter": "-NoClobber",
+          "description": "同名ファイルが存在する場合に上書きを防ぎます。",
+          "example": "'report' | Out-File .\\report.txt -NoClobber"
+        },
+        {
+          "parameter": "-Width",
+          "description": "出力の最大行幅を指定します。長いイベントメッセージの折り返し・欠落を抑えるために使用します。",
+          "example": "Get-WinEvent -LogName System -MaxEvents 20 | Format-List * | Out-File .\\events.txt -Width 500"
+        },
+        {
+          "parameter": "-NoNewline",
+          "description": "出力末尾に改行を追加しません。",
+          "example": "'文字列' | Out-File .\\value.txt -NoNewline"
+        }
+      ]
     }
   ],
   "recipes": [
