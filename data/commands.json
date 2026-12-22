@@ -824,6 +824,21 @@
           "parameter": "-ComputerName",
           "description": "対応するWindows PowerShell環境でリモートコンピューターのサービスを取得します。PowerShell 7では利用できない場合があります。",
           "example": "Get-Service -ComputerName SERVER01"
+        },
+        {
+          "parameter": "-DependentServices",
+          "description": "指定サービスに依存するサービスを併せて表示します。",
+          "example": "Get-Service -Name LanmanServer -DependentServices"
+        },
+        {
+          "parameter": "-RequiredServices",
+          "description": "指定サービスが必要とする依存先サービスを表示します。",
+          "example": "Get-Service -Name Spooler -RequiredServices"
+        },
+        {
+          "parameter": "-ComputerName",
+          "description": "リモートコンピューター上のサービスを指定します（利用可能なWindows PowerShell環境・実装に依存）。",
+          "example": "Get-Service -ComputerName Server01"
         }
       ]
     },
@@ -872,6 +887,21 @@
           "parameter": "-FileVersionInfo",
           "description": "実行ファイルのバージョン情報を取得します。",
           "example": "Get-Process -Name notepad -FileVersionInfo"
+        },
+        {
+          "parameter": "-IncludeUserName",
+          "description": "各プロセスの実行ユーザー名を取得します。管理者権限が必要な場合があります。",
+          "example": "Get-Process -IncludeUserName | Sort-Object UserName"
+        },
+        {
+          "parameter": "-FileVersionInfo",
+          "description": "プロセスに関連付けられた実行ファイルのバージョン情報を取得します。",
+          "example": "Get-Process -Name explorer -FileVersionInfo"
+        },
+        {
+          "parameter": "-Module",
+          "description": "プロセスが読み込んでいるモジュール情報を取得します。",
+          "example": "Get-Process -Name explorer -Module"
         }
       ]
     },
@@ -11672,6 +11702,186 @@
           "parameter": "-Verb RunAs",
           "description": "UACを介して管理者として起動します。",
           "example": "Start-Process powershell.exe -Verb RunAs"
+        }
+      ]
+    },
+    {
+      "id": "PS-149",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Set-Service",
+      "title": "Windowsサービスの設定変更",
+      "description": "サービスの開始種類や表示名、説明などのプロパティを変更します。",
+      "syntax": "Set-Service -Name <String> [-StartupType Automatic|Manual|Disabled] [-Status Running|Stopped] [-DisplayName <String>]",
+      "usage": "サービスの起動種類変更やサービス状態の制御に使用します。",
+      "example": "Set-Service -Name Spooler -StartupType Automatic",
+      "caution": "起動種類の変更は再起動後の動作や業務サービスに影響します。Disabledにすると必要なサービスが起動できなくなる場合があるため、変更前の設定を記録してください。",
+      "privilege": "管理者権限が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Service",
+        "Set",
+        "起動種類",
+        "Automatic",
+        "Manual",
+        "Disabled"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/set-service",
+      "options": [
+        {
+          "parameter": "-StartupType",
+          "description": "サービスの起動種類を指定します。",
+          "example": "Set-Service -Name Spooler -StartupType Manual"
+        },
+        {
+          "parameter": "-Status",
+          "description": "サービスの状態をRunningまたはStoppedに設定します。",
+          "example": "Set-Service -Name Spooler -Status Running"
+        }
+      ]
+    },
+    {
+      "id": "PS-150",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "New-Service",
+      "title": "Windowsサービスの登録",
+      "description": "実行ファイルを指定して新しいWindowsサービスを作成します。",
+      "syntax": "New-Service -Name <String> -BinaryPathName <String> [-DisplayName <String>] [-StartupType Automatic|Manual|Disabled] [-Credential <PSCredential>]",
+      "usage": "サービスとして動作するアプリケーションをWindowsに登録する際に使用します。",
+      "example": "New-Service -Name 'ExampleSvc' -BinaryPathName 'C:\\Program Files\\Example\\service.exe' -DisplayName 'Example Service' -StartupType Manual",
+      "caution": "実行ファイルのパス、サービスアカウント、起動種類を慎重に確認してください。誤った登録は起動失敗やセキュリティリスクにつながります。",
+      "privilege": "管理者権限が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Service",
+        "New",
+        "サービス登録",
+        "BinaryPathName"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/new-service",
+      "options": [
+        {
+          "parameter": "-Name",
+          "description": "サービスの内部名を指定します。",
+          "example": "-Name 'ExampleSvc'"
+        },
+        {
+          "parameter": "-BinaryPathName",
+          "description": "サービス実行ファイルのパスと必要な引数を指定します。",
+          "example": "-BinaryPathName 'C:\\Apps\\svc.exe'"
+        },
+        {
+          "parameter": "-StartupType",
+          "description": "Automatic、Manual、Disabledの起動種類を指定します。",
+          "example": "-StartupType Manual"
+        }
+      ]
+    },
+    {
+      "id": "PS-151",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Restart-Computer",
+      "title": "Windowsコンピューターの再起動",
+      "description": "ローカルまたはリモートのコンピューターを再起動します。",
+      "syntax": "Restart-Computer [-ComputerName <String[]>] [-Force] [-Wait] [-Timeout <Int32>] [-Delay <Int32>]",
+      "usage": "更新適用後やシステム障害の復旧作業で、コンピューターを再起動する際に使用します。",
+      "example": "Restart-Computer -ComputerName PC01 -Wait -For PowerShell -Timeout 300",
+      "caution": "未保存データや実行中の業務処理が失われる可能性があります。利用者への通知、メンテナンス時間、リモート接続の復旧確認を行ってください。Forceは通常の終了処理を妨げる場合があります。",
+      "privilege": "ローカルまたは対象コンピューターで再起動権限が必要です。リモート実行では接続・認証・ファイアウォール設定も必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Restart",
+        "Reboot",
+        "再起動",
+        "リモート管理",
+        "更新適用"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/restart-computer",
+      "options": [
+        {
+          "parameter": "-ComputerName",
+          "description": "再起動するコンピューター名を指定します。",
+          "example": "Restart-Computer -ComputerName Server01"
+        },
+        {
+          "parameter": "-Force",
+          "description": "強制的に再起動します。",
+          "example": "Restart-Computer -Force"
+        },
+        {
+          "parameter": "-Wait",
+          "description": "再起動後に指定条件を満たすまで待機します。",
+          "example": "Restart-Computer -ComputerName Server01 -Wait -For PowerShell"
+        },
+        {
+          "parameter": "-Timeout",
+          "description": "再起動後の待機タイムアウトを秒単位で指定します。",
+          "example": "Restart-Computer -Wait -Timeout 300"
+        }
+      ]
+    },
+    {
+      "id": "PS-152",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Stop-Computer",
+      "title": "Windowsコンピューターのシャットダウン",
+      "description": "ローカルまたはリモートのコンピューターをシャットダウンします。",
+      "syntax": "Stop-Computer [-ComputerName <String[]>] [-Force] [-AsJob] [-WsmanAuthentication <String>]",
+      "usage": "計画停止やリモート管理でコンピューターをシャットダウンする際に使用します。",
+      "example": "Stop-Computer -ComputerName PC01",
+      "caution": "実行中の処理や未保存データが失われる可能性があります。対象ホストを確認し、利用者への通知と保守承認を得てください。Forceはアプリケーションの終了確認を省略する場合があります。",
+      "privilege": "対象コンピューターでシャットダウン権限が必要です。リモート実行では接続・認証・ファイアウォール設定も必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Shutdown",
+        "Stop",
+        "シャットダウン",
+        "リモート管理",
+        "計画停止"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/stop-computer",
+      "options": [
+        {
+          "parameter": "-ComputerName",
+          "description": "シャットダウンするコンピューター名を指定します。",
+          "example": "Stop-Computer -ComputerName Server01"
+        },
+        {
+          "parameter": "-Force",
+          "description": "強制的にシャットダウンします。",
+          "example": "Stop-Computer -Force"
+        },
+        {
+          "parameter": "-AsJob",
+          "description": "シャットダウン操作をバックグラウンドジョブとして実行します。",
+          "example": "Stop-Computer -ComputerName Server01 -AsJob"
         }
       ]
     }
