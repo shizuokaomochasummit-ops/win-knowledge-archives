@@ -38224,6 +38224,268 @@
       ],
       "supportingSourceNote": "NEC公式ガイドのイベント表に基づく。機種・ソフトウェア版とProviderを確認する。",
       "updatedAt": "2026-12-22"
+    },
+    {
+      "id": "EV-0100",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Microsoft公式Event XMLにProvider Microsoft-Windows-Security-Auditing、Channel Security、EventID 4768、DCのみで生成と明記。Windows Server 2016以降は2025-01-14以降の累積更新でイベントVersion/フィールドが更新。",
+      "eventIds": [
+        "4768"
+      ],
+      "code": "Event ID 4768",
+      "title": "Kerberos - Event ID 4768 Kerberos認証チケット（TGT）が要求された",
+      "description": "ドメインコントローラーのKDCがKerberos TGT要求を処理するたびに生成される監査イベント。成功監査と失敗監査の両方があり、失敗のうち事前認証失敗は通常4771として記録される。4768に4771のFailure Codeを混同して記載しない。",
+      "cause": "TGT要求の記録であり、イベントの存在だけで障害とは限らない。失敗時はResult Code、アカウント、接続元IP、暗号化方式を確認する。0x19など追加事前認証要求の一部は相互運用時に正常なプロトコル応答となることがある。",
+      "solution": "イベントXMLのStatus/Result Code、TargetUserName、IpAddress、TicketEncryptionTypeを確認する。Windows Server 2016以降では2025年1月14日以降のセキュリティ累積更新適用後にイベントVersionと追加フィールド（Available Keys、MSDS-SupportedEncryptionTypes等）が変わるため、OSビルドと更新状態を記録して解析する。4771、4625、4740と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4768"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Kerberos",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768",
+      "sourceTitle": "Microsoft Learn - 4768(S, F): A Kerberos authentication ticket (TGT) was requested",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-authentication-service",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "Kerberos",
+        "Security",
+        "監査ポリシー"
+      ],
+      "steps": [
+        "DC Securityログで4768を抽出し、Account Name/Domain、Client Address、Pre-Authentication Type、Ticket Encryption Type、Result Codeを保存する。",
+        "Result Code 0x0はTGT発行成功。失敗時は0x6（ユーザーなし）、0x7（サーバー名なし）、0x8（重複プリンシパル）、0xE（暗号化方式非対応）等を確認する。",
+        "同一ユーザー・送信元IP・DCでの失敗頻度を集計し、単発の入力ミスと大量試行を区別する。",
+        "4771が同時刻に出ている場合はFailure Code、Pre-Authentication Type、Client Addressを比較する。",
+        "4769と照合し、TGT取得段階かサービスチケット取得段階か切り分ける。",
+        "w32tm /query /status と w32tm /monitor でDC・クライアント間の時刻差を確認する。",
+        "Ticket Encryption Type、MSDS-SupportedEncryptionTypes、Available Keys、DC OS/更新レベルを照合しAES/RC4不一致を特定する。",
+        "4768はDC上で生成され、監査ポリシー・OS更新レベルで記録条件やXMLフィールドが異なる。2025年1月以降の拡張イベント形式も考慮する。"
+      ],
+      "supportingSourceNote": "Microsoft公式イベント資料のEvent XMLでは<System><Level>0</Level>と記載。Windows EventingのLevel=0はLogAlwaysであり、Critical/Error/Warning/Information/Verboseのいずれかへ推定変換しない。監査イベントのAudit Success/Failure（Keywords）とは別の属性。OSバージョン・イベントVersionも併せて確認する。",
+      "updatedAt": "2026-12-22",
+      "eventLevel": "LogAlways (Level=0)",
+      "eventLevels": [
+        "LogAlways (Level=0)"
+      ]
+    },
+    {
+      "id": "EV-0101",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Microsoft公式Event XMLにProvider Microsoft-Windows-Security-Auditing、Channel Security、EventID 4769、DCのみで生成と明記。Windows Server 2016以降は2025-01-14以降の累積更新でイベントVersion/フィールドが更新。",
+      "eventIds": [
+        "4769"
+      ],
+      "code": "Event ID 4769",
+      "title": "Kerberos - Event ID 4769 Kerberosサービスチケットが要求された",
+      "description": "ドメインコントローラーのKDCがKerberos TGS（サービスチケット）要求を受けるたびに生成。Failure Codeが0x0以外なら失敗。Failure Code 0x20はサービスチケット期限切れに関する情報イベントとして多数発生する場合がある。",
+      "cause": "Kerberosサービスへのアクセス時に生成される監査イベント。失敗時はFailure Code、サービス名、アカウント、接続元、暗号化方式を確認する。",
+      "solution": "イベントXMLのServiceName、TargetUserName、IpAddress、TicketEncryptionType、FailureCode、MSDS-SupportedEncryptionTypes等を確認。2025年1月以降の更新適用Serverでは追加フィールドを確認する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4769"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Kerberos",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769",
+      "sourceTitle": "Microsoft Learn - 4769(S, F): A Kerberos service ticket was requested",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://learn.microsoft.com/ja-jp/windows-server/security/kerberos/detect-remediate-rc4-kerberos",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "Kerberos",
+        "Security",
+        "監査ポリシー"
+      ],
+      "steps": [
+        "DC Securityログで4769を抽出し、Account Name、Service Name/SPN、Client Address、Ticket Encryption Type、Failure Codeを保存する。",
+        "Failure Code 0x0は成功。0x7（サーバー名不明）、0x8（重複プリンシパル）、0xE（暗号化方式非対応）等を確認する。",
+        "サービス名からSPNを特定し、setspn -Q <SPN>で登録先を検索、setspn -Xで重複を調査する。",
+        "KDC_ERR_S_PRINCIPAL_UNKNOWNならSPN未登録・誤登録、KDC_ERR_PRINCIPAL_NOT_UNIQUEなら複数アカウント登録を疑う。",
+        "Ticket Encryption TypeとMSDS-SupportedEncryptionTypes、Available Keysを照合し、RC4/AES鍵の不一致を確認する。",
+        "4768・4771・Kerberos/System 4・KDC警告と照合し、認証のどの段階で失敗したか切り分ける。",
+        "設定修正後のサービスアカウント鍵更新・チケット再取得は、サービス影響を評価して計画する。",
+        "4769は大量発生し得る。Failure Code 0x20等の期限切れチケットは通常動作の場合があるため、頻度・対象サービスで判断する。"
+      ],
+      "supportingSourceNote": "Microsoft公式イベント資料のEvent XMLでは<System><Level>0</Level>と記載。Windows EventingのLevel=0はLogAlwaysであり、Critical/Error/Warning/Information/Verboseのいずれかへ推定変換しない。監査イベントのAudit Success/Failure（Keywords）とは別の属性。OSバージョン・イベントVersionも併せて確認する。",
+      "updatedAt": "2026-12-22",
+      "eventLevel": "LogAlways (Level=0)",
+      "eventLevels": [
+        "LogAlways (Level=0)"
+      ]
+    },
+    {
+      "id": "EV-0102",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Microsoft公式Event XMLでProvider Microsoft-Windows-Security-Auditing、Channel Security、EventID 4771、ドメインコントローラーのみで生成と明記。",
+      "eventIds": [
+        "4771"
+      ],
+      "code": "Event ID 4771",
+      "title": "Kerberos - Event ID 4771 Kerberos事前認証に失敗した",
+      "description": "KDCがKerberos TGTを発行できなかったときに生成される。誤ったパスワード、期限切れパスワード、スマートカード認証用DC証明書の不足などが原因となる。アカウントでKerberos事前認証を要求しない設定の場合は生成されない。",
+      "cause": "イベントXMLのStatusを確認する。代表例として0x18はパスワード不一致、0x10はスマートカード証明書関連の問題など。Status値は環境・認証方式に応じて判断する。",
+      "solution": "TargetUserName、ServiceName、Status、PreAuthType、IpAddress、IpPortを確認。送信元端末の保存資格情報、サービス・タスク、時刻同期、DC証明書を調査し、同時刻の4768・4625・4740等と照合する。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4771"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Kerberos",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771",
+      "sourceTitle": "Microsoft Learn - 4771(F): Kerberos pre-authentication failed",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-kerberos-authentication-service",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "Kerberos",
+        "Security",
+        "監査ポリシー"
+      ],
+      "steps": [
+        "DC Securityログの4771からAccount Name、Client Address、Failure Code、Pre-Authentication Typeを保存する。",
+        "Failure Code 0x18は事前認証情報不一致の代表例。アカウントロック・パスワード変更直後・保存資格情報・サービス実行アカウントを確認する。",
+        "暗号化関連コードの場合はクライアント・アカウント・DCの暗号化方式と利用可能な鍵を照合する。",
+        "同一送信元IPから多数アカウントか、単一アカウントへの多数送信元かを集計する。",
+        "4768の失敗・成功イベントと照合し、Pre-authentication TypeやClient Addressを比較する。",
+        "w32tm /query /statusで時刻同期を確認する。",
+        "サービス・タスク・資格情報マネージャー等に古いパスワードが残っていないか確認する。",
+        "Audit Kerberos Authentication Serviceの監査設定とSecurityログ保持・転送状態を確認する。"
+      ],
+      "supportingSourceNote": "Microsoft公式イベント資料のEvent XMLでは<System><Level>0</Level>と記載。Windows EventingのLevel=0はLogAlwaysであり、Critical/Error/Warning/Information/Verboseのいずれかへ推定変換しない。監査イベントのAudit Success/Failure（Keywords）とは別の属性。OSバージョン・イベントVersionも併せて確認する。",
+      "updatedAt": "2026-12-22",
+      "eventLevel": "LogAlways (Level=0)",
+      "eventLevels": [
+        "LogAlways (Level=0)"
+      ]
+    },
+    {
+      "id": "EV-0103",
+      "type": "eventid",
+      "knowledgeLevel": "index",
+      "eventProviders": [
+        "Microsoft-Windows-Security-Auditing"
+      ],
+      "eventLog": "Security",
+      "eventProviderScope": "Microsoft公式監査ポリシー資料に掲載された監査イベント。Provider名・ログ名は標準的なSecurity監査イベントとして登録した暫定値で、実機照合は未実施。",
+      "eventIds": [
+        "4776"
+      ],
+      "code": "Event ID 4776",
+      "title": "Account Logon - Event ID 4776 ドメインコントローラーがアカウント資格情報を検証した",
+      "description": "NTLM認証を使用して資格情報検証が行われるたびに生成される監査イベント。資格情報の権威元コンピューターに記録され、ドメインアカウントでは通常ドメインコントローラー、ローカルアカウントではローカル資格情報を保持する端末に記録される。成功・失敗の両方があり、宛先コンピューター名ではなく認証元のSource Workstationが記録される。",
+      "cause": "NTLM資格情報検証が行われたことを示す。FailureイベントでError Codeが0x0以外の場合は検証失敗。誤パスワード、アカウント状態、古い保存資格情報、サービス・タスクなどが候補。イベントには宛先サーバー名が含まれないため、これだけで接続先を特定しない。",
+      "solution": "TargetUserName/Logon Account、Workstation/Source Workstation、Package Name、Error Codeを確認する。ドメインアカウントではDC上の4776を認証元端末名の起点にし、端末側の4625、サーバー側のログオンイベント、同時刻の4740と照合する。宛先サーバー情報は別ログやネットワーク記録で補う。成功イベントも大量発生するため、件数だけで攻撃・障害と断定しない。",
+      "status": "要確認",
+      "resolution": "",
+      "occurrenceCodes": [
+        "Event ID 4776"
+      ],
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [
+        "Windows Server"
+      ],
+      "manufacturer": "",
+      "product": "Account Logon",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+      "sourceTitle": "Microsoft Learn - Advanced Audit Policy Configuration",
+      "sourceUrls": [
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4776",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+      ],
+      "reliability": "unassessed",
+      "verificationStatus": "unverified",
+      "reviewStatus": "未確認",
+      "matchedKeywords": [
+        "Event ID",
+        "Account Logon",
+        "Security",
+        "監査ポリシー"
+      ],
+      "steps": [
+        "イベントXMLのTargetUserName/Logon Account、Workstation/Source Workstation、Package Name、Error Codeを確認する。",
+        "Error Codeが成功を示す値か失敗を示す値かをMicrosoft資料と照合し、成功イベントと失敗イベントを分けて集計する。",
+        "4776は資格情報を検証した権威元（ドメインアカウントでは通常DC）に記録され、宛先サーバーを直接示すイベントではないことを踏まえる。",
+        "同時刻の端末側4625、サーバー側のログオン関連イベント、DC側の4740を照合する。",
+        "失敗が特定ユーザー・端末に集中する場合は、保存資格情報、サービス、タスク、マップドドライブ、アプリケーションの認証情報を確認する。",
+        "成功イベントの大量発生では、端末名・アカウント・時間帯・サービス運用の通常パターンと比較する。",
+        "NTLM利用の必要性を確認し、組織の認証ポリシーに反する古いNTLM依存がないか管理者と調べる。",
+        "イベント本文に宛先コンピューターがない場合は、端末・サーバー側ログやネットワーク記録を追加し、接続先を推定だけで確定しない。"
+      ],
+      "supportingSourceNote": "Microsoft公式イベント資料のEvent XMLでは<System><Level>0</Level>と記載。Windows EventingのLevel=0はLogAlwaysであり、Critical/Error/Warning/Information/Verboseのいずれかへ推定変換しない。監査イベントのAudit Success/Failure（Keywords）とは別の属性。OSバージョン・イベントVersionも併せて確認する。",
+      "updatedAt": "2026-12-22",
+      "eventLevel": "LogAlways (Level=0)",
+      "eventLevels": [
+        "LogAlways (Level=0)"
+      ]
     }
   ]
 }
