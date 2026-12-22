@@ -32,6 +32,7 @@
     }
 
     h1 { font-size: 21px; margin: 0 0 7px; }
+    h1 { cursor: pointer; touch-action: manipulation; }
     .footer-row { display:flex; align-items:center; justify-content:center; gap:10px; }
     #qrThumbBtn { display:inline-flex; align-items:center; justify-content:center; padding:3px; background:#fff; border:1px solid #cbd5e1; border-radius:6px; }
     #qrThumbBtn img { display:block; width:38px; height:38px; image-rendering:pixelated; }
@@ -270,7 +271,7 @@
 <body>
 
 <header>
-  <h1>Win Trouble Navigator</h1>
+  <h1 id="appTitle" title="2回タップすると初期画面に戻ります" role="button" tabindex="0" aria-label="Win Trouble Navigator。2回タップで初期画面に戻る">Win Trouble Navigator</h1>
   <p>Windows・PC・サーバーの障害調査ナレッジ / オフライン対応</p>
 </header>
 
@@ -2318,6 +2319,35 @@
     }
     updateSortButton();
     sortCodeItems(codeSortMode);
+  });
+
+  function resetToDefaultScreen() {
+    $("keyword").value = "";
+    $("category").value = "all";
+    $("eventOsFilter").value = "all";
+    $("eventOsFilterWrap").classList.add("hidden");
+    eventOsFilter = "all";
+    page = 1;
+    visibleItems = [];
+    unsortedItems = [];
+    $("results").classList.add("hidden");
+    $("mainView").classList.remove("hidden");
+    $("biosPanel").classList.add("hidden");
+    $("makerDetailView").classList.add("hidden");
+    $("makerListView").classList.remove("hidden");
+    $("windowsUefiHelp").classList.remove("hidden");
+    $("commandPanel").classList.add("hidden");
+    $("resultList").innerHTML = "";
+    $("resultCount").textContent = "";
+    window.scrollTo(0, 0);
+  }
+
+  $("appTitle").addEventListener("dblclick", resetToDefaultScreen);
+  $("appTitle").addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      resetToDefaultScreen();
+    }
   });
 
   $("searchBtn").addEventListener("click", search);
