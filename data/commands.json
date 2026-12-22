@@ -3690,6 +3690,21 @@
           "parameter": "-Path",
           "description": "オフラインイメージを対象にします。",
           "example": "Get-WindowsOptionalFeature -Path C:\\Mount -FeatureName *"
+        },
+        {
+          "parameter": "-Online",
+          "description": "現在実行中のWindowsを対象にします。",
+          "example": "Get-WindowsOptionalFeature -Online"
+        },
+        {
+          "parameter": "-FeatureName",
+          "description": "特定のオプション機能名を指定します。",
+          "example": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol"
+        },
+        {
+          "parameter": "-Path",
+          "description": "オフラインWindowsイメージのマウント先を指定します。",
+          "example": "Get-WindowsOptionalFeature -Path 'C:\\Mount'"
         }
       ]
     },
@@ -4284,6 +4299,16 @@
           "parameter": "-MountPoint",
           "description": "確認するボリュームのドライブ文字またはマウントポイントを指定します。",
           "example": "Get-BitLockerVolume -MountPoint C:"
+        },
+        {
+          "parameter": "-MountPoint",
+          "description": "確認するボリュームのドライブ文字またはマウントポイントを指定します。",
+          "example": "Get-BitLockerVolume -MountPoint 'C:'"
+        },
+        {
+          "parameter": "VolumeStatus / ProtectionStatus",
+          "description": "暗号化処理状態と保護機能の状態を確認するプロパティです。",
+          "example": "Get-BitLockerVolume -MountPoint 'C:' | Select-Object VolumeStatus,ProtectionStatus,EncryptionPercentage"
         }
       ]
     },
@@ -12068,6 +12093,80 @@
           "parameter": "-ComputerName",
           "description": "印刷サーバー名を指定します。",
           "example": "Get-PrinterPort -ComputerName PrintServer01"
+        }
+      ]
+    },
+    {
+      "id": "PS-163",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Suspend-BitLocker",
+      "title": "BitLocker保護の一時停止",
+      "description": "BitLockerボリュームの保護機能を一時停止します。",
+      "syntax": "Suspend-BitLocker -MountPoint <String[]> [-RebootCount <Int32>]",
+      "usage": "BIOS・UEFI・ファームウェア更新など、起動環境の変更前に回復キー要求を避けるため一時停止する場合に使用します。",
+      "example": "Suspend-BitLocker -MountPoint 'C:' -RebootCount 1",
+      "caution": "ドライブの暗号化自体を解除する操作ではありませんが、保護停止中はセキュリティが低下します。作業後にResume-BitLockerで再開してください。",
+      "privilege": "管理者権限が必要です。BitLockerモジュールと対応エディションが必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "BitLocker",
+        "保護一時停止",
+        "BIOS更新",
+        "UEFI",
+        "ファームウェア"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/bitlocker/suspend-bitlocker",
+      "options": [
+        {
+          "parameter": "-MountPoint",
+          "description": "保護を一時停止するボリュームを指定します。",
+          "example": "Suspend-BitLocker -MountPoint 'C:'"
+        },
+        {
+          "parameter": "-RebootCount",
+          "description": "保護を自動再開するまでの再起動回数を指定します。",
+          "example": "Suspend-BitLocker -MountPoint 'C:' -RebootCount 1"
+        }
+      ]
+    },
+    {
+      "id": "PS-164",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Resume-BitLocker",
+      "title": "BitLocker保護の再開",
+      "description": "一時停止しているBitLockerボリュームの保護機能を再開します。",
+      "syntax": "Resume-BitLocker -MountPoint <String[]>",
+      "usage": "BIOS・UEFI更新や保守作業後にBitLocker保護を元に戻す際に使用します。",
+      "example": "Resume-BitLocker -MountPoint 'C:'; Get-BitLockerVolume -MountPoint 'C:' | Select-Object MountPoint,ProtectionStatus",
+      "caution": "再開後にProtectionStatusを確認してください。起動構成の変更やTPM状態によっては回復キーが必要になる場合があります。",
+      "privilege": "管理者権限が必要です。BitLockerモジュールと対応エディションが必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "BitLocker",
+        "保護再開",
+        "TPM",
+        "回復キー"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/bitlocker/resume-bitlocker",
+      "options": [
+        {
+          "parameter": "-MountPoint",
+          "description": "保護を再開するボリュームを指定します。",
+          "example": "Resume-BitLocker -MountPoint 'C:'"
         }
       ]
     }
