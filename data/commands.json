@@ -3734,8 +3734,8 @@
       "shell": "PowerShell",
       "name": "Get-WindowsPackage",
       "title": "Windowsコンポーネント・更新パッケージ確認",
-      "description": "Windowsイメージに含まれるパッケージと状態を取得します。",
-      "syntax": "Get-WindowsPackage -Online",
+      "description": "オンラインまたはオフラインのWindowsイメージに含まれるパッケージ情報を取得します。PackageNameまたはPackagePathで個別パッケージを調べられます。MSUファイルの詳細情報取得には対応していません。",
+      "syntax": "Get-WindowsPackage -Online [-PackagePath <String>] [-PackageName <String>] [-WindowsDirectory <String>] [-SystemDrive <String>] [-LogPath <String>] [-ScratchDirectory <String>] [-LogLevel <LogLevel>]\nGet-WindowsPackage -Path <String> [-PackagePath <String>] [-PackageName <String>] [-WindowsDirectory <String>] [-SystemDrive <String>] [-LogPath <String>] [-ScratchDirectory <String>] [-LogLevel <LogLevel>]",
       "usage": "更新パッケージの状態やコンポーネント修復の調査。",
       "example": "Get-WindowsPackage -Online | Where-Object PackageState -eq 'Installed'",
       "caution": "削除・追加などの変更操作はOS機能に影響します。状態確認と変更操作を区別してください。",
@@ -3762,13 +3762,18 @@
         },
         {
           "parameter": "-Path",
-          "description": "オフラインWindowsイメージのパスを指定します。",
+          "description": "マウント済みオフラインイメージのルートパスを指定します。",
           "example": "Get-WindowsPackage -Path C:\\Mount"
         },
         {
           "parameter": "-PackageName",
-          "description": "特定パッケージ名で絞り込みます。",
+          "description": "イメージ内のパッケージ名を指定します。",
           "example": "Get-WindowsPackage -Online -PackageName '*RollupFix*'"
+        },
+        {
+          "parameter": "-PackagePath",
+          "description": "詳細を取得するCABファイルのパスを指定します。MSUファイルの詳細取得には使用できません。",
+          "example": "Get-WindowsPackage -Path C:\\Mount -PackagePath C:\\Updates\\package.cab"
         }
       ]
     },
@@ -10703,10 +10708,10 @@
       "name": "Repair-WindowsImage",
       "title": "Windowsイメージの修復・正常性確認",
       "description": "DISM PowerShellモジュールを使用して、オンラインまたはオフラインのWindowsイメージの状態確認・修復を行います。",
-      "syntax": "Repair-WindowsImage -Online | -Path <イメージパス> [-CheckHealth | -ScanHealth | -RestoreHealth]",
+      "syntax": "Repair-WindowsImage -Online [-CheckHealth] [-ScanHealth] [-RestoreHealth] [-StartComponentCleanup] [-LimitAccess] [-ResetBase] [-Defer] [-Source <String[]>] [-NoRestart] [-WindowsDirectory <String>] [-SystemDrive <String>] [-LogPath <String>] [-ScratchDirectory <String>] [-LogLevel <LogLevel>]\nRepair-WindowsImage -Path <String> [-CheckHealth] [-ScanHealth] [-RestoreHealth] [-StartComponentCleanup] [-LimitAccess] [-ResetBase] [-Defer] [-Source <String[]>] [-NoRestart] [-WindowsDirectory <String>] [-SystemDrive <String>] [-LogPath <String>] [-ScratchDirectory <String>] [-LogLevel <LogLevel>]",
       "usage": "コンポーネントストアの破損確認や修復に使用します。SFCと組み合わせたOS修復調査にも利用できます。",
       "example": "Repair-WindowsImage -Online -RestoreHealth",
-      "caution": "RestoreHealthは修復処理を実行し、時間や修復ソースを要する場合があります。業務端末では実行前にバックアップ・保守時間・修復ソースを確認してください。",
+      "caution": "RestoreHealthやコンポーネントクリーンアップはシステムイメージを変更します。対象OSのバージョン、修復ソース、バックアップ、保守時間を確認して実行してください。-ResetBaseを指定すると置き換え済み更新プログラムのアンインストールができなくなるため慎重に使用してください。",
       "privilege": "管理者として実行する必要があります。",
       "windows": [
         "Windows 10",
@@ -10728,29 +10733,44 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/repair-windowsimage",
       "options": [
         {
-          "parameter": "-Online",
-          "description": "現在実行中のWindowsを対象にします。",
-          "example": "Repair-WindowsImage -Online -CheckHealth"
+          "parameter": "-Online / -Path",
+          "description": "実行中のWindows、またはマウント済みオフラインイメージを指定します。どちらか一方を使用します。",
+          "example": "Repair-WindowsImage -Online -CheckHealth\nRepair-WindowsImage -Path C:\\Mount -ScanHealth"
         },
         {
           "parameter": "-CheckHealth",
-          "description": "イメージに破損フラグが記録されているかを素早く確認します。",
+          "description": "破損フラグと修復可能性を確認します。",
           "example": "Repair-WindowsImage -Online -CheckHealth"
         },
         {
           "parameter": "-ScanHealth",
-          "description": "コンポーネントストアの破損を詳細にスキャンします。",
+          "description": "コンポーネントストアをスキャンします。",
           "example": "Repair-WindowsImage -Online -ScanHealth"
         },
         {
           "parameter": "-RestoreHealth",
-          "description": "検出された破損の修復を試みます。",
+          "description": "コンポーネントストアの破損を検出し、修復を試みます。",
           "example": "Repair-WindowsImage -Online -RestoreHealth"
         },
         {
           "parameter": "-Source",
-          "description": "修復に使用するソースを指定します。",
-          "example": "Repair-WindowsImage -Online -RestoreHealth -Source D:\\sources\\install.wim"
+          "description": "修復に使用する正常なファイルのソースを指定します。複数指定できます。",
+          "example": "Repair-WindowsImage -Online -RestoreHealth -Source C:\\Mount\\Windows"
+        },
+        {
+          "parameter": "-LimitAccess",
+          "description": "オンライン修復時にWindows Updateを修復ソースとして使用しないようにします。",
+          "example": "Repair-WindowsImage -Online -RestoreHealth -Source C:\\Mount\\Windows -LimitAccess"
+        },
+        {
+          "parameter": "-StartComponentCleanup",
+          "description": "置き換えられたコンポーネントをクリーンアップします。",
+          "example": "Repair-WindowsImage -Online -StartComponentCleanup"
+        },
+        {
+          "parameter": "-ResetBase",
+          "description": "置き換えられたコンポーネントのベースをリセットします。実行後は既存更新プログラムをアンインストールできなくなる場合があります。",
+          "example": "Repair-WindowsImage -Online -StartComponentCleanup -ResetBase"
         }
       ]
     },
@@ -10991,7 +11011,7 @@
       "name": "Add-WindowsPackage",
       "title": "Windowsイメージへの更新パッケージ追加",
       "description": "MSUまたはCAB形式のパッケージをオンラインまたはオフラインのWindowsイメージへ追加します。",
-      "syntax": "Add-WindowsPackage -Online | -Path <イメージパス> -PackagePath <パッケージパス>",
+      "syntax": "Add-WindowsPackage -PackagePath <String> [-IgnoreCheck] [-PreventPending] [-NoRestart] -Online [-WindowsDirectory <String>] [-SystemDrive <String>] [-LogPath <String>] [-ScratchDirectory <String>] [-LogLevel <LogLevel>]\nAdd-WindowsPackage -PackagePath <String> [-IgnoreCheck] [-PreventPending] [-NoRestart] -Path <String> [-WindowsDirectory <String>] [-SystemDrive <String>] [-LogPath <String>] [-ScratchDirectory <String>] [-LogLevel <LogLevel>]",
       "usage": "オフラインイメージへの更新プログラム適用や、パッケージ追加の保守作業に使用します。",
       "example": "Add-WindowsPackage -Path C:\\Mount -PackagePath D:\\Updates\\update.msu",
       "caution": "対象イメージのバージョン・アーキテクチャ・前提条件を確認してください。適用により再起動が必要になる場合があります。オンラインOSに適用する場合は保守時間と復旧手段を確保してください。",
@@ -11013,24 +11033,29 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/add-windowspackage",
       "options": [
         {
-          "parameter": "-Online",
-          "description": "現在実行中のWindowsへパッケージを追加します。",
-          "example": "Add-WindowsPackage -Online -PackagePath D:\\Updates\\update.cab"
-        },
-        {
-          "parameter": "-Path",
-          "description": "パッケージを追加するオフラインイメージを指定します。",
-          "example": "-Path C:\\Mount"
+          "parameter": "-Online / -Path",
+          "description": "現在のWindows、またはマウント済みオフラインイメージを指定します。",
+          "example": "Add-WindowsPackage -Online -PackagePath C:\\Updates\\update.cab\nAdd-WindowsPackage -Path C:\\Mount -PackagePath C:\\Updates\\update.msu"
         },
         {
           "parameter": "-PackagePath",
-          "description": "追加するMSUまたはCABパッケージを指定します。",
-          "example": "-PackagePath D:\\Updates\\update.msu"
+          "description": "追加するCABまたはMSUファイル、またはそれらを含むフォルダーを指定します。",
+          "example": "Add-WindowsPackage -Online -PackagePath C:\\Updates\\update.msu"
         },
         {
           "parameter": "-IgnoreCheck",
-          "description": "適用可否チェックを無視します。通常は使用せず、要件を確認してください。",
-          "example": "（通常は指定しない）"
+          "description": "パッケージの適用可否チェックを省略します。通常は使用せず、適用条件を確認してください。",
+          "example": "Add-WindowsPackage -Path C:\\Mount -PackagePath C:\\Updates\\update.cab -IgnoreCheck"
+        },
+        {
+          "parameter": "-PreventPending",
+          "description": "保留中の操作がある場合にパッケージ追加を防ぎます。",
+          "example": "Add-WindowsPackage -Path C:\\Mount -PackagePath C:\\Updates\\update.msu -PreventPending"
+        },
+        {
+          "parameter": "-NoRestart",
+          "description": "再起動を抑止します。必要な再起動は後で計画してください。",
+          "example": "Add-WindowsPackage -Online -PackagePath C:\\Updates\\update.cab -NoRestart"
         }
       ]
     },
@@ -11040,11 +11065,11 @@
       "shell": "PowerShell",
       "name": "Remove-WindowsPackage",
       "title": "Windowsイメージからのパッケージ削除",
-      "description": "オンラインまたはオフラインのWindowsイメージから指定したパッケージを削除します。",
-      "syntax": "Remove-WindowsPackage -Online | -Path <イメージパス> -PackageName <パッケージ名>",
+      "description": "オンラインまたはオフラインのWindowsイメージから指定したCABパッケージを削除します。MSUファイルは削除できません。オフラインイメージから削除してもイメージサイズは減少しません。",
+      "syntax": "Remove-WindowsPackage [-PackagePath <String>] [-PackageName <String>] [-NoRestart] -Online [-WindowsDirectory <String>] [-SystemDrive <String>] [-LogPath <String>] [-ScratchDirectory <String>] [-LogLevel <LogLevel>]\nRemove-WindowsPackage -Path <String> [-PackagePath <String>] [-PackageName <String>] [-NoRestart] [-WindowsDirectory <String>] [-SystemDrive <String>] [-LogPath <String>] [-ScratchDirectory <String>] [-LogLevel <LogLevel>]",
       "usage": "オフラインイメージの不要パッケージ削除や、更新適用後の保守に使用します。",
-      "example": "Remove-WindowsPackage -Path C:\\Mount -PackageName <パッケージID>",
-      "caution": "パッケージ削除によりWindows機能や更新状態に影響する場合があります。依存関係と削除可否を確認し、対象イメージのバックアップを取ってください。",
+      "example": "Remove-WindowsPackage -Online -PackageName 'Microsoft-Windows-Example-Package~31bf3856ad364e35~amd64~~10.0.1.0'\nRemove-WindowsPackage -Path C:\\Mount -PackagePath C:\\Updates\\package.cab",
+      "caution": "パッケージ削除はWindowsの機能や更新状態に影響します。削除可否・依存関係・復旧手段を確認してください。削除できるのはCABパッケージで、MSUは削除できません。",
       "privilege": "管理者として実行する必要があります。",
       "windows": [
         "Windows 10",
@@ -11063,19 +11088,24 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dism/remove-windowspackage",
       "options": [
         {
-          "parameter": "-Online",
-          "description": "現在実行中のWindowsからパッケージを削除します。",
-          "example": "Remove-WindowsPackage -Online -PackageName <パッケージID>"
-        },
-        {
-          "parameter": "-Path",
-          "description": "対象のオフラインWindowsイメージを指定します。",
-          "example": "-Path C:\\Mount"
+          "parameter": "-Online / -Path",
+          "description": "現在のWindows、またはマウント済みオフラインイメージを指定します。",
+          "example": "Remove-WindowsPackage -Online -PackageName '<パッケージ名>'\nRemove-WindowsPackage -Path C:\\Mount -PackagePath C:\\Updates\\package.cab"
         },
         {
           "parameter": "-PackageName",
-          "description": "削除するパッケージの識別名を指定します。",
-          "example": "-PackageName <パッケージID>"
+          "description": "削除対象のイメージ内パッケージ名を指定します。",
+          "example": "Remove-WindowsPackage -Online -PackageName '<パッケージ名>'"
+        },
+        {
+          "parameter": "-PackagePath",
+          "description": "削除対象のCABファイルのパスを指定します。MSUファイルは指定できません。",
+          "example": "Remove-WindowsPackage -Path C:\\Mount -PackagePath C:\\Updates\\package.cab"
+        },
+        {
+          "parameter": "-NoRestart",
+          "description": "再起動を抑止します。必要な再起動は後で計画してください。",
+          "example": "Remove-WindowsPackage -Online -PackageName '<パッケージ名>' -NoRestart"
         }
       ]
     },
