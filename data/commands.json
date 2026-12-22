@@ -1412,7 +1412,7 @@
         {
           "parameter": "-CimSession",
           "description": "リモートコンピューターのCIMセッションを指定します。",
-          "example": "Get-MpComputerStatus -CimSession SERVER01"
+          "example": "Get-MpComputerStatus -CimSession $session"
         },
         {
           "parameter": "-ThrottleLimit",
@@ -1914,7 +1914,7 @@
       "name": "Get-CimInstance",
       "title": "Windows機器情報の取得",
       "description": "CIMクラスを指定してWindowsのOS、コンピューター、論理ディスク、サービス、プロセスなどの構成・状態情報を取得します。",
-      "syntax": "Get-CimInstance [-ClassName] <String> [-ComputerName <String[]>]",
+      "syntax": "Get-CimInstance [-ClassName] <String> [-Namespace <String>] [-ComputerName <String[]>] [-Filter <String>] [-KeyOnly] [-Shallow] [-Property <String[]>] [-OperationTimeoutSec <UInt32>] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-CimInstance -Query <String> [-Namespace <String>] [-ComputerName <String[]>] [-CimSession <CimSession[]>] [-QueryDialect <String>] [-OperationTimeoutSec <UInt32>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-CimInstance -CimSession <CimSession[]> -ResourceUri <Uri> [-Filter <String>] [-Property <String[]>] [-OperationTimeoutSec <UInt32>] [-ThrottleLimit <Int32>] [-AsJob]",
       "usage": "OSの起動時刻、機種・メモリ、ドライブ容量、サービス実行情報、プロセスの親子関係や実行引数などを調査します。",
       "example": "Get-CimInstance -ClassName Win32_OperatingSystem | Select-Object Caption,Version,LastBootUpTime; Get-CimInstance -ClassName Win32_ComputerSystem | Select-Object Manufacturer,Model,TotalPhysicalMemory; Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID,Size,FreeSpace",
       "caution": "クラスによって取得できる情報や必要権限が異なります。リモート照会では接続方式、ファイアウォール、認証設定を確認してください。",
@@ -1945,7 +1945,7 @@
         },
         {
           "parameter": "-ComputerName",
-          "description": "照会先コンピューター",
+          "description": "WSManを使用して照会するリモートコンピューター名を指定します。既存のCIMセッションを使う場合は-CimSessionを指定します。",
           "example": "Get-CimInstance Win32_OperatingSystem -ComputerName SERVER01"
         },
         {
@@ -13250,11 +13250,11 @@
       "shell": "PowerShell",
       "name": "Get-ComputerRestorePoint",
       "title": "システムの復元ポイント確認",
-      "description": "利用可能なシステム復元ポイントの情報を取得します。",
+      "description": "ローカルコンピューターで利用可能なシステム復元ポイントの情報を取得します。復元ポイントが存在しない場合は結果が返りません。",
       "syntax": "Get-ComputerRestorePoint",
-      "usage": "復元ポイントの作成日時や説明、シーケンス番号の確認。",
+      "usage": "システムの復元を実行する前に、利用可能な復元ポイントと作成日時を確認します。",
       "example": "Get-ComputerRestorePoint | Select-Object SequenceNumber,Description,CreationTime",
-      "caution": "システムの復元が無効な場合や復元ポイントが存在しない場合は結果がありません。-RestorePointでシーケンス番号を指定して絞り込めます。対象コンピューターを指定する-ComputerNameパラメーターはありません。復元の実行は別操作です。",
+      "caution": "復元ポイントの一覧取得のみを行います。システムの保護が無効、または復元ポイントが作成されていない場合は情報がありません。",
       "privilege": "該当機能の管理権限とPowerShellモジュールが必要",
       "windows": [
         "Windows 10",
@@ -13270,13 +13270,7 @@
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-computerrestorepoint",
-      "options": [
-        {
-          "parameter": "-RestorePoint",
-          "description": "指定した復元ポイントの情報を取得します。",
-          "example": "Get-ComputerRestorePoint -RestorePoint 12"
-        }
-      ]
+      "options": []
     },
     {
       "id": "PS-184",
