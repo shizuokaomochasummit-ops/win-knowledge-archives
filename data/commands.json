@@ -422,10 +422,10 @@
       "name": "chkdsk",
       "title": "ファイルシステムの検査",
       "description": "ボリュームのファイルシステムエラーを検査します。",
-      "syntax": "chkdsk C:",
+      "syntax": "chkdsk [<ボリューム>[[<パス>]<ファイル名>]] [/f] [/v] [/r] [/x] [/i] [/c] [/l[:<サイズ>]] [/b] [/scan] [/forceofflinefix] [/perf] [/spotfix] [/sdcleanup] [/offlinescanandfix] [/freeorphanedchains] [/markclean] [/?]",
       "usage": "ディスク・ファイルシステム異常の初期確認。",
-      "example": "chkdsk C:",
-      "caution": "/f は修復を行い、再起動時実行になる場合があります。/r は長時間かかり、ストレージに負荷をかけます。実行前にバックアップと保守計画を確認してください。",
+      "example": "chkdsk C:\nchkdsk C: /scan\nchkdsk C: /scan /forceofflinefix\nchkdsk C: /f\nchkdsk D: /r\nchkdsk D: /b",
+      "caution": "管理者権限が必要です。パラメーターなしは状態表示のみで修復しません。/f・/r・/x・/bは修復を伴います。使用中のボリュームはロックできず、システムボリュームでは再起動時の検査を求められる場合があります。/scan・/forceofflinefix・/perfはNTFS用で、後者2つは/scanと併用します。/i・/c・/lもNTFS用です。/bは不良クラスター一覧をクリアして再スキャンし、/rの機能を含みます。ローカルディスク専用です。修復前に重要データをバックアップし、容量や障害状況に応じて実行計画を立ててください。",
       "privilege": "修復オプションは管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -442,24 +442,74 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/chkdsk",
       "options": [
         {
+          "parameter": "/f",
+          "description": "ファイルシステムのエラーを修正します。ボリュームをロックできない場合は次回再起動時の検査を求められます。",
+          "example": "chkdsk C: /f"
+        },
+        {
+          "parameter": "/r",
+          "description": "不良セクターを特定し、読み取り可能な情報の回復を試みます。/fの機能を含みます。",
+          "example": "chkdsk D: /r"
+        },
+        {
+          "parameter": "/x",
+          "description": "必要に応じてボリュームを強制的にマウント解除します。/fの機能を含みます。",
+          "example": "chkdsk D: /x"
+        },
+        {
           "parameter": "/scan",
           "description": "NTFSボリュームをオンラインでスキャンします。",
           "example": "chkdsk C: /scan"
         },
         {
-          "parameter": "/f",
-          "description": "ファイルシステムエラーを修復します。ボリュームをロックできない場合は再起動時に実行されることがあります。",
-          "example": "chkdsk C: /f"
+          "parameter": "/forceofflinefix",
+          "description": "NTFS用。/scanと併用し、オンライン修復を行わず検出した問題をオフライン修復用にキューへ登録します。",
+          "example": "chkdsk C: /scan /forceofflinefix"
         },
         {
-          "parameter": "/r",
-          "description": "不良セクターを探し、読み取り可能な情報の回復を試みます。/fの機能も含み、時間がかかります。",
-          "example": "chkdsk D: /r"
+          "parameter": "/perf",
+          "description": "NTFS用。/scanと併用し、より多くのシステムリソースを使用してスキャンを高速化します。他の処理の性能に影響する場合があります。",
+          "example": "chkdsk C: /scan /perf"
         },
         {
-          "parameter": "/x",
-          "description": "必要に応じてボリュームを強制的にマウント解除します。/fの機能も含みます。",
-          "example": "chkdsk D: /x"
+          "parameter": "/spotfix",
+          "description": "NTFSボリュームでスポット修復を実行します。",
+          "example": "chkdsk C: /spotfix"
+        },
+        {
+          "parameter": "/b",
+          "description": "NTFS用。不良クラスター一覧をクリアして割り当て済み・空きクラスターを再スキャンします。/rの機能を含みます。",
+          "example": "chkdsk D: /b"
+        },
+        {
+          "parameter": "/i",
+          "description": "NTFS用。インデックスエントリの検査を簡略化し、実行時間を短縮します。",
+          "example": "chkdsk D: /i"
+        },
+        {
+          "parameter": "/c",
+          "description": "NTFS用。フォルダー構造内のサイクル検査を省略し、実行時間を短縮します。",
+          "example": "chkdsk D: /c"
+        },
+        {
+          "parameter": "/v",
+          "description": "検査中に各ディレクトリ内のファイル名を表示します。",
+          "example": "chkdsk D: /v"
+        },
+        {
+          "parameter": "/offlinescanandfix",
+          "description": "ボリュームのオフラインスキャンと修復を実行します。",
+          "example": "chkdsk D: /offlinescanandfix"
+        },
+        {
+          "parameter": "/l[:<サイズ>]",
+          "description": "NTFS用。ログファイルのサイズを指定します。サイズを省略すると現在のサイズを表示します。",
+          "example": "chkdsk C: /l:65536"
+        },
+        {
+          "parameter": "/?",
+          "description": "コマンドのヘルプを表示します。",
+          "example": "chkdsk /?"
         }
       ]
     },
