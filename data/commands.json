@@ -15432,6 +15432,289 @@
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dhcpserver/get-dhcpserverv4scope",
       "options": []
+    },
+    {
+      "id": "PS-235",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-Service",
+      "title": "Windowsサービス一覧の取得",
+      "description": "ローカルコンピューター上のWindowsサービスについて、サービス名、表示名、実行状態などを取得します。",
+      "syntax": "Get-Service [[-Name] <String[]>] [-DependentServices] [-RequiredServices]",
+      "usage": "停止中サービスや特定サービスの状態、依存関係を調査。",
+      "example": "Get-Service | Sort-Object Status,Name | Format-Table Status,Name,DisplayName -AutoSize",
+      "caution": "サービスの状態表示は取得時点の情報です。サービスが停止している理由や依存アプリケーションへの影響は別途確認してください。",
+      "privilege": "参照対象サービスの照会権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "service",
+        "Windows service",
+        "status",
+        "troubleshooting"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-service",
+      "options": []
+    },
+    {
+      "id": "PS-236",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-Process",
+      "title": "実行中プロセスの確認",
+      "description": "ローカルコンピューターで実行中のプロセスと、ID、CPU使用時間、メモリ使用量などを取得します。",
+      "syntax": "Get-Process [[-Name] <String[]>]",
+      "usage": "CPUやメモリを多く使用しているプロセス、プロセスIDの確認。",
+      "example": "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 15 Name,Id,CPU,@{N='MemoryMB';E={[math]::Round($_.WorkingSet64/1MB,1)}}",
+      "caution": "CPU値は累積使用時間であり瞬間的な使用率ではありません。プロセス終了はデータ消失やサービス停止につながるため、用途を確認してください。",
+      "privilege": "通常は一般ユーザー権限。全プロセスの詳細取得には追加権限が必要な場合があります。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "process",
+        "CPU",
+        "memory",
+        "performance"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-process",
+      "options": []
+    },
+    {
+      "id": "PS-237",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-WinEvent",
+      "title": "Windowsイベントログの検索",
+      "description": "WindowsイベントログやETWログからイベントを取得し、ログ名、イベントID、期間などで絞り込みます。",
+      "syntax": "Get-WinEvent -FilterHashtable <Hashtable[]> [-MaxEvents <Int64>]",
+      "usage": "System・Applicationログのエラーや警告をイベントID・期間で調査。",
+      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddHours(-24)} -MaxEvents 100",
+      "caution": "ログによっては管理者権限が必要です。大量ログの全件取得は避け、LogName・ID・期間などで絞り込んでください。",
+      "privilege": "対象イベントログの読み取り権限。ログによって管理者権限が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "event log",
+        "Event ID",
+        "System",
+        "Application",
+        "troubleshooting"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent",
+      "options": []
+    },
+    {
+      "id": "PS-238",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Restart-Service",
+      "title": "Windowsサービスの再起動",
+      "description": "指定したサービスを停止してから再起動します。",
+      "syntax": "Restart-Service -Name <String> [-Force] [-PassThru]",
+      "usage": "サービスが応答しない場合や設定変更後の再起動。",
+      "example": "Restart-Service -Name Spooler -WhatIf",
+      "caution": "実行すると対象サービスが一時停止し、依存サービスや利用中アプリケーションに影響する場合があります。まず-WhatIfで対象を確認してください。",
+      "privilege": "管理者権限または対象サービスの制御権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "service",
+        "restart",
+        "Spooler",
+        "recovery"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/restart-service",
+      "options": []
+    },
+    {
+      "id": "PS-239",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Set-Service",
+      "title": "Windowsサービス設定の変更",
+      "description": "サービスの状態、スタートアップ種別、表示名、説明などのプロパティを変更します。",
+      "syntax": "Set-Service -Name <String> [-StartupType <ServiceStartMode>] [-Status <String>] [-WhatIf]",
+      "usage": "サービスの起動種類や状態を変更。",
+      "example": "Set-Service -Name ExampleSvc -StartupType Manual -WhatIf",
+      "caution": "変更はサービスの起動・停止や自動起動に影響します。対象名と変更内容を確認し、可能なら-WhatIfで事前確認してください。",
+      "privilege": "管理者権限が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "service",
+        "startup type",
+        "configuration",
+        "management"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/set-service",
+      "options": []
+    },
+    {
+      "id": "PS-240",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-ScheduledTask",
+      "title": "タスクスケジューラ登録タスクの確認",
+      "description": "ローカルコンピューターに登録されたスケジュールタスクを取得します。",
+      "syntax": "Get-ScheduledTask [[-TaskName] <String[]>] [[-TaskPath] <String[]>]",
+      "usage": "タスク名、実行状態、登録パス、実行アカウントなどを調査。",
+      "example": "Get-ScheduledTask | Select-Object TaskPath,TaskName,State",
+      "caution": "タスク定義の取得だけでは、直近の実行結果や失敗理由は分かりません。必要に応じてGet-ScheduledTaskInfoやタスク履歴を確認してください。",
+      "privilege": "タスク定義の参照権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Task Scheduler",
+        "scheduled task",
+        "automation",
+        "startup"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/get-scheduledtask",
+      "options": []
+    },
+    {
+      "id": "PS-241",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-ScheduledTaskInfo",
+      "title": "スケジュールタスクの実行結果確認",
+      "description": "指定したスケジュールタスクの最終実行時刻、次回実行時刻、最終実行結果などを取得します。",
+      "syntax": "Get-ScheduledTaskInfo -TaskName <String> [-TaskPath <String>]",
+      "usage": "タスクが実行されたか、最終結果コードが成功かを確認。",
+      "example": "Get-ScheduledTask -TaskName 'BackupTask' | Get-ScheduledTaskInfo | Format-List *",
+      "caution": "LastTaskResultはタスクアクションの終了コード等を示します。原因特定にはタスク履歴やアクション先のログも確認してください。",
+      "privilege": "対象タスクの参照権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Task Scheduler",
+        "last run",
+        "task result",
+        "scheduled task"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/get-scheduledtaskinfo",
+      "options": []
+    },
+    {
+      "id": "PS-242",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-Counter",
+      "title": "パフォーマンスカウンターの取得",
+      "description": "ローカルまたはリモートコンピューターのWindowsパフォーマンスカウンター値を取得します。",
+      "syntax": "Get-Counter -Counter <String[]> [-SampleInterval <Int32>] [-MaxSamples <Int32>]",
+      "usage": "CPU、メモリ、ディスク、ネットワークなどの性能状況をサンプリング。",
+      "example": "Get-Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 2 -MaxSamples 5",
+      "caution": "カウンター名はOS言語や利用可能なカウンターセットに依存します。短時間のサンプルだけで継続的な性能問題を断定しないでください。",
+      "privilege": "パフォーマンスカウンターの参照権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "performance counter",
+        "CPU",
+        "memory",
+        "disk",
+        "monitoring"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-counter",
+      "options": []
+    },
+    {
+      "id": "PS-243",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-CimInstance",
+      "title": "WMI/CIM管理情報の取得",
+      "description": "CIMクラスのインスタンスを取得し、OS、ハードウェア、サービスなどの構成情報を照会します。",
+      "syntax": "Get-CimInstance [-ClassName] <String> [-ComputerName <String[]>]",
+      "usage": "OS情報やサービス構成、ハードウェア情報を照会。",
+      "example": "Get-CimInstance -ClassName Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber,LastBootUpTime",
+      "caution": "クラスによって取得できる情報や必要権限が異なります。リモート照会では接続方式、ファイアウォール、認証設定を確認してください。",
+      "privilege": "照会対象のCIMクラス・名前空間へのアクセス権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "CIM",
+        "WMI",
+        "hardware",
+        "OS information",
+        "inventory"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-ciminstance",
+      "options": []
+    },
+    {
+      "id": "PS-244",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-HotFix",
+      "title": "インストール済み更新プログラムの確認",
+      "description": "ローカルまたはリモートコンピューターにインストールされたWindows更新プログラム情報を取得します。",
+      "syntax": "Get-HotFix [-Id <String[]>] [-ComputerName <String[]>]",
+      "usage": "KB番号、説明、インストール日時などを確認。",
+      "example": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 20 HotFixID,Description,InstalledOn",
+      "caution": "全ての更新方式やパッケージがGet-HotFixに表示されるとは限りません。最新の累積更新状態はDISMやWindows Update関連情報も併せて確認してください。",
+      "privilege": "ローカルまたは対象コンピューターの更新情報を参照できる権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Windows Update",
+        "KB",
+        "hotfix",
+        "patch management"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-hotfix",
+      "options": []
     }
   ],
   "recipes": [
