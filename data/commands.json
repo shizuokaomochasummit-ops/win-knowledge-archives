@@ -7072,10 +7072,10 @@
       "name": "Get-EventLog",
       "title": "従来形式のイベントログ取得",
       "description": "ApplicationやSystemなどの従来形式イベントログからイベントを取得します。",
-      "syntax": "Get-EventLog -LogName System -Newest 20",
-      "usage": "旧来のイベントログ参照スクリプトやクラシックログの確認。",
-      "example": "Get-EventLog -LogName System -Newest 20 | Format-Table TimeGenerated,EntryType,Source,EventID,Message -Wrap",
-      "caution": "旧式のWin32 APIを使用し、非推奨です。新しいWindowsイベントログや詳細なフィルターにはGet-WinEventを優先してください。Get-EventLogはクラシックログ向けです。",
+      "syntax": "Get-EventLog [-LogName] <String> [[-InstanceId] <Int64[]>] [-ComputerName <String[]>] [-Newest <Int32>] [-After <DateTime>] [-Before <DateTime>] [-UserName <String[]>] [-Index <Int32[]>] [-EntryType <String[]>] [-Source <String[]>] [-Message <String>] [-AsBaseObject]\nGet-EventLog [-ComputerName <String[]>] -List [-AsString]",
+      "usage": "Windowsのクラシックイベントログ（Application、System、Securityなど）の互換調査に使用します。新しいWindowsイベントログの検索はGet-WinEventを優先してください。",
+      "example": "Get-EventLog -List\nGet-EventLog -LogName System -Newest 100 -EntryType Error\nGet-EventLog -LogName System -After (Get-Date).AddHours(-24) -Before (Get-Date)\nGet-EventLog -LogName System -InstanceId 6008\nGet-EventLog -LogName System -Newest 1000 | Group-Object Source | Sort-Object Count -Descending\nGet-EventLog -LogName System -ComputerName SERVER01 -Newest 50",
+      "caution": "非推奨のWin32 APIを使用する旧式コマンドレットで、クラシックイベントログのみを対象とします。MicrosoftはGet-WinEventを推奨しています。Get-EventLogはWindows PowerShellで利用するコマンドレットであり、PowerShell 7以降ではWindows上でも利用できない場合があります。-Afterと-Beforeで指定した境界時刻は結果に含まれません。",
       "privilege": "ログの種類・アクセス権により管理者権限が必要",
       "windows": [
         "Windows PowerShell 5.1（Windows）"
@@ -7094,28 +7094,63 @@
       "options": [
         {
           "parameter": "-List",
-          "description": "ローカルコンピューターで利用可能な従来形式のイベントログ一覧を表示します。",
+          "description": "利用可能なクラシックイベントログの一覧を表示します。",
           "example": "Get-EventLog -List"
         },
         {
-          "parameter": "-LogName <ログ名>",
-          "description": "Application、Systemなど取得対象のログ名を指定します。",
-          "example": "Get-EventLog -LogName Application"
+          "parameter": "-LogName",
+          "description": "取得対象のイベントログ名を指定します。",
+          "example": "Get-EventLog -LogName System -Newest 20"
         },
         {
-          "parameter": "-Newest <件数>",
-          "description": "新しいイベントから指定件数を取得します。",
-          "example": "Get-EventLog -LogName System -Newest 50"
+          "parameter": "-Newest",
+          "description": "新しいイベントから最大件数を指定します。",
+          "example": "Get-EventLog -LogName Application -Newest 100"
         },
         {
-          "parameter": "-EntryType <種類>",
-          "description": "Error、Warning、Informationなどの種類で絞り込みます。",
-          "example": "Get-EventLog -LogName System -EntryType Error"
+          "parameter": "-InstanceId",
+          "description": "イベントのInstanceIdで絞り込みます。イベントビューアーのEvent IDと値の扱いが異なる場合があるため確認してください。",
+          "example": "Get-EventLog -LogName System -InstanceId 6008"
         },
         {
-          "parameter": "-After / -Before <日時>",
-          "description": "指定日時より後／前に記録されたイベントに絞り込みます。",
+          "parameter": "-EntryType",
+          "description": "Error、Warning、Information、SuccessAudit、FailureAuditなどで絞り込みます。",
+          "example": "Get-EventLog -LogName System -EntryType Error,Warning"
+        },
+        {
+          "parameter": "-After / -Before",
+          "description": "指定日時より後／前のイベントを取得します。指定した境界時刻自体は含まれません。",
           "example": "Get-EventLog -LogName System -After (Get-Date).AddDays(-1)"
+        },
+        {
+          "parameter": "-Source",
+          "description": "イベントのソース名で絞り込みます。ワイルドカードを使用できます。",
+          "example": "Get-EventLog -LogName System -Source 'Service Control Manager'"
+        },
+        {
+          "parameter": "-Message",
+          "description": "イベントメッセージに含まれる文字列で絞り込みます。ワイルドカードを使用できます。",
+          "example": "Get-EventLog -LogName System -Message '*unexpected shutdown*'"
+        },
+        {
+          "parameter": "-UserName",
+          "description": "イベントに関連付けられたユーザー名で絞り込みます。",
+          "example": "Get-EventLog -LogName Security -UserName 'NT AUTHORITY\\SYSTEM'"
+        },
+        {
+          "parameter": "-ComputerName",
+          "description": "取得元のリモートコンピューターを指定します。PowerShell Remotingの構成は不要ですが、接続先のアクセス許可やファイアウォール設定が必要です。",
+          "example": "Get-EventLog -LogName System -ComputerName SERVER01 -Newest 50"
+        },
+        {
+          "parameter": "-Index",
+          "description": "イベントログ内のインデックス番号で対象イベントを指定します。",
+          "example": "Get-EventLog -LogName System -Index 12345"
+        },
+        {
+          "parameter": "-AsBaseObject",
+          "description": "拡張PSObjectではなく標準のEventLogEntryオブジェクトを返します。",
+          "example": "Get-EventLog -LogName System -Newest 1 -AsBaseObject"
         }
       ]
     },
