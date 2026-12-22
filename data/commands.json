@@ -5038,10 +5038,10 @@
       "shell": "PowerShell",
       "name": "Get-PnpDevice",
       "title": "PnPデバイスの状態確認",
-      "description": "接続されているPnPデバイスの状態、クラス、名前などを取得します。",
+      "description": "PnPデバイスの状態、クラス、名前、インスタンスIDなどを取得します。現在接続中の機器だけでなく、過去に接続されたデバイスも条件に応じて確認できます。",
       "syntax": "Get-PnpDevice",
       "usage": "デバイスマネージャーのエラー、認識しない周辺機器、ドライバー障害の調査。",
-      "example": "Get-PnpDevice -PresentOnly | Format-Table Status,Class,FriendlyName,InstanceId",
+      "example": "Get-PnpDevice -PresentOnly | Format-Table Status,Class,FriendlyName,InstanceId; Get-PnpDevice -Status ERROR | Format-List *",
       "caution": "デバイスの無効化・削除は周辺機器やネットワーク接続を利用不能にする場合があります。参照結果を先に確認してください。",
       "privilege": "参照は一般権限で可能な場合があります",
       "windows": [
@@ -5073,6 +5073,11 @@
           "parameter": "-Status",
           "description": "デバイス状態で絞り込みます。",
           "example": "Get-PnpDevice -Status ERROR"
+        },
+        {
+          "parameter": "-InstanceId",
+          "description": "デバイスインスタンスIDを指定して対象を絞り込みます。",
+          "example": "Get-PnpDevice -InstanceId 'PCI\\VEN_8086&DEV_XXXX'"
         }
       ]
     },
@@ -12272,6 +12277,131 @@
           "parameter": "-DevicePath",
           "description": "取り外すイメージに関連付けられたデバイスパスを指定します。",
           "example": "Dismount-DiskImage -DevicePath '\\\\.\\CDROM0'"
+        }
+      ]
+    },
+    {
+      "id": "PS-170",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-PrintConfiguration",
+      "title": "プリンターの印刷設定取得",
+      "description": "指定したプリンターの印刷構成設定を取得します。両面印刷、カラー、用紙、解像度などの設定確認に使用します。",
+      "syntax": "Get-PrintConfiguration [-PrinterName] <String[]>",
+      "usage": "特定プリンターだけ印刷設定が異なる、両面印刷やカラー設定が反映されないなどの問題を調査します。",
+      "example": "Get-Printer | ForEach-Object { Get-PrintConfiguration -PrinterName $_.Name } | Format-List",
+      "caution": "取得される設定項目はプリンタードライバーと機器の機能に依存します。アプリケーション側の印刷設定とは異なる場合があります。",
+      "privilege": "PrintManagementモジュールが必要です。参照権限は印刷サーバーの構成に依存します。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "PrintConfiguration",
+        "プリンター",
+        "印刷設定",
+        "両面印刷",
+        "カラー"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/printmanagement/get-printconfiguration",
+      "options": [
+        {
+          "parameter": "-PrinterName",
+          "description": "設定を取得するプリンター名を指定します。",
+          "example": "Get-PrintConfiguration -PrinterName 'Office Printer'"
+        },
+        {
+          "parameter": "-ComputerName",
+          "description": "プリンターを管理するリモートコンピューターを指定します。",
+          "example": "Get-PrintConfiguration -ComputerName 'PRINT01' -PrinterName 'Office Printer'"
+        }
+      ]
+    },
+    {
+      "id": "PS-171",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-PartitionSupportedSize",
+      "title": "パーティションの拡張可能サイズ確認",
+      "description": "指定したパーティションでサポートされる最小・最大サイズを取得します。",
+      "syntax": "Get-PartitionSupportedSize -DiskNumber <UInt32> -PartitionNumber <UInt32>",
+      "usage": "ボリューム拡張ができない場合に、後続の未割り当て領域や拡張可能な上限を確認します。",
+      "example": "Get-PartitionSupportedSize -DiskNumber 0 -PartitionNumber 3 | Format-List SizeMin,SizeMax",
+      "caution": "このコマンドはサイズの確認のみです。実際の拡張ではパーティション配置、回復パーティション、バックアップ、ファイルシステム制約を確認してください。",
+      "privilege": "Storageモジュールが必要です。管理者権限が必要な場合があります。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Partition",
+        "SizeMax",
+        "ボリューム拡張",
+        "未割り当て領域",
+        "ディスク管理"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/storage/get-partitionsupportedsize",
+      "options": [
+        {
+          "parameter": "-DiskNumber",
+          "description": "対象ディスクの番号を指定します。",
+          "example": "Get-PartitionSupportedSize -DiskNumber 0 -PartitionNumber 3"
+        },
+        {
+          "parameter": "-PartitionNumber",
+          "description": "対象パーティションの番号を指定します。",
+          "example": "Get-PartitionSupportedSize -DiskNumber 0 -PartitionNumber 3"
+        }
+      ]
+    },
+    {
+      "id": "PS-172",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-WmiObject",
+      "title": "旧WMI方式によるシステム情報取得",
+      "description": "Windows Management Instrumentation（WMI）を使用してローカルまたはリモートの管理情報を取得する旧来のPowerShellコマンドレットです。",
+      "syntax": "Get-WmiObject -Class <String> [-ComputerName <String[]>] [-Namespace <String>]",
+      "usage": "Windows PowerShell 5.1以前の既存スクリプトや旧環境で、Win32クラスを用いたハードウェア・OS・サービス情報の調査に使用します。新規スクリプトではGet-CimInstanceを推奨します。",
+      "example": "Get-WmiObject -Class Win32_OperatingSystem | Select-Object Caption,Version,LastBootUpTime; Get-WmiObject -Class Win32_ComputerSystem -ComputerName PC01 | Select-Object Manufacturer,Model",
+      "caution": "Windows PowerShell 5.1以前のレガシーコマンドレットです。PowerShell 7以降では利用できません。リモート接続は従来型DCOMを使用するため、ファイアウォールや権限設定の影響を受けます。新規用途ではGet-CimInstanceを使用してください。",
+      "privilege": "取得対象のWMI名前空間・クラスとリモート接続方式に応じたアクセス権が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "WMI",
+        "Win32",
+        "旧スクリプト",
+        "ハードウェア情報",
+        "Get-CimInstance移行"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-wmiobject",
+      "options": [
+        {
+          "parameter": "-Class",
+          "description": "取得するWMIクラス名を指定します。",
+          "example": "Get-WmiObject -Class Win32_OperatingSystem"
+        },
+        {
+          "parameter": "-ComputerName",
+          "description": "WMI情報を取得するリモートコンピューター名を指定します。",
+          "example": "Get-WmiObject -Class Win32_BIOS -ComputerName PC01"
+        },
+        {
+          "parameter": "-Namespace",
+          "description": "WMI名前空間を指定します。",
+          "example": "Get-WmiObject -Namespace 'root\\cimv2' -Class Win32_Processor"
         }
       ]
     }
