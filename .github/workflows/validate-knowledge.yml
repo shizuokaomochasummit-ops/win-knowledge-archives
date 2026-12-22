@@ -125,8 +125,15 @@ jobs:
                   raise SystemExit(f"エラー: コマンド種別が不正です: {command_id}")
               if item.get("shell") not in ("CMD", "PowerShell"):
                   raise SystemExit(f"エラー: シェル種別が不正です: {command_id}")
-              if not str(item.get("sourceUrl", "")).startswith("https://learn.microsoft.com/"):
-                  raise SystemExit(f"エラー: Microsoft Learn以外の参照URLです: {command_id}")
+              from urllib.parse import urlparse
+              source_url = str(item.get("sourceUrl", ""))
+              source_host = (urlparse(source_url).hostname or "").lower()
+              allowed_official_hosts = ("learn.microsoft.com", "support.microsoft.com")
+              if not source_url.startswith("https://") or not any(
+                  source_host == host or source_host.endswith("." + host)
+                  for host in allowed_official_hosts
+              ):
+                  raise SystemExit(f"エラー: Microsoft公式以外の参照URLです: {command_id}")
               options = item.get("options", [])
               if not isinstance(options, list):
                   raise SystemExit(f"エラー: options が配列ではありません: {command_id}")
