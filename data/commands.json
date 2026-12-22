@@ -991,7 +991,7 @@
       "name": "Get-NetAdapter",
       "title": "ネットワークアダプター情報",
       "description": "ネットワークアダプターの名前、状態、リンク速度、MACアドレス、物理/仮想区分などを取得します。非表示NICや特定状態のNICも確認できます。",
-      "syntax": "Get-NetAdapter",
+      "syntax": "Get-NetAdapter [[-Name] <String[]>] [-IncludeHidden] [-Physical] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-NetAdapter -InterfaceDescription <String[]> [-IncludeHidden] [-Physical] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-NetAdapter -InterfaceIndex <UInt32[]> [-IncludeHidden] [-Physical] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]",
       "usage": "NIC認識・リンク状態の確認。",
       "example": "Get-NetAdapter -IncludeHidden | Format-Table Name,Status,LinkSpeed,MacAddress,InterfaceDescription",
       "caution": "仮想NICやチーミング構成では表示内容が異なります。",
@@ -1012,23 +1012,33 @@
       "options": [
         {
           "parameter": "-Name",
-          "description": "アダプター名で絞り込みます。",
-          "example": "Get-NetAdapter -Name Ethernet"
+          "description": "ネットワークアダプター名を指定します。ワイルドカードを使用できます。",
+          "example": "Get-NetAdapter -Name '*'"
+        },
+        {
+          "parameter": "-IncludeHidden",
+          "description": "通常は表示されない非表示アダプターも含めます。",
+          "example": "Get-NetAdapter -Name '*' -IncludeHidden"
         },
         {
           "parameter": "-Physical",
           "description": "物理ネットワークアダプターに限定します。",
-          "example": "Get-NetAdapter -Physical"
-        },
-        {
-          "parameter": "-IncludeHidden",
-          "description": "非表示のネットワークアダプターも含めます。",
-          "example": "Get-NetAdapter -IncludeHidden"
+          "example": "Get-NetAdapter -Name '*' -Physical"
         },
         {
           "parameter": "-InterfaceDescription",
-          "description": "デバイスのインターフェイス説明で絞り込みます。",
+          "description": "デバイスのインターフェイス説明で対象を指定します。",
           "example": "Get-NetAdapter -InterfaceDescription '*Intel*'"
+        },
+        {
+          "parameter": "-InterfaceIndex",
+          "description": "インターフェイスインデックスで対象を指定します。",
+          "example": "Get-NetAdapter -InterfaceIndex 12"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッション経由でリモートコンピューターのアダプター情報を取得します。",
+          "example": "$s = New-CimSession -ComputerName 'SERVER01'; Get-NetAdapter -CimSession $s"
         }
       ]
     },
@@ -3745,7 +3755,7 @@
       "name": "Get-NetAdapterStatistics",
       "title": "ネットワークアダプター通信統計の確認",
       "description": "ネットワークアダプターの送受信バイト数やエラー・破棄数を取得します。",
-      "syntax": "Get-NetAdapterStatistics",
+      "syntax": "Get-NetAdapterStatistics [[-Name] <String[]>] [-IncludeHidden] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]\nGet-NetAdapterStatistics -InterfaceDescription <String[]> [-IncludeHidden] [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob]",
       "usage": "NICの通信エラー、破棄、通信量の確認。",
       "example": "Get-NetAdapterStatistics | Format-Table Name,ReceivedBytes,SentBytes,ReceivedPacketErrors,OutboundPacketErrors",
       "caution": "累積カウンターのため、単一時点の値だけで障害原因を断定せず、時間を空けて差分を確認してください。",
@@ -3767,13 +3777,23 @@
       "options": [
         {
           "parameter": "-Name",
-          "description": "アダプター名で対象を指定します。",
-          "example": "Get-NetAdapterStatistics -Name Ethernet"
+          "description": "統計情報を取得するネットワークアダプター名を指定します。",
+          "example": "Get-NetAdapterStatistics -Name 'Ethernet'"
+        },
+        {
+          "parameter": "-InterfaceDescription",
+          "description": "インターフェイス説明で対象アダプターを指定します。",
+          "example": "Get-NetAdapterStatistics -InterfaceDescription '*Intel*'"
         },
         {
           "parameter": "-IncludeHidden",
-          "description": "非表示アダプターを含めます。",
+          "description": "非表示アダプターも対象に含めます。",
           "example": "Get-NetAdapterStatistics -IncludeHidden"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッション経由でリモートコンピューターの統計情報を取得します。",
+          "example": "$s = New-CimSession -ComputerName 'SERVER01'; Get-NetAdapterStatistics -CimSession $s"
         }
       ]
     },
@@ -5126,10 +5146,10 @@
       "name": "pnputil",
       "title": "デバイスドライバーの確認・管理",
       "description": "PnPデバイスとドライバーパッケージを列挙・追加・削除・エクスポートし、対応するWindowsバージョンではデバイスの再スキャンや有効・無効化なども行います。",
-      "syntax": "pnputil [/add-driver <ファイル.inf | *.inf> [/subdirs] [/install] [/reboot] | /delete-driver <oem#.inf> [/uninstall] [/force] [/reboot] | /export-driver <oem#.inf | *> <保存先> | /enum-drivers [/class <名前|GUID>] [/files] | /enum-devices [オプション] | /?]",
+      "syntax": "pnputil /add-driver <ファイル.inf | *.inf> [/subdirs] [/install] [/reboot]\npnputil /delete-driver <oem#.inf> [/uninstall] [/force] [/reboot]\npnputil /export-driver <oem#.inf | *> <保存先>\npnputil /enum-drivers [/class <名前|GUID>] [/files]\npnputil /enum-devices [オプション]\npnputil /disable-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /enable-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /restart-device <インスタンスID | /deviceid <デバイスID>> [オプション]\npnputil /scan-devices\npnputil /?",
       "usage": "ドライバー競合、更新後のデバイス不具合、ドライバーパッケージのバックアップや入れ替え。",
-      "example": "pnputil /enum-drivers\npnputil /enum-devices /connected",
-      "caution": "/delete-driverはドライバーパッケージを削除します。/uninstall・/forceは使用中デバイスの機能に影響する場合があります。/add-driver /installもドライバーを導入・更新します。まず/enum-driversや/enum-devicesで対象を確認し、復旧用ドライバーを確保してください。オプションの対応状況はWindowsのバージョンで異なります。",
+      "example": "pnputil /enum-devices /problem\npnputil /enum-drivers\npnputil /scan-devices",
+      "caution": "管理者権限で実行してください。/disable-device、/enable-device、/restart-deviceなどの対応オプションや利用可能な機能はWindowsのバージョンにより異なります。/forceは重要なシステム機能を提供するデバイスにも影響するため慎重に使用してください。",
       "privilege": "列挙は一般権限で可能な場合あり。変更には管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -18860,6 +18880,94 @@
           "parameter": "-ComputerName / -CimSession",
           "description": "対象コンピューターを指定するか、CIMセッション経由で処理します。",
           "example": "Set-PrinterProperty -PrinterName 'Office Printer' -PropertyName 'Config:PropertyName' -Value 'True' -ComputerName 'PRINT01' -WhatIf"
+        }
+      ]
+    },
+    {
+      "id": "PS-344",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Disable-PnpDevice",
+      "title": "PnPデバイスの無効化",
+      "description": "指定したPlug and Playデバイスを無効化します。",
+      "syntax": "Disable-PnpDevice [-InstanceId] <String[]> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob] [-PassThru] [-WhatIf] [-Confirm]\nDisable-PnpDevice -InputObject <CimInstance[]> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob] [-PassThru] [-WhatIf] [-Confirm]",
+      "usage": "問題のあるデバイスを一時的に無効化して切り分ける場合に使用します。",
+      "example": "Get-PnpDevice -Class Net; Disable-PnpDevice -InstanceId '<確認したInstanceId>' -WhatIf",
+      "caution": "管理者権限が必要です。ネットワークアダプターなどを無効化すると接続が切れる場合があります。InstanceIdを確認し、まず-WhatIfで対象を確認してください。",
+      "privilege": "管理者権限が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "デバイス無効化",
+        "PnP",
+        "デバイスマネージャー",
+        "Disable-PnpDevice"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/pnpdevice/disable-pnpdevice",
+      "options": [
+        {
+          "parameter": "-InstanceId",
+          "description": "無効化するデバイスのインスタンスIDを指定します。",
+          "example": "Disable-PnpDevice -InstanceId '<InstanceId>' -WhatIf"
+        },
+        {
+          "parameter": "-InputObject",
+          "description": "Get-PnpDeviceなどで取得したCIMデバイスオブジェクトを指定します。",
+          "example": "Get-PnpDevice -Status ERROR | Disable-PnpDevice -WhatIf"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッション経由でリモートコンピューターのデバイスを操作します。",
+          "example": "$s = New-CimSession -ComputerName 'PC01'; Disable-PnpDevice -InstanceId '<InstanceId>' -CimSession $s -WhatIf"
+        }
+      ]
+    },
+    {
+      "id": "PS-345",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Enable-PnpDevice",
+      "title": "PnPデバイスの有効化",
+      "description": "無効化されているPlug and Playデバイスを有効化します。",
+      "syntax": "Enable-PnpDevice [-InstanceId] <String[]> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob] [-PassThru] [-WhatIf] [-Confirm]\nEnable-PnpDevice -InputObject <CimInstance[]> [-CimSession <CimSession[]>] [-ThrottleLimit <Int32>] [-AsJob] [-PassThru] [-WhatIf] [-Confirm]",
+      "usage": "誤操作や切り分け作業で無効化したデバイスを再び有効にする場合に使用します。",
+      "example": "Get-PnpDevice | Where-Object {$_.Problem -eq 22} | Enable-PnpDevice -WhatIf",
+      "caution": "管理者権限が必要です。対象デバイスを確認してから実行してください。ドライバーやハードウェアに問題が残っている場合、有効化しても正常動作しないことがあります。",
+      "privilege": "管理者権限が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "デバイス有効化",
+        "PnP",
+        "デバイスマネージャー",
+        "Enable-PnpDevice"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/pnpdevice/enable-pnpdevice",
+      "options": [
+        {
+          "parameter": "-InstanceId",
+          "description": "有効化するデバイスのインスタンスIDを指定します。",
+          "example": "Enable-PnpDevice -InstanceId '<InstanceId>' -WhatIf"
+        },
+        {
+          "parameter": "-InputObject",
+          "description": "Get-PnpDeviceなどで取得したCIMデバイスオブジェクトを指定します。",
+          "example": "Get-PnpDevice | Where-Object {$_.Problem -eq 22} | Enable-PnpDevice -WhatIf"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "CIMセッション経由でリモートコンピューターのデバイスを操作します。",
+          "example": "$s = New-CimSession -ComputerName 'PC01'; Enable-PnpDevice -InstanceId '<InstanceId>' -CimSession $s -WhatIf"
         }
       ]
     }
