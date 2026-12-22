@@ -20076,6 +20076,207 @@
           "example": "1,2,3,4,5 | Measure-Object -Average -StandardDeviation"
         }
       ]
+    },
+    {
+      "id": "PS-358",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Group-Object",
+      "title": "同じ値を持つオブジェクトをグループ化",
+      "description": "指定したプロパティの値ごとにオブジェクトを分類し、グループごとの件数や内容を確認します。イベントID別の発生数やサービス状態別の集計に便利です。",
+      "syntax": "Group-Object [[-Property] <Object[]>] [-NoElement] [-AsHashTable] [-AsString] [-InputObject <PSObject>] [-Culture <String>] [-CaseSensitive]",
+      "usage": "イベントログやプロセスなどをプロパティ別に分類します。既定ではグループごとの件数と元オブジェクトを含むGroupInfoを返します。",
+      "example": "Get-WinEvent -LogName System -MaxEvents 2000 | Group-Object Id | Sort-Object Count -Descending | Select-Object -First 20\nGet-Service | Group-Object Status\nGet-ChildItem C:\\Windows\\Logs -File -Recurse -ErrorAction SilentlyContinue | Group-Object Extension | Sort-Object Count -Descending\nGet-WinEvent -LogName System -MaxEvents 1000 | Group-Object ProviderName,Id | Sort-Object Count -Descending | Select-Object -First 20",
+      "caution": "複数プロパティを指定すると、指定順に階層的にグループ化します。-NoElementは元のオブジェクトをGroupsに保持せず、集計だけを行います。-AsHashTableはハッシュテーブルを返すため、通常のGroupInfoとは戻り値の扱いが異なります。-CaseSensitiveと-AsHashTableの組み合わせによる大文字小文字を区別したキー動作はPowerShell 7以降です。",
+      "privilege": "通常は不要（対象データの取得権限に依存）",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "group",
+        "aggregate",
+        "event id",
+        "provider",
+        "集計",
+        "分類"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/group-object",
+      "options": [
+        {
+          "parameter": "-Property",
+          "description": "グループ化の基準となるプロパティを指定します。複数指定できます。",
+          "example": "Get-WinEvent -LogName System -MaxEvents 500 | Group-Object ProviderName,Id"
+        },
+        {
+          "parameter": "-NoElement",
+          "description": "グループ内の元オブジェクトを保持せず、件数などの集計情報だけを返します。",
+          "example": "Get-Service | Group-Object Status -NoElement"
+        },
+        {
+          "parameter": "-AsHashTable",
+          "description": "グループ名をキーとするハッシュテーブルを返します。",
+          "example": "$groups = Get-Service | Group-Object Status -AsHashTable"
+        },
+        {
+          "parameter": "-AsString",
+          "description": "-AsHashTableと組み合わせ、ハッシュテーブルのキーを文字列として扱います。",
+          "example": "Get-Service | Group-Object Status -AsHashTable -AsString"
+        },
+        {
+          "parameter": "-CaseSensitive",
+          "description": "グループ化で大文字小文字を区別します。ハッシュテーブルとの組み合わせによるキーの区別はPowerShell 7以降です。",
+          "example": "'a','A','b' | Group-Object -CaseSensitive"
+        },
+        {
+          "parameter": "-Culture",
+          "description": "文字列の比較に使用するカルチャを指定します。",
+          "example": "Get-ChildItem | Group-Object Extension -Culture en-US"
+        }
+      ]
+    },
+    {
+      "id": "PS-359",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Select-Object",
+      "title": "オブジェクトやプロパティを選択",
+      "description": "必要なプロパティだけを取り出したり、先頭・末尾・指定位置のオブジェクトを選択したりします。調査結果の見やすい整形や件数制限に使用します。",
+      "syntax": "Select-Object [[-Property] <Object[]>] [-ExcludeProperty <String[]>] [-ExpandProperty <String>] [-Unique] [-Last <Int32>] [-First <Int32>] [-Skip <Int32>] [-Wait]\nSelect-Object [-Index <Int32[]>] [-Unique] [-Wait]\n# PowerShell 7.xでは追加パラメーターあり: -SkipLast, -SkipIndex, -CaseInsensitive",
+      "usage": "必要な項目だけを表示・保存します。-Firstや-Lastで件数を絞り、-ExpandPropertyでプロパティ内部の値を展開できます。",
+      "example": "Get-WinEvent -LogName System -MaxEvents 100 | Select-Object TimeCreated,Id,LevelDisplayName,ProviderName,Message\nGet-Process | Sort-Object CPU -Descending | Select-Object -First 10 ProcessName,Id,CPU\nGet-Service | Select-Object -Property Name,Status -Unique\nGet-ChildItem C:\\Windows\\Logs -File | Select-Object Name,Length,LastWriteTime\nGet-Process | Select-Object -ExpandProperty ProcessName -Unique",
+      "caution": "-Firstや-Indexをパイプラインで使用すると、必要件数に達した時点で上流コマンドの処理が停止する最適化があります。全件処理が必要な場合は-Waitを使用してください。-ExpandPropertyは指定プロパティの値を展開して返すため、元オブジェクトの他のプロパティは通常失われます。-SkipLast、-SkipIndex、-CaseInsensitiveはPowerShell 7系の機能であり、Windows PowerShell 5.1では使用できません。",
+      "privilege": "通常は不要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "select",
+        "property",
+        "first",
+        "last",
+        "unique",
+        "表示整形",
+        "抽出"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/select-object",
+      "options": [
+        {
+          "parameter": "-Property",
+          "description": "出力するプロパティを指定します。計算プロパティも指定できます。",
+          "example": "Get-Process | Select-Object ProcessName,Id,@{Name='MemoryMB';Expression={[math]::Round($_.WorkingSet64/1MB,1)}}"
+        },
+        {
+          "parameter": "-ExcludeProperty",
+          "description": "出力から除外するプロパティを指定します。",
+          "example": "Get-Process | Select-Object -Property * -ExcludeProperty Handles,Modules"
+        },
+        {
+          "parameter": "-ExpandProperty",
+          "description": "指定プロパティの値を展開して返します。",
+          "example": "Get-Process | Select-Object -ExpandProperty ProcessName -Unique"
+        },
+        {
+          "parameter": "-First / -Last",
+          "description": "先頭／末尾から指定件数のオブジェクトを選択します。",
+          "example": "Get-WinEvent -LogName System -MaxEvents 100 | Select-Object -First 10"
+        },
+        {
+          "parameter": "-Skip",
+          "description": "先頭から指定件数を読み飛ばします。",
+          "example": "Get-ChildItem | Select-Object -Skip 5 -First 10"
+        },
+        {
+          "parameter": "-Unique",
+          "description": "選択したプロパティ値またはオブジェクトの重複を除去します。比較は既定で大文字小文字を区別します。",
+          "example": "Get-Service | Select-Object Status -Unique"
+        },
+        {
+          "parameter": "-Index",
+          "description": "0から始まるインデックスでオブジェクトを選択します。",
+          "example": "Get-Process | Select-Object -Index 0,2,4"
+        },
+        {
+          "parameter": "-Wait",
+          "description": "-Firstや-Indexによる上流パイプラインの早期停止最適化を無効にします。",
+          "example": "Get-Process | Select-Object -First 5 -Wait"
+        },
+        {
+          "parameter": "-SkipLast / -SkipIndex / -CaseInsensitive",
+          "description": "PowerShell 7系で利用できる末尾スキップ、指定位置除外、大文字小文字を区別しない重複判定です。",
+          "example": "1..10 | Select-Object -SkipLast 2"
+        }
+      ]
+    },
+    {
+      "id": "PS-360",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "ForEach-Object",
+      "title": "パイプラインの各オブジェクトに処理を実行",
+      "description": "パイプラインで受け取った各オブジェクトに対して処理を実行します。プロパティ抽出、値の変換、複数ファイルの一括処理などに使用します。",
+      "syntax": "# Windows PowerShell 5.1 / PowerShell 7.x\nForEach-Object [-Process] <ScriptBlock[]> [-Begin <ScriptBlock>] [-End <ScriptBlock>] [-RemainingScripts <ScriptBlock[]>] [-InputObject <PSObject>] [-WhatIf] [-Confirm]\nForEach-Object [-MemberName] <String> [-ArgumentList <Object[]>] [-InputObject <PSObject>]\n# PowerShell 7.0以降\nForEach-Object -Parallel <ScriptBlock> [-ThrottleLimit <Int32>] [-TimeoutSeconds <Int32>] [-AsJob] [-UseNewRunspace] [-InputObject <PSObject>]",
+      "usage": "通常は$_または$PSItemで現在のオブジェクトを参照します。Beginは開始時に1回、Processは各入力、Endは終了時に1回実行されます。",
+      "example": "Get-ChildItem C:\\Windows\\Logs -File | ForEach-Object {$_.FullName}\nGet-Process | ForEach-Object {[pscustomobject]@{Name=$_.ProcessName;MemoryMB=[math]::Round($_.WorkingSet64/1MB,1)}}\nGet-Content .\\servers.txt | ForEach-Object {Test-Connection -ComputerName $_ -Count 1 -Quiet}\nGet-ChildItem C:\\Logs -Filter *.log -File | ForEach-Object {Get-FileHash $_.FullName -Algorithm SHA256}\n1..5 | ForEach-Object -Begin {$sum=0} -Process {$sum += $_} -End {$sum}",
+      "caution": "-ParallelはPowerShell 7.0以降でのみ使用できます。並列処理はRunspace生成や同期の負荷があるため、小さな処理や大量の軽量処理では逐次処理より遅くなる場合があります。並列ブロックから外側の変数を参照するには$using:を使用します。-InputObjectに配列を直接渡すと配列全体が1オブジェクトとして扱われる場合があるため、コレクション処理ではパイプライン入力を推奨します。",
+      "privilege": "実行する処理に依存",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "foreach",
+        "pipeline",
+        "loop",
+        "parallel",
+        "一括処理",
+        "変換"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/foreach-object",
+      "options": [
+        {
+          "parameter": "-Process",
+          "description": "各入力オブジェクトに対して実行するスクリプトブロックを指定します。",
+          "example": "Get-Service | ForEach-Object {$_.Name}"
+        },
+        {
+          "parameter": "-Begin / -End",
+          "description": "入力処理の開始前／全入力処理の終了後に一度だけ実行する処理を指定します。",
+          "example": "1..5 | ForEach-Object -Begin {$sum=0} -Process {$sum+=$_} -End {$sum}"
+        },
+        {
+          "parameter": "-MemberName",
+          "description": "各オブジェクトのプロパティまたはメソッド名を指定する簡易構文です。",
+          "example": "Get-Process | ForEach-Object ProcessName"
+        },
+        {
+          "parameter": "-Parallel",
+          "description": "PowerShell 7.0以降で各入力を並列実行します。",
+          "example": "1..5 | ForEach-Object -Parallel {Start-Sleep -Seconds 1; $_ * 2}"
+        },
+        {
+          "parameter": "-ThrottleLimit",
+          "description": "並列実行時の同時実行数上限を指定します。PowerShell 7.0以降です。",
+          "example": "1..20 | ForEach-Object -Parallel {$_} -ThrottleLimit 4"
+        },
+        {
+          "parameter": "-TimeoutSeconds",
+          "description": "並列処理のタイムアウト秒数を指定します。PowerShell 7.0以降です。",
+          "example": "1..10 | ForEach-Object -Parallel {Start-Sleep 2} -TimeoutSeconds 5"
+        },
+        {
+          "parameter": "-AsJob",
+          "description": "並列処理をバックグラウンドジョブとして実行します。PowerShell 7.0以降です。",
+          "example": "1..10 | ForEach-Object -Parallel {$_ * 2} -AsJob"
+        }
+      ]
     }
   ],
   "recipes": [
