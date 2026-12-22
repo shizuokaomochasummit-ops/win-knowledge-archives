@@ -20404,6 +20404,193 @@
           "example": "Get-Process | Get-Member -Force"
         }
       ]
+    },
+    {
+      "id": "PS-363",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Format-List",
+      "title": "オブジェクトの詳細情報をリスト表示",
+      "description": "オブジェクトのプロパティを1項目ずつ縦に表示します。イベントログやプロセスなど、表形式では省略される詳細を確認する際に使用します。",
+      "syntax": "Format-List [[-Property] <Object[]>] [-GroupBy <Object>] [-View <String>] [-ShowError] [-DisplayError] [-Force] [-Expand <String>] [-InputObject <PSObject>]",
+      "usage": "障害調査で対象オブジェクトの全プロパティを確認したり、必要な項目だけを縦に表示したりします。",
+      "example": "Get-WinEvent -LogName System -MaxEvents 1 | Format-List -Property *\nGet-Process -Name svchost | Select-Object -First 1 | Format-List Id,ProcessName,Path,StartTime\nGet-Service | Format-List Name,Status,StartType",
+      "caution": "Format-Listの出力は表示用の書式オブジェクトです。後続処理でデータとして扱う場合は、Format-Listより前にSelect-Objectで必要なプロパティを選択してください。-Property *は大量の情報を出力する場合があります。",
+      "privilege": "通常は特別な権限不要。元データの取得に必要な権限は必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Format-List",
+        "fl",
+        "詳細表示",
+        "プロパティ",
+        "イベントログ",
+        "障害調査",
+        "PowerShell"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/format-list",
+      "options": [
+        {
+          "parameter": "-Property",
+          "description": "表示するプロパティを指定します。ワイルドカードや計算プロパティを使用できます。",
+          "example": "Get-Process | Format-List ProcessName,Id,WorkingSet64"
+        },
+        {
+          "parameter": "-GroupBy",
+          "description": "指定したプロパティ値で表示をグループ化します。",
+          "example": "Get-Service | Format-List -GroupBy Status"
+        },
+        {
+          "parameter": "-View",
+          "description": "登録済みの書式ビューを指定します。",
+          "example": "Get-Process | Format-List -View *"
+        },
+        {
+          "parameter": "-Force",
+          "description": "通常は表示されない情報も含めて書式化します。",
+          "example": "Get-Process | Format-List -Force"
+        },
+        {
+          "parameter": "-Expand",
+          "description": "コレクションや文字列などの展開方法を指定します。",
+          "example": "Get-Process | Format-List -Expand Both"
+        }
+      ]
+    },
+    {
+      "id": "PS-364",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Format-Table",
+      "title": "調査結果を表形式で表示",
+      "description": "オブジェクトを指定した列で表形式に整形します。イベントログ、サービス、プロセス、ディスクなど複数項目を一覧比較する際に便利です。",
+      "syntax": "Format-Table [[-Property] <Object[]>] [-AutoSize] [-RepeatHeader] [-HideTableHeaders] [-Wrap] [-GroupBy <Object>] [-View <String>] [-ShowError] [-DisplayError] [-Force] [-Expand <String>] [-InputObject <PSObject>]",
+      "usage": "一覧性を重視して必要な列だけを表示します。長いメッセージやパスを含む場合は-Wrapを使用し、画面幅に合わせて調整します。",
+      "example": "Get-WinEvent -LogName System -MaxEvents 30 | Format-Table TimeCreated,Id,LevelDisplayName,ProviderName -AutoSize\nGet-Service | Format-Table Status,Name,DisplayName -GroupBy Status\nGet-Process | Format-Table ProcessName,Id,CPU,WorkingSet64 -AutoSize",
+      "caution": "Format-Tableは表示専用です。CSV保存や後続のデータ加工にはFormat-Tableの出力を渡さず、元のオブジェクトにSelect-Objectを使用してください。-AutoSizeは全入力を調べるため、大量データや継続的なパイプラインでは遅延・メモリ使用が増える場合があります。",
+      "privilege": "通常は特別な権限不要。元データの取得に必要な権限は必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Format-Table",
+        "ft",
+        "表形式",
+        "一覧表示",
+        "イベントログ",
+        "サービス",
+        "プロセス",
+        "障害調査"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/format-table",
+      "options": [
+        {
+          "parameter": "-Property",
+          "description": "表に表示する列を指定します。計算プロパティも指定できます。",
+          "example": "Get-Process | Format-Table ProcessName,@{Name='MemoryMB';Expression={[math]::Round($_.WorkingSet64/1MB,1)}}"
+        },
+        {
+          "parameter": "-AutoSize",
+          "description": "列幅を入力データに合わせて調整します。",
+          "example": "Get-Service | Format-Table Name,Status,DisplayName -AutoSize"
+        },
+        {
+          "parameter": "-Wrap",
+          "description": "列幅に収まらない文字列を折り返して表示します。",
+          "example": "Get-WinEvent -LogName System -MaxEvents 10 | Format-Table TimeCreated,Id,Message -Wrap"
+        },
+        {
+          "parameter": "-GroupBy",
+          "description": "指定したプロパティ値ごとに表をグループ化します。",
+          "example": "Get-Service | Format-Table Name,DisplayName -GroupBy Status"
+        },
+        {
+          "parameter": "-HideTableHeaders",
+          "description": "列見出しを表示しません。",
+          "example": "Get-Service | Format-Table Name,Status -HideTableHeaders"
+        },
+        {
+          "parameter": "-RepeatHeader",
+          "description": "複数ページ相当の長い出力で見出しを繰り返します。",
+          "example": "Get-Process | Format-Table -Property * -RepeatHeader"
+        }
+      ]
+    },
+    {
+      "id": "PS-365",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "ConvertTo-Html",
+      "title": "調査結果をHTMLレポートに変換",
+      "description": "PowerShellオブジェクトをブラウザーで表示できるHTMLページまたはHTML断片に変換します。イベントログやサービス一覧を簡易レポートとして共有する際に利用できます。",
+      "syntax": "ConvertTo-Html [[-Property] <Object[]>] [[-Body] <String[]>] [[-Head] <String[]>] [[-Title] <String>] [-InputObject <PSObject>] [-As <String>] [-CssUri <Uri>] [-PostContent <String[]>] [-PreContent <String[]>] [-Meta <Hashtable>] [-Charset <String>] [-Transitional]\n# Fragment parameter set\nConvertTo-Html [[-Property] <Object[]>] [-InputObject <PSObject>] [-As <String>] [-Fragment] [-PostContent <String[]>] [-PreContent <String[]>]",
+      "usage": "Select-Objectで列を絞ってからHTML化し、Out-Fileで保存します。HTMLは閲覧・共有用の報告書として使い、再処理用データはCSVやJSONで別途保存します。",
+      "example": "Get-WinEvent -FilterHashtable @{LogName='System';Level=2;StartTime=(Get-Date).AddDays(-1)} -MaxEvents 200 | Select-Object TimeCreated,Id,ProviderName,Message | ConvertTo-Html -Title 'System Error Events' -PreContent '<h1>System Error Events</h1>' | Out-File .\\SystemErrors.html -Encoding utf8\nInvoke-Item .\\SystemErrors.html\n\n# HTML断片だけを生成\nGet-Service | Select-Object Name,Status | ConvertTo-Html -Fragment",
+      "caution": "複数オブジェクトを渡す場合、HTMLの列構成は最初のオブジェクトを基準に作成されます。プロパティ構成が異なるオブジェクトを混在させないでください。-FragmentはHTML全体ではなく断片だけを返します。-CssUriで外部CSSを指定すると、閲覧時にそのCSSへのアクセスが必要です。",
+      "privilege": "対象データの読み取り権限と、出力先への書き込み権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "ConvertTo-Html",
+        "HTML",
+        "レポート",
+        "イベントログ",
+        "報告書",
+        "Out-File",
+        "障害調査"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/convertto-html",
+      "options": [
+        {
+          "parameter": "-Property",
+          "description": "HTMLに出力するプロパティを指定します。",
+          "example": "Get-Service | ConvertTo-Html -Property Name,Status,DisplayName"
+        },
+        {
+          "parameter": "-Title",
+          "description": "HTMLページのタイトルを指定します。",
+          "example": "Get-Service | ConvertTo-Html -Title 'Service Inventory'"
+        },
+        {
+          "parameter": "-As",
+          "description": "TableまたはList形式を指定します。既定値はTableです。",
+          "example": "Get-Service | ConvertTo-Html -As List"
+        },
+        {
+          "parameter": "-Fragment",
+          "description": "HTML文書全体ではなく、表やリストの断片だけを出力します。",
+          "example": "Get-Process | ConvertTo-Html -Fragment"
+        },
+        {
+          "parameter": "-PreContent / -PostContent",
+          "description": "HTMLデータの前後に見出しや説明文を追加します。",
+          "example": "Get-Service | ConvertTo-Html -PreContent '<h2>Services</h2>'"
+        },
+        {
+          "parameter": "-Head / -Body",
+          "description": "HTMLのHEAD要素やBODY要素に追加する内容を指定します。",
+          "example": "Get-Service | ConvertTo-Html -Head '<style>table{border-collapse:collapse}</style>'"
+        },
+        {
+          "parameter": "-Charset",
+          "description": "HTML文書の文字セットを指定します。",
+          "example": "Get-Service | ConvertTo-Html -Charset 'utf-8'"
+        }
+      ]
     }
   ],
   "recipes": [
