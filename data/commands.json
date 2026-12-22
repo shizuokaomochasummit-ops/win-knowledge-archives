@@ -67,10 +67,10 @@
       "name": "ping",
       "title": "疎通確認",
       "description": "指定した宛先への応答を確認します。",
-      "syntax": "ping -n 4 8.8.8.8",
+      "syntax": "ping [/t] [/a] [/n <回数>] [/l <サイズ>] [/f] [/i <TTL>] [/v <TOS>] [/r <回数>] [/s <回数>] [/j <ホストリスト> | /k <ホストリスト>] [/w <タイムアウト>] [/R] [/S <送信元アドレス>] [/4] [/6] <宛先>",
       "usage": "IP到達性と応答時間を確認。",
-      "example": "ping -n 4 <宛先IPまたはホスト名>",
-      "caution": "ICMPが遮断されている環境では応答がなくても障害とは限りません。",
+      "example": "ping -n 4 192.0.2.10\nping -t 192.0.2.10\nping -4 example.com\nping -n 4 -w 2000 example.com",
+      "caution": "ICMPがファイアウォール等で遮断・制限されていると応答がなくてもサービス停止とは限りません。/tは連続送信なのでCtrl+Cで終了します。大きなパケットや大量送信はネットワークに負荷を与える場合があります。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -86,24 +86,24 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/ping",
       "options": [
         {
-          "parameter": "-n <回数>",
+          "parameter": "/n <回数>",
           "description": "送信するエコー要求の回数を指定します。",
-          "example": "ping -n 4 192.0.2.10"
+          "example": "ping /n 4 192.0.2.10"
         },
         {
-          "parameter": "-t",
+          "parameter": "/t",
           "description": "停止するまで連続して送信します。Ctrl+Cで終了します。",
-          "example": "ping -t 192.0.2.10"
+          "example": "ping /t 192.0.2.10"
         },
         {
-          "parameter": "-w <ミリ秒>",
-          "description": "応答を待つタイムアウト時間をミリ秒で指定します。",
-          "example": "ping -n 4 -w 2000 192.0.2.10"
+          "parameter": "/w <ミリ秒>",
+          "description": "各応答の待ち時間をミリ秒で指定します。",
+          "example": "ping /n 4 /w 2000 192.0.2.10"
         },
         {
-          "parameter": "-4 / -6",
+          "parameter": "/4 / /6",
           "description": "IPv4またはIPv6を使用します。",
-          "example": "ping -4 example.com"
+          "example": "ping /4 example.com"
         }
       ]
     },
@@ -161,10 +161,10 @@
       "name": "nslookup",
       "title": "DNS名前解決の確認",
       "description": "DNSサーバーに問い合わせて名前解決結果を表示します。",
-      "syntax": "nslookup example.com",
+      "syntax": "nslookup [-opt ...] [ホスト名 | -] [DNSサーバー]",
       "usage": "DNS障害・誤ったDNS応答の切り分け。",
-      "example": "nslookup <ホスト名>",
-      "caution": "社内DNSと外部DNSで結果が異なる場合があります。",
+      "example": "nslookup example.com\nnslookup -type=MX example.com\nnslookup example.com 192.0.2.53\nnslookup -type=AAAA example.com",
+      "caution": "既定のDNSサーバーへの問い合わせ結果を確認します。社内DNSと外部DNSでは応答が異なることがあります。対話モードではset type=などで問い合わせ条件を変更できます。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -181,13 +181,18 @@
       "options": [
         {
           "parameter": "-type=<種類>",
-          "description": "問い合わせるDNSレコードの種類を指定します（例：A、AAAA、MX、NS）。",
+          "description": "問い合わせるDNSレコードの種類を指定します（A、AAAA、MX、NS、TXT等）。",
           "example": "nslookup -type=MX example.com"
         },
         {
           "parameter": "<ホスト名> <DNSサーバー>",
-          "description": "問い合わせ先DNSサーバーを指定できます。",
+          "description": "問い合わせ先DNSサーバーを指定します。",
           "example": "nslookup example.com 192.0.2.53"
+        },
+        {
+          "parameter": "-debug",
+          "description": "応答の詳細なデバッグ情報を表示します。",
+          "example": "nslookup -debug example.com"
         }
       ]
     },
@@ -198,10 +203,10 @@
       "name": "netstat",
       "title": "通信ポート・接続状態の確認",
       "description": "TCP/UDP接続や待受ポートを表示します。",
-      "syntax": "netstat [-a] [-b] [-e] [-n] [-o] [-p <Protocol>] [-q] [-r] [-s] [<interval>]",
+      "syntax": "netstat [-a] [-b] [-e] [-f] [-n] [-o] [-p <プロトコル>] [-q] [-r] [-s] [<間隔>]",
       "usage": "接続先・待受ポート・PIDの調査。",
-      "example": "netstat -ano\nnetstat -anobq",
-      "caution": "-bは接続・待受ポートに関与する実行ファイルを表示しますが、時間がかかり、十分なアクセス許可がないと失敗する場合があります。PIDの確認にはtasklist /fi \"PID eq <番号>\"を使用します。",
+      "example": "netstat -ano\nnetstat -abno\nnetstat -r\nnetstat -s",
+      "caution": "-bは各接続・待ち受けポートに関係する実行ファイルを表示し、管理者権限が必要な場合があります。-oでPIDを確認し、tasklist /fi \"PID eq <番号>\"でプロセスを調べられます。-fは外部アドレスのFQDN表示を試みます。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -225,8 +230,8 @@
         },
         {
           "parameter": "-n",
-          "description": "アドレスとポート番号を数値で表示し、名前解決を抑制します。",
-          "example": "netstat -n"
+          "description": "アドレスとポートを数値で表示します。",
+          "example": "netstat -ano"
         },
         {
           "parameter": "-o",
@@ -235,13 +240,13 @@
         },
         {
           "parameter": "-b",
-          "description": "各接続・待ち受けポートを作成した実行ファイルを表示します。管理者権限が必要な場合があります。",
+          "description": "各接続・待ち受けポートに関係する実行ファイルを表示します。",
           "example": "netstat -abno"
         },
         {
-          "parameter": "-r",
-          "description": "ルーティングテーブルを表示します。",
-          "example": "netstat -r"
+          "parameter": "-r / -s",
+          "description": "ルーティングテーブルまたはプロトコル統計を表示します。",
+          "example": "netstat -r\nnetstat -s"
         }
       ]
     },
