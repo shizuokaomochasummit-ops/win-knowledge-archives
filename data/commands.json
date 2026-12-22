@@ -17107,6 +17107,287 @@
       "sourceLabel": "Microsoft Learn",
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/export-scheduledtask",
       "options": []
+    },
+    {
+      "id": "PS-295",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "New-CimSession",
+      "title": "リモートCIMセッションの作成",
+      "description": "指定したコンピューターとのCIMセッションを作成し、複数のCIM操作で接続設定を再利用します。",
+      "syntax": "New-CimSession [-ComputerName] <String[]> [-Credential <PSCredential>]",
+      "usage": "リモートWindowsのWMI/CIM情報を継続して調査する際に使用します。",
+      "example": "$s = New-CimSession -ComputerName 'PC01'; Get-CimInstance -CimSession $s -ClassName Win32_OperatingSystem",
+      "caution": "接続先でWinRMなどのリモート管理設定とファイアウォール許可が必要です。不要になったセッションはRemove-CimSessionで終了してください。",
+      "privilege": "接続先へのリモート管理権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "CIM",
+        "WMI",
+        "remote",
+        "session"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/new-cimsession",
+      "options": []
+    },
+    {
+      "id": "PS-296",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Remove-CimSession",
+      "title": "CIMセッションの終了",
+      "description": "New-CimSessionなどで作成したCIMセッションを終了し、関連リソースを解放します。",
+      "syntax": "Remove-CimSession [-CimSession] <CimSession[]>",
+      "usage": "リモート調査や管理作業の終了時にセッションを閉じます。",
+      "example": "Remove-CimSession -CimSession $s",
+      "caution": "この操作後は対象セッションを再利用できません。共有中の変数や後続処理で使用していないことを確認してください。",
+      "privilege": "対象セッションを所有するユーザー。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "CIM",
+        "WMI",
+        "remote",
+        "cleanup"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/remove-cimsession",
+      "options": []
+    },
+    {
+      "id": "PS-297",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Invoke-CimMethod",
+      "title": "CIMメソッドの実行",
+      "description": "CIMクラスまたはCIMインスタンスが公開するメソッドを呼び出します。",
+      "syntax": "Invoke-CimMethod -InputObject <CimInstance> -MethodName <String>",
+      "usage": "サービス状態変更など、CIMプロバイダーが提供する操作を実行します。",
+      "example": "$os = Get-CimInstance Win32_OperatingSystem; Invoke-CimMethod -InputObject $os -MethodName Reboot",
+      "caution": "メソッドによっては再起動・停止・構成変更などの影響があります。対象クラスの仕様と戻り値を確認し、本番環境では実行前に影響を評価してください。",
+      "privilege": "操作対象のCIMクラス・メソッドに必要な権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "CIM",
+        "WMI",
+        "method",
+        "management"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/invoke-cimmethod",
+      "options": []
+    },
+    {
+      "id": "PS-298",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "New-CimSessionOption",
+      "title": "CIMセッション接続オプションの作成",
+      "description": "WSManまたはDCOMを使用するCIMセッションの接続オプションを作成します。",
+      "syntax": "New-CimSessionOption -Protocol <CimSessionOptionProtocol>",
+      "usage": "接続方式や認証など、リモートCIM接続の条件を明示してセッションを作成します。",
+      "example": "$opt = New-CimSessionOption -Protocol Dcom; New-CimSession -ComputerName 'PC01' -SessionOption $opt",
+      "caution": "DCOMを使用する場合はRPC/DCOM関連のファイアウォール・権限設定が必要です。接続方式は環境のセキュリティ要件に合わせてください。",
+      "privilege": "接続先へのリモート管理権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "CIM",
+        "WMI",
+        "DCOM",
+        "WSMan",
+        "remote"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/new-cimsessionoption",
+      "options": []
+    },
+    {
+      "id": "PS-299",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Set-CimInstance",
+      "title": "CIMインスタンスのプロパティ変更",
+      "description": "既存のCIMインスタンスのプロパティ値を変更します。",
+      "syntax": "Set-CimInstance -InputObject <CimInstance> -Property <IDictionary>",
+      "usage": "CIMで公開された構成値を変更する管理作業に使用します。",
+      "example": "$x = Get-CimInstance -ClassName Win32_Environment -Filter \"Name='TEMP'\"; $x | Set-CimInstance -Property @{VariableValue='C:\\Temp'}",
+      "caution": "変更内容はOSやアプリケーションの動作に影響します。変更前の値を記録し、対象クラスで書き込み可能なプロパティか確認してください。",
+      "privilege": "対象CIMプロバイダーで変更を許可された管理者権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "CIM",
+        "WMI",
+        "property",
+        "configuration"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/set-ciminstance",
+      "options": []
+    },
+    {
+      "id": "PS-300",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Remove-CimInstance",
+      "title": "CIMインスタンスの削除",
+      "description": "指定したCIMインスタンスを削除します。",
+      "syntax": "Remove-CimInstance -InputObject <CimInstance>",
+      "usage": "不要なCIM管理オブジェクトを削除する場合に使用します。",
+      "example": "Get-CimInstance -ClassName Win32_Environment -Filter \"Name='OLD_VAR'\" | Remove-CimInstance -WhatIf",
+      "caution": "削除は元に戻せない場合があります。対象インスタンスを一意に特定し、依存関係と影響を確認してから実行してください。",
+      "privilege": "対象CIMプロバイダーで削除を許可された管理者権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "CIM",
+        "WMI",
+        "delete",
+        "instance"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/remove-ciminstance",
+      "options": []
+    },
+    {
+      "id": "PS-301",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "New-CimInstance",
+      "title": "CIMインスタンスの作成",
+      "description": "CIMクラスに基づいて新しいCIMインスタンスを作成します。",
+      "syntax": "New-CimInstance -ClassName <String> -Namespace <String> -Property <IDictionary>",
+      "usage": "CIMプロバイダーが作成をサポートする管理オブジェクトを登録します。",
+      "example": "New-CimInstance -ClassName <ClassName> -Namespace <Namespace> -Property @{Name='Example'}",
+      "caution": "すべてのCIMクラスが新規作成に対応しているわけではありません。プロバイダーの仕様、必須プロパティ、作成による影響を事前に確認してください。",
+      "privilege": "対象CIMプロバイダーで作成を許可された管理者権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "CIM",
+        "WMI",
+        "create",
+        "instance"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/new-ciminstance",
+      "options": []
+    },
+    {
+      "id": "PS-302",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Register-CimIndicationEvent",
+      "title": "CIMイベント通知の登録",
+      "description": "CIMイベントクエリに一致する通知をPowerShellイベントとして登録します。",
+      "syntax": "Register-CimIndicationEvent -Query <String> [-SourceIdentifier <String>]",
+      "usage": "プロセス作成など、CIMプロバイダーが通知するイベントを監視します。",
+      "example": "Register-CimIndicationEvent -Query \"SELECT * FROM Win32_ProcessStartTrace\" -SourceIdentifier ProcStart",
+      "caution": "イベント登録は監視を継続します。不要になった登録はUnregister-Eventで解除し、イベント購読の残存に注意してください。",
+      "privilege": "監視対象のCIM名前空間・イベントにアクセスできる権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "CIM",
+        "WMI",
+        "event",
+        "monitoring"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/register-cimindicationevent",
+      "options": []
+    },
+    {
+      "id": "PS-303",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Start-Transcript",
+      "title": "PowerShell操作ログの記録開始",
+      "description": "PowerShellセッションの入力・出力をテキストファイルに記録します。",
+      "syntax": "Start-Transcript [-Path] <String> [-Append]",
+      "usage": "障害調査や保守作業の実行記録を残します。",
+      "example": "Start-Transcript -Path 'C:\\Logs\\maintenance.txt' -Append",
+      "caution": "記録にはコマンドや出力に含まれる機密情報が残る可能性があります。保存先のアクセス制御とログの取り扱いに注意してください。",
+      "privilege": "保存先への書き込み権限。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "transcript",
+        "logging",
+        "audit",
+        "troubleshooting"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.host/start-transcript",
+      "options": []
+    },
+    {
+      "id": "PS-304",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Stop-Transcript",
+      "title": "PowerShell操作ログの記録終了",
+      "description": "Start-Transcriptで開始したPowerShellセッションの記録を終了します。",
+      "syntax": "Stop-Transcript",
+      "usage": "保守・障害調査の記録を完了してログファイルを確定します。",
+      "example": "Stop-Transcript",
+      "caution": "記録を終了する前に必要な調査操作が完了していることを確認してください。記録中の出力には機密情報が含まれる場合があります。",
+      "privilege": "記録を開始したPowerShellセッション。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "transcript",
+        "logging",
+        "audit",
+        "troubleshooting"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.host/stop-transcript",
+      "options": []
     }
   ],
   "recipes": [
