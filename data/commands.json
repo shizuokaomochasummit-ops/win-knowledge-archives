@@ -2150,7 +2150,7 @@
       "name": "Get-SmbConnection",
       "title": "SMB共有接続状態の確認",
       "description": "現在のSMB共有接続について、接続先サーバー、共有名、ユーザー名、SMBダイアレクトなどを取得します。",
-      "syntax": "Get-SmbConnection [[-ServerName] <String[]>] [[-UserName] <String[]>] [-SmbInstance <SmbInstance>]",
+      "syntax": "Get-SmbConnection [[-ServerName] <String[]>] [[-UserName] <String[]>] [-SmbInstance <SmbInstance>] [-CimSession <CimSession[]>]",
       "usage": "NAS・ファイルサーバー接続の調査。",
       "example": "Get-SmbConnection | Format-Table ServerName,ShareName,UserName,Dialect",
       "caution": "接続先名やユーザー名が表示される場合があります。",
@@ -2184,6 +2184,11 @@
           "parameter": "-SmbInstance",
           "description": "SMBインスタンスを指定します。",
           "example": "Get-SmbConnection -SmbInstance Default"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "リモートコンピューターまたはCIMセッションを指定します。",
+          "example": "Get-SmbConnection -CimSession (New-CimSession -ComputerName SERVER01)"
         }
       ]
     },
@@ -4755,7 +4760,7 @@
       "name": "Get-SmbSession",
       "title": "SMB接続セッションの確認",
       "description": "SMBサーバーに接続しているクライアントセッションを表示します。",
-      "syntax": "Get-SmbSession",
+      "syntax": "Get-SmbSession [[-SessionId] <UInt64[]>] [[-ClientComputerName] <String[]>] [[-ClientUserName] <String[]>] [-CimSession <CimSession[]>]",
       "usage": "ファイル共有への接続元やセッション状態の調査。",
       "example": "Get-SmbSession | Format-Table ClientComputerName,ClientUserName,NumOpens,Dialect",
       "caution": "セッション切断操作は利用者のファイルアクセスを中断する可能性があります。まず参照のみで状況を確認してください。",
@@ -4780,6 +4785,21 @@
           "parameter": "-ClientComputerName",
           "description": "接続元クライアント名でセッションを絞り込みます。",
           "example": "Get-SmbSession -ClientComputerName 'PC01'"
+        },
+        {
+          "parameter": "-SessionId",
+          "description": "特定のSMBセッションIDで絞り込みます。",
+          "example": "Get-SmbSession -SessionId 123456789"
+        },
+        {
+          "parameter": "-ClientUserName",
+          "description": "接続元ユーザー名でセッションを絞り込みます。",
+          "example": "Get-SmbSession -ClientUserName 'CONTOSO\\user01'"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "リモートのSMBサーバーをCIMセッション経由で照会します。",
+          "example": "Get-SmbSession -CimSession (New-CimSession -ComputerName SERVER01)"
         }
       ]
     },
@@ -4790,7 +4810,7 @@
       "name": "Get-SmbOpenFile",
       "title": "SMB共有で開かれているファイルの確認",
       "description": "SMB共有上でクライアントが開いているファイルを取得します。",
-      "syntax": "Get-SmbOpenFile",
+      "syntax": "Get-SmbOpenFile [[-FileId] <UInt64[]>] [[-SessionId] <UInt64[]>] [[-ClientComputerName] <String[]>] [[-ClientUserName] <String[]>] [-CimSession <CimSession[]>]",
       "usage": "ファイルロックや共有ファイル使用中の調査。",
       "example": "Get-SmbOpenFile | Format-Table ClientUserName,ClientComputerName,Path,SessionId",
       "caution": "ファイルを強制的に閉じる操作はアプリケーションの保存処理や利用者作業に影響します。確認用途と切断操作を区別してください。",
@@ -4814,6 +4834,26 @@
           "parameter": "-ClientUserName",
           "description": "ファイルを開いているクライアントユーザー名で絞り込みます。",
           "example": "Get-SmbOpenFile -ClientUserName 'CONTOSO\\user1'"
+        },
+        {
+          "parameter": "-FileId",
+          "description": "特定のファイルIDで開いているファイルを絞り込みます。",
+          "example": "Get-SmbOpenFile -FileId 123456789"
+        },
+        {
+          "parameter": "-SessionId",
+          "description": "特定のSMBセッションに属する開いているファイルを表示します。",
+          "example": "Get-SmbOpenFile -SessionId 123456789"
+        },
+        {
+          "parameter": "-ClientComputerName",
+          "description": "接続元クライアント名で絞り込みます。",
+          "example": "Get-SmbOpenFile -ClientComputerName 'PC01'"
+        },
+        {
+          "parameter": "-CimSession",
+          "description": "リモートのSMBサーバーをCIMセッション経由で照会します。",
+          "example": "Get-SmbOpenFile -CimSession (New-CimSession -ComputerName SERVER01)"
         }
       ]
     },
