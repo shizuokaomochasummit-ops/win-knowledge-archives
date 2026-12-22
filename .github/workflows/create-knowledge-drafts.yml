@@ -4275,6 +4275,12 @@ jobs:
                   "などが使われる可能性があります。実機のイベントビューアーに表示されたSource名を確認してください。"
               )
 
+          # 自動収集された全下書きに、ChatGPT手動監査が未完了であることを明示する。
+          # 自動監査の合否とは独立した状態として保持する。
+          for draft in drafts:
+              draft["collectionMethod"] = "automatic"
+              draft["manualAuditStatus"] = "手動監査未完"
+
           output = {
               "updatedAt": datetime.now(
                   timezone.utc
@@ -4674,6 +4680,8 @@ jobs:
               item["keywords"] = item.get("keywords") or item.get("matchedKeywords") or [item["title"], item["code"]]
               item["autoAuditStatus"] = "passed"
               item["autoAuditAt"] = today
+              item["collectionMethod"] = "automatic"
+              item["manualAuditStatus"] = "手動監査未完"
               item["reviewStatus"] = "未確認"
               item["verificationStatus"] = "unverified"
               item["reliability"] = item.get("reliability") or "unassessed"
@@ -4689,6 +4697,10 @@ jobs:
               "passedCount": len(additions),
               "heldCount": audit_counts["要確認"],
               "duplicateCount": audit_counts["重複"],
+              "manualAuditPendingCount": sum(
+                  1 for item in drafts
+                  if item.get("manualAuditStatus") == "手動監査未完"
+              ),
               "registeredCount": len(additions),
               "registeredTotal": len(existing) + len(additions),
               "counts": audit_counts,
@@ -4698,7 +4710,9 @@ jobs:
                   "requiresExplicitClientOrServerScope": True,
                   "eventIdRequiresProvider": True,
                   "keepsReviewStatusUnconfirmed": True,
-                  "keepsVerificationStatusUnverified": True
+                  "keepsVerificationStatusUnverified": True,
+                  "manualAuditRequired": True,
+                  "manualAuditStatus": "手動監査未完"
               }
           }
           audit_path = Path("data/windows/auto-registration-audit.json")
