@@ -9515,7 +9515,7 @@
       "name": "clip",
       "title": "コマンド出力のクリップボード転送",
       "description": "標準入力の内容をWindowsクリップボードへコピーします。",
-      "syntax": "<コマンド> | clip または clip < <ファイル名>",
+      "syntax": "<コマンド> | clip\nclip < <ファイル名>",
       "usage": "コマンド結果やテキストファイルの内容をクリップボードへ転送して共有・記録する。",
       "example": "ipconfig /all | clip",
       "caution": "出力にユーザー名、IPアドレス、ホスト名、内部構成情報などが含まれる場合があります。貼り付け先や共有範囲に注意してください。",
@@ -14210,8 +14210,6 @@
       "caution": "WindowsServerBackupモジュールとバックアップカタログへのアクセスが必要です。復旧ポイントの表示は復元を実行しません。",
       "privilege": "該当機能の管理権限とPowerShellモジュールが必要",
       "windows": [
-        "Windows 10",
-        "Windows 11",
         "Windows Server"
       ],
       "keywords": [
@@ -14237,12 +14235,12 @@
       "shell": "PowerShell",
       "name": "Get-WBVolume",
       "title": "Windows Server Backup対象ボリュームの確認",
-      "description": "Windows Server Backupで利用できるボリューム情報を取得します。",
-      "syntax": "Get-WBVolume",
+      "description": "Windows Server Backupで使用するディスク、バックアップポリシー、全ボリューム、重要ボリューム、または指定ドライブのボリューム情報を取得します。",
+      "syntax": "Get-WBVolume -Disk <WBDisk>\nGet-WBVolume -Policy <WBPolicy>\nGet-WBVolume [-CriticalVolumes]\nGet-WBVolume [-AllVolumes]\nGet-WBVolume -VolumePath <String[]>",
       "usage": "バックアップ対象となるボリュームや状態の確認。",
-      "example": "Get-WBVolume | Format-Table MountPath,FileSystem,容量",
-      "caution": "WindowsServerBackupモジュールが必要です。利用可能なプロパティは環境により異なる場合があります。",
-      "privilege": "Windows Server Backup管理権限が必要",
+      "example": "$Disks = Get-WBDisk\nGet-WBVolume -Disk $Disks[0]\nGet-WBVolume -AllVolumes\nGet-WBVolume -VolumePath 'E:'",
+      "caution": "Windows Server BackupモジュールとAdministratorsまたはBackup Operatorsグループの権限が必要です。バックアップ対象や保存先を確認する参照コマンドであり、ボリュームの容量を直接示すものではありません。",
+      "privilege": "AdministratorsまたはBackup Operatorsグループのメンバーが必要",
       "windows": [
         "Windows 10",
         "Windows 11",
@@ -14259,9 +14257,29 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/windowsserverbackup/get-wbvolume",
       "options": [
         {
-          "parameter": "-ComputerName",
-          "description": "対応環境で対象コンピューターを指定します。",
-          "example": "Get-WBVolume -ComputerName SERVER01"
+          "parameter": "-Disk <WBDisk>",
+          "description": "Get-WBDiskで取得したディスクに存在するボリュームを取得します。",
+          "example": "$Disks = Get-WBDisk; Get-WBVolume -Disk $Disks[0]"
+        },
+        {
+          "parameter": "-Policy <WBPolicy>",
+          "description": "指定したバックアップポリシーに含まれるボリュームを取得します。",
+          "example": "$Policy = Get-WBPolicy; Get-WBVolume -Policy $Policy"
+        },
+        {
+          "parameter": "-AllVolumes",
+          "description": "コンピューター上のすべてのボリュームを取得します。",
+          "example": "Get-WBVolume -AllVolumes"
+        },
+        {
+          "parameter": "-CriticalVolumes",
+          "description": "OS関連ファイルなどを含む重要ボリュームを取得します。",
+          "example": "Get-WBVolume -CriticalVolumes"
+        },
+        {
+          "parameter": "-VolumePath <String[]>",
+          "description": "ドライブ文字を指定してボリューム情報を取得します。",
+          "example": "Get-WBVolume -VolumePath 'E:'"
         }
       ]
     },
@@ -14278,8 +14296,6 @@
       "caution": "WindowsServerBackupモジュールが必要です。バックアップ対象の確認用であり、ポリシー変更は行いません。",
       "privilege": "Windows Server Backup管理権限が必要",
       "windows": [
-        "Windows 10",
-        "Windows 11",
         "Windows Server"
       ],
       "keywords": [
@@ -15032,7 +15048,7 @@
       "name": "Enable-WindowsOptionalFeature",
       "title": "Windowsオプション機能の有効化",
       "description": "指定したWindowsオプション機能を有効にします。",
-      "syntax": "Enable-WindowsOptionalFeature -Online -FeatureName <String> [-All] [-NoRestart]",
+      "syntax": "Enable-WindowsOptionalFeature -Online -FeatureName <String[]> [-PackageName <String>] [-All] [-LimitAccess] [-Source <String[]>] [-NoRestart]\nEnable-WindowsOptionalFeature -Path <String> -FeatureName <String[]> [-PackageName <String>] [-All] [-LimitAccess] [-Source <String[]>] [-NoRestart]",
       "usage": "必要なWindows機能を有効化。",
       "example": "Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -NoRestart -WhatIf",
       "caution": "OS構成を変更します。-Allは親機能も有効化します。実行前に対象機能と再起動の影響を確認してください。",
@@ -15060,7 +15076,7 @@
       "name": "Disable-WindowsOptionalFeature",
       "title": "Windowsオプション機能の無効化",
       "description": "指定したWindowsオプション機能を無効にします。",
-      "syntax": "Disable-WindowsOptionalFeature -Online -FeatureName <String> [-NoRestart]",
+      "syntax": "Disable-WindowsOptionalFeature -Online -FeatureName <String[]> [-PackageName <String>] [-Remove] [-NoRestart]\nDisable-WindowsOptionalFeature -Path <String> -FeatureName <String[]> [-PackageName <String>] [-Remove] [-NoRestart]",
       "usage": "不要なWindows機能を無効化し、構成を整理。",
       "example": "Disable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -NoRestart -WhatIf",
       "caution": "機能を利用するアプリケーションや依存コンポーネントが動作しなくなる可能性があります。変更前に影響を確認してください。",
