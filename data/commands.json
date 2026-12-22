@@ -1126,10 +1126,10 @@
       "name": "Get-HotFix",
       "title": "インストール済み更新プログラムの確認",
       "description": "ローカルまたはリモートコンピューターにインストールされたWindows更新プログラム情報を取得します。",
-      "syntax": "Get-HotFix [-Id <String[]>] [-Description <String[]>] [-ComputerName <String[]>]",
+      "syntax": "Get-HotFix [[-Id] <String[]>] [-ComputerName <String[]>] [-Credential <PSCredential>]\nGet-HotFix [-Description <String[]>] [-ComputerName <String[]>] [-Credential <PSCredential>]",
       "usage": "KB番号、説明、インストール日時などを確認。",
       "example": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 20 HotFixID,Description,InstalledOn",
-      "caution": "全ての更新方式やパッケージがGet-HotFixに表示されるとは限りません。最新の累積更新状態はDISMやWindows Update関連情報も併せて確認してください。",
+      "caution": "Win32_QuickFixEngineeringが返すCBS由来の修正プログラムが対象です。MSIなど他の仕組みで配布された更新やWindows Updateサイト経由の全更新が表示されるわけではありません。更新全体の確認にはDISMやWindows Updateログも併用してください。",
       "privilege": "ローカルまたは対象コンピューターの更新情報を参照できる権限。",
       "windows": [
         "Windows 10",
@@ -1163,6 +1163,11 @@
           "parameter": "-ComputerName",
           "description": "リモートコンピューターの更新情報を取得します。",
           "example": "Get-HotFix -ComputerName SERVER01"
+        },
+        {
+          "parameter": "-Credential",
+          "description": "リモートコンピューターへの接続に使用する資格情報を指定します。",
+          "example": "Get-HotFix -ComputerName SERVER01 -Credential (Get-Credential)"
         }
       ]
     },
@@ -1255,11 +1260,11 @@
       "shell": "PowerShell",
       "name": "Get-WindowsUpdateLog",
       "title": "Windows Updateログの生成",
-      "description": "ETW形式で保存されたWindows Updateトレースから読み取り可能なWindowsUpdate.logを生成します。",
-      "syntax": "Get-WindowsUpdateLog [-LogPath <String>] [-ForceFlush]",
+      "description": "Windows Updateが生成するETLトレースファイルを結合・変換し、読み取り可能なWindowsUpdate.logを作成します。",
+      "syntax": "Get-WindowsUpdateLog [[-ETLPath] <String[]>] [[-LogPath] <String>] [-ProcessingType <String>] [-ForceFlush] [-WhatIf] [-Confirm]\nGet-WindowsUpdateLog [-IncludeAllLogs]",
       "usage": "Windows Updateの検索・ダウンロード・インストール失敗をログで調査。",
-      "example": "Get-WindowsUpdateLog -LogPath \"$env:USERPROFILE\\Desktop\\WindowsUpdate.log\"",
-      "caution": "生成されるログはトレースデータの変換結果です。調査対象PCのOSビルドやログ採取時点も記録してください。",
+      "example": "Get-WindowsUpdateLog\nGet-WindowsUpdateLog -ETLPath C:\\Windows\\Logs\\WindowsUpdate\\*.etl -LogPath C:\\Temp\\WindowsUpdate.log\nGet-WindowsUpdateLog -IncludeAllLogs",
+      "caution": "生成されるWindowsUpdate.logは実行時点の静的ファイルで、自動更新されません。追加のログ調査では再生成してください。更新インストール処理の詳細はCBS.log（%windir%\\Logs\\CBS）も確認します。",
       "privilege": "ローカルのWindows Updateログへアクセスできる権限。",
       "windows": [
         "Windows 10",
@@ -1280,14 +1285,29 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/windowsupdate/get-windowsupdatelog",
       "options": [
         {
+          "parameter": "-ETLPath",
+          "description": "変換対象のETLファイルを指定します。",
+          "example": "Get-WindowsUpdateLog -ETLPath C:\\Windows\\Logs\\WindowsUpdate\\*.etl"
+        },
+        {
           "parameter": "-LogPath",
-          "description": "生成するWindowsUpdate.logの保存先を指定します。",
-          "example": "Get-WindowsUpdateLog -LogPath \"$env:USERPROFILE\\Desktop\\WindowsUpdate.log\""
+          "description": "生成するWindowsUpdate.logの保存先を指定します。省略時は現在のユーザーのデスクトップが使用されます。",
+          "example": "Get-WindowsUpdateLog -LogPath C:\\Temp\\WindowsUpdate.log"
+        },
+        {
+          "parameter": "-ProcessingType",
+          "description": "中間処理ファイルの形式としてCSVまたはXMLを指定します。",
+          "example": "Get-WindowsUpdateLog -ProcessingType CSV"
         },
         {
           "parameter": "-ForceFlush",
-          "description": "ETLファイルをフラッシュしてからログ生成を試みます。",
+          "description": "ETLログをフラッシュしてから変換します。",
           "example": "Get-WindowsUpdateLog -ForceFlush"
+        },
+        {
+          "parameter": "-IncludeAllLogs",
+          "description": "Windows Update関連の追加ログを含めて取得します。このパラメーターセットではETLPathなどの通常パラメーターと併用しません。",
+          "example": "Get-WindowsUpdateLog -IncludeAllLogs"
         }
       ]
     },
