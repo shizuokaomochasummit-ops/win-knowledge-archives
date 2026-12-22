@@ -303,7 +303,7 @@
       "syntax": "sfc /scannow\nsfc /verifyonly\nsfc /scanfile=<ファイル>\nsfc /verifyfile=<ファイル>\nsfc /offbootdir=<オフライン起動フォルダー> /offwindir=<オフラインWindowsフォルダー> [/offlogfile=<ログファイル>]",
       "usage": "システムファイル破損が疑われる場合。",
       "example": "sfc /scannow\nsfc /verifyonly\nsfc /scanfile=C:\\Windows\\System32\\kernel32.dll\nsfc /offbootdir=D:\\ /offwindir=D:\\Windows /offlogfile=D:\\sfc-offline.log",
-      "caution": "管理者権限が必要です。/scannowや/scanfileは修復を試みます。オフライン修復ではWinRE等で対象Windowsのドライブ文字を確認してから/offbootdirと/offwindirを指定してください。検査完了までウィンドウを閉じないでください。",
+      "caution": "管理者権限が必要です。/scannowや/scanfileは修復を試みます。オフライン修復ではWinRE等で対象Windowsのドライブ文字を確認し、/offbootdirには起動ファイルを含むブートディレクトリ、/offwindirにはWindowsディレクトリを指定してください。検査完了までウィンドウを閉じないでください。",
       "privilege": "管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -4470,7 +4470,7 @@
       "syntax": "bcdedit [/store <ファイル>] /enum [<種類>|<ID>] [/v]\nbcdedit [/store <ファイル>] /export <ファイル>\nbcdedit [/store <ファイル>] /import <ファイル>\nbcdedit [/store <ファイル>] /set <ID> <要素> <値>\nbcdedit [/store <ファイル>] /deletevalue <ID> <要素>\nbcdedit [/store <ファイル>] /copy <ID> /d <説明>",
       "usage": "起動構成の調査、デュアルブート設定の確認、起動トラブル時のBCDバックアップと構成確認。",
       "example": "bcdedit /enum all\nbcdedit /export D:\\\\Backup\\\\BCD",
-      "caution": "/setや/importは起動構成を変更し、起動不能につながる場合があります。変更前に/exportでバックアップし、UEFI/GPT・BIOS/MBRの構成と対象IDを確認してください。BCDの表示にも管理者権限が必要です。",
+      "caution": "/setや/importは起動構成を変更し、起動不能につながる場合があります。変更前に/exportでバックアップし、UEFI/GPT・BIOS/MBRの構成と対象IDを確認してください。BCDの表示にも管理者権限が必要です。 /importはシステムBCDストア内の既存エントリを削除してからバックアップを復元します。/deletevalueは起動オプションを変更するため、BitLockerやSecure Bootとの関係も確認してください。",
       "privilege": "表示は環境による。変更には管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -4514,7 +4514,7 @@
         },
         {
           "parameter": "/deletevalue",
-          "description": "指定したブートエントリ要素を削除します。",
+          "description": "指定したブートエントリ要素を削除します。/setで追加・変更した設定を既定値に戻す場合などに使用します。",
           "example": "bcdedit /deletevalue {current} safeboot"
         },
         {
@@ -13088,7 +13088,7 @@
       "syntax": "bcdboot <Windowsフォルダー> [/l <ロケール>] [/s <システムパーティション> [/f UEFI|BIOS|ALL]] [/v] [/m [{OS Loader GUID}]] [/addlast | /p] [/d] [/c]",
       "usage": "起動ファイルやBCD構成の修復・再構成。",
       "example": "bcdboot C:\\Windows\nbcdboot C:\\Windows /l ja-jp\nbcdboot C:\\Windows /s S: /f UEFI\nbcdboot C:\\Windows /s S: /f ALL",
-      "caution": "Windows回復環境などではWindowsフォルダーとEFIシステムパーティションのドライブ文字を事前に確認してください。/fを指定する場合は/sも必要です。/sを指定したUEFI環境では通常のNVRAMブートエントリ作成が行われない点に注意してください。/pは既存のUEFIブート順序を保持し、/addlastは末尾へ追加します。",
+      "caution": "WinREではWindowsフォルダーとEFIシステムパーティションのドライブ文字を事前に確認してください。/fを指定する場合は/sも必要です。/sを指定したUEFI環境ではNVRAMのWindows Boot Managerエントリが作成・更新されないため、通常起動時の動作と異なります。UEFIの起動順序を保持するには/p、末尾へ追加するには/addlastを使用します（両者は併用不可）。/dはWindows Boot Manager内の既定OSエントリを保持する指定です。",
       "privilege": "管理者権限が必要",
       "windows": [
         "Windows 10",
@@ -13137,7 +13137,7 @@
         },
         {
           "parameter": "/d",
-          "description": "既存のWindows Boot Managerの表示順序を保持します。",
+          "description": "Windows Boot Managerの{bootmgr}オブジェクトにある既定のOSエントリを保持します。UEFIファームウェアの起動順序を保持するオプションではありません。",
           "example": "bcdboot C:\\Windows /d"
         },
         {
