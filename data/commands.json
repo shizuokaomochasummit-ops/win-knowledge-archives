@@ -881,11 +881,11 @@
       "shell": "PowerShell",
       "name": "Test-NetConnection",
       "title": "TCPポート・ネットワーク疎通確認",
-      "description": "宛先への接続性や指定TCPポートへの接続を確認します。",
+      "description": "宛先への接続性、TCPポート到達性、経路情報、送信元インターフェイスなどを確認します。",
       "syntax": "Test-NetConnection server01 -Port 443",
       "usage": "サーバー接続・ファイアウォールの切り分け。",
-      "example": "Test-NetConnection <宛先> -Port <ポート番号>",
-      "caution": "失敗は経路・名前解決・FW・サービス停止など複数要因が考えられます。",
+      "example": "Test-NetConnection -ComputerName server01.contoso.local -Port 443 -InformationLevel Detailed",
+      "caution": "このコマンドのTCP確認は指定ポートへの接続テストです。ICMP応答が遮断されていてもTCP接続が成功する場合があります。失敗時はDNS・経路・FW・待受サービスを個別に確認してください。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -904,7 +904,7 @@
         {
           "parameter": "-ComputerName",
           "description": "接続先のホスト名またはIPアドレスを指定します。",
-          "example": "Test-NetConnection server01"
+          "example": "Test-NetConnection -ComputerName server01"
         },
         {
           "parameter": "-Port",
@@ -913,13 +913,18 @@
         },
         {
           "parameter": "-InformationLevel",
-          "description": "出力情報の詳細度を指定します。Detailedで詳細情報を表示します。",
+          "description": "BasicまたはDetailedで出力の詳細度を指定します。",
           "example": "Test-NetConnection server01 -Port 443 -InformationLevel Detailed"
         },
         {
           "parameter": "-TraceRoute",
-          "description": "接続先までの経路情報を取得します。",
+          "description": "接続先までの経路を調査します。",
           "example": "Test-NetConnection server01 -TraceRoute"
+        },
+        {
+          "parameter": "-DiagnoseRouting",
+          "description": "ルーティング診断を実行します。",
+          "example": "Test-NetConnection server01 -DiagnoseRouting"
         }
       ]
     },
@@ -1744,10 +1749,10 @@
       "shell": "PowerShell",
       "name": "Resolve-DnsName",
       "title": "DNS名前解決の詳細確認",
-      "description": "DNS名前解決の詳細確認を確認・調査するためのコマンドです。",
+      "description": "DNSサーバーへ問い合わせ、A/AAAA/MX/TXT/PTRなどのDNSレコードと応答を確認します。",
       "syntax": "Resolve-DnsName example.com",
       "usage": "DNSレコードやDNSサーバー応答の調査。",
-      "example": "Resolve-DnsName example.com -Type A",
+      "example": "Resolve-DnsName server01.contoso.local -Type A -Server 192.0.2.53",
       "caution": "社内DNSと外部DNSで応答が異なる場合があります。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
@@ -1765,18 +1770,33 @@
       "options": [
         {
           "parameter": "-Name",
-          "description": "問い合わせるホスト名",
-          "example": "Resolve-DnsName server01.contoso.local"
+          "description": "問い合わせるホスト名またはドメイン名を指定します。",
+          "example": "Resolve-DnsName example.com"
         },
         {
           "parameter": "-Type",
-          "description": "A/AAAA/MX/TXT等を指定",
+          "description": "A、AAAA、MX、TXT、PTR、SRVなどのレコード種別を指定します。",
           "example": "Resolve-DnsName example.com -Type MX"
         },
         {
           "parameter": "-Server",
-          "description": "問い合わせ先DNSを指定",
+          "description": "問い合わせ先DNSサーバーを指定します。",
           "example": "Resolve-DnsName example.com -Server 192.0.2.53"
+        },
+        {
+          "parameter": "-DnsOnly",
+          "description": "DNSプロトコルのみを使用して名前解決します。",
+          "example": "Resolve-DnsName example.com -DnsOnly"
+        },
+        {
+          "parameter": "-NoHostsFile",
+          "description": "Hostsファイルを参照せずに名前解決します。",
+          "example": "Resolve-DnsName example.com -NoHostsFile"
+        },
+        {
+          "parameter": "-TcpOnly",
+          "description": "TCPを使用してDNS問い合わせを行います。",
+          "example": "Resolve-DnsName example.com -TcpOnly"
         }
       ]
     },
@@ -2129,10 +2149,10 @@
       "shell": "PowerShell",
       "name": "Get-NetTCPConnection",
       "title": "TCP接続・待受ポートの確認",
-      "description": "TCP接続・待受ポートの確認を確認・調査するためのコマンドです。",
+      "description": "ローカルコンピューターのTCP接続・待受状態を取得します。ローカル/リモートアドレス、ポート、状態、OwningProcessから接続とプロセスを関連付けられます。",
       "syntax": "Get-NetTCPConnection",
       "usage": "ポート競合・待受状態・接続先の調査。",
-      "example": "Get-NetTCPConnection -State Listen",
+      "example": "Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,OwningProcess",
       "caution": "接続情報には内部ネットワーク情報が含まれます。",
       "privilege": "一般ユーザーで可能な範囲あり",
       "windows": [
@@ -2151,18 +2171,23 @@
       "options": [
         {
           "parameter": "-State",
-          "description": "TCP状態で絞り込み",
-          "example": "Get-NetTCPConnection -State Listen"
+          "description": "Listen、Established、TimeWaitなどTCP状態で絞り込みます。",
+          "example": "Get-NetTCPConnection -State Established"
         },
         {
           "parameter": "-LocalPort",
-          "description": "ローカルポート番号で絞り込み",
+          "description": "ローカルポート番号で絞り込みます。",
           "example": "Get-NetTCPConnection -LocalPort 443"
         },
         {
           "parameter": "-RemoteAddress",
-          "description": "接続先IPで絞り込み",
+          "description": "接続先IPアドレスで絞り込みます。",
           "example": "Get-NetTCPConnection -RemoteAddress 192.0.2.10"
+        },
+        {
+          "parameter": "-OwningProcess",
+          "description": "所有プロセスIDで絞り込みます。",
+          "example": "Get-NetTCPConnection -OwningProcess 1234"
         }
       ]
     },
@@ -10874,6 +10899,177 @@
           "parameter": "-Payload",
           "description": "イベントテンプレートに対応するペイロード値を指定します。",
           "example": "-Payload '処理完了'"
+        }
+      ]
+    },
+    {
+      "id": "PS-131",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-NetUDPEndpoint",
+      "title": "UDP待受ポートの確認",
+      "description": "ローカルコンピューター上のUDPエンドポイント情報を取得します。UDPを使用するサービスの待受ポートと所有プロセスを確認できます。",
+      "syntax": "Get-NetUDPEndpoint [-LocalPort <UInt16[]>] [-LocalAddress <String[]>] [-OwningProcess <UInt32[]>]",
+      "usage": "DNS、DHCP、名前解決、独自UDPサービスなどの待受状態を調査します。",
+      "example": "Get-NetUDPEndpoint | Select-Object LocalAddress,LocalPort,OwningProcess",
+      "caution": "UDPはTCPのような接続状態を持ちません。表示された待受情報だけで通信の正常性は判断できないため、パケットキャプチャやアプリケーション側ログも併用してください。",
+      "privilege": "通常の情報取得は一般ユーザーで可能な範囲があります。全プロセス情報の確認には管理者権限が必要な場合があります。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "UDP",
+        "ポート",
+        "待受",
+        "DNS",
+        "DHCP",
+        "OwningProcess"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netudpendpoint",
+      "options": [
+        {
+          "parameter": "-LocalPort",
+          "description": "ローカルUDPポート番号で絞り込みます。",
+          "example": "Get-NetUDPEndpoint -LocalPort 53"
+        },
+        {
+          "parameter": "-LocalAddress",
+          "description": "ローカルIPアドレスで絞り込みます。",
+          "example": "Get-NetUDPEndpoint -LocalAddress 192.0.2.10"
+        },
+        {
+          "parameter": "-OwningProcess",
+          "description": "所有プロセスIDで絞り込みます。",
+          "example": "Get-NetUDPEndpoint -OwningProcess 1234"
+        }
+      ]
+    },
+    {
+      "id": "PS-132",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-NetConnectionProfile",
+      "title": "ネットワークプロファイルの確認",
+      "description": "ネットワーク接続のプロファイル情報とネットワークカテゴリ（Public、Private、DomainAuthenticated）を取得します。",
+      "syntax": "Get-NetConnectionProfile [-InterfaceAlias <String[]>] [-NetworkCategory <Category[]>]",
+      "usage": "ネットワークの場所判定や、ファイアウォールプロファイルが想定と異なる場合の確認に使用します。",
+      "example": "Get-NetConnectionProfile | Format-Table Name,InterfaceAlias,NetworkCategory,IPv4Connectivity",
+      "caution": "ネットワークカテゴリの変更はファイアウォールの適用ルールに影響します。本項目は確認用であり、変更前にネットワーク管理ポリシーを確認してください。",
+      "privilege": "情報取得は通常一般ユーザーで可能です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "network",
+        "profile",
+        "Public",
+        "Private",
+        "DomainAuthenticated",
+        "Firewall"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/netconnection/get-netconnectionprofile",
+      "options": [
+        {
+          "parameter": "-InterfaceAlias",
+          "description": "対象ネットワークインターフェイス名を指定します。",
+          "example": "Get-NetConnectionProfile -InterfaceAlias Ethernet"
+        },
+        {
+          "parameter": "-NetworkCategory",
+          "description": "ネットワークカテゴリで絞り込みます。",
+          "example": "Get-NetConnectionProfile -NetworkCategory Public"
+        }
+      ]
+    },
+    {
+      "id": "PS-133",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Test-Connection",
+      "title": "ICMP疎通・応答時間の確認",
+      "description": "ICMPエコー要求を送信し、宛先コンピューターとの疎通や応答時間を確認します。",
+      "syntax": "Test-Connection <宛先> [-Count <回数>] [-Quiet]",
+      "usage": "IP疎通、応答時間、断続的なパケット損失の簡易確認に使用します。",
+      "example": "Test-Connection -ComputerName 192.0.2.10 -Count 4",
+      "caution": "ICMPをファイアウォールで遮断している環境では、実際のサービスが正常でも失敗します。TCPポート確認にはTest-NetConnectionを使用してください。Windows PowerShellとPowerShell 7で利用可能なパラメーターに差があります。",
+      "privilege": "通常は一般ユーザーで実行可能です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "ICMP",
+        "ping",
+        "疎通確認",
+        "応答時間",
+        "packet loss"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/test-connection",
+      "options": [
+        {
+          "parameter": "-ComputerName",
+          "description": "疎通確認する宛先のホスト名またはIPアドレスを指定します。",
+          "example": "Test-Connection -ComputerName server01"
+        },
+        {
+          "parameter": "-Count",
+          "description": "送信するエコー要求の回数を指定します。",
+          "example": "Test-Connection server01 -Count 5"
+        },
+        {
+          "parameter": "-Quiet",
+          "description": "成功・失敗を示す真偽値のみを返します。",
+          "example": "Test-Connection server01 -Quiet"
+        },
+        {
+          "parameter": "-IPv4 / -IPv6",
+          "description": "使用するIPプロトコルを指定します。対応状況はPowerShellバージョンで異なります。",
+          "example": "Test-Connection server01 -IPv4"
+        }
+      ]
+    },
+    {
+      "id": "PS-134",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-DnsClientGlobalSetting",
+      "title": "DNSクライアント全体設定の確認",
+      "description": "DNSクライアントのグローバル設定（検索サフィックスなど）を取得します。",
+      "syntax": "Get-DnsClientGlobalSetting",
+      "usage": "短いホスト名の名前解決やDNS検索サフィックスの問題を調査します。",
+      "example": "Get-DnsClientGlobalSetting | Format-List *",
+      "caution": "インターフェイス単位のDNSサーバー設定はGet-DnsClientServerAddressで確認します。グローバル設定とNIC単位の設定を混同しないでください。",
+      "privilege": "通常は一般ユーザーで実行可能です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "DNS",
+        "検索サフィックス",
+        "DNS client",
+        "名前解決"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dnsclient/get-dnsclientglobalsetting",
+      "options": [
+        {
+          "parameter": "なし",
+          "description": "DNSクライアントのグローバル設定を取得します。",
+          "example": "Get-DnsClientGlobalSetting"
         }
       ]
     }
