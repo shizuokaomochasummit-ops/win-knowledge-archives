@@ -132,6 +132,64 @@ jobs:
           print("検査したJSONファイル数:", len(files))
           PY
 
+      - name: Validate NAS archive and unverified drafts
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          nas_dir = Path("data/nas")
+          for path in sorted(nas_dir.glob("*.json")):
+              with path.open(encoding="utf-8") as f:
+                  json.load(f)
+              print("NAS JSON OK:", path)
+
+          def load(path):
+              with Path(path).open(encoding="utf-8") as f:
+                  return json.load(f)
+
+          main = load("data/knowledge.json").get("knowledge", [])
+          formal = load("data/nas/knowledge.json").get("knowledge", [])
+          drafts = load("data/nas/knowledge-drafts.json").get("knowledge", [])
+
+          main_nas = {
+              x.get("id"): x for x in main
+              if isinstance(x, dict) and x.get("deviceCategory") == "nas"
+          }
+          formal_ids = [x.get("id") for x in formal]
+          draft_ids = [x.get("id") for x in drafts]
+
+          if len(formal_ids) != len(set(formal_ids)):
+              raise SystemExit("NAS正式アーカイブに重複IDがあります")
+          if len(draft_ids) != len(set(draft_ids)):
+              raise SystemExit("NAS未確認ドラフトに重複IDがあります")
+          if set(formal_ids) != set(main_nas):
+              raise SystemExit("NAS正式アーカイブとアプリ正式データのIDが一致しません")
+          if set(draft_ids) & (set(formal_ids) | {x.get("id") for x in main}):
+              raise SystemExit("NAS未確認ドラフトに正式データとのID重複があります")
+
+          required = ("id", "title", "description", "manufacturer", "sourceUrl")
+          for i, item in enumerate(drafts, 1):
+              if not isinstance(item, dict):
+                  raise SystemExit(f"NASドラフト{i}件目がオブジェクトではありません")
+              missing = [key for key in required if not item.get(key)]
+              if missing:
+                  raise SystemExit(f"NASドラフト必須項目不足: {item.get('id')} {missing}")
+              if item.get("type") != "nas_issue" or item.get("deviceCategory") != "nas":
+                  raise SystemExit(f"NASドラフト分類不正: {item.get('id')}")
+              if item.get("verificationStatus") != "unverified" or item.get("reviewStatus") != "未確認":
+                  raise SystemExit(f"NASドラフトの未確認状態が不正: {item.get('id')}")
+              if item.get("reliability") != "unassessed":
+                  raise SystemExit(f"NASドラフトの信頼性状態が不正: {item.get('id')}")
+              if item.get("sourceType") != "manufacturer_official":
+                  raise SystemExit(f"NASドラフト出典区分が不正: {item.get('id')}")
+
+          print("NAS正式データ件数:", len(formal))
+          print("NASアプリ登録件数:", len(main_nas))
+          print("NAS未確認ドラフト件数:", len(drafts))
+          print("NASアーカイブ・重複・未確認状態の検査成功")
+          PY
+
       - name: Check service worker JavaScript syntax
         run: node --check sw.js
 
