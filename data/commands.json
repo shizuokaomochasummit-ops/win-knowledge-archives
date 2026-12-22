@@ -827,7 +827,7 @@
       "syntax": "Get-WinEvent [[-LogName] <String[]>] [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-FilterXPath <String>] [-Force] [-Oldest]\nGet-WinEvent -FilterHashtable <Hashtable[]> [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-Force] [-Oldest]\nGet-WinEvent -FilterXml <XmlDocument> [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-Oldest]\nGet-WinEvent -ListLog <String[]> [-ComputerName <String>] [-Credential <PSCredential>] [-Force]\nGet-WinEvent -ListProvider <String[]> [-ComputerName <String>] [-Credential <PSCredential>]\nGet-WinEvent -ProviderName <String[]> [-MaxEvents <Int64>] [-ComputerName <String>] [-Credential <PSCredential>] [-FilterXPath <String>] [-Force] [-Oldest]\nGet-WinEvent -Path <String[]> [-MaxEvents <Int64>] [-Credential <PSCredential>] [-FilterXPath <String>] [-Oldest]",
       "usage": "障害発生時刻・イベントID・レベル・Providerでイベントを効率よく抽出します。取得結果はCSVに保存でき、保存済みEVTXファイルも読み込めます。",
       "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=41; StartTime=(Get-Date).AddDays(-7)} -MaxEvents 100\nGet-WinEvent -FilterHashtable @{LogName='System'; Level=2; StartTime=(Get-Date).AddHours(-24)} | Select-Object TimeCreated, Id, ProviderName, LevelDisplayName, Message | Export-Csv .\\SystemErrors.csv -NoTypeInformation -Encoding UTF8\nGet-WinEvent -LogName 'Microsoft-Windows-PrintService/Operational' -MaxEvents 100\nGet-WinEvent -Path 'D:\\Backup\\System.evtx' -MaxEvents 50",
-      "caution": "大量取得時は期間・ID・Providerで絞り込んでください。Securityなど一部ログは管理者権限が必要です。-ComputerNameによるリモート取得はPowerShellリモート処理とは別のイベントログ接続を使用し、接続先のイベントログサービスへのリモートアクセス許可とファイアウォール設定が必要です。-FilterHashtable、-FilterXml、-FilterXPathは異なるパラメーターセットなので同時指定できません。-FilterHashtableのキーはId（EventIDではない）、Level、ProviderName、StartTime、EndTimeなどです。-Pathは.evtx、.evt、.etlファイルを対象にします。",
+      "caution": "大量取得時は期間・ID・Providerで絞り込んでください。Securityなど一部ログは管理者権限が必要です。-ComputerNameによるリモート取得はPowerShellリモート処理とは別のイベントログ接続を使用し、接続先のイベントログサービスへのリモートアクセス許可とファイアウォール設定が必要です。-FilterHashtable、-FilterXml、-FilterXPathは異なるパラメーターセットなので同時指定できません。-FilterHashtableのキーはId（EventIDではない）、Level、ProviderName、StartTime、EndTimeなどです。-Pathは.evtx、.evt、.etlファイルを対象にします。 FilterHashtableのnamed-dataキーによる絞り込みはPowerShell 6以降で利用できます。Windows PowerShell 5.1では使用できません。",
       "privilege": "対象イベントログの読み取り権限。ログによって管理者権限が必要です。",
       "windows": [
         "Windows 10",
@@ -876,7 +876,7 @@
         },
         {
           "parameter": "FilterHashtable: Level",
-          "description": "イベントレベルを指定します。代表値は1=重大、2=エラー、3=警告、4=情報、5=詳細です。",
+          "description": "イベントレベルで絞り込みます。代表値は1=重大、2=エラー、3=警告、4=情報、5=詳細です。",
           "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2}"
         },
         {
@@ -938,6 +938,26 @@
           "parameter": "-Path",
           "description": "保存済みの.evtx、.evt、.etlファイルからイベントを取得します。",
           "example": "Get-WinEvent -Path 'D:\\Backup\\System.evtx' -MaxEvents 50"
+        },
+        {
+          "parameter": "FilterHashtable: Keywords",
+          "description": "イベントのキーワードビットマスクで絞り込みます。数値または対応する列挙値を指定します。",
+          "example": "$kw=[System.Diagnostics.Eventing.Reader.StandardEventKeywords]::EventLogClassic\nGet-WinEvent -FilterHashtable @{LogName='Application'; Keywords=$kw}"
+        },
+        {
+          "parameter": "FilterHashtable: UserID",
+          "description": "イベントを記録したユーザーのSIDで絞り込みます。",
+          "example": "Get-WinEvent -FilterHashtable @{LogName='Security'; UserID='S-1-5-18'}"
+        },
+        {
+          "parameter": "FilterHashtable: named-data",
+          "description": "PowerShell 6以降では、イベントXML内の名前付きDataフィールドをキーにして絞り込めます。",
+          "example": "Get-WinEvent -FilterHashtable @{LogName='System'; 'Service'='BITS'}"
+        },
+        {
+          "parameter": "FilterHashtable: SuppressHashFilter",
+          "description": "指定した条件に一致するイベントを除外するフィルターを指定します。",
+          "example": "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-1); SuppressHashFilter=@{Level=4}}"
         }
       ]
     },
