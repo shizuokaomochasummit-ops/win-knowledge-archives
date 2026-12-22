@@ -19879,6 +19879,203 @@
           "example": "Get-Content .\\file.txt -Stream Zone.Identifier"
         }
       ]
+    },
+    {
+      "id": "PS-355",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Where-Object",
+      "title": "条件に一致するオブジェクトを抽出",
+      "description": "パイプラインで受け取ったオブジェクトから、指定した条件を満たすものだけを選択します。イベントログ、サービス、プロセス、ファイルの絞り込みに使用します。",
+      "syntax": "Where-Object [-FilterScript] <ScriptBlock> [-InputObject <PSObject>]\nWhere-Object [-Property] <String> [[-Value] <Object>] [-EQ] [-InputObject <PSObject>]\nWhere-Object [-Property] <String> [[-Value] <Object>] -GT [-InputObject <PSObject>]\nWhere-Object [-Property] <String> [[-Value] <Object>] -Match [-InputObject <PSObject>]\n# パイプラインでの一般的な使用形式\n<コマンド> | Where-Object { <条件式> }",
+      "usage": "Where-Objectは通常、パイプラインで受け取った各オブジェクトを$_で参照して条件判定します。複数条件は-andや-orで組み合わせます。",
+      "example": "Get-Service | Where-Object {$_.Status -eq 'Stopped'}\nGet-WinEvent -LogName System -MaxEvents 500 | Where-Object {$_.LevelDisplayName -eq 'Error'}\nGet-WinEvent -LogName System -MaxEvents 1000 | Where-Object {$_.Id -in 41,6008,1001}\nGet-ChildItem C:\\Windows\\Logs -File -Recurse -ErrorAction SilentlyContinue | Where-Object {$_.Length -gt 10MB}\nGet-Process | Where-Object CPU -gt 100\nGet-Service | Where-Object {$_.Status -eq 'Running' -and $_.StartType -eq 'Automatic'}",
+      "caution": "Where-Objectは取得後のオブジェクトをPowerShell側で絞り込みます。大量データでは、Get-WinEventの-FilterHashtableやGet-ChildItemの-Filterなど、取得元で絞れるパラメーターを優先すると効率的です。比較演算子は通常、大文字小文字を区別しません。-ceqや-cmatchなどc付き演算子は大文字小文字を区別します。",
+      "privilege": "対象データの取得権限に依存",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "filter",
+        "where",
+        "pipeline",
+        "event log",
+        "service",
+        "process",
+        "絞り込み"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/where-object",
+      "options": [
+        {
+          "parameter": "-FilterScript",
+          "description": "各入力オブジェクトに対して評価するスクリプトブロックを指定します。パイプラインでは一般的にこの形式を使用します。",
+          "example": "Get-Process | Where-Object {$_.WorkingSet64 -gt 500MB}"
+        },
+        {
+          "parameter": "-Property / -Value",
+          "description": "特定プロパティと値を比較する簡易構文です。",
+          "example": "Get-Service | Where-Object -Property Status -EQ -Value Stopped"
+        },
+        {
+          "parameter": "-EQ / -NE / -GT / -GE / -LT / -LE",
+          "description": "等しい、等しくない、大きい、以上、小さい、以下を判定します。",
+          "example": "Get-Process | Where-Object CPU -GT 100"
+        },
+        {
+          "parameter": "-Match / -NotMatch",
+          "description": "正規表現に一致する／一致しないオブジェクトを選択します。",
+          "example": "Get-Service | Where-Object Name -Match 'win|event'"
+        },
+        {
+          "parameter": "-Like / -NotLike",
+          "description": "ワイルドカードパターンに一致する／一致しないオブジェクトを選択します。",
+          "example": "Get-Process | Where-Object ProcessName -Like 'svchost*'"
+        },
+        {
+          "parameter": "-In / -NotIn",
+          "description": "指定した値の集合に含まれる／含まれないかを判定します。",
+          "example": "Get-WinEvent -LogName System -MaxEvents 100 | Where-Object Id -In 41,6008,1001"
+        },
+        {
+          "parameter": "-And / -Or（スクリプトブロック内）",
+          "description": "複数の条件を論理積／論理和で組み合わせます。",
+          "example": "Get-Service | Where-Object {$_.Status -eq 'Running' -and $_.StartType -eq 'Automatic'}"
+        }
+      ]
+    },
+    {
+      "id": "PS-356",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Sort-Object",
+      "title": "オブジェクトをプロパティ順に並べ替え",
+      "description": "パイプラインのオブジェクトを1つまたは複数のプロパティで昇順・降順に並べ替えます。エラー頻度、ファイルサイズ、更新日時などの確認に使用します。",
+      "syntax": "Sort-Object [[-Property] <Object[]>] [-Descending] [-Unique] [-InputObject <PSObject>] [-Culture <String>] [-CaseSensitive]\n# PowerShell 7.xで利用できる追加パラメーター\nSort-Object [[-Property] <Object[]>] [-Stable] [-Top <Int32>] [-Bottom <Int32>] [-Descending] [-Unique] [-Culture <String>] [-CaseSensitive]",
+      "usage": "並べ替えたいプロパティを指定します。複数プロパティやハッシュテーブルを使い、項目ごとに昇順・降順を指定できます。",
+      "example": "Get-WinEvent -LogName System -MaxEvents 500 | Sort-Object TimeCreated -Descending | Select-Object -First 20\nGet-ChildItem C:\\Windows\\Logs -File | Sort-Object Length -Descending\nGet-Process | Sort-Object CPU -Descending | Select-Object -First 10\nGet-Service | Sort-Object Status,DisplayName\nGet-WinEvent -LogName System -MaxEvents 1000 | Group-Object Id | Sort-Object Count -Descending\nGet-ChildItem C:\\Logs -File | Sort-Object @{Expression='LastWriteTime';Descending=$true},Name",
+      "caution": "既定は昇順です。数値として並べ替えるには、対象プロパティが数値型であることを確認してください。文字列の数値は辞書順となり、例として'100'が'20'より前になる場合があります。-Uniqueは並べ替え後に重複を除去します。-Stable、-Top、-BottomはPowerShell 7.x向けで、Windows PowerShell 5.1では使用できません。",
+      "privilege": "通常は不要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "sort",
+        "order",
+        "descending",
+        "event log",
+        "top",
+        "並べ替え"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/sort-object",
+      "options": [
+        {
+          "parameter": "-Property",
+          "description": "並べ替えに使用するプロパティを指定します。複数指定できます。",
+          "example": "Get-Process | Sort-Object CPU,WorkingSet64 -Descending"
+        },
+        {
+          "parameter": "-Descending",
+          "description": "降順で並べ替えます。指定しない場合は昇順です。",
+          "example": "Get-WinEvent -LogName System -MaxEvents 100 | Sort-Object TimeCreated -Descending"
+        },
+        {
+          "parameter": "-Unique",
+          "description": "並べ替えた結果から重複する値を除去します。",
+          "example": "Get-ChildItem C:\\Logs -File | Sort-Object Extension -Unique"
+        },
+        {
+          "parameter": "-CaseSensitive",
+          "description": "文字列の並べ替えで大文字小文字を区別します。",
+          "example": "'a','A','b','B' | Sort-Object -CaseSensitive"
+        },
+        {
+          "parameter": "-Stable",
+          "description": "同じキーを持つ項目の元の順序を保持します。PowerShell 7.xで使用できます。",
+          "example": "Get-Process | Sort-Object ProcessName -Stable"
+        },
+        {
+          "parameter": "-Top / -Bottom",
+          "description": "並べ替え結果の上位／下位から指定件数を取得します。PowerShell 7.xで使用できます。",
+          "example": "Get-Process | Sort-Object CPU -Descending -Top 10"
+        },
+        {
+          "parameter": "ハッシュテーブルによる複合キー",
+          "description": "プロパティごとに昇順・降順や式を指定できます。",
+          "example": "Get-ChildItem C:\\Logs -File | Sort-Object @{Expression='Length';Descending=$true},Name"
+        }
+      ]
+    },
+    {
+      "id": "PS-357",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Measure-Object",
+      "title": "件数・数値・文字数などを集計",
+      "description": "オブジェクトの件数、数値プロパティの合計・平均・最大・最小、文字列の行数・単語数・文字数を計測します。",
+      "syntax": "# Windows PowerShell 5.1\nMeasure-Object [[-Property] <String[]>] [-Sum] [-Average] [-Maximum] [-Minimum]\nMeasure-Object [[-Property] <String[]>] [-Line] [-Word] [-Character] [-IgnoreWhiteSpace]\n# PowerShell 6+\nMeasure-Object [[-Property] <PSPropertyExpression[]>] [-Sum] [-Average] [-Maximum] [-Minimum] [-StandardDeviation] [-AllStats]\nMeasure-Object [[-Property] <PSPropertyExpression[]>] [-Line] [-Word] [-Character] [-IgnoreWhiteSpace]",
+      "usage": "パイプラインの結果件数や数値の統計を確認します。ログのエラー件数、ファイル容量の合計、テキスト行数などを集計できます。",
+      "example": "Get-WinEvent -LogName System -MaxEvents 1000 | Where-Object LevelDisplayName -eq 'Error' | Measure-Object\nGet-ChildItem C:\\Windows\\Logs -File -Recurse -ErrorAction SilentlyContinue | Measure-Object Length -Sum -Average -Maximum -Minimum\nGet-Process | Measure-Object WorkingSet64 -Sum -Average -Maximum\nGet-Content .\\app.log | Measure-Object -Line -Word -Character\nGet-Content .\\app.log | Measure-Object -Line -Word -Character -IgnoreWhiteSpace\nGet-WinEvent -LogName System -MaxEvents 2000 | Group-Object Id | Sort-Object Count -Descending | Select-Object -First 10",
+      "caution": "オブジェクト件数だけを数える場合はMeasure-ObjectのCountを確認します。数値集計では対象プロパティが数値として扱える必要があります。-StandardDeviationと-AllStatsはPowerShell 6以降で使用できます。テキスト計測は文字列入力に対して使用し、Get-Content -Rawを使うとファイル全体が1つの文字列となるため、行単位処理とは結果が異なる場合があります。",
+      "privilege": "通常は不要",
+      "windows": [
+        "Windows PowerShell 5.1",
+        "PowerShell 7.x"
+      ],
+      "keywords": [
+        "measure",
+        "count",
+        "sum",
+        "average",
+        "statistics",
+        "log analysis",
+        "集計"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/measure-object",
+      "options": [
+        {
+          "parameter": "-Property",
+          "description": "数値集計するプロパティを指定します。複数指定できます。",
+          "example": "Get-Process | Measure-Object WorkingSet64,CPU -Sum -Average"
+        },
+        {
+          "parameter": "-Sum",
+          "description": "数値の合計を計算します。",
+          "example": "Get-ChildItem C:\\Logs -File | Measure-Object Length -Sum"
+        },
+        {
+          "parameter": "-Average",
+          "description": "数値の平均を計算します。",
+          "example": "Get-Process | Measure-Object CPU -Average"
+        },
+        {
+          "parameter": "-Maximum / -Minimum",
+          "description": "数値の最大値／最小値を計算します。",
+          "example": "Get-ChildItem C:\\Logs -File | Measure-Object Length -Maximum -Minimum"
+        },
+        {
+          "parameter": "-Line / -Word / -Character",
+          "description": "文字列の行数・単語数・文字数を計測します。",
+          "example": "Get-Content .\\app.log | Measure-Object -Line -Word -Character"
+        },
+        {
+          "parameter": "-IgnoreWhiteSpace",
+          "description": "文字数計測時に空白文字を数えません。",
+          "example": "Get-Content .\\app.log | Measure-Object -Character -IgnoreWhiteSpace"
+        },
+        {
+          "parameter": "-StandardDeviation / -AllStats",
+          "description": "PowerShell 6以降で標準偏差、または全統計値を取得します。",
+          "example": "1,2,3,4,5 | Measure-Object -Average -StandardDeviation"
+        }
+      ]
     }
   ],
   "recipes": [
