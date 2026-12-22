@@ -2152,10 +2152,10 @@
 
     $("updateStatus").textContent =
       "最新データを取得しています...";
-    showImportProgress("データファイルに接続しています...", 0, "準備中：登録済み・未確認・ネットワーク診断・ネットワークイベント・Event ID専用・エラーコード・NAS未確認情報の7ファイル", true);
+    showImportProgress("データファイルに接続しています...", 0, "準備中：障害ナレッジ8ファイル＋コマンドリファレンス1ファイル", true);
 
     try {
-      const [response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse] = await Promise.all([
+      const [response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse, commandsResponse] = await Promise.all([
         fetch(DATA_URL, { cache: "no-store" }),
         fetch(NAS_DATA_URL, { cache: "no-store" }),
         fetch(DRAFTS_URL, { cache: "no-store" }),
@@ -2163,11 +2163,12 @@
         fetch(NETWORK_EVENTS_URL, { cache: "no-store" }),
         fetch(EVENT_ID_COLLECTION_URL, { cache: "no-store" }),
         fetch(ERROR_CODE_DRAFTS_URL, { cache: "no-store" }),
-        fetch(NAS_DRAFTS_URL, { cache: "no-store" })
+        fetch(NAS_DRAFTS_URL, { cache: "no-store" }),
+        fetch(COMMANDS_URL, { cache: "no-store" })
       ]);
 
-      if (![response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse].every(x => x.ok)) {
-        throw new Error("ナレッジ6ファイルのいずれかの取得に失敗しました。");
+      if (![response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse, commandsResponse].every(x => x.ok)) {
+        throw new Error("障害ナレッジまたはコマンドリファレンスの取得に失敗しました。");
       }
 
       const responseTotal =
@@ -2178,14 +2179,15 @@
         Number(networkEventResponse.headers.get("content-length") || 0) +
         Number(eventCollectionResponse.headers.get("content-length") || 0) +
         Number(errorCodeResponse.headers.get("content-length") || 0) +
-        Number(nasDraftResponse.headers.get("content-length") || 0);
+        Number(nasDraftResponse.headers.get("content-length") || 0) +
+        Number(commandsResponse.headers.get("content-length") || 0);
       let receivedBytes = 0;
       const onBytes = bytes => {
         receivedBytes += bytes;
         showImportProgress("ナレッジデータを受信中...", responseTotal > 0 ? receivedBytes / responseTotal * 100 : 0, "受信済み " + Math.round(receivedBytes / 1024).toLocaleString("ja-JP") + " KB" + (responseTotal > 0 ? " / " + Math.round(responseTotal / 1024).toLocaleString("ja-JP") + " KB" : " ・ 全体量を取得中"), responseTotal <= 0);
       };
 
-      const [dataText, nasDataText, draftText, networkText, networkEventText, eventCollectionText, errorCodeText, nasDraftText] = await Promise.all([
+      const [dataText, nasDataText, draftText, networkText, networkEventText, eventCollectionText, errorCodeText, nasDraftText, commandsText] = await Promise.all([
         readResponseTextWithProgress(response, onBytes),
         readResponseTextWithProgress(nasResponse, onBytes),
         readResponseTextWithProgress(draftResponse, onBytes),
@@ -2193,7 +2195,8 @@
         readResponseTextWithProgress(networkEventResponse, onBytes),
         readResponseTextWithProgress(eventCollectionResponse, onBytes),
         readResponseTextWithProgress(errorCodeResponse, onBytes),
-        readResponseTextWithProgress(nasDraftResponse, onBytes)
+        readResponseTextWithProgress(nasDraftResponse, onBytes),
+        readResponseTextWithProgress(commandsResponse, onBytes)
       ]);
       showImportProgress("登録済みデータを確認中...", 62, "1 / 5ファイルを解析しています。");
       const data = JSON.parse(dataText);
@@ -2206,6 +2209,7 @@
       const eventCollectionData = JSON.parse(eventCollectionText);
       const errorCodeData = JSON.parse(errorCodeText);
       const nasDraftData = JSON.parse(nasDraftText);
+      const commandData = JSON.parse(commandsText);
       const nasDraftRecords = Array.isArray(nasDraftData.knowledge) ? nasDraftData.knowledge : [];
       const networkDiagnosticRecords = Array.isArray(networkData.records) ? networkData.records : [];
       const networkEventRecords = Array.isArray(networkEventData.records) ? networkEventData.records : [];
@@ -2223,7 +2227,9 @@
           !validItems(networkDiagnosticRecords) || !validItems(networkEventRecords) ||
           !validItems(dedicatedEventRecords) || dedicatedEventRecords.some(x => x.type !== "eventid") ||
           !validItems(errorCodeRecords) || errorCodeRecords.some(x => x.type !== "errorcode") ||
-          !validItems(nasDraftRecords) || nasDraftRecords.some(x => x.type !== "nas_issue" || x.deviceCategory !== "nas" || x.verificationStatus !== "unverified" || x.reviewStatus !== "未確認" || x.reliability !== "unassessed" || x.sourceType !== "manufacturer_official")) {
+          !validItems(nasDraftRecords) || nasDraftRecords.some(x => x.type !== "nas_issue" || x.deviceCategory !== "nas" || x.verificationStatus !== "unverified" || x.reviewStatus !== "未確認" || x.reliability !== "unassessed" || x.sourceType !== "manufacturer_official") ||
+          !Array.isArray(commandData.commands) || !commandData.commands.every(x => x && typeof x.id === "string" && x.type === "command" && typeof x.shell === "string" && typeof x.name === "string") ||
+          !Array.isArray(commandData.recipes)) {
         throw new Error("データ形式またはデータ検証に問題があります。");
       }
 
@@ -2259,22 +2265,26 @@
         { key: "nasKnowledge", items: registeredNasKnowledge },
         { key: "drafts", items: integratedDrafts },
         { key: "nasDrafts", items: nasDraftRecords },
-        { key: "syncMeta", items: { lastUpdatedAt: savedAt, registeredCount: registeredKnowledge.length, draftCount: integratedDrafts.length, nasDraftCount: nasDraftRecords.length } }
+        { key: "commands", items: commandData.commands },
+        { key: "recipes", items: commandData.recipes },
+        { key: "syncMeta", items: { lastUpdatedAt: savedAt, registeredCount: registeredKnowledge.length, draftCount: integratedDrafts.length, nasDraftCount: nasDraftRecords.length, commandCount: commandData.commands.length, recipeCount: commandData.recipes.length } }
       ]);
 
       knowledge = registeredKnowledge;
       nasKnowledge = registeredNasKnowledge;
       drafts = integratedDrafts;
       nasDrafts = nasDraftRecords;
+      commands = commandData.commands;
+      recipes = commandData.recipes;
       updateCounts();
       renderLocalDataStatus({ lastUpdatedAt: savedAt });
 
       $("updateStatus").textContent =
-        `更新完了：合計 ${totalItems.toLocaleString("ja-JP")}件を端末に保存しました（NAS正式 ${registeredKnowledge.filter(x => x.deviceCategory === "nas").length}件・NAS未確認 ${nasDraftRecords.length}件）。`;
+        `更新完了：障害ナレッジ ${totalItems.toLocaleString("ja-JP")}件、コマンド ${commandData.commands.length.toLocaleString("ja-JP")}件、症状別レシピ ${commandData.recipes.length.toLocaleString("ja-JP")}件を端末に保存しました。`;
       $("importProgressLabel").textContent = "取り込み完了";
       $("importProgressFill").style.width = "100%";
       $("importProgressCount").textContent =
-        "保存済み " + totalItems.toLocaleString("ja-JP") + "件（登録済み " +
+        "保存済み：障害ナレッジ " + totalItems.toLocaleString("ja-JP") + "件／コマンド " + commandData.commands.length.toLocaleString("ja-JP") + "件／症状別レシピ " + commandData.recipes.length.toLocaleString("ja-JP") + "件（登録済み " +
         knowledge.length.toLocaleString("ja-JP") + "件／未確認 " +
         (drafts.length + nasDrafts.length).toLocaleString("ja-JP") + "件・NAS未確認 " +
         nasDrafts.length.toLocaleString("ja-JP") + "件）";
