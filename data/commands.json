@@ -2216,10 +2216,10 @@
       "name": "Get-Content",
       "title": "ログ・テキストファイルの読み込み",
       "description": "指定したファイルの内容を読み込みます。ログの末尾表示や追記監視にも使用できます。",
-      "syntax": "Get-Content .\\app.log -Tail 100",
-      "usage": "ログ末尾や追記状況の確認。",
-      "example": "Get-Content .\\app.log -Tail 100 -Wait",
-      "caution": "大容量ログの全件読み込みはメモリを消費。必要範囲に限定。",
+      "syntax": "# Windows PowerShell 5.1\nGet-Content [-Path] <String[]> [-ReadCount <Int64>] [-TotalCount <Int64>] [-Tail <Int32>] [-Wait] [-Raw] [-Encoding <FileSystemCmdletProviderEncoding>] [-Delimiter <String>] [-Stream <String>]\nGet-Content -LiteralPath <String[]> [-ReadCount <Int64>] [-TotalCount <Int64>] [-Tail <Int32>] [-Wait] [-Raw] [-Encoding <FileSystemCmdletProviderEncoding>] [-Delimiter <String>] [-Stream <String>]\n# PowerShell 7.x\nGet-Content [-Path] <String[]> [-ReadCount <Int64>] [-TotalCount <Int64>] [-Tail <Int32>] [-Wait] [-Raw] [-Encoding <Encoding>] [-AsByteStream] [-Delimiter <String>] [-Stream <String>]\nGet-Content -LiteralPath <String[]> [-ReadCount <Int64>] [-TotalCount <Int64>] [-Tail <Int32>] [-Wait] [-Raw] [-Encoding <Encoding>] [-AsByteStream] [-Delimiter <String>] [-Stream <String>]",
+      "usage": "テキストやログファイルを読み込みます。-Tailで末尾を確認し、-Waitで追記を監視、-Rawでファイル全体を1つの文字列として取得できます。",
+      "example": "Get-Content .\\app.log -Tail 100\nGet-Content .\\app.log -Tail 20 -Wait\nGet-Content .\\app.log -Tail 200 -Wait | Select-String -Pattern 'error|failed' -Context 2,2\nGet-Content .\\config.json -Raw | ConvertFrom-Json\nGet-Content .\\large.log -ReadCount 1000 | Select-String -Pattern '0x800f081f'\nGet-Content .\\file.txt -TotalCount 50",
+      "caution": "既定では1行ごとの文字列配列を返します。-Rawは改行を保持した1つの文字列を返し、-Waitとは併用できません。-Waitはファイルシステムでのみ使用でき、Ctrl+Cで停止します。-ReadCountを増やすと大量ファイルのパイプライン処理効率が変わります。-StreamはWindowsのNTFS代替データストリーム用です。-AsByteStreamはPowerShell 6以降のパラメーターです。-Encodingの指定値や既定値はバージョンで異なります。",
       "privilege": "ファイルアクセス権に依存",
       "windows": [
         "Windows 10",
@@ -2236,24 +2236,54 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-content",
       "options": [
         {
-          "parameter": "-Path",
-          "description": "読み込むファイル",
-          "example": "Get-Content C:\\Logs\\app.log"
+          "parameter": "-Path / -LiteralPath",
+          "description": "読み込むファイルなどの項目を指定します。LiteralPathはワイルドカードを展開しません。",
+          "example": "Get-Content -LiteralPath '.\\logs[old].txt'"
         },
         {
           "parameter": "-Tail",
-          "description": "末尾から指定行数を取得",
+          "description": "ファイル末尾から指定した行数を取得します。",
           "example": "Get-Content .\\app.log -Tail 100"
         },
         {
           "parameter": "-Wait",
-          "description": "追記を待ちながら表示",
+          "description": "ファイルを開いたまま待機し、新しく追加された行を出力します。Ctrl+Cで停止します。",
           "example": "Get-Content .\\app.log -Tail 20 -Wait"
         },
         {
           "parameter": "-TotalCount",
-          "description": "先頭から指定行数を取得",
+          "description": "ファイル先頭から指定行数を取得します。",
           "example": "Get-Content .\\app.log -TotalCount 50"
+        },
+        {
+          "parameter": "-Raw",
+          "description": "改行を保持したファイル全体を1つの文字列として返します。-Waitとは併用できません。",
+          "example": "Get-Content .\\config.json -Raw"
+        },
+        {
+          "parameter": "-ReadCount",
+          "description": "パイプラインへ一度に渡す行数を指定します。大きなログの処理効率を調整できます。",
+          "example": "Get-Content .\\large.log -ReadCount 1000 | Select-String error"
+        },
+        {
+          "parameter": "-Encoding",
+          "description": "読み込み時の文字コードを指定します。利用可能な値と既定値はPowerShellのバージョンで異なります。",
+          "example": "Get-Content .\\app.log -Encoding UTF8"
+        },
+        {
+          "parameter": "-Delimiter",
+          "description": "読み込み時に行を区切る文字列を指定します。",
+          "example": "Get-Content .\\records.txt -Delimiter 'END'"
+        },
+        {
+          "parameter": "-Stream",
+          "description": "Windows NTFSの代替データストリームを読み込みます。",
+          "example": "Get-Content .\\download.exe -Stream Zone.Identifier"
+        },
+        {
+          "parameter": "-AsByteStream",
+          "description": "PowerShell 6以降でファイルをバイトとして読み込みます。",
+          "example": "Get-Content .\\file.bin -AsByteStream -ReadCount 0"
         }
       ]
     },
@@ -2264,10 +2294,10 @@
       "name": "Select-String",
       "title": "ログ内の文字列検索",
       "description": "ログ内の文字列検索を確認・調査するためのコマンドです。",
-      "syntax": "Select-String -Path .\\*.log -Pattern 'error|failed'",
-      "usage": "複数ログからエラー候補を抽出。",
-      "example": "Select-String -Path .\\*.log -Pattern 'error|failed'",
-      "caution": "ログを外部共有する前に機密情報を確認。",
+      "syntax": "Select-String [-Pattern] <String[]> [-Path] <String[]> [-SimpleMatch] [-CaseSensitive] [-Quiet] [-List] [-NotMatch] [-AllMatches] [-Context <Int32[]>] [-Encoding <Encoding>]\nSelect-String [-Pattern] <String[]> -LiteralPath <String[]> [-SimpleMatch] [-CaseSensitive] [-Quiet] [-List] [-NotMatch] [-AllMatches] [-Context <Int32[]>] [-Encoding <Encoding>]\nSelect-String [-Pattern] <String[]> -InputObject <PSObject> [-SimpleMatch] [-CaseSensitive] [-Quiet] [-List] [-NotMatch] [-AllMatches] [-Context <Int32[]>]",
+      "usage": "ファイルや文字列から指定パターンを検索します。既定では正規表現を使用し、一致行・ファイル名・行番号を含むMatchInfoを返します。ログのエラー抽出や前後行の確認に使用します。",
+      "example": "Select-String -Path .\\*.log -Pattern 'error|failed'\nSelect-String -Path .\\app.log -Pattern '0x800f081f' -Context 3,3\nSelect-String -Path .\\*.log -Pattern 'timeout' -CaseSensitive\nSelect-String -Path .\\app.log -Pattern '[ERROR]' -SimpleMatch\nSelect-String -Path .\\*.log -Pattern 'error' -List\nSelect-String -Path .\\*.log -Pattern 'error' -Quiet",
+      "caution": "既定は大文字・小文字を区別しない正規表現検索です。-SimpleMatchは正規表現ではなく文字列として検索します。-Quietは一致時にTrue、不一致時にFalseを返し、-Listは各入力ファイルの最初の一致で停止します。-AllMatchesは一致行内の全一致を取得します。-RawはPowerShell 7で導入されたパラメーターで、Windows PowerShell 5.1では使用できません。",
       "privilege": "ファイルアクセス権に依存",
       "windows": [
         "Windows 10",
@@ -2284,24 +2314,54 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.utility/select-string",
       "options": [
         {
-          "parameter": "-Path",
-          "description": "検索対象ファイル",
-          "example": "Select-String -Path .\\*.log -Pattern error"
+          "parameter": "-Path / -LiteralPath",
+          "description": "検索対象ファイルを指定します。LiteralPathはワイルドカードを展開しません。",
+          "example": "Select-String -LiteralPath '.\\logs[old].txt' -Pattern error"
         },
         {
           "parameter": "-Pattern",
-          "description": "文字列または正規表現",
-          "example": "Select-String -Path app.log -Pattern 'error|failed'"
+          "description": "検索文字列または正規表現を指定します。複数パターンを指定できます。",
+          "example": "Select-String -Path .\\*.log -Pattern 'error','failed','timeout'"
         },
         {
           "parameter": "-SimpleMatch",
-          "description": "正規表現でなく文字列検索",
-          "example": "Select-String -Path app.log -Pattern '[ERROR]' -SimpleMatch"
+          "description": "正規表現ではなく文字列として検索します。",
+          "example": "Select-String -Path .\\app.log -Pattern '[ERROR]' -SimpleMatch"
+        },
+        {
+          "parameter": "-CaseSensitive",
+          "description": "大文字・小文字を区別して検索します。",
+          "example": "Select-String -Path .\\app.log -Pattern error -CaseSensitive"
         },
         {
           "parameter": "-Context",
-          "description": "一致行の前後行を表示",
-          "example": "Select-String -Path app.log -Pattern error -Context 2,3"
+          "description": "一致行の前後に表示する行数を指定します。",
+          "example": "Select-String -Path .\\app.log -Pattern error -Context 2,3"
+        },
+        {
+          "parameter": "-AllMatches",
+          "description": "1行内の最初の一致だけでなく、すべての一致を取得します。",
+          "example": "Select-String -Path .\\app.log -Pattern 'error|warning' -AllMatches"
+        },
+        {
+          "parameter": "-List",
+          "description": "各入力ファイルについて最初の一致だけを返します。",
+          "example": "Select-String -Path .\\*.log -Pattern error -List"
+        },
+        {
+          "parameter": "-Quiet",
+          "description": "一致結果の詳細ではなく、一致の有無を真偽値で返します。",
+          "example": "if (Select-String -Path .\\app.log -Pattern error -Quiet) { 'エラーあり' }"
+        },
+        {
+          "parameter": "-NotMatch",
+          "description": "パターンに一致しない行を返します。",
+          "example": "Select-String -Path .\\app.log -Pattern 'debug' -NotMatch"
+        },
+        {
+          "parameter": "-Encoding",
+          "description": "検索対象ファイルの文字コードを指定します。",
+          "example": "Select-String -Path .\\app.log -Pattern error -Encoding UTF8"
         }
       ]
     },
