@@ -707,12 +707,12 @@
       "type": "command",
       "shell": "PowerShell",
       "name": "Get-WinEvent",
-      "title": "Windowsイベントログの取得",
-      "description": "指定したログや条件からイベントを取得します。",
-      "syntax": "Get-WinEvent -LogName System -MaxEvents 50",
-      "usage": "イベントID・発生時刻・Providerの調査。",
-      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=41} -MaxEvents 20",
-      "caution": "ログや環境によりアクセス権が必要です。大量取得時は期間やIDで絞り込んでください。",
+      "title": "Windowsイベントログの検索・取得",
+      "description": "WindowsイベントログやETWログからイベントを取得します。ログ名、イベントID、レベル、Provider、期間、XPathなどで絞り込めます。",
+      "syntax": "Get-WinEvent -LogName <ログ名> | -FilterHashtable <条件> | -FilterXPath <XPath> | -ListLog <名前> | -ListProvider <名前>",
+      "usage": "システム・アプリケーション・セットアップなどのイベント調査に使用します。",
+      "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=41; StartTime=(Get-Date).AddDays(-7)}",
+      "caution": "大量取得時は期間・ID・Providerで絞り込んでください。Securityなど一部ログは管理者権限が必要です。",
       "privilege": "ログ参照は権限・ログ設定による",
       "windows": [
         "Windows 10",
@@ -722,7 +722,14 @@
       "keywords": [
         "event",
         "log",
-        "eventid"
+        "eventid",
+        "EventLog",
+        "イベントログ",
+        "Kernel-Power",
+        "障害調査",
+        "FilterHashtable",
+        "FilterXPath",
+        "Provider"
       ],
       "sourceType": "Microsoft公式コマンド仕様を基にした要約",
       "sourceLabel": "Microsoft Learn",
@@ -731,17 +738,32 @@
         {
           "parameter": "-LogName",
           "description": "取得対象のイベントログ名を指定します。",
-          "example": "Get-WinEvent -LogName System"
+          "example": "Get-WinEvent -LogName System -MaxEvents 50"
         },
         {
           "parameter": "-FilterHashtable",
-          "description": "ログ名、ID、レベル、期間などで効率的に絞り込みます。",
-          "example": "Get-WinEvent -FilterHashtable @{LogName='System';Id=41}"
+          "description": "ログ名、ID、レベル、Provider、開始・終了時刻などで効率的に絞り込みます。",
+          "example": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=41; StartTime=(Get-Date).AddDays(-7)}"
+        },
+        {
+          "parameter": "-FilterXPath",
+          "description": "XPath式でイベントを絞り込みます。",
+          "example": "Get-WinEvent -LogName System -FilterXPath '*[System[(EventID=41)]]'"
         },
         {
           "parameter": "-MaxEvents",
           "description": "取得するイベントの最大件数を指定します。",
-          "example": "Get-WinEvent -LogName System -MaxEvents 50"
+          "example": "Get-WinEvent -LogName System -MaxEvents 100"
+        },
+        {
+          "parameter": "-ListLog",
+          "description": "利用可能なイベントログとログ構成情報を一覧表示します。",
+          "example": "Get-WinEvent -ListLog *"
+        },
+        {
+          "parameter": "-ListProvider",
+          "description": "イベントプロバイダー情報を表示します。",
+          "example": "Get-WinEvent -ListProvider Microsoft-Windows-Kernel-Power"
         },
         {
           "parameter": "-ComputerName",
@@ -756,7 +778,7 @@
       "shell": "PowerShell",
       "name": "Get-Service",
       "title": "サービス状態の一覧",
-      "description": "サービス名・表示名・実行状態を取得します。",
+      "description": "ローカルまたはリモートコンピューターのサービス名、表示名、状態、依存関係を取得します。",
       "syntax": "Get-Service",
       "usage": "サービス起動状態の確認。",
       "example": "Get-Service | Where-Object Status -ne 'Running'",
@@ -785,28 +807,23 @@
         },
         {
           "parameter": "-DisplayName",
-          "description": "表示名を指定して取得します。",
+          "description": "サービスの表示名を指定して取得します。",
           "example": "Get-Service -DisplayName '*Print*'"
-        },
-        {
-          "parameter": "-ComputerName",
-          "description": "リモートコンピューターのサービスを取得します。",
-          "example": "Get-Service -ComputerName SERVER01"
         },
         {
           "parameter": "-DependentServices",
           "description": "指定サービスに依存するサービスを含めて表示します。",
-          "example": "Get-Service -Name \"Spooler\" -DependentServices"
+          "example": "Get-Service -Name Spooler -DependentServices"
         },
         {
           "parameter": "-RequiredServices",
           "description": "指定サービスが依存しているサービスを含めて表示します。",
-          "example": "Get-Service -Name \"Spooler\" -RequiredServices"
+          "example": "Get-Service -Name Spooler -RequiredServices"
         },
         {
-          "parameter": "-DisplayName <表示名>",
-          "description": "サービスの表示名で対象を指定します。",
-          "example": "Get-Service -DisplayName \"*Print*\""
+          "parameter": "-ComputerName",
+          "description": "対応するWindows PowerShell環境でリモートコンピューターのサービスを取得します。PowerShell 7では利用できない場合があります。",
+          "example": "Get-Service -ComputerName SERVER01"
         }
       ]
     },
@@ -816,11 +833,11 @@
       "shell": "PowerShell",
       "name": "Get-Process",
       "title": "プロセス情報の取得",
-      "description": "実行中プロセス、CPU時間、メモリなどを表示します。",
+      "description": "実行中プロセスのID、CPU時間、メモリ使用量、開始時刻、実行ユーザーなどを取得します。",
       "syntax": "Get-Process | Sort-Object CPU -Descending | Select-Object -First 10",
       "usage": "CPU・メモリ負荷の調査。",
-      "example": "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10",
-      "caution": "一時的な値だけで原因を断定せず、継続的な観測と合わせて判断してください。",
+      "example": "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name,Id,CPU,WorkingSet64",
+      "caution": "CPU値はプロセス開始後の累積CPU時間で、瞬間的な使用率ではありません。他ユーザーのプロセス情報には管理者権限が必要な場合があります。終了操作はStop-Process等の別コマンドであり、データ消失に注意してください。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
         "Windows 10",
@@ -839,7 +856,7 @@
         {
           "parameter": "-Name",
           "description": "プロセス名で絞り込みます。",
-          "example": "Get-Process -Name notepad"
+          "example": "Get-Process -Name explorer"
         },
         {
           "parameter": "-Id",
@@ -847,9 +864,14 @@
           "example": "Get-Process -Id 1234"
         },
         {
-          "parameter": "-ComputerName",
-          "description": "リモートコンピューターのプロセスを取得します（利用可能な環境・PowerShell構成に依存）。",
-          "example": "Get-Process -ComputerName SERVER01"
+          "parameter": "-IncludeUserName",
+          "description": "プロセスの実行ユーザー名を含めて取得します。",
+          "example": "Get-Process -IncludeUserName"
+        },
+        {
+          "parameter": "-FileVersionInfo",
+          "description": "実行ファイルのバージョン情報を取得します。",
+          "example": "Get-Process -Name notepad -FileVersionInfo"
         }
       ]
     },
@@ -10767,6 +10789,91 @@
           "parameter": "-PackageName",
           "description": "削除するパッケージの識別名を指定します。",
           "example": "-PackageName <パッケージID>"
+        }
+      ]
+    },
+    {
+      "id": "PS-129",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Clear-WinEvent",
+      "title": "Windowsイベントログの消去",
+      "description": "指定したイベントログのイベントを消去します。必要に応じて消去前のイベントをファイルへ保存できます。",
+      "syntax": "Clear-WinEvent -LogName <ログ名> [-Force]",
+      "usage": "検証環境でのログ初期化や、承認済みのログ管理作業に使用します。通常の障害調査では消去せず、証跡を保全してください。",
+      "example": "wevtutil epl System C:\\Temp\\System-before-clear.evtx",
+      "caution": "ログを消去すると障害調査や監査の証跡が失われます。組織の保持ポリシー・承認を確認し、必要なログをEVTX形式でエクスポートしてから実施してください。悪意ある痕跡隠しに利用してはいけません。",
+      "privilege": "対象ログの消去権限が必要です。通常は管理者権限が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "EventLog",
+        "ログ消去",
+        "証跡保全",
+        "監査",
+        "EVTX"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/clear-winevent",
+      "options": [
+        {
+          "parameter": "-LogName",
+          "description": "消去するイベントログ名を指定します。",
+          "example": "Clear-WinEvent -LogName Application"
+        },
+        {
+          "parameter": "-Force",
+          "description": "確認プロンプトを表示せずに処理します。誤消去防止のため慎重に使用します。",
+          "example": "Clear-WinEvent -LogName Application -Force"
+        }
+      ]
+    },
+    {
+      "id": "PS-130",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "New-WinEvent",
+      "title": "Windowsイベントログへのイベント登録",
+      "description": "登録済みイベントプロバイダーを指定し、イベントログへイベントを書き込みます。",
+      "syntax": "New-WinEvent -ProviderName <プロバイダー名> -Id <イベントID> [-Payload <値[]>]",
+      "usage": "アプリケーションやスクリプトから独自イベントを記録する用途に使用します。",
+      "example": "New-WinEvent -ProviderName 'MyAppProvider' -Id 1001 -Payload '処理完了'",
+      "caution": "指定するProviderは事前に登録されている必要があります。イベントIDやPayloadの定義はProviderのマニフェストに従ってください。",
+      "privilege": "書き込み先ログとProviderの構成に応じた権限が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "EventLog",
+        "イベント登録",
+        "Provider",
+        "ログ出力",
+        "PowerShell"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/new-winevent",
+      "options": [
+        {
+          "parameter": "-ProviderName",
+          "description": "イベントを書き込む登録済みプロバイダー名を指定します。",
+          "example": "-ProviderName MyAppProvider"
+        },
+        {
+          "parameter": "-Id",
+          "description": "Providerで定義されたイベントIDを指定します。",
+          "example": "-Id 1001"
+        },
+        {
+          "parameter": "-Payload",
+          "description": "イベントテンプレートに対応するペイロード値を指定します。",
+          "example": "-Payload '処理完了'"
         }
       ]
     }
