@@ -12404,6 +12404,203 @@
           "example": "Get-WmiObject -Namespace 'root\\cimv2' -Class Win32_Processor"
         }
       ]
+    },
+    {
+      "id": "PS-173",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "New-NetEventSession",
+      "title": "ネットワークイベント収集セッションの作成",
+      "description": "ネットワークイベントトレース（NetEvent）を収集するためのセッションを作成します。",
+      "syntax": "New-NetEventSession [-Name] <String> [-LocalFilePath <String>] [-MaxFileSize <UInt32>]",
+      "usage": "通信障害の原因調査で、ネットワークトレースの収集環境を準備します。",
+      "example": "New-NetEventSession -Name 'NetDiag' -LocalFilePath 'C:\\Temp\\NetDiag.etl' -MaxFileSize 256",
+      "caution": "ETLファイルには通信相手や通信内容に関する機微情報が含まれる可能性があります。保存先の容量・アクセス権・収集対象を確認し、調査後は適切に保管してください。",
+      "privilege": "管理者権限が必要です。NetEventPacketCaptureモジュールと対応するWindows環境が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "NetEvent",
+        "ETW",
+        "ネットワークトレース",
+        "ETL",
+        "通信障害"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/neteventpacketcapture/new-neteventsession",
+      "options": [
+        {
+          "parameter": "-Name",
+          "description": "作成する収集セッション名を指定します。",
+          "example": "New-NetEventSession -Name 'NetDiag' -LocalFilePath 'C:\\Temp\\NetDiag.etl'"
+        },
+        {
+          "parameter": "-LocalFilePath",
+          "description": "ETLトレースファイルの保存先を指定します。",
+          "example": "-LocalFilePath 'C:\\Temp\\NetDiag.etl'"
+        },
+        {
+          "parameter": "-MaxFileSize",
+          "description": "トレースファイルの最大サイズをMB単位で指定します。",
+          "example": "-MaxFileSize 256"
+        }
+      ]
+    },
+    {
+      "id": "PS-174",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Add-NetEventProvider",
+      "title": "ネットワークイベントプロバイダーの追加",
+      "description": "NetEvent収集セッションにETWイベントプロバイダーを追加します。",
+      "syntax": "Add-NetEventProvider -Name <String> -SessionName <String> [-Level <Byte>]",
+      "usage": "ネットワーク関連イベントをトレースに含めるため、対象プロバイダーを収集セッションに登録します。",
+      "example": "Add-NetEventProvider -Name 'Microsoft-Windows-TCPIP' -SessionName 'NetDiag' -Level 5",
+      "caution": "プロバイダー名やイベントレベルによって収集量が大きく変わります。必要なプロバイダーだけを選択し、長時間の過剰収集を避けてください。",
+      "privilege": "管理者権限が必要です。NetEventPacketCaptureモジュールが必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "ETW",
+        "Provider",
+        "TCPIP",
+        "イベント収集",
+        "ネットワーク診断"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/neteventpacketcapture/add-neteventprovider",
+      "options": [
+        {
+          "parameter": "-Name",
+          "description": "追加するETWプロバイダー名を指定します。",
+          "example": "-Name 'Microsoft-Windows-TCPIP'"
+        },
+        {
+          "parameter": "-SessionName",
+          "description": "追加先のNetEventセッション名を指定します。",
+          "example": "-SessionName 'NetDiag'"
+        },
+        {
+          "parameter": "-Level",
+          "description": "プロバイダーに渡すイベントレベルを指定します。",
+          "example": "-Level 5"
+        }
+      ]
+    },
+    {
+      "id": "PS-175",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Start-NetEventSession",
+      "title": "ネットワークイベント収集の開始",
+      "description": "構成済みのNetEventセッションによるイベント収集を開始します。",
+      "syntax": "Start-NetEventSession -Name <String>",
+      "usage": "設定したプロバイダーのネットワークイベント収集を開始し、障害発生時のETL記録を取得します。",
+      "example": "Start-NetEventSession -Name 'NetDiag'; Get-NetEventSession -Name 'NetDiag'",
+      "caution": "トレース収集はCPU・ディスクI/O・保存容量に影響する場合があります。障害再現に必要な範囲で実施し、収集終了後は必ず停止してください。",
+      "privilege": "管理者権限が必要です。NetEventPacketCaptureモジュールが必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "ネットワークトレース",
+        "ETL",
+        "NetEvent",
+        "通信調査"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/neteventpacketcapture/start-neteventsession",
+      "options": [
+        {
+          "parameter": "-Name",
+          "description": "開始する収集セッション名を指定します。",
+          "example": "Start-NetEventSession -Name 'NetDiag'"
+        }
+      ]
+    },
+    {
+      "id": "PS-176",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Stop-NetEventSession",
+      "title": "ネットワークイベント収集の停止",
+      "description": "実行中のNetEventセッションを停止します。",
+      "syntax": "Stop-NetEventSession -Name <String>",
+      "usage": "障害再現や必要な通信の記録が終わった後、ETLファイルへの収集を停止します。",
+      "example": "Stop-NetEventSession -Name 'NetDiag'; Get-NetEventSession -Name 'NetDiag'",
+      "caution": "停止前にETLファイルの保存先とサイズを確認してください。停止後にトレースファイルを解析する際は、アクセス権や機密情報の取り扱いに注意します。",
+      "privilege": "管理者権限が必要です。NetEventPacketCaptureモジュールが必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "NetEvent",
+        "トレース停止",
+        "ETL",
+        "ネットワーク障害"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/neteventpacketcapture/stop-neteventsession",
+      "options": [
+        {
+          "parameter": "-Name",
+          "description": "停止する収集セッション名を指定します。",
+          "example": "Stop-NetEventSession -Name 'NetDiag'"
+        }
+      ]
+    },
+    {
+      "id": "PS-177",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Clear-DnsClientCache",
+      "title": "DNSクライアントキャッシュの消去",
+      "description": "ローカルコンピューターのDNSリゾルバーキャッシュを消去します。",
+      "syntax": "Clear-DnsClientCache",
+      "usage": "DNSレコード変更後も古い名前解決結果が使われる場合や、名前解決の不整合を調査する際に使用します。",
+      "example": "Get-DnsClientCache; Clear-DnsClientCache; Get-DnsClientCache",
+      "caution": "キャッシュ消去は一時的に名前解決の再問い合わせを増やします。DNSサーバー側の誤設定や伝播遅延そのものを修正するコマンドではありません。",
+      "privilege": "通常は管理者権限が必要な場合があります。DnsClientモジュールが必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "DNS",
+        "キャッシュ",
+        "名前解決",
+        "DNS障害"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/dnsclient/clear-dnsclientcache",
+      "options": [
+        {
+          "parameter": "-Confirm",
+          "description": "キャッシュ消去前に確認を求めます。",
+          "example": "Clear-DnsClientCache -Confirm"
+        },
+        {
+          "parameter": "-WhatIf",
+          "description": "実際の変更を行わず、実行内容を表示します。",
+          "example": "Clear-DnsClientCache -WhatIf"
+        }
+      ]
     }
   ],
   "recipes": [
