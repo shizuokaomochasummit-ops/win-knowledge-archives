@@ -4078,9 +4078,9 @@
       "shell": "CMD",
       "name": "bcdedit",
       "title": "ブート構成データの確認",
-      "description": "Windows Boot Configuration Data（BCD）の設定を表示・管理します。",
+      "description": "Windows Boot Configuration Data（BCD）ストアのブートエントリや起動設定を表示・変更します。OS選択、既定エントリ、タイムアウト、セーフモード関連設定などを管理できます。",
       "syntax": "bcdedit /enum",
-      "usage": "起動構成やブートエントリの調査。",
+      "usage": "起動構成の調査、デュアルブート設定の確認、起動トラブル時のBCDバックアップと構成確認。",
       "example": "bcdedit /enum all",
       "caution": "/delete、/set、/importなどの変更操作は起動不能につながる場合があります。変更前にBCDをバックアップし、対象を確認してください。",
       "privilege": "表示は環境による。変更には管理者権限が必要",
@@ -4113,6 +4113,26 @@
           "parameter": "/v",
           "description": "識別子を完全な形式で表示します。",
           "example": "bcdedit /enum /v"
+        },
+        {
+          "parameter": "/set <識別子> <オプション> <値>",
+          "description": "指定したブートエントリの設定値を変更します。誤設定でWindowsが起動できなくなる可能性があります。",
+          "example": "bcdedit /set {current} bootmenupolicy standard"
+        },
+        {
+          "parameter": "/deletevalue <識別子> <オプション>",
+          "description": "指定したブートエントリから設定値を削除します。",
+          "example": "bcdedit /deletevalue {current} safeboot"
+        },
+        {
+          "parameter": "/timeout <秒数>",
+          "description": "ブートマネージャーのOS選択メニュー表示待ち時間を設定します。",
+          "example": "bcdedit /timeout 10"
+        },
+        {
+          "parameter": "/default <識別子>",
+          "description": "既定で起動するブートエントリを指定します。",
+          "example": "bcdedit /default {current}"
         }
       ]
     },
@@ -9704,6 +9724,155 @@
           "parameter": "unload <ドライバー名>",
           "description": "ミニフィルタードライバーをアンロードします。影響範囲を確認してください。",
           "example": "fltmc unload ExampleFilter"
+        }
+      ]
+    },
+    {
+      "id": "CMD-108",
+      "type": "command",
+      "shell": "CMD",
+      "name": "bootrec",
+      "title": "Windowsブート環境の修復",
+      "description": "Windows回復環境（WinRE）から、MBR、ブートセクター、BCDストア、Windowsインストールの検出などブート関連の修復を行います。",
+      "syntax": "bootrec /FixMbr | /FixBoot | /ScanOs | /RebuildBcd",
+      "usage": "Windowsが起動しない場合のブート構成トラブル調査・修復。",
+      "example": "bootrec /ScanOs",
+      "caution": "通常起動中のWindowsではなくWindows回復環境のコマンドプロンプトから実行する用途です。修復操作はデュアルブートや暗号化環境に影響する場合があるため、構成とバックアップを確認してから実施してください。",
+      "privilege": "Windows回復環境で管理者相当の操作が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server 2016",
+        "Windows Server 2019",
+        "Windows Server 2022",
+        "Windows Server 2025"
+      ],
+      "keywords": [
+        "boot",
+        "bootrec",
+        "startup repair",
+        "mbr",
+        "bcd",
+        "winre"
+      ],
+      "sourceType": "Microsoft公式サポート",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://support.microsoft.com/ja-jp/topic/windows-%E3%81%8C%E8%B5%B7%E5%8B%95%E3%81%97%E3%81%AA%E3%81%84%E5%A0%B4%E5%90%88%E3%81%AE%E8%B5%B7%E5%8B%95%E6%A7%8B%E6%88%90%E3%81%AE%E4%BF%AE%E5%BE%A9-6b2b2f7f-5f1a-4c6e-8f1a-9f2d3a7b0c1d",
+      "options": [
+        {
+          "parameter": "/FixMbr",
+          "description": "互換性のあるMBRを書き込みます。既存のパーティションテーブルは上書きしません。",
+          "example": "bootrec /FixMbr"
+        },
+        {
+          "parameter": "/FixBoot",
+          "description": "システムパーティションへ新しいブートセクターを書き込みます。",
+          "example": "bootrec /FixBoot"
+        },
+        {
+          "parameter": "/ScanOs",
+          "description": "BCDストアに登録されていないWindowsインストールを検索します。",
+          "example": "bootrec /ScanOs"
+        },
+        {
+          "parameter": "/RebuildBcd",
+          "description": "Windowsインストールを検索し、BCDストアの再構築を試みます。",
+          "example": "bootrec /RebuildBcd"
+        }
+      ]
+    },
+    {
+      "id": "CMD-109",
+      "type": "command",
+      "shell": "CMD",
+      "name": "bootsect",
+      "title": "ブートセクターコードの更新",
+      "description": "パーティションのブートセクターコードをBOOTMGRまたはNTLDR互換に更新します。",
+      "syntax": "bootsect /nt60 <ボリューム> または bootsect /nt52 <ボリューム>",
+      "usage": "ブートセクターの破損やブートローダー移行時の修復作業。",
+      "example": "bootsect /nt60 SYS",
+      "caution": "対象ボリュームを誤ると起動に影響します。通常はWindowsインストールメディアや回復環境から、対象パーティションを特定して実行します。",
+      "privilege": "管理者権限または回復環境での管理者操作が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server 2016",
+        "Windows Server 2019",
+        "Windows Server 2022",
+        "Windows Server 2025"
+      ],
+      "keywords": [
+        "boot",
+        "bootsect",
+        "boot sector",
+        "bootmgr",
+        "recovery"
+      ],
+      "sourceType": "Microsoft公式",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bootsect-command-line-options",
+      "options": [
+        {
+          "parameter": "/nt60 <ボリューム>",
+          "description": "BOOTMGRと互換性のあるブートセクターコードを適用します。",
+          "example": "bootsect /nt60 SYS"
+        },
+        {
+          "parameter": "/nt52 <ボリューム>",
+          "description": "NTLDRと互換性のあるブートセクターコードを適用します。",
+          "example": "bootsect /nt52 SYS"
+        },
+        {
+          "parameter": "SYS",
+          "description": "システムパーティションを対象にします。",
+          "example": "bootsect /nt60 SYS"
+        },
+        {
+          "parameter": "ALL",
+          "description": "接続されているすべての対象ボリュームを指定します。対象範囲を慎重に確認してください。",
+          "example": "bootsect /nt60 ALL"
+        }
+      ]
+    },
+    {
+      "id": "CMD-110",
+      "type": "command",
+      "shell": "CMD",
+      "name": "tsdiscon",
+      "title": "リモートデスクトップセッションの切断",
+      "description": "現在のセッションまたは指定したリモートデスクトップセッションをログオフせずに切断します。実行中のアプリケーションはセッション内に残ります。",
+      "syntax": "tsdiscon [<セッションID>] [/server:<サーバー名>]",
+      "usage": "RDP接続を切断し、サーバー側のアプリケーションや作業セッションを維持する。",
+      "example": "tsdiscon 3 /server:SERVER01",
+      "caution": "切断とログオフは異なります。セッションが残るため、サーバーのセッション数やリソースを消費し続ける場合があります。対象ユーザーとセッションIDを確認してください。",
+      "privilege": "対象セッションに対する適切な権限が必要",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server 2016",
+        "Windows Server 2019",
+        "Windows Server 2022",
+        "Windows Server 2025"
+      ],
+      "keywords": [
+        "remote desktop",
+        "rdp",
+        "session",
+        "disconnect"
+      ],
+      "sourceType": "Microsoft公式",
+      "sourceLabel": "Microsoft公式",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/tsdiscon",
+      "options": [
+        {
+          "parameter": "<セッションID>",
+          "description": "切断するセッションのIDを指定します。省略時は現在のセッションを切断します。",
+          "example": "tsdiscon 3"
+        },
+        {
+          "parameter": "/server:<サーバー名>",
+          "description": "対象セッションが存在するサーバーを指定します。",
+          "example": "tsdiscon 3 /server:SERVER01"
         }
       ]
     }
