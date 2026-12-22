@@ -934,10 +934,10 @@
       "shell": "PowerShell",
       "name": "Get-NetAdapter",
       "title": "ネットワークアダプター情報",
-      "description": "アダプター名、状態、速度などを取得します。",
+      "description": "ネットワークアダプターの名前、状態、リンク速度、MACアドレス、物理/仮想区分などを取得します。非表示NICや特定状態のNICも確認できます。",
       "syntax": "Get-NetAdapter",
       "usage": "NIC認識・リンク状態の確認。",
-      "example": "Get-NetAdapter | Format-Table -Auto",
+      "example": "Get-NetAdapter -IncludeHidden | Format-Table Name,Status,LinkSpeed,MacAddress,InterfaceDescription",
       "caution": "仮想NICやチーミング構成では表示内容が異なります。",
       "privilege": "一般ユーザーで実行可能",
       "windows": [
@@ -968,6 +968,11 @@
           "parameter": "-IncludeHidden",
           "description": "非表示のネットワークアダプターも含めます。",
           "example": "Get-NetAdapter -IncludeHidden"
+        },
+        {
+          "parameter": "-InterfaceDescription",
+          "description": "デバイスのインターフェイス説明で絞り込みます。",
+          "example": "Get-NetAdapter -InterfaceDescription '*Intel*'"
         }
       ]
     },
@@ -3459,10 +3464,10 @@
       "shell": "PowerShell",
       "name": "Get-NetFirewallRule",
       "title": "Windowsファイアウォール規則の確認",
-      "description": "Windows Defenderファイアウォールの受信・送信規則を取得します。",
+      "description": "Windows Defenderファイアウォールの規則を取得します。規則本体に加え、関連するポート・アプリケーション・サービス・インターフェイスのフィルター情報も確認してください。",
       "syntax": "Get-NetFirewallRule -Enabled True",
       "usage": "特定ポートやアプリケーションの通信許可・遮断を調査。",
-      "example": "Get-NetFirewallRule -Enabled True -Direction Inbound",
+      "example": "Get-NetFirewallRule -Enabled True -Direction Inbound -Action Block | Select-Object DisplayName,Profile",
       "caution": "規則を無効化・変更すると通信許可範囲が変わります。適用プロファイルとポート条件も確認してください。",
       "privilege": "詳細参照には管理者権限が必要な場合あり",
       "windows": [
@@ -3482,7 +3487,7 @@
       "options": [
         {
           "parameter": "-Enabled",
-          "description": "有効/無効状態で絞り込みます。",
+          "description": "有効・無効状態で絞り込みます。",
           "example": "Get-NetFirewallRule -Enabled True"
         },
         {
@@ -3497,8 +3502,13 @@
         },
         {
           "parameter": "-DisplayName",
-          "description": "表示名で検索します。",
+          "description": "規則の表示名で検索します。",
           "example": "Get-NetFirewallRule -DisplayName '*File and Printer*'"
+        },
+        {
+          "parameter": "-PolicyStore",
+          "description": "ローカルまたはポリシーストアの規則を指定します。",
+          "example": "Get-NetFirewallRule -PolicyStore ActiveStore"
         }
       ]
     },
@@ -3993,10 +4003,10 @@
       "shell": "PowerShell",
       "name": "Get-NetRoute",
       "title": "Windowsルーティングテーブルの確認",
-      "description": "IPv4・IPv6のルート情報、メトリック、インターフェイス等を取得します。",
+      "description": "IPv4・IPv6のルーティングテーブルを取得します。宛先プレフィックス、メトリック、インターフェイス、NextHopを確認し、経路選択の問題を調査します。",
       "syntax": "Get-NetRoute -AddressFamily IPv4",
       "usage": "複数NIC・VPN・デフォルトゲートウェイの経路選択問題を調査。",
-      "example": "Get-NetRoute -AddressFamily IPv4 | Sort-Object RouteMetric",
+      "example": "Get-NetRoute -AddressFamily IPv4 | Sort-Object RouteMetric | Format-Table DestinationPrefix,NextHop,InterfaceAlias,RouteMetric",
       "caution": "ルート追加・削除は通信経路を変えます。調査時は取得系のみを使用してください。",
       "privilege": "一般ユーザーで実行可能な範囲あり",
       "windows": [
@@ -4021,13 +4031,18 @@
         },
         {
           "parameter": "-DestinationPrefix",
-          "description": "宛先ネットワークで絞り込みます。",
+          "description": "宛先ネットワークプレフィックスで絞り込みます。",
           "example": "Get-NetRoute -DestinationPrefix '0.0.0.0/0'"
         },
         {
           "parameter": "-InterfaceAlias",
           "description": "インターフェイス名で絞り込みます。",
           "example": "Get-NetRoute -InterfaceAlias Ethernet"
+        },
+        {
+          "parameter": "-PolicyStore",
+          "description": "ActiveStoreやPersistentStoreなど、取得するルートストアを指定します。",
+          "example": "Get-NetRoute -PolicyStore ActiveStore"
         }
       ]
     },
@@ -11070,6 +11085,195 @@
           "parameter": "なし",
           "description": "DNSクライアントのグローバル設定を取得します。",
           "example": "Get-DnsClientGlobalSetting"
+        }
+      ]
+    },
+    {
+      "id": "PS-135",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-NetFirewallApplicationFilter",
+      "title": "ファイアウォール規則のアプリケーション条件確認",
+      "description": "Windows Defenderファイアウォール規則に関連付けられたアプリケーション条件を取得します。",
+      "syntax": "Get-NetFirewallApplicationFilter [-Program <String[]>] [-Package <String[]>]",
+      "usage": "特定の実行ファイルやアプリパッケージに対する通信許可・遮断規則を調査します。",
+      "example": "Get-NetFirewallRule -DisplayName '*Remote Desktop*' | Get-NetFirewallApplicationFilter",
+      "caution": "このコマンドレット単独では規則の許可/遮断や有効状態を完全には判断できません。Get-NetFirewallRuleの結果と関連付けて確認してください。",
+      "privilege": "通常は管理者権限での参照が推奨されます。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Firewall",
+        "Application",
+        "Program",
+        "アプリケーション規則",
+        "通信制御"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/netsecurity/get-netfirewallapplicationfilter",
+      "options": [
+        {
+          "parameter": "-Program",
+          "description": "実行ファイルのパスでアプリケーションフィルターを検索します。",
+          "example": "Get-NetFirewallApplicationFilter -Program 'C:\\Windows\\System32\\svchost.exe'"
+        },
+        {
+          "parameter": "-Package",
+          "description": "アプリケーションパッケージ名で検索します。",
+          "example": "Get-NetFirewallApplicationFilter -Package '*Microsoft*'"
+        }
+      ]
+    },
+    {
+      "id": "PS-136",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-NetFirewallServiceFilter",
+      "title": "ファイアウォール規則のサービス条件確認",
+      "description": "Windows Defenderファイアウォール規則に関連付けられたサービス条件を取得します。",
+      "syntax": "Get-NetFirewallServiceFilter [-Service <String[]>]",
+      "usage": "サービス単位で適用されるファイアウォール規則を調査します。",
+      "example": "Get-NetFirewallRule -Direction Inbound | Get-NetFirewallServiceFilter",
+      "caution": "サービス条件だけで規則の適用可否は判断できません。規則の有効状態、プロファイル、方向、アクション、ポート条件も併せて確認してください。",
+      "privilege": "通常は管理者権限での参照が推奨されます。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Firewall",
+        "Service",
+        "サービス",
+        "通信規則"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/netsecurity/get-netfirewallservicefilter",
+      "options": [
+        {
+          "parameter": "-Service",
+          "description": "サービス名でサービスフィルターを検索します。",
+          "example": "Get-NetFirewallServiceFilter -Service Dhcp"
+        }
+      ]
+    },
+    {
+      "id": "PS-137",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-NetFirewallInterfaceFilter",
+      "title": "ファイアウォール規則のインターフェイス条件確認",
+      "description": "Windows Defenderファイアウォール規則に関連付けられたネットワークインターフェイス条件を取得します。",
+      "syntax": "Get-NetFirewallInterfaceFilter [-InterfaceAlias <String[]>]",
+      "usage": "特定NICに限定されたファイアウォール規則の調査に使用します。",
+      "example": "Get-NetFirewallRule | Get-NetFirewallInterfaceFilter",
+      "caution": "規則にインターフェイス条件が設定されていない場合もあります。規則本体やプロファイル条件と併せて判断してください。",
+      "privilege": "通常は管理者権限での参照が推奨されます。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "Firewall",
+        "Interface",
+        "NIC",
+        "インターフェイス",
+        "通信制御"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/netsecurity/get-netfirewallinterfacefilter",
+      "options": [
+        {
+          "parameter": "-InterfaceAlias",
+          "description": "ネットワークインターフェイス名でフィルターを検索します。",
+          "example": "Get-NetFirewallInterfaceFilter -InterfaceAlias Ethernet"
+        }
+      ]
+    },
+    {
+      "id": "PS-138",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-NetAdapterPowerManagement",
+      "title": "NICの省電力設定確認",
+      "description": "ネットワークアダプターの電源管理・省電力関連設定を取得します。",
+      "syntax": "Get-NetAdapterPowerManagement [-Name <String[]>]",
+      "usage": "スリープ復帰後のネットワーク切断や、省電力機能が関係するNICの問題を調査します。",
+      "example": "Get-NetAdapterPowerManagement -Name Ethernet | Format-List *",
+      "caution": "利用可能な設定項目はNICドライバーとハードウェアに依存します。設定変更は通信断や消費電力に影響するため、メーカー資料を確認してください。",
+      "privilege": "設定参照は通常可能ですが、変更には管理者権限が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "NIC",
+        "PowerManagement",
+        "省電力",
+        "スリープ復帰",
+        "ネットワーク切断"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterpowermanagement",
+      "options": [
+        {
+          "parameter": "-Name",
+          "description": "対象ネットワークアダプター名を指定します。",
+          "example": "Get-NetAdapterPowerManagement -Name Ethernet"
+        },
+        {
+          "parameter": "-InterfaceDescription",
+          "description": "アダプターのインターフェイス説明で対象を指定します。",
+          "example": "Get-NetAdapterPowerManagement -InterfaceDescription '*Intel*'"
+        }
+      ]
+    },
+    {
+      "id": "PS-139",
+      "type": "command",
+      "shell": "PowerShell",
+      "name": "Get-NetAdapterRss",
+      "title": "NICの受信側スケーリング設定確認",
+      "description": "ネットワークアダプターのReceive Side Scaling（RSS）設定を取得します。",
+      "syntax": "Get-NetAdapterRss [-Name <String[]>]",
+      "usage": "高負荷時のネットワーク処理やCPU分散、NIC性能に関する調査に使用します。",
+      "example": "Get-NetAdapterRss -Name Ethernet | Format-List *",
+      "caution": "RSSの対応状況・設定項目はNIC、ドライバー、OSに依存します。変更を行う場合は負荷状況とメーカー推奨値を確認してください。",
+      "privilege": "参照は通常可能ですが、変更には管理者権限が必要です。",
+      "windows": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server"
+      ],
+      "keywords": [
+        "NIC",
+        "RSS",
+        "Receive Side Scaling",
+        "CPU",
+        "ネットワーク性能"
+      ],
+      "sourceType": "Microsoft公式コマンド仕様を基にした要約",
+      "sourceLabel": "Microsoft Learn",
+      "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterrss",
+      "options": [
+        {
+          "parameter": "-Name",
+          "description": "対象ネットワークアダプター名を指定します。",
+          "example": "Get-NetAdapterRss -Name Ethernet"
+        },
+        {
+          "parameter": "-InterfaceDescription",
+          "description": "インターフェイス説明で対象アダプターを指定します。",
+          "example": "Get-NetAdapterRss -InterfaceDescription '*Intel*'"
         }
       ]
     }
