@@ -2372,10 +2372,10 @@
       "name": "Get-FileHash",
       "title": "ファイルのハッシュ値を取得",
       "description": "ファイル内容からSHA256などのハッシュ値を計算し、ファイルの同一性や転送前後の整合性確認に利用します。",
-      "syntax": "Get-FileHash [-Path] <String[]> [-Algorithm <String>]",
-      "usage": "ファイル配布元と取得後のハッシュ値を比較。",
-      "example": "Get-FileHash -Path 'C:\\Temp\\setup.exe' -Algorithm SHA256",
-      "caution": "既定のアルゴリズムはSHA256です。ハッシュ一致は内容の一致を示しますが、配布元自体の信頼性を保証するものではありません。",
+      "syntax": "# Windows PowerShell 5.1\nGet-FileHash [-Path] <String[]> [-Algorithm <String>]\nGet-FileHash -LiteralPath <String[]> [-Algorithm <String>]\nGet-FileHash -InputStream <Stream> [-Algorithm <String>]\n# PowerShell 7.x\nGet-FileHash [-Path] <String[]> [[-Algorithm] <String>]\nGet-FileHash -LiteralPath <String[]> [[-Algorithm] <String>]\nGet-FileHash -InputStream <Stream> [[-Algorithm] <String>]",
+      "usage": "ファイル内容からハッシュ値を計算します。ダウンロードしたインストーラーの整合性確認、ファイルの同一性比較、調査証跡の記録に使用します。",
+      "example": "Get-FileHash C:\\Temp\\setup.exe -Algorithm SHA256\nGet-FileHash -LiteralPath 'C:\\Temp\\file[1].exe'\nGet-ChildItem C:\\Windows\\Logs -File -Recurse -Filter *.evtx | Get-FileHash -Algorithm SHA256\nGet-FileHash C:\\Temp\\setup.exe | Format-List Algorithm,Hash,Path",
+      "caution": "既定のアルゴリズムはSHA256です。配布元が公開するハッシュ値と比較するときは、同じアルゴリズムを使用してください。MD5やSHA1は衝突耐性が不十分なため、セキュリティ目的の真正性確認には使用しないでください。ハッシュ値の一致は内容の一致を示しますが、配布元自体の信頼性を保証するものではありません。",
       "privilege": "対象ファイルの読み取り権限。",
       "windows": [
         "Windows 10",
@@ -2396,14 +2396,19 @@
       "sourceUrl": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash",
       "options": [
         {
-          "parameter": "-Path",
-          "description": "ハッシュ計算するファイル",
-          "example": "Get-FileHash .\\setup.exe"
+          "parameter": "-Path / -LiteralPath",
+          "description": "ハッシュを計算するファイルを指定します。LiteralPathはワイルドカードを展開しません。",
+          "example": "Get-FileHash -LiteralPath 'C:\\Temp\\setup[1].exe'"
         },
         {
           "parameter": "-Algorithm",
-          "description": "SHA256等の方式を指定",
+          "description": "ハッシュアルゴリズムを指定します。SHA256が既定です。対応するアルゴリズムはOSと.NET環境に依存します。",
           "example": "Get-FileHash .\\setup.exe -Algorithm SHA256"
+        },
+        {
+          "parameter": "-InputStream",
+          "description": "ファイルパスではなく、読み取り可能なストリームからハッシュを計算します。",
+          "example": "$stream=[IO.File]::OpenRead('.\\setup.exe'); try { Get-FileHash -InputStream $stream -Algorithm SHA256 } finally { $stream.Dispose() }"
         }
       ]
     },
@@ -7775,10 +7780,10 @@
       "name": "Get-ChildItem",
       "title": "ファイル・フォルダー一覧の取得",
       "description": "指定した場所のファイルやフォルダー、レジストリ項目などを列挙します。",
-      "syntax": "Get-ChildItem -LiteralPath <パス>",
-      "usage": "ファイル名・サイズ・更新日時・属性の一覧表示や、再帰的なファイル検索に使用します。",
-      "example": "Get-ChildItem -LiteralPath \"C:\\Logs\" -File -Recurse | Select-Object FullName,Length,LastWriteTime",
-      "caution": "-Recurseは対象範囲によって大量の結果を返します。アクセス拒否や長いパス等で一部の項目を取得できない場合があります。",
+      "syntax": "# Windows PowerShell 5.1\nGet-ChildItem [[-Path] <String[]>] [-Filter <String>] [-Include <String[]>] [-Exclude <String[]>] [-Recurse] [-Depth <UInt32>] [-Force] [-Name] [-Attributes <FlagsExpression[FileAttributes]>] [-Directory] [-File] [-Hidden] [-ReadOnly] [-System]\nGet-ChildItem [[-Filter] <String>] -LiteralPath <String[]> [-Include <String[]>] [-Exclude <String[]>] [-Recurse] [-Depth <UInt32>] [-Force] [-Name]\n# PowerShell 6+\nGet-ChildItem [[-Path] <String[]>] [-Filter <String>] [-Include <String[]>] [-Exclude <String[]>] [-Recurse] [-Depth <UInt32>] [-Force] [-Name]\nGet-ChildItem [[-Filter] <String>] -LiteralPath <String[]> [-Include <String[]>] [-Exclude <String[]>] [-Recurse] [-Depth <UInt32>] [-Force] [-Name]",
+      "usage": "ファイル・フォルダー・プロバイダー項目の一覧を取得します。ログファイルの探索、サイズ・更新日時による棚卸し、隠しファイルの確認、再帰検索に使用します。",
+      "example": "Get-ChildItem C:\\Windows\\Logs -File -Filter *.log\nGet-ChildItem C:\\Windows\\Logs -File -Recurse -Filter *.evtx | Select-Object FullName,Length,LastWriteTime\nGet-ChildItem C:\\Users -Force -Directory\nGet-ChildItem C:\\Windows\\Logs -File -Recurse -ErrorAction SilentlyContinue | Where-Object Length -gt 10MB | Sort-Object Length -Descending\nGet-ChildItem C:\\Windows\\Logs\\* -Include *.log,*.txt -Recurse\nGet-ChildItem C:\\Windows\\Logs -File -Recurse -Depth 2",
+      "caution": "既定では隠し項目・システム項目は表示されません。-Forceで表示できますが、アクセス制御を回避するものではありません。大量のフォルダーに-Recurseを使用すると時間がかかり、アクセス拒否エラーが発生する場合があります。-Includeはパスにワイルドカードを含めるなどの条件があり、Windows PowerShell 5.1では-LiteralPathと併用しても機能しません。PowerShell 6以降の-FollowSymlinkはFileSystemプロバイダー専用です。",
       "privilege": "対象フォルダーの読み取り権限",
       "windows": [
         "Windows PowerShell 5.1",
@@ -7798,29 +7803,49 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.management/get-childitem",
       "options": [
         {
-          "parameter": "-LiteralPath <パス>",
-          "description": "ワイルドカードとして解釈せず指定したパスを使用します。",
-          "example": "Get-ChildItem -LiteralPath \"C:\\Data\\[old]\""
+          "parameter": "-Path / -LiteralPath",
+          "description": "検索する場所を指定します。Pathはワイルドカードを解釈し、LiteralPathは指定文字列をそのまま扱います。",
+          "example": "Get-ChildItem -LiteralPath 'C:\\Logs[old]'"
         },
         {
-          "parameter": "-Filter <条件>",
-          "description": "プロバイダー側でファイル名等を絞り込みます。",
-          "example": "Get-ChildItem -Path \"C:\\Logs\" -Filter \"*.log\""
+          "parameter": "-Filter",
+          "description": "プロバイダー側で名前の条件を指定します。ファイルシステムで大量ファイルを絞る場合にIncludeより効率的なことがあります。",
+          "example": "Get-ChildItem C:\\Windows\\Logs -Recurse -Filter *.log"
+        },
+        {
+          "parameter": "-Include / -Exclude",
+          "description": "結果に含める／除外する名前パターンを指定します。Includeはパス指定の仕方に注意が必要です。",
+          "example": "Get-ChildItem C:\\Logs\\* -Include *.log,*.evtx -Recurse"
         },
         {
           "parameter": "-Recurse",
-          "description": "指定場所のサブフォルダーも再帰的に列挙します。",
-          "example": "Get-ChildItem -Path \"C:\\Logs\" -File -Recurse"
+          "description": "サブフォルダーも再帰的に検索します。",
+          "example": "Get-ChildItem C:\\Windows\\Logs -Recurse -File"
         },
         {
-          "parameter": "-File / -Directory",
-          "description": "ファイルのみ、またはディレクトリのみを取得します。",
-          "example": "Get-ChildItem -Path \"C:\\Data\" -Directory"
+          "parameter": "-Depth",
+          "description": "再帰検索するサブフォルダーの深さを制限します。PowerShell 5.0以降で使用できます。",
+          "example": "Get-ChildItem C:\\Logs -Recurse -Depth 2"
         },
         {
           "parameter": "-Force",
-          "description": "隠し項目など通常表示されない項目も含めます。",
-          "example": "Get-ChildItem -Path \"C:\\Data\" -Force"
+          "description": "通常表示されない隠し項目なども取得します。アクセス許可を上書きするものではありません。",
+          "example": "Get-ChildItem C:\\ -Force"
+        },
+        {
+          "parameter": "-File / -Directory",
+          "description": "ファイルのみ／ディレクトリのみを取得します。",
+          "example": "Get-ChildItem C:\\Logs -File"
+        },
+        {
+          "parameter": "-Name",
+          "description": "項目名だけを返します。",
+          "example": "Get-ChildItem C:\\Logs -Name"
+        },
+        {
+          "parameter": "-FollowSymlink",
+          "description": "PowerShell 6以降のFileSystemプロバイダーで、再帰検索時にディレクトリへのシンボリックリンク先もたどります。",
+          "example": "Get-ChildItem C:\\Data -Recurse -FollowSymlink"
         }
       ]
     },
