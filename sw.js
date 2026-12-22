@@ -1,4 +1,4 @@
-const CACHE_NAME = "win-trouble-navigator-v50";
+const CACHE_NAME = "win-trouble-navigator-v51";
 
 const OLD_CACHE_PREFIXES = [
   "windows-knowledge-",
@@ -9,7 +9,8 @@ const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./data/commands.json"
+  "./data/commands.json",
+  "./data/nas/knowledge-drafts.json"
 ];
 
 self.addEventListener("install", event => {
@@ -51,6 +52,21 @@ self.addEventListener("fetch", event => {
           return response;
         })
       )
+    );
+    return;
+  }
+
+  if (url.pathname.endsWith("/data/nas/knowledge-drafts.json")) {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }
