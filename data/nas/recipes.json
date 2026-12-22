@@ -1,0 +1,118 @@
+{
+  "recipes": [
+    {
+      "id": "RECIPE-NAS-SMB-001",
+      "category": "NAS・SMB",
+      "title": "NASの共有フォルダーに接続できない",
+      "symptoms": [
+        "NAS名で接続できない",
+        "共有フォルダーが開かない",
+        "ネットワーク資格情報を要求される",
+        "Zドライブが切断される"
+      ],
+      "scope": [
+        "Windows 10",
+        "Windows 11",
+        "Windows Server",
+        "NAS"
+      ],
+      "risk": "低（参照・診断中心）",
+      "summary": "名前解決、IP疎通、SMBポート、セッション、共有権限の順に確認します。NAS側の障害とWindows側の問題を切り分けます。",
+      "steps": [
+        {
+          "title": "IP設定とDNSサーバーを確認",
+          "command": "ipconfig /all",
+          "purpose": "端末のIPアドレス、デフォルトゲートウェイ、DNSサーバー、DHCP状態を確認します。",
+          "interpretation": "169.254.x.xの場合はDHCP取得失敗の可能性。DNSサーバーが想定外ならネットワーク設定を確認します。"
+        },
+        {
+          "title": "NAS名の名前解決を確認",
+          "command": "Resolve-DnsName NAS名",
+          "purpose": "NASのホスト名が正しいIPアドレスに解決されるか確認します。",
+          "interpretation": "解決できない場合はDNSレコード、DNSサフィックス、NAS名の入力を確認。IPアドレスでの接続可否と比較します。"
+        },
+        {
+          "title": "NASのIPアドレスへの疎通を確認",
+          "command": "ping NASのIPアドレス",
+          "purpose": "端末からNASまでIP通信ができるか確認します。",
+          "interpretation": "応答なしでもICMP拒否の可能性があるため、pingだけで故障と判断しません。"
+        },
+        {
+          "title": "SMBポート445の疎通を確認",
+          "command": "Test-NetConnection NASのIPアドレス -Port 445",
+          "purpose": "Windowsファイル共有で使用するTCP 445番ポートへの接続を確認します。",
+          "interpretation": "TcpTestSucceeded=Falseなら経路、Windows/NASファイアウォール、SMBサービス、VLANを確認します。"
+        },
+        {
+          "title": "既存SMB接続と割り当てを確認",
+          "command": "Get-SmbConnection; Get-SmbMapping",
+          "purpose": "接続先、ユーザー、共有先、接続状態を確認します。",
+          "interpretation": "異なる資格情報の既存接続がある場合、資格情報の競合がないか確認します。"
+        },
+        {
+          "title": "Windows側の共有アクセス権を確認",
+          "command": "net use",
+          "purpose": "既存のネットワーク接続とエラー状態を確認します。",
+          "interpretation": "共有権限とNAS側ACLの両方が必要です。Windows側の接続情報だけでNAS側の権限を断定しません。"
+        }
+      ],
+      "next": "TCP 445が失敗する場合はネットワーク管理者とNAS側のSMBサービス・ファイアウォールを確認。接続できるのにアクセス拒否ならNASのユーザー、共有権限、ACLを確認。",
+      "caution": "NASの初期化、RAID再構築、共有削除、ファームウェア更新を最初の対処にしないでください。データ保全を優先し、メーカーの機種別手順を確認します。"
+    },
+    {
+      "id": "RECIPE-NAS-RAID-001",
+      "category": "NAS・RAID・HDD",
+      "title": "NASでRAID劣化・HDD異常・容量警告が発生した",
+      "symptoms": [
+        "RAIDがDegradedと表示される",
+        "HDD/SSDの警告LEDが点灯する",
+        "S.M.A.R.T.異常や不良セクター警告",
+        "ボリュームが読み取り専用になる",
+        "NASの容量不足・異常終了"
+      ],
+      "scope": [
+        "BUFFALO NAS",
+        "I-O DATA NAS",
+        "Synology NAS",
+        "QNAP NAS",
+        "ASUSTOR NAS"
+      ],
+      "risk": "高（データ消失リスク。メーカー手順とバックアップ優先）",
+      "summary": "NASの機種・ファームウェア・RAIDレベル・ディスク番号・アレイ状態を記録し、管理画面とメーカー診断情報で障害範囲を特定します。Windows側のコマンドだけでRAID状態を判断しません。",
+      "steps": [
+        {
+          "title": "NASの機種・状態・通知を記録",
+          "command": "NAS管理画面のシステム情報／ストレージ管理／通知ログを確認",
+          "purpose": "メーカー、型番、シリアル、ファームウェア、RAIDレベル、異常ディスク番号、発生時刻を記録します。",
+          "interpretation": "同じベイ番号でも機種により物理位置が異なります。画面表示と本体ラベル・ベイ番号を照合します。"
+        },
+        {
+          "title": "バックアップの有無と最終成功日時を確認",
+          "command": "NASのバックアップ／レプリケーション履歴を確認",
+          "purpose": "別媒体・別筐体・クラウド等に復元可能なコピーがあるか確認します。",
+          "interpretation": "同じNAS内のスナップショットだけを唯一のバックアップとみなさず、復元可能性を確認します。"
+        },
+        {
+          "title": "ディスク健全性・SMART情報を確認",
+          "command": "NAS管理画面のHDD/SSD健康状態・SMART情報を確認",
+          "purpose": "異常ディスク、温度、再割り当てセクター、保留セクター等の情報を確認します。",
+          "interpretation": "SMART正常でも故障を否定できません。I/Oエラーや切断履歴、RAIDログと併せて判断します。"
+        },
+        {
+          "title": "RAID・ストレージプールの状態を確認",
+          "command": "NAS管理画面のRAID／ストレージプール状態を確認",
+          "purpose": "Degraded、再同期中、Crash、Read-only等の状態と進捗を確認します。",
+          "interpretation": "残存冗長性、同時故障の危険、再同期の進行・停止を確認し、機種別公式手順と照合します。"
+        },
+        {
+          "title": "メーカーの機種別サポート情報を確認",
+          "command": "メーカー公式サポートで型番・ファームウェア・エラーコードを検索",
+          "purpose": "交換対象、対応HDD、ホットスワップ可否、復旧手順、既知の不具合を確認します。",
+          "interpretation": "同じメーカーでも機種・RAID方式・ファームウェアにより手順が異なるため、型番一致を確認します。"
+        }
+      ],
+      "next": "重要データのバックアップ状態を確認し、異常ディスクのベイ番号・シリアルを特定。交換・再同期はメーカーの該当機種手順とサポート指示に従います。Windowsから共有フォルダーへアクセスできる場合でも、NAS内部のRAID健全性は別途確認します。",
+      "caution": "初期化、ボリューム削除、RAID再作成、強制リビルド、ディスク順序の入れ替え、故障ディスクの抜き差しを独断で行わないでください。複数ディスク異常や異音、読み取り不能がある場合は電源操作を繰り返さず、メーカーサポートやデータ復旧専門家へ相談してください。"
+    }
+  ]
+}
