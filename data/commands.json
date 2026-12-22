@@ -675,10 +675,10 @@
       "name": "wevtutil",
       "title": "イベントログの照会・エクスポート",
       "description": "イベントログの一覧、設定、エクスポートなどを行います。",
-      "syntax": "wevtutil qe System /c:20 /rd:true /f:text",
+      "syntax": "wevtutil el\nwevtutil gl <ログ名> [/f:<Format>]\nwevtutil sl <ログ名> [/e:<Enabled>] [/i:<Isolation>] [/lfn:<Logpath>] [/rt:<Retention>] [/ab:<Auto>] [/ms:<MaxSize>] [/l:<Level>] [/k:<Keywords>] [/ca:<Channel>] [/c:<Config>]\nwevtutil ep\nwevtutil gp <Publisher名> [/ge:<Metadata>] [/gm:<Message>] [/f:<Format>]\nwevtutil qe <ログ名またはパス> [/lf:<Logfile>] [/sq:<Structquery>] [/q:<Query>] [/bm:<Bookmark>] [/sbm:<Savebm>] [/rd:<Direction>] [/f:<Format>] [/l:<Locale>] [/c:<Count>] [/e:<Element>]\nwevtutil gli <ログ名> [/lf:<Logfile>]\nwevtutil epl <ログ名またはパス> <Exportfile> [/lf:<Logfile>] [/sq:<Structquery>] [/q:<Query>] [/ow:<Overwrite>]\nwevtutil al <ログファイルパス> [/l:<Locale>]\nwevtutil cl <ログ名> [/bu:<Backup>]",
       "usage": "イベントログの採取・調査。",
-      "example": "wevtutil qe System /c:20 /rd:true /f:text\nwevtutil epl System D:\\Backup\\System.evtx",
-      "caution": "clはイベントログを消去します。調査中は実行しないでください。eplでエクスポート先の保存容量・アクセス権を確認し、必要なログを保全してください。",
+      "example": "wevtutil el\nwevtutil gl System /f:xml\nwevtutil qe System /c:20 /rd:true /f:text\nwevtutil qe System /q:\"*[System[(EventID=41)]]\" /c:20 /rd:true /f:text\nwevtutil gli Application\nwevtutil epl System D:\\Backup\\System.evtx\nwevtutil epl System D:\\Backup\\System.evtx /q:\"*[System[(Level=2)]]\"",
+      "caution": "ログの参照・構成変更・消去は権限やログ設定に依存します。/slはログ設定を変更します。/clはログを消去するため、調査中は実行しないでください。消去が必要な場合も先に/buでバックアップしてください。/eplの出力先容量とアクセス権を確認し、必要に応じて/qで対象イベントを絞り込んでください。/lfを指定するとログ名ではなく.evtx等のログファイルを対象にします。/sqは構造化クエリファイルを指定する用途で、/qとは同時に使用できません。",
       "privilege": "ログ参照は権限・ログ設定による",
       "windows": [
         "Windows 10",
@@ -698,39 +698,69 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/wevtutil",
       "options": [
         {
-          "parameter": "qe <ログ名>",
-          "description": "指定したイベントログからイベントを照会します。",
-          "example": "wevtutil qe System"
-        },
-        {
-          "parameter": "/c:<件数>",
-          "description": "取得するイベント数を制限します。",
-          "example": "wevtutil qe System /c:20"
-        },
-        {
-          "parameter": "/rd:true",
-          "description": "イベントを新しい順に返します。",
-          "example": "wevtutil qe System /rd:true"
-        },
-        {
-          "parameter": "/f:text",
-          "description": "イベントをテキスト形式で表示します。",
-          "example": "wevtutil qe System /f:text"
-        },
-        {
-          "parameter": "/q:<XPath>",
-          "description": "XPath形式のクエリでイベントを絞り込みます。",
-          "example": "wevtutil qe System /q:\"*[System[(EventID=41)]]\""
-        },
-        {
-          "parameter": "epl <ログ名> <ファイル>",
-          "description": "イベントログをEVTXファイルにエクスポートします。",
-          "example": "wevtutil epl System C:\\Temp\\System.evtx"
-        },
-        {
           "parameter": "el",
           "description": "利用可能なイベントログ名を一覧表示します。",
           "example": "wevtutil el"
+        },
+        {
+          "parameter": "gl <ログ名>",
+          "description": "ログの有効状態、最大サイズ、保存先などの構成情報を表示します。",
+          "example": "wevtutil gl System /f:xml"
+        },
+        {
+          "parameter": "sl <ログ名>",
+          "description": "指定ログの構成を変更します。ログ有効化、最大サイズ、保持設定などを変更する際に使用します。",
+          "example": "wevtutil sl Microsoft-Windows-PrintService/Operational /e:true"
+        },
+        {
+          "parameter": "ep",
+          "description": "ローカルコンピューター上のイベント発行元を一覧表示します。",
+          "example": "wevtutil ep"
+        },
+        {
+          "parameter": "gp <Publisher名>",
+          "description": "イベント発行元の構成情報やイベントメタデータを表示します。",
+          "example": "wevtutil gp Microsoft-Windows-Kernel-Power /ge:true"
+        },
+        {
+          "parameter": "qe <ログ名> /c:<件数> /rd:true",
+          "description": "指定ログのイベントを照会し、件数を制限して新しい順に表示します。",
+          "example": "wevtutil qe System /c:20 /rd:true /f:text"
+        },
+        {
+          "parameter": "/q:<XPath>",
+          "description": "XPathクエリでイベントを絞り込みます。",
+          "example": "wevtutil qe System /q:\"*[System[(EventID=41)]]\" /f:text"
+        },
+        {
+          "parameter": "/lf:true",
+          "description": "Pathをログ名ではなくイベントログファイルのパスとして扱います。",
+          "example": "wevtutil qe D:\\Backup\\System.evtx /lf:true /c:20"
+        },
+        {
+          "parameter": "gli <ログ名>",
+          "description": "イベントログの状態情報を表示します。",
+          "example": "wevtutil gli Application"
+        },
+        {
+          "parameter": "epl <ログ名> <Exportfile>",
+          "description": "イベントログをEVTXファイルへエクスポートします。",
+          "example": "wevtutil epl System D:\\Backup\\System.evtx"
+        },
+        {
+          "parameter": "/ow:true",
+          "description": "エクスポート先ファイルが既に存在する場合に上書きを許可します。",
+          "example": "wevtutil epl System D:\\Backup\\System.evtx /ow:true"
+        },
+        {
+          "parameter": "al <ログファイルパス>",
+          "description": "EVTXログを自己完結型形式でアーカイブし、発行元メタデータも保存します。",
+          "example": "wevtutil al D:\\Backup\\System.evtx"
+        },
+        {
+          "parameter": "cl <ログ名> /bu:<Backup>",
+          "description": "指定ログを消去します。/buで消去前の内容をバックアップできます。",
+          "example": "wevtutil cl Application /bu:D:\\Backup\\Application.evtx"
         }
       ]
     },
