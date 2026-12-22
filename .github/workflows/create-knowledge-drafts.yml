@@ -4339,6 +4339,19 @@ jobs:
                   draft_id = candidate_id
               seen_draft_ids.add(draft_id)
 
+          # 自動収集された全下書きに、ChatGPTによる手動監査待ちを明示する。
+          # 自動監査の合否とは独立した状態として保持する。
+          for draft in check["knowledge"]:
+              if isinstance(draft, dict):
+                  draft["collectionMethod"] = "automatic"
+                  draft["manualAuditStatus"] = "手動監査未完"
+
+          check["notice"] = (
+              "これは自動収集・自動生成された確認用下書きです。"
+              "manualAuditStatus が「手動監査未完」の項目は、"
+              "ChatGPTによる内容・出典・重複・適用範囲の監査が未完了です。"
+          )
+
           check["count"] = len(check["knowledge"])
           with OUTPUT.open("w", encoding="utf-8") as f:
               json.dump(check, f, ensure_ascii=False, indent=2)
