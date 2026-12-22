@@ -1,4 +1,4 @@
-const CACHE_NAME = "win-trouble-navigator-v56";
+const CACHE_NAME = "win-trouble-navigator-v57";
 
 const OLD_CACHE_PREFIXES = [
   "windows-knowledge-",
@@ -46,15 +46,15 @@ self.addEventListener("fetch", event => {
 
   if (url.pathname.endsWith("/data/commands.json")) {
     event.respondWith(
-      caches.match(event.request).then(cached =>
-        cached || fetch(event.request).then(response => {
+      fetch(event.request)
+        .then(response => {
           if (response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
           }
           return response;
         })
-      )
+        .catch(() => caches.match(event.request))
     );
     return;
   }
