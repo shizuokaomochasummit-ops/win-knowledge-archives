@@ -333,7 +333,6 @@
 
   <div class="buttons">
     <button id="searchBtn">検索</button>
-    <button id="listBtn" class="secondary">一覧表示</button>
   </div>
 
   <div class="status" id="status">
@@ -403,8 +402,8 @@
   </div>
 
   <div style="padding:12px;margin:0 0 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;line-height:1.7;">
-    <h3 style="font-size:15px;margin:0 0 6px;">4. 一覧表示・検索結果</h3>
-    <p style="font-size:13px;margin:0;">「一覧表示」は、検索キーワードを使わずに選択中の検索対象の情報を一覧で表示します。検索結果が多い場合はページ切り替えや並び替えを利用してください。タイトルを開いて詳細を確認し、原因・対象OS・発生条件・対処方法・関連KB番号・参照元など、登録されている項目を確認します。</p>
+    <h3 style="font-size:15px;margin:0 0 6px;">4. 検索結果</h3>
+    <p style="font-size:13px;margin:0;">検索キーワードを入力して「検索」を押すと、選択中の検索対象から該当する情報を表示します。キーワードを空欄にして検索すると、選択中の検索対象の情報を一覧で表示できます。検索結果が多い場合はページ切り替えや並び替えを利用してください。タイトルを開くと詳細を確認できます。</p>
   </div>
 
   <div style="padding:12px;margin:0 0 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;line-height:1.7;">
@@ -2429,6 +2428,29 @@
     sortCodeItems(codeSortMode);
   });
 
+  let reloadAfterWorkerUpdate = false;
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!reloadAfterWorkerUpdate) return;
+      reloadAfterWorkerUpdate = false;
+      window.location.reload();
+    });
+  }
+
+  async function checkForAppUpdate() {
+    if (!("serviceWorker" in navigator) || !navigator.onLine) return;
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) return;
+      if (registration.waiting || registration.installing) reloadAfterWorkerUpdate = true;
+      await registration.update();
+      if (registration.installing || registration.waiting) reloadAfterWorkerUpdate = true;
+    } catch {
+      reloadAfterWorkerUpdate = false;
+    }
+  }
+
   function resetToDefaultScreen() {
     $("keyword").value = "";
     $("category").value = "all";
@@ -2457,11 +2479,15 @@
       lastTitleTouchAt = 0;
       if (event.cancelable) event.preventDefault();
       resetToDefaultScreen();
+      checkForAppUpdate();
       return;
     }
     lastTitleTouchAt = now;
   }, { passive: false });
-  $("appTitle").addEventListener("dblclick", resetToDefaultScreen);
+  $("appTitle").addEventListener("dblclick", () => {
+    resetToDefaultScreen();
+    checkForAppUpdate();
+  });
   $("appTitle").addEventListener("keydown", event => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -2487,30 +2513,6 @@
 
   $("keyword").addEventListener("keydown", e => {
     if (e.key === "Enter") search();
-  });
-
-  $("listBtn").addEventListener("click", () => {
-    const category = $("category").value;
-
-    const items = allItems().filter(x =>
-      (category === "all" ||
-      (category === "drafts" && x._verificationStatus === "unverified") ||
-      (category === "nas" && String(x.deviceCategory || "").toLowerCase() === "nas") ||
-      (category !== "drafts" && category !== "nas" && x.type === category)) &&
-      (category !== "eventid" || eventOsMatch(x))
-    );
-
-    const categoryLabels = {
-      all: "全ナレッジ", stopcode: "Stop Code", eventid: "Event ID",
-      errorcode: "Windowsエラーコード", windows_issue: "Windows障害情報",
-      nas: "NAS障害情報", troubleshooting_reference: "対処・トラシュー",
-      eventlog_reference: "イベントログ診断", drafts: "未確認情報"
-    };
-    const categoryLabel = categoryLabels[category] || "ナレッジ";
-    const label = category === "eventid"
-      ? categoryLabel + "一覧（" + eventOsLabel() + "）"
-      : categoryLabel + "一覧";
-    showItems(items, label);
   });
 
   $("updateBtn").addEventListener(
