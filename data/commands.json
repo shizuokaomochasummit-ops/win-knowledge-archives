@@ -1106,7 +1106,7 @@
       "name": "Get-HotFix",
       "title": "インストール済み更新プログラムの確認",
       "description": "ローカルまたはリモートコンピューターにインストールされたWindows更新プログラム情報を取得します。",
-      "syntax": "Get-HotFix [-Id <String[]>] [-ComputerName <String[]>]",
+      "syntax": "Get-HotFix [-Id <String[]>] [-Description <String[]>] [-ComputerName <String[]>]",
       "usage": "KB番号、説明、インストール日時などを確認。",
       "example": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 20 HotFixID,Description,InstalledOn",
       "caution": "全ての更新方式やパッケージがGet-HotFixに表示されるとは限りません。最新の累積更新状態はDISMやWindows Update関連情報も併せて確認してください。",
@@ -3754,7 +3754,7 @@
       "name": "Get-WindowsOptionalFeature",
       "title": "Windowsオプション機能の状態確認",
       "description": "Windowsイメージまたは稼働中OSに含まれるオプション機能と有効・無効状態を取得します。",
-      "syntax": "Get-WindowsOptionalFeature -Online [-FeatureName <String>]",
+      "syntax": "Get-WindowsOptionalFeature -Online [-FeatureName <String[]>]\nGet-WindowsOptionalFeature -Path <String> [-FeatureName <String[]>]",
       "usage": "WSLや.NET FrameworkなどWindows機能の有効状態を確認。",
       "example": "Get-WindowsOptionalFeature -Online | Where-Object State -ne 'Disabled' | Select-Object FeatureName,State",
       "caution": "機能名と状態はOSエディション・ビルドによって異なります。変更前に依存関係と再起動要否を確認してください。",
@@ -3790,21 +3790,6 @@
           "parameter": "-Path",
           "description": "オフラインイメージを対象にします。",
           "example": "Get-WindowsOptionalFeature -Path C:\\Mount -FeatureName *"
-        },
-        {
-          "parameter": "-Online",
-          "description": "現在実行中のWindowsを対象にします。",
-          "example": "Get-WindowsOptionalFeature -Online"
-        },
-        {
-          "parameter": "-FeatureName",
-          "description": "特定のオプション機能名を指定します。",
-          "example": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol"
-        },
-        {
-          "parameter": "-Path",
-          "description": "オフラインWindowsイメージのマウント先を指定します。",
-          "example": "Get-WindowsOptionalFeature -Path 'C:\\Mount'"
         }
       ]
     },
@@ -6740,7 +6725,7 @@
       "name": "Get-WindowsCapability",
       "title": "Windowsオプション機能の機能単位確認",
       "description": "Windowsイメージまたは稼働中OSに登録されたCapabilityの名前とインストール状態を取得します。",
-      "syntax": "Get-WindowsCapability -Online [-Name <String>]",
+      "syntax": "Get-WindowsCapability -Online [-Name <String>]\nGet-WindowsCapability -Path <String> [-Name <String>]",
       "usage": "OpenSSH Client、RSATなど機能単位のインストール状態を確認します。",
       "example": "Get-WindowsCapability -Online | Where-Object Name -like '*OpenSSH*' | Select-Object Name,State",
       "caution": "機能の状態確認のみを行います。追加・削除はAdd-WindowsCapability／Remove-WindowsCapabilityで別途行います。利用可能な機能名や提供状況はOSのエディション・バージョンによって異なるため、対象端末で一覧を確認してください。",
@@ -13204,7 +13189,7 @@
       "syntax": "Get-ComputerRestorePoint",
       "usage": "復元ポイントの作成日時や説明、シーケンス番号の確認。",
       "example": "Get-ComputerRestorePoint | Select-Object SequenceNumber,Description,CreationTime",
-      "caution": "システムの復元が無効な場合や復元ポイントが存在しない場合は結果がありません。復元の実行は別操作です。",
+      "caution": "システムの復元が無効な場合や復元ポイントが存在しない場合は結果がありません。-RestorePointでシーケンス番号を指定して絞り込めます。対象コンピューターを指定する-ComputerNameパラメーターはありません。復元の実行は別操作です。",
       "privilege": "該当機能の管理権限とPowerShellモジュールが必要",
       "windows": [
         "Windows 10",
@@ -13225,11 +13210,6 @@
           "parameter": "-RestorePoint",
           "description": "指定した復元ポイントの情報を取得します。",
           "example": "Get-ComputerRestorePoint -RestorePoint 12"
-        },
-        {
-          "parameter": "-ComputerName",
-          "description": "対象コンピューターを指定します（環境・プロバイダーの対応が必要）。",
-          "example": "Get-ComputerRestorePoint -ComputerName PC01"
         }
       ]
     },
