@@ -4777,8 +4777,13 @@ jobs:
               source_url = as_text(item.get("sourceUrl")).lower()
               if item.get("type") == "eventid" and event_no is not None:
                   if "overview-of-ntlm-auditing-enhancements" in source_url and event_no in {4020, 4021, 4022, 4023, 4030, 4031, 4032, 4033}:
-                      item["windows"] = ["Windows 11 version 24H2 and later"]
-                      item["server"] = ["Windows Server 2019", "Windows Server 2022", "Windows Server 2025"]
+                      if event_no in {4020, 4021, 4022, 4023}:
+                          item["windows"] = ["Windows 11 version 24H2 and later"]
+                          item["server"] = ["Windows Server 2019", "Windows Server 2022", "Windows Server 2025"]
+                      else:
+                          # 4030-4033はドメインコントローラー側のログ。Windows Clientを適用先に含めない。
+                          item["windows"] = []
+                          item["server"] = ["Windows Server 2025", "Windows Server 2019/2022 (2026-10-13以降の対象更新適用時)"]
                       role = (
                           "client log" if event_no in {4020, 4021}
                           else "server log" if event_no in {4022, 4023}
