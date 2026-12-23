@@ -1,0 +1,315 @@
+name: Reinvestigate Registered Windows Knowledge
+
+on:
+  schedule:
+    # JST 06:00 and 17:00 (UTC 21:00 previous day and 08:00)
+    - cron: "0 21,8 * * *"
+  workflow_dispatch:
+
+# Serialize with discovery/fetch jobs that share the review queue and repository data.
+concurrency:
+  group: windows-knowledge-review-queue
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  reinvestigate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Recheck a rotating batch of registered records against their official sources
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python - <<'PY'
+          import difflib
+          import hashlib
+          import json
+          import re
+          import time
+          from datetime import datetime, timezone
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlparse
+          from urllib.request import Request, urlopen
+
+          MAIN = Path("data/windows/knowledge.json")
+          STATE = Path("data/windows/reinvestigation-state.json")
+          CANDIDATES = Path("data/windows/knowledge-update-candidates.json")
+          REPORT = Path("data/windows/reinvestigation-report.json")
+          BATCH_SIZE = 30
+          MAX_SOURCES_PER_RECORD = 3
+          MAX_BYTES = 2 * 1024 * 1024
+          NOW = datetime.now(timezone.utc).isoformat()
+
+          OFFICIAL_DOMAINS = (
+              "learn.microsoft.com", "support.microsoft.com", "microsoft.com",
+              "dell.com", "hp.com", "lenovo.com", "fmworld.net",
+              "nec-lavie.jp", "nec.com", "dynabook.com", "intel.com",
+              "intel.co.jp", "amd.com", "nvidia.com", "realtek.com",
+              "se.com", "canon.jp", "epson.jp", "brother.co.jp",
+              "asus.com", "acer.com", "panasonic.co.jp", "vaio.com",
+              "msi.com", "gigabyte.com", "buffalo.jp", "iodata.jp"
+          )
+
+          class TextParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.parts = []
+                  self.skip = 0
+              def handle_starttag(self, tag, attrs):
+                  if tag in ("script", "style", "noscript", "svg"):
+                      self.skip += 1
+              def handle_endtag(self, tag):
+                  if tag in ("script", "style", "noscript", "svg") and self.skip:
+                      self.skip -= 1
+              def handle_data(self, data):
+                  if not self.skip:
+                      value = re.sub(r"\\s+", " ", data).strip()
+                      if value:
+                          self.parts.append(value)
+
+          def clean_text(raw):
+              parser = TextParser()
+              parser.feed(raw.decode("utf-8", "replace"))
+              text = re.sub(r"\\s+", " ", " ".join(parser.parts)).strip()
+              return text[:200000]
+
+          def is_official(url):
+              try:
+                  host = (urlparse(url).hostname or "").lower()
+                  return urlparse(url).scheme == "https" and any(
+                      host == domain or host.endswith("." + domain)
+                      for domain in OFFICIAL_DOMAINS
+                  )
+              except Exception:
+                  return False
+
+          def read_json(path, fallback):
+              if not path.exists():
+                  return fallback
+              try:
+                  return json.loads(path.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  raise SystemExit(f"{path} のJSONを読めません: {exc}")
+
+          if not MAIN.exists():
+              raise SystemExit("正式ナレッジ data/windows/knowledge.json がありません")
+          main = read_json(MAIN, {})
+          records = [x for x in main.get("knowledge", []) if isinstance(x, dict) and x.get("id")]
+          if not records:
+              raise SystemExit("正式ナレッジが0件のため中止しました")
+
+          state = read_json(STATE, {
+              "schemaVersion": 1,
+              "cycleNumber": 1,
+              "records": {},
+              "sourceSnapshots": {},
+              "createdAt": NOW
+          })
+          state.setdefault("records", {})
+          state.setdefault("sourceSnapshots", {})
+          cycle = int(state.get("cycleNumber", 1))
+          ids = [str(x["id"]) for x in records]
+
+          # A cycle means every registered record has been attempted once.
+          pending = [x for x in records
+                     if state["records"].get(str(x["id"]), {}).get("checkedCycle") != cycle]
+          if not pending:
+              cycle += 1
+              state["cycleNumber"] = cycle
+              state["cycleStartedAt"] = NOW
+              pending = records[:]
+              print(f"一巡完了。次のサイクル {cycle} を開始します。")
+
+          # Retry previously failed records first in the next cycle; then oldest checked records.
+          pending.sort(key=lambda x: (
+              0 if state["records"].get(str(x["id"]), {}).get("lastStatus") == "fetch_error" else 1,
+              state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
+              str(x["id"])
+          ))
+          batch = pending[:BATCH_SIZE]
+          update_candidates = read_json(CANDIDATES, {
+              "schemaVersion": 1, "updatedAt": NOW, "candidates": []
+          })
+          candidate_items = update_candidates.get("candidates", [])
+          candidate_keys = {
+              (str(x.get("recordId", "")), str(x.get("sourceUrl", "")), str(x.get("newContentHash", "")))
+              for x in candidate_items if isinstance(x, dict)
+          }
+
+          checked = 0
+          changed = 0
+          failures = 0
+          skipped = 0
+          batch_results = []
+
+          for record in batch:
+              rid = str(record["id"])
+              entry = state["records"].setdefault(rid, {})
+              urls = []
+              for url in [record.get("sourceUrl", "")] + (record.get("sourceUrls") or []):
+                  if isinstance(url, str) and url and url not in urls:
+                      urls.append(url)
+              urls = urls[:MAX_SOURCES_PER_RECORD]
+              record_errors = []
+              record_changed = 0
+              record_checked_sources = 0
+
+              for url in urls:
+                  if not is_official(url):
+                      skipped += 1
+                      continue
+                  try:
+                      req = Request(url, headers={
+                          "User-Agent": "WinTroubleNavigator-Reinvestigation/1.0",
+                          "Accept": "text/html,application/xhtml+xml"
+                      })
+                      with urlopen(req, timeout=25) as response:
+                          raw = response.read(MAX_BYTES + 1)
+                          if len(raw) > MAX_BYTES:
+                              raise ValueError("ページが2MBを超えました")
+                          final_url = response.geturl()
+                          content_type = response.headers.get("Content-Type", "")
+                          last_modified = response.headers.get("Last-Modified", "")
+                      if not is_official(final_url):
+                          raise ValueError("転送先が公式許可ドメイン外です")
+                      if "html" not in content_type.lower() and "text" not in content_type.lower():
+                          raise ValueError("HTML/テキストではないため比較対象外")
+                      body = clean_text(raw)
+                      if len(body) < 80:
+                          raise ValueError("ページ本文が短く比較できません")
+                      digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+                      previous = state["sourceSnapshots"].get(url)
+                      record_checked_sources += 1
+
+                      if previous and previous.get("contentHash") and previous["contentHash"] != digest:
+                          old_text = previous.get("textSample", "")
+                          new_text = body[:12000]
+                          diff = list(difflib.unified_diff(
+                              old_text.split(), new_text.split(),
+                              fromfile="previous", tofile="current", lineterm="", n=2
+                          ))
+                          key = (rid, url, digest)
+                          if key not in candidate_keys:
+                              candidate_items.append({
+                                  "candidateId": "UPDATE-" + hashlib.sha256((rid + "|" + url + "|" + digest).encode()).hexdigest()[:16].upper(),
+                                  "recordId": rid,
+                                  "recordType": record.get("type", ""),
+                                  "code": record.get("code", ""),
+                                  "title": record.get("title", ""),
+                                  "sourceUrl": url,
+                                  "finalUrl": final_url,
+                                  "sourceLabel": "登録済みレコードに紐づく公式出典",
+                                  "sourceLastModified": last_modified,
+                                  "oldContentHash": previous["contentHash"],
+                                  "newContentHash": digest,
+                                  "detectedAt": NOW,
+                                  "changeType": "公式出典ページの本文変更",
+                                  "diffExcerpt": "\\n".join(diff[:100])[:12000],
+                                  "reviewStatus": "要監査",
+                                  "manualAuditStatus": "手動監査未完",
+                                  "note": "ページ本文の変更検知です。原因や対処法が変わったと確定したものではありません。正式ナレッジは自動上書きしません。"
+                              })
+                              candidate_keys.add(key)
+                          record_changed += 1
+                          changed += 1
+
+                      state["sourceSnapshots"][url] = {
+                          "contentHash": digest,
+                          "textSample": body[:12000],
+                          "lastFetchedAt": NOW,
+                          "lastModified": last_modified,
+                          "finalUrl": final_url
+                      }
+                  except Exception as exc:
+                      record_errors.append({"url": url, "error": str(exc)[:500]})
+                  time.sleep(0.4)
+
+              status = "checked" if record_checked_sources else ("fetch_error" if record_errors else "no_official_source")
+              if record_errors and not record_checked_sources:
+                  failures += 1
+              entry.update({
+                  "checkedCycle": cycle,
+                  "lastCheckedAt": NOW,
+                  "attemptCount": int(entry.get("attemptCount", 0)) + 1,
+                  "lastStatus": status,
+                  "lastResult": "source_changed" if record_changed else ("checked_no_change" if record_checked_sources else status),
+                  "checkedSourceCount": record_checked_sources,
+                  "changedSourceCount": record_changed,
+                  "errors": record_errors
+              })
+              checked += 1
+              batch_results.append({
+                  "id": rid, "type": record.get("type", ""), "status": status,
+                  "checkedSources": record_checked_sources, "changedSources": record_changed,
+                  "errors": len(record_errors)
+              })
+
+          # Count cycle completion by attempts, while keeping failed/unavailable records explicit.
+          cycle_attempted = sum(
+              1 for rid in ids
+              if state["records"].get(rid, {}).get("checkedCycle") == cycle
+          )
+          cycle_complete = cycle_attempted == len(ids)
+          state.update({
+              "schemaVersion": 1,
+              "cycleNumber": cycle,
+              "totalRegisteredRecords": len(records),
+              "cycleAttemptedCount": cycle_attempted,
+              "cycleTotalCount": len(ids),
+              "cycleAttemptComplete": cycle_complete,
+              "lastRunAt": NOW,
+              "lastBatchCount": checked,
+              "lastBatchResults": batch_results
+          })
+          update_candidates["updatedAt"] = NOW
+          update_candidates["total"] = len(candidate_items)
+          update_candidates["candidates"] = candidate_items
+          report = {
+              "updatedAt": NOW,
+              "cycleNumber": cycle,
+              "cycleAttemptComplete": cycle_complete,
+              "cycleProgress": {"attempted": cycle_attempted, "total": len(ids)},
+              "batchSize": BATCH_SIZE,
+              "checkedThisRun": checked,
+              "sourceChangesDetectedThisRun": changed,
+              "recordsWithFetchErrorsThisRun": failures,
+              "nonOfficialOrUnsupportedSourcesSkipped": skipped,
+              "pendingCount": max(0, len(ids) - cycle_attempted),
+              "updateCandidateCount": len(candidate_items),
+              "failedRecords": [
+                  {"id": rid, "lastCheckedAt": v.get("lastCheckedAt"), "errors": v.get("errors", [])}
+                  for rid, v in state["records"].items()
+                  if v.get("lastStatus") == "fetch_error"
+              ][:200],
+              "results": batch_results,
+              "policy": "公式出典の本文変更を検知して監査候補に保存する。正式ナレッジは自動上書きしない。"
+          }
+
+          STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          CANDIDATES.write_text(json.dumps(update_candidates, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps({
+              "cycle": cycle, "checked": checked, "total": len(ids),
+              "cycleAttempted": cycle_attempted, "cycleComplete": cycle_complete,
+              "changed": changed, "fetchErrors": failures,
+              "updateCandidates": len(candidate_items)
+          }, ensure_ascii=False))
+          PY
+
+      - name: Commit reinvestigation state and report
+        run: |
+          if git diff --quiet; then
+            echo "No reinvestigation changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/windows/reinvestigation-state.json data/windows/knowledge-update-candidates.json data/windows/reinvestigation-report.json
+          git commit -m "Reinvestigate registered Windows knowledge"
+          git push
