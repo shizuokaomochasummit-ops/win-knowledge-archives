@@ -5192,19 +5192,37 @@ jobs:
           for current in existing:
               if not isinstance(current, dict) or current.get("type") != "windows_issue":
                   continue
-              if current.get("causeEvidenceStatus"):
-                  continue
-              current["causeEvidenceStatus"] = "not_explicit_in_extracted_source"
-              current["causeFollowupStatus"] = "原因情報更新待ち"
-              current.setdefault("causeHistory", [])
-              current["causeLastCheckedAt"] = datetime.now(timezone.utc).isoformat()
-              if not as_text(current.get("cause")):
-                  current["cause"] = (
-                      "取得した公式資料の範囲では原因の明記を確認できていない。"
-                      "原因情報更新待ちとして扱う。"
-                  )
-              legacy_cause_tracking_fixed += 1
-          print("旧Windows障害情報の原因追跡状態補正件数:", legacy_cause_tracking_fixed)
+              changed = False
+              if current.get("causeEvidenceStatus") not in (
+                  "explicit_in_source", "not_explicit_in_extracted_source"
+              ):
+                  current["causeEvidenceStatus"] = "not_explicit_in_extracted_source"
+                  if not as_text(current.get("cause")):
+                      current["cause"] = (
+                          "取得した公式資料の範囲では原因の明記を確認できていない。"
+                          "原因情報更新待ちとして扱う。"
+                      )
+                  changed = True
+              expected_followup = (
+                  "原因判明・監査待ち"
+                  if current["causeEvidenceStatus"] == "explicit_in_source"
+                  else "原因情報更新待ち"
+              )
+              if current.get("causeFollowupStatus") not in (
+                  "原因未判明・公式調査中", "原因情報更新待ち",
+                  "原因判明・監査待ち", "原因監査済み"
+              ):
+                  current["causeFollowupStatus"] = expected_followup
+                  changed = True
+              if not isinstance(current.get("causeHistory"), list):
+                  current["causeHistory"] = []
+                  changed = True
+              if not current.get("causeLastCheckedAt"):
+                  current["causeLastCheckedAt"] = datetime.now(timezone.utc).isoformat()
+                  changed = True
+              if changed:
+                  legacy_cause_tracking_fixed += 1
+          print("Windows障害情報の原因追跡状態補正件数:", legacy_cause_tracking_fixed)
 
           # 既存正式データにも、キューで確定した手動監査結果を同期する。
           for current in existing:
