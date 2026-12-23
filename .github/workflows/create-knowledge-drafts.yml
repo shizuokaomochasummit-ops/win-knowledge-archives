@@ -4708,8 +4708,38 @@ jobs:
               existing_ids.add(str(item["id"]))
               existing_keys.add(identity(item))
 
-          # ChatGPTが後から監査できるよう、下書き全件を専用キューに出力する。
-          # 自動監査の判定と手動監査の未完了状態は別々に保持する。
+          # 前回のキューを読み込み、手動監査の判定を再生成時にも保持する。
+          queue_path = Path("data/windows/chatgpt-audit-queue.json")
+          previous_queue = {}
+          if queue_path.exists():
+              try:
+                  previous_data = json.loads(queue_path.read_text(encoding="utf-8"))
+                  previous_queue = {
+                      str(x.get("id", "")): x
+                      for x in previous_data.get("knowledge", [])
+                      if isinstance(x, dict) and x.get("id")
+                  }
+              except (json.JSONDecodeError, AttributeError, TypeError):
+                  raise SystemExit("既存の手動監査キューを読み取れません。上書きを中止します。")
+
+          def preserve_manual_audit(queue_item):
+              previous = previous_queue.get(str(queue_item.get("id", "")), {})
+              for field in ("manualAuditStatus", "manualAuditAt", "manualAuditNote", "manualAuditDecision"):
+                  if field in previous:
+                      queue_item[field] = previous[field]
+              return queue_item
+
+          # 既存正式データにも、キューで確定した手動監査結果を同期する。
+          for current in existing:
+              if not isinstance(current, dict):
+                  continue
+              previous = previous_queue.get(str(current.get("id", "")), {})
+              for field in ("manualAuditStatus", "manualAuditAt", "manualAuditNote", "manualAuditDecision"):
+                  if field in previous:
+                      current[field] = previous[field]
+
+          # ChatGPTが後から監査できるよう、下書き全件と監査対象の正式データを出力する。
+          # 自動監査の判定と手動監査の状態は別々に保持する。
           manual_audit_queue = []
           queue_fields = (
               "id", "type", "title", "code", "description", "cause",
@@ -4730,7 +4760,8 @@ jobs:
               queue_item["autoAuditStatus"] = audit_status_by_id.get(
                   str(draft.get("id", "")), "未判定"
               )
-              manual_audit_queue.append(queue_item)
+              queue_item.setdefault("manualAuditStatus", "手動監査未完")
+              manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(str(draft.get("id", "")))
 
           # 既に正式データへ登録済みの自動収集レコードも監査待ちに含める。
@@ -4738,7 +4769,7 @@ jobs:
           for record in existing:
               if not isinstance(record, dict):
                   continue
-              if record.get("manualAuditStatus") != "手動監査未完":
+              if not record.get("manualAuditStatus"):
                   continue
               record_id = str(record.get("id", ""))
               if not record_id or record_id in queued_ids:
@@ -4751,7 +4782,7 @@ jobs:
               queue_item["autoAuditStatus"] = record.get(
                   "autoAuditStatus", "過去の自動監査結果なし"
               )
-              manual_audit_queue.append(queue_item)
+              manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(record_id)
 
           queue_data = {
@@ -4765,7 +4796,10 @@ jobs:
               ),
               "knowledge": manual_audit_queue
           }
-          queue_path = Path("data/windows/chatgpt-audit-queue.json")
+          queue_data["statusCounts"] = {}
+          for queue_item in manual_audit_queue:
+              status = queue_item.get("manualAuditStatus", "未設定")
+              queue_data["statusCounts"][status] = queue_data["statusCounts"].get(status, 0) + 1
           queue_path.write_text(
               json.dumps(queue_data, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8"
