@@ -4824,12 +4824,18 @@ jobs:
               # 新しい抽出結果を上書きしない。手動監査の判定だけは別途保持する。
               if current_cause_state == "explicit_in_source":
                   queue_item["causeFollowupStatus"] = "原因判明・監査待ち"
-              elif previous.get("causeFollowupStatus") == "原因監査済み":
-                  queue_item["causeFollowupStatus"] = "原因情報更新待ち"
-              elif queue_item.get("causeFollowupStatus") != "原因未判明・公式調査中":
-                  queue_item["causeFollowupStatus"] = "原因情報更新待ち"
+              elif current_cause_state == "not_explicit_in_extracted_source":
+                  if previous.get("causeFollowupStatus") == "原因監査済み":
+                      queue_item["causeFollowupStatus"] = "原因情報更新待ち"
+                  elif queue_item.get("causeFollowupStatus") != "原因未判明・公式調査中":
+                      queue_item["causeFollowupStatus"] = "原因情報更新待ち"
+              elif previous.get("causeFollowupStatus"):
+                  # 原因抽出対象外の既存レコードは前回状態を維持し、
+                  # 原因情報更新待ちを新規に付与しない。
+                  queue_item["causeFollowupStatus"] = previous["causeFollowupStatus"]
 
-              queue_item["causeLastCheckedAt"] = datetime.now(timezone.utc).isoformat()
+              if current_cause_state or previous.get("causeLastCheckedAt"):
+                  queue_item["causeLastCheckedAt"] = datetime.now(timezone.utc).isoformat()
               return queue_item
 
           # 既存正式データにも、キューで確定した手動監査結果を同期する。
