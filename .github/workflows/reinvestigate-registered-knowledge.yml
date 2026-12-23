@@ -34,8 +34,9 @@ jobs:
           from datetime import datetime, timezone
           from html.parser import HTMLParser
           from pathlib import Path
-          from urllib.parse import urlparse
+          from urllib.parse import urlparse, urlencode
           from urllib.request import Request, urlopen
+          import xml.etree.ElementTree as ET
 
           MAIN = Path("data/windows/knowledge.json")
           STATE = Path("data/windows/reinvestigation-state.json")
@@ -43,6 +44,7 @@ jobs:
           REPORT = Path("data/windows/reinvestigation-report.json")
           BATCH_SIZE = 30
           MAX_SOURCES_PER_RECORD = 3
+          MAX_SEARCH_RESULTS_PER_RECORD = 2
           MAX_BYTES = 2 * 1024 * 1024
           NOW = datetime.now(timezone.utc).isoformat()
 
@@ -88,6 +90,49 @@ jobs:
                   )
               except Exception:
                   return False
+
+          def search_new_official_sources(record):
+              # 既存コード/IDを再検索し、許可済み公式ドメインの新しい出典だけを返す。
+              code = str(record.get("code", "")).strip()
+              if not code:
+                  return []
+              record_type = str(record.get("type", "")).lower()
+              identity = f'"Event ID" "{code}"' if record_type == "eventid" else f'"{code}"'
+              query = identity + " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
+              endpoint = "https://www.bing.com/search?format=rss&" + urlencode({"q": query})
+              req = Request(endpoint, headers={
+                  "User-Agent": "Mozilla/5.0 (compatible; WinTroubleNavigator/1.0)",
+                  "Accept": "application/rss+xml, application/xml, text/xml"
+              })
+              with urlopen(req, timeout=20) as response:
+                  raw = response.read(512 * 1024 + 1)
+              if len(raw) > 512 * 1024:
+                  raise ValueError("検索結果が512KBを超えました")
+              root = ET.fromstring(raw)
+              found = []
+              seen = set()
+              for item in root.findall(".//item"):
+                  link = (item.findtext("link") or "").strip()
+                  result_title = (item.findtext("title") or "").strip()
+                  description = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
+                  description = re.sub(r"\s+", " ", description).strip()
+                  if not is_official(link):
+                      continue
+                  identity_text = (result_title + " " + description).casefold()
+                  if code.casefold() not in identity_text:
+                      continue
+                  normalized = link.split("#", 1)[0].rstrip("/")
+                  if normalized in seen:
+                      continue
+                  seen.add(normalized)
+                  found.append({
+                      "url": link,
+                      "title": result_title[:500],
+                      "snippet": description[:1500]
+                  })
+                  if len(found) >= MAX_SEARCH_RESULTS_PER_RECORD:
+                      break
+              return found
 
           def read_json(path, fallback):
               if not path.exists():
