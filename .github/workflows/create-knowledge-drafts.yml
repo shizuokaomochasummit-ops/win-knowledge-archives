@@ -4810,6 +4810,18 @@ jobs:
                   return "Microsoft公式ドメインとURLが一致しない"
               if source_type == "manufacturer_official" and not as_text(item.get("manufacturer")):
                   return "メーカー公式情報だがメーカー名がない"
+              if kind == "windows_issue" and not as_text(item.get("cause")):
+                  if item.get("causeEvidenceStatus") in (
+                      None, "", "not_explicit_in_extracted_source"
+                  ):
+                      item["cause"] = (
+                          "取得した公式資料の範囲では原因の明記を確認できていない。"
+                          "原因情報更新待ちとして扱う。"
+                      )
+                      item["causeEvidenceStatus"] = "not_explicit_in_extracted_source"
+                      item["causeFollowupStatus"] = "原因情報更新待ち"
+                  else:
+                      return "原因の記載がない"
               for field in ("id", "title", "description"):
                   if not as_text(item.get(field)):
                       return field + " が空欄"
