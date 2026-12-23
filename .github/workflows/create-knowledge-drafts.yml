@@ -4826,9 +4826,13 @@ jobs:
                   if not event_provider(item):
                       return "Providerを特定できない"
               elif kind == "windows_issue":
-                  if not as_text(item.get("cause")):
+                  cause_status = item.get("causeEvidenceStatus")
+                  if not as_text(item.get("cause")) and cause_status == "not_explicit_in_extracted_source":
+                      # 原因未記載を原因判明と誤認せず、未確認状態を明示して登録対象にする。
+                      item["cause"] = "取得した公式資料の範囲では原因の明記を確認できていない（原因情報更新待ち）"
+                  elif not as_text(item.get("cause")):
                       return "原因の記載がない"
-                  if item.get("causeEvidenceStatus") not in (
+                  if cause_status not in (
                       "explicit_in_source",
                       "not_explicit_in_extracted_source"
                   ):
