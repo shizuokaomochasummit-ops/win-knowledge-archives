@@ -4756,6 +4756,15 @@ jobs:
                   as_text(item.get(field))
                   for field in ("title", "sourceTitle", "description", "solution")
               )
+              # Microsoft LearnのURL分類（windows-client / windows-server）は
+              # 対象プラットフォームを明示する公式ドキュメント区分として扱う。
+              # URLに明示がある場合だけ補完し、一般的なWindows表記からは推測しない。
+              if as_text(item.get("sourceType")).lower() == "microsoft_official":
+                  source_path = urlparse(as_text(item.get("sourceUrl"))).path.lower()
+                  if "/windows-client/" in source_path:
+                      text_blob += " Windows Client"
+                  if "/windows-server/" in source_path:
+                      text_blob += " Windows Server"
               if not text_blob:
                   return
               windows = item.get("windows")
