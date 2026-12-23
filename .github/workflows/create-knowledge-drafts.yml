@@ -5244,6 +5244,35 @@ jobs:
               manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(record_id)
 
+          # 現在の監査キューにある原因根拠・再確認状態を、同じIDの正式データにも同期する。
+          # cause本文そのものは自動上書きせず、ChatGPTの手動監査で確認する。
+          queue_by_id = {
+              str(item.get("id", "")): item
+              for item in manual_audit_queue
+              if isinstance(item, dict) and item.get("id")
+          }
+          cause_tracking_fields = (
+              "causeEvidenceStatus",
+              "causeFollowupStatus",
+              "causeHistory",
+              "causeLastCheckedAt",
+          )
+          cause_tracking_synced = 0
+          for record in existing:
+              if not isinstance(record, dict):
+                  continue
+              queue_item = queue_by_id.get(str(record.get("id", "")))
+              if not queue_item:
+                  continue
+              changed = False
+              for field in cause_tracking_fields:
+                  if field in queue_item and record.get(field) != queue_item[field]:
+                      record[field] = queue_item[field]
+                      changed = True
+              if changed:
+                  cause_tracking_synced += 1
+          print("正式データへの原因追跡状態同期件数:", cause_tracking_synced)
+
           # 監査処理で補完したOS適用範囲・Provider・説明等を下書きJSONにも永続化する。
           draft_data["knowledge"] = drafts
           draft_data["count"] = len(drafts)
