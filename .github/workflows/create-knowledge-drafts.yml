@@ -5025,6 +5025,40 @@ jobs:
                       current[field] = value
                       enriched_existing += 1
 
+          # NTLM公式資料の8イベントは、イベント番号ごとの適用範囲を正式データにも直接反映する。
+          # 下書き同期の経路に依存せず、4020-4023と4030-4033の誤った範囲残存を防止する。
+          ntlm_source_marker = "overview-of-ntlm-auditing-enhancements"
+          ntlm_server_scope = [
+              "Windows Server 2025",
+              "Windows Server 2022 (updates released on or after 2026-10-13)",
+              "Windows Server 2019 (updates released on or after 2026-10-13)"
+          ]
+          ntlm_scope_repairs = 0
+          for current in existing:
+              if not isinstance(current, dict) or current.get("type") != "eventid":
+                  continue
+              if ntlm_source_marker not in as_text(current.get("sourceUrl")).lower():
+                  continue
+              match = re.search(r"\b(4020|4021|4022|4023|4030|4031|4032|4033)\b", as_text(current.get("code")))
+              if not match:
+                  match = re.search(r"\b(4020|4021|4022|4023|4030|4031|4032|4033)\b", as_text(current.get("title")))
+              if not match:
+                  continue
+              event_no = int(match.group(1))
+              expected_windows = (
+                  "Windows 11 version 24H2 and later"
+                  if event_no in {4020, 4021, 4022, 4023} else ""
+              )
+              expected_server = "、".join(ntlm_server_scope)
+              if current.get("windows", "") != expected_windows:
+                  current["windows"] = expected_windows
+                  ntlm_scope_repairs += 1
+              if current.get("server", "") != expected_server:
+                  current["server"] = expected_server
+                  ntlm_scope_repairs += 1
+          enriched_existing += ntlm_scope_repairs
+          print("NTLM正式データ適用範囲の補正フィールド数:", ntlm_scope_repairs)
+
           existing_ids = {str(x.get("id", "")) for x in existing if isinstance(x, dict)}
           existing_keys = {identity(x) for x in existing if isinstance(x, dict)}
           audit_counts = {"合格": 0, "要確認": 0, "重複": 0}
