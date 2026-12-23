@@ -26,7 +26,6 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: |
           python - <<'PY'
-          import difflib
           import hashlib
           import json
           import re
@@ -163,6 +162,10 @@ jobs:
           })
           state.setdefault("records", {})
           state.setdefault("sourceSnapshots", {})
+          # Keep one compact current snapshot per record/source; discard older stored page excerpts.
+          for snapshot in state["sourceSnapshots"].values():
+              if isinstance(snapshot, dict):
+                  snapshot.pop("textSample", None)
           cycle = int(state.get("cycleNumber", 1))
           ids = [str(x["id"]) for x in records]
 
@@ -255,12 +258,6 @@ jobs:
                       record_checked_sources += 1
 
                       if is_new_source or source_changed:
-                          old_text = previous.get("textSample", "") if previous else ""
-                          new_text = body[:12000]
-                          diff = list(difflib.unified_diff(
-                              old_text.split(), new_text.split(),
-                              fromfile="previous", tofile="current", lineterm="", n=2
-                          )) if old_text else []
                           key = (rid, url, digest)
                           if key not in candidate_keys:
                               candidate_items.append({
@@ -280,7 +277,7 @@ jobs:
                                   "newContentHash": digest,
                                   "detectedAt": NOW,
                                   "changeType": "同一コード/IDに関する新しい公式出典を検出" if is_new_source else "既存の公式出典ページの本文変更",
-                                  "diffExcerpt": "\\n".join(diff[:100])[:12000],
+                                  "diffExcerpt": "本文ハッシュが前回値から変化しました。旧ハッシュ: " + (previous.get("contentHash", "") if previous else "なし") + " / 新ハッシュ: " + digest,
                                   "reviewStatus": "要監査",
                                   "manualAuditStatus": "手動監査未完",
                                   "note": "ページ本文の変更検知です。原因や対処法が変わったと確定したものではありません。正式ナレッジは自動上書きしません。"
@@ -291,7 +288,6 @@ jobs:
 
                       state["sourceSnapshots"][snapshot_key] = {
                           "contentHash": digest,
-                          "textSample": body[:12000],
                           "lastFetchedAt": NOW,
                           "lastModified": last_modified,
                           "finalUrl": final_url
