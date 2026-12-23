@@ -1069,6 +1069,31 @@ jobs:
                   list(dict.fromkeys(extracted_codes))
               )
 
+              # 原因は本文に明示された因果関係だけを採用する。
+              # 明示記述がない場合は推測せず、取得範囲で未確認と記録する。
+              cause_candidates = []
+              cause_pattern = re.compile(
+                  r"\b(?:caused by|is caused|are caused|due to|because of|"
+                  r"occurs because|occur because|result(?:s)? from|"
+                  r"is the result of|triggered by)\b|"
+                  r"原因(?:は|として|により)|起因して|によって発生",
+                  re.I
+              )
+              for sentence in re.split(r"(?<=[.!?。！？])\s+", description):
+                  sentence = clean(sentence)
+                  if sentence and cause_pattern.search(sentence):
+                      cause_candidates.append(sentence)
+              cause_candidates = list(dict.fromkeys(cause_candidates))
+              if cause_candidates:
+                  cause = " ".join(cause_candidates)
+                  cause_evidence_status = "explicit_in_source"
+              else:
+                  cause = (
+                      "取得した公式資料の範囲では、原因の明示的な説明を確認できません。"
+                      "原因は未確定として扱います。"
+                  )
+                  cause_evidence_status = "not_explicit_in_extracted_source"
+
               if resolution:
                   status = "解決済み"
               elif description or solution:
@@ -1092,7 +1117,12 @@ jobs:
                   "code": code,
                   "occurrenceCodes": issue_kbs,
                   "description": description,
-                  "cause": "",
+                  "cause": cause,
+                  "causeEvidenceStatus": cause_evidence_status,
+                  "stepsEvidenceStatus": (
+                      "extracted_from_source" if steps
+                      else "no_explicit_steps_extracted"
+                  ),
                   "solution": solution,
                   "steps": steps,
                   "status": status,
@@ -4613,10 +4643,20 @@ jobs:
               elif kind == "windows_issue":
                   if not as_text(item.get("cause")):
                       return "原因の記載がない"
+                  if item.get("causeEvidenceStatus") not in (
+                      "explicit_in_source",
+                      "not_explicit_in_extracted_source"
+                  ):
+                      return "原因の根拠状態が不明"
                   if not as_text(item.get("solution")):
-                      return "対処方法の記載がない"
-                  if not as_text(item.get("steps")):
-                      return "具体的な手順がない"
+                      return "対処方法・次の対応の記載がない"
+                  if (
+                      len(as_text(item.get("solution"))) < 30
+                      and not item.get("resolutionCodes")
+                  ):
+                      return "対処方法・次の対応の説明が短すぎる"
+                  # 公式記事に具体的な操作手順がない場合、手順を創作しない。
+                  # 手順の有無は stepsEvidenceStatus と手動監査で確認する。
               if kind in ("stopcode", "eventid"):
                   for field in ("cause", "solution", "steps"):
                       if not as_text(item.get(field)):
