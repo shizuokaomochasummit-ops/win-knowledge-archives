@@ -4791,8 +4791,19 @@ jobs:
                           else "domain controller same-domain log" if event_no in {4032, 4033}
                           else "domain controller log"
                       )
+                      provider = "NTLM" if event_no in {4020, 4021, 4022, 4023} else "Security-Netlogon"
+                      item["eventProviders"] = [provider]
+                      item["eventLevels"] = ["Warning" if event_no in {4021, 4023, 4031, 4033} else "Information"]
                       item["eventLogRole"] = role
-                      item["scopeNote"] = "Microsoft公式NTLM監査資料の適用先に基づく。Windows Server 2019/2022は2026-10-13以降の更新プログラム適用が条件。イベントの役割: " + role
+                      item["scopeNote"] = "Microsoft公式資料の適用先一覧・展開情報に基づく。Windows Server 2019/2022は2026-10-13以降の対象更新プログラム適用が条件。なお同ページの変更ログにはServer 2016への言及がある一方、適用先一覧と展開説明にはServer 2016が記載されていないため、Server 2016は対象に含めず要確認とする。イベントの役割: " + role
+                      role_jp = {
+                          "client log": "クライアント側の送信NTLM認証",
+                          "server log": "サーバー側の受信NTLM認証",
+                          "domain controller cross-domain log (client-domain side)": "ドメインコントローラー側のクロスドメイン認証（クライアント側ドメイン）",
+                          "domain controller same-domain log": "ドメインコントローラー側の同一ドメイン認証"
+                      }.get(role, role)
+                      level_jp = "警告" if event_no in {4021, 4023, 4031, 4033} else "情報"
+                      item["description"] = f"Microsoft-Windows-NTLM/Operational に記録される{role_jp}のイベント。Event ID {event_no} は{level_jp}レベルで、NTLM認証の利用状況やセキュリティ状態を確認するために使用します。詳細なイベント本文・認証情報は公式資料を参照してください。"
               # 単なる「Windows」表記やメーカー名からClient／Serverを推測しない。
               text_blob = " ".join(
                   as_text(item.get(field))
