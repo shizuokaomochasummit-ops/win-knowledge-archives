@@ -4805,7 +4805,7 @@ jobs:
               if kind not in ("stopcode", "eventid", "windows_issue"):
                   return "未対応のデータ種別"
               source_type = str(item.get("sourceType") or "").strip().lower()
-              if source_type not in ("microsoft_official", "manufacturer_official"):
+              if source_type not in ("microsoft_official", "manufacturer_official", "cloud_provider_official"):
                   return "公式情報源としての分類が未確定"
               source_url = as_text(item.get("sourceUrl"))
               parsed = urlparse(source_url)
@@ -4819,6 +4819,15 @@ jobs:
                   return "Microsoft公式ドメインとURLが一致しない"
               if source_type == "manufacturer_official" and not as_text(item.get("manufacturer")):
                   return "メーカー公式情報だがメーカー名がない"
+              if source_type == "cloud_provider_official":
+                  if not (host == "google.com" or host.endswith(".google.com")):
+                      return "クラウド事業者公式ドメインとURLが一致しない"
+                  if not as_text(item.get("manufacturer")):
+                      return "クラウド事業者公式情報だが事業者名がない"
+              if kind == "windows_issue" and as_text(item.get("cause")) and not item.get("causeEvidenceStatus"):
+                  # 抽出済みの原因文がある場合は、根拠文ありとして記録する。
+                  # 正式な原因確定ではなく、手動監査未完の状態は維持する。
+                  item["causeEvidenceStatus"] = "explicit_in_source"
               if kind == "windows_issue" and not as_text(item.get("cause")):
                   if item.get("causeEvidenceStatus") in (
                       None, "", "not_explicit_in_extracted_source"
