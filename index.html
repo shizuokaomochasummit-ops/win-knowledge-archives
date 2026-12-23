@@ -2619,21 +2619,29 @@
     window.scrollTo(0, 0);
   }
 
+  function refreshLatestAppShellOnly() {
+    if (navigator.onLine) {
+      // Cache-bust the app document only. Do not call updateKnowledge() or fetch data files.
+      // The service worker uses network-first navigation with cached index.html as offline fallback.
+      window.location.replace("./?app-refresh=" + Date.now());
+      return;
+    }
+    resetToDefaultScreen();
+  }
+
   let lastTitleTouchAt = 0;
   $("appTitle").addEventListener("touchend", event => {
     const now = Date.now();
     if (now - lastTitleTouchAt > 0 && now - lastTitleTouchAt <= 450) {
       lastTitleTouchAt = 0;
       if (event.cancelable) event.preventDefault();
-      resetToDefaultScreen();
-      checkForAppUpdate();
+      refreshLatestAppShellOnly();
       return;
     }
     lastTitleTouchAt = now;
   }, { passive: false });
   $("appTitle").addEventListener("dblclick", () => {
-    resetToDefaultScreen();
-    checkForAppUpdate();
+    refreshLatestAppShellOnly();
   });
   $("appTitle").addEventListener("keydown", event => {
     if (event.key === "Enter" || event.key === " ") {
