@@ -69,6 +69,24 @@ jobs:
           if not isinstance(data.get("knowledge"), list):
               raise SystemExit("エラー: knowledge.json の knowledge は配列にしてください")
 
+          # Windows障害情報の原因追跡メタデータを検証する。
+          allowed_cause_evidence = {"explicit_in_source", "not_explicit_in_extracted_source"}
+          allowed_cause_followup = {
+              "原因未判明・公式調査中", "原因情報更新待ち",
+              "原因判明・監査待ち", "原因監査済み"
+          }
+          for item in data["knowledge"]:
+              if item.get("type") != "windows_issue":
+                  continue
+              if item.get("causeEvidenceStatus") not in allowed_cause_evidence:
+                  raise SystemExit(f"エラー: Windows障害情報の原因根拠状態が不正: {item.get('id')}")
+              if item.get("causeFollowupStatus") not in allowed_cause_followup:
+                  raise SystemExit(f"エラー: Windows障害情報の原因追跡状態が不正: {item.get('id')}")
+              if not isinstance(item.get("causeHistory"), list):
+                  raise SystemExit(f"エラー: causeHistory が配列ではありません: {item.get('id')}")
+              if not item.get("causeLastCheckedAt"):
+                  raise SystemExit(f"エラー: 原因最終確認日時がありません: {item.get('id')}")
+
           ids = []
           for i, item in enumerate(data["knowledge"]):
               if not isinstance(item, dict):
