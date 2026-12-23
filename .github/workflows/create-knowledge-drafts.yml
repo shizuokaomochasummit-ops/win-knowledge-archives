@@ -4829,12 +4829,15 @@ jobs:
                       queue_item["causeFollowupStatus"] = "原因情報更新待ち"
                   elif queue_item.get("causeFollowupStatus") != "原因未判明・公式調査中":
                       queue_item["causeFollowupStatus"] = "原因情報更新待ち"
-              elif previous.get("causeFollowupStatus"):
-                  # 原因抽出対象外の既存レコードは前回状態を維持し、
-                  # 原因情報更新待ちを新規に付与しない。
+              elif previous_cause_state and previous.get("causeFollowupStatus"):
+                  # 原因追跡対象として根拠状態を持つ既存レコードのみ状態を維持する。
                   queue_item["causeFollowupStatus"] = previous["causeFollowupStatus"]
+              else:
+                  # 前回の誤った一括付与を含め、原因追跡対象外には状態を残さない。
+                  queue_item.pop("causeFollowupStatus", None)
+                  queue_item.pop("causeLastCheckedAt", None)
 
-              if current_cause_state or previous.get("causeLastCheckedAt"):
+              if current_cause_state:
                   queue_item["causeLastCheckedAt"] = datetime.now(timezone.utc).isoformat()
               return queue_item
 
