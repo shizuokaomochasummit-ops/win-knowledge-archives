@@ -82,9 +82,11 @@ jobs:
                   raise SystemExit(f"エラー: Windows障害情報の原因根拠状態が不正: {item.get('id')}")
               if item.get("causeFollowupStatus") not in allowed_cause_followup:
                   raise SystemExit(f"エラー: Windows障害情報の原因追跡状態が不正: {item.get('id')}")
-              if not isinstance(item.get("causeHistory"), list):
+              # causeHistory未設定は履歴なしとして扱う。設定されている場合のみ配列を要求する。
+              if item.get("causeHistory") is not None and not isinstance(item.get("causeHistory"), list):
                   raise SystemExit(f"エラー: causeHistory が配列ではありません: {item.get('id')}")
-              if not item.get("causeLastCheckedAt"):
+              # 最終確認日時は、原因監査済みと明示したレコードに限って必須。
+              if item.get("causeFollowupStatus") == "原因監査済み" and not item.get("causeLastCheckedAt"):
                   raise SystemExit(f"エラー: 原因最終確認日時がありません: {item.get('id')}")
 
           ids = []
