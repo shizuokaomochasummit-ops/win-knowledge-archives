@@ -5186,6 +5186,26 @@ jobs:
                   queue_item["causeLastCheckedAt"] = datetime.now(timezone.utc).isoformat()
               return queue_item
 
+          # 既存のWindows障害情報で原因追跡状態が未設定の旧レコードを補正する。
+          # 原因文がある場合も「公式資料に明記」と断定せず、抽出内容の根拠状態を未確認にする。
+          legacy_cause_tracking_fixed = 0
+          for current in existing:
+              if not isinstance(current, dict) or current.get("type") != "windows_issue":
+                  continue
+              if current.get("causeEvidenceStatus"):
+                  continue
+              current["causeEvidenceStatus"] = "not_explicit_in_extracted_source"
+              current["causeFollowupStatus"] = "原因情報更新待ち"
+              current.setdefault("causeHistory", [])
+              current["causeLastCheckedAt"] = datetime.now(timezone.utc).isoformat()
+              if not as_text(current.get("cause")):
+                  current["cause"] = (
+                      "取得した公式資料の範囲では原因の明記を確認できていない。"
+                      "原因情報更新待ちとして扱う。"
+                  )
+              legacy_cause_tracking_fixed += 1
+          print("旧Windows障害情報の原因追跡状態補正件数:", legacy_cause_tracking_fixed)
+
           # 既存正式データにも、キューで確定した手動監査結果を同期する。
           for current in existing:
               if not isinstance(current, dict):
