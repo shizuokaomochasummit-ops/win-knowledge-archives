@@ -247,8 +247,10 @@ jobs:
                       digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
                       snapshot_key = rid + "|" + url
                       previous = state["sourceSnapshots"].get(snapshot_key)
-                      is_new_source = url not in original_urls
                       has_previous = bool(previous and previous.get("contentHash"))
+                      # Newly discovered URLs are treated as new only on their first successful fetch.
+                      # Later runs reuse the single latest snapshot instead of creating duplicate candidates.
+                      is_new_source = url not in original_urls and not has_previous
                       source_changed = has_previous and previous["contentHash"] != digest
                       record_checked_sources += 1
 
