@@ -4585,6 +4585,13 @@ jobs:
                   return ",".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
               return str(value or "").strip().casefold()
 
+          # このStepは独立したPythonプロセスのため、前Stepのclean関数は共有されない。
+          # 文字列正規化をここでも定義し、監査前処理でNameErrorにならないようにする。
+          def clean(value):
+              if isinstance(value, list):
+                  return " ".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
           # 正式ナレッジにあるStop Codeのパラメーター解説を、
           # 同一コード・同一タイトルの下書きへ引き継ぐ。
           # IDだけでは照合せず、複数候補がある場合は安全のため同期しない。
