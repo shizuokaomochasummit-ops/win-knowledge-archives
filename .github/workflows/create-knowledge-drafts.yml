@@ -2350,6 +2350,35 @@ jobs:
                           for match in event_provider_extended.finditer(event_context)
                       ]
                   ))
+                  # Windows標準Event IDではなく、メーカー製品固有ログと確認できるものだけを分離する。
+                  # メーカー公式資料という理由だけでは分類しない（Windows標準イベントの解説もあるため）。
+                  manufacturer_event_context = " ".join([
+                      clean(item.get("sourceTitle", "")),
+                      clean(item.get("sourceUrl", "")),
+                      " ".join(item.get("eventProviders") or []),
+                      clean(item.get("product", "")),
+                      clean(item.get("model", ""))
+                  ]).lower()
+                  is_hp_surestart_event = (
+                      clean(item.get("manufacturer", "")).lower() == "hp"
+                      and "sure start" in manufacturer_event_context
+                  )
+                  is_dell_trusted_device_event = (
+                      clean(item.get("manufacturer", "")).lower() == "dell"
+                      and "trusted device" in manufacturer_event_context
+                  )
+                  if is_hp_surestart_event or is_dell_trusted_device_event:
+                      item["eventIdCategory"] = "manufacturer_event"
+                      item["eventIdCategoryLabel"] = (
+                          "メーカー独自イベントコード（HP Sure Start）"
+                          if is_hp_surestart_event
+                          else "メーカー独自イベントコード（Dell Trusted Device）"
+                      )
+                      item["eventViewerAvailability"] = "product_specific_event_log"
+                      item["eventViewerNote"] = (
+                          "メーカー製品固有のイベントコード。Windows標準Event IDと混同せず、"
+                          "対象製品の公式イベント資料・ログ機能で確認する。"
+                      )
                   if "ntlm-auditing-enhancements" not in clean(item.get("sourceUrl", "")).lower():
                       item["eventLevels"] = list(dict.fromkeys(
                           (item.get("eventLevels") or [])
