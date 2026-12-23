@@ -4881,6 +4881,7 @@ jobs:
           audit_counts = {"合格": 0, "要確認": 0, "重複": 0}
           audit_reasons = {}
           audit_status_by_id = {}
+          audit_reason_by_id = {}
           selected = {}
           for item in drafts:
               fill_explicit_scope(item)
@@ -4888,7 +4889,9 @@ jobs:
               if reason:
                   audit_counts["要確認"] += 1
                   audit_reasons[reason] = audit_reasons.get(reason, 0) + 1
-                  audit_status_by_id[str(item.get("id", ""))] = "要確認"
+                  item_id = str(item.get("id", ""))
+                  audit_status_by_id[item_id] = "要確認"
+                  audit_reason_by_id[item_id] = reason
                   continue
               key = identity(item)
               title_key = norm(item.get("title"))
@@ -5093,6 +5096,20 @@ jobs:
               "registeredTotal": len(existing) + len(additions),
               "counts": audit_counts,
               "holdReasons": audit_reasons,
+              "heldRecords": [
+                  {
+                      "id": str(item.get("id", "")),
+                      "type": item.get("type", ""),
+                      "title": as_text(item.get("title")),
+                      "reason": audit_reason_by_id.get(str(item.get("id", "")), ""),
+                      "sourceType": as_text(item.get("sourceType")),
+                      "sourceUrl": as_text(item.get("sourceUrl")),
+                      "windows": item.get("windows", []),
+                      "server": item.get("server", [])
+                  }
+                  for item in drafts
+                  if audit_status_by_id.get(str(item.get("id", ""))) == "要確認"
+              ],
               "policy": {
                   "officialSourcesOnly": True,
                   "requiresExplicitClientOrServerScope": True,
