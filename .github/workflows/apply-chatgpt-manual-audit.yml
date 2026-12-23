@@ -1,0 +1,123 @@
+name: Apply ChatGPT Manual Audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "data/windows/manual-audit-results.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apply-chatgpt-manual-audit
+  cancel-in-progress: false
+
+jobs:
+  apply-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate and apply ChatGPT audit decisions
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          queue_path = Path("data/windows/chatgpt-audit-queue.json")
+          main_path = Path("data/windows/knowledge.json")
+          result_path = Path("data/windows/manual-audit-results.json")
+
+          for path in (queue_path, main_path, result_path):
+              if not path.exists():
+                  raise SystemExit(f"必要なファイルがありません: {path}")
+
+          queue = json.loads(queue_path.read_text(encoding="utf-8"))
+          main = json.loads(main_path.read_text(encoding="utf-8"))
+          payload = json.loads(result_path.read_text(encoding="utf-8"))
+          results = payload.get("results")
+
+          if not isinstance(results, list) or not results:
+              raise SystemExit("監査結果がありません。results に1件以上追加してください。")
+
+          allowed = {"pass", "revise", "hold", "reject"}
+          ids = [str(x.get("id", "")).strip() for x in results if isinstance(x, dict)]
+          if len(ids) != len(results) or any(not x for x in ids):
+              raise SystemExit("監査結果に不正な項目またはIDがあります。")
+          if len(ids) != len(set(ids)):
+              raise SystemExit("同じIDが複数回指定されています。")
+
+          queue_items = {str(x.get("id", "")): x for x in queue.get("knowledge", []) if isinstance(x, dict)}
+          main_items = {str(x.get("id", "")): x for x in main.get("knowledge", []) if isinstance(x, dict)}
+          missing = [item_id for item_id in ids if item_id not in queue_items]
+          if missing:
+              raise SystemExit("監査キューに存在しないID: " + ", ".join(missing))
+
+          now = datetime.now(timezone.utc).isoformat()
+          labels = {
+              "pass": ("手動監査済み・合格", "確認済み"),
+              "revise": ("手動監査済み・要修正", "要修正"),
+              "hold": ("手動監査済み・保留", "保留"),
+              "reject": ("手動監査済み・不採用", "不採用"),
+          }
+
+          for result in results:
+              item_id = str(result["id"]).strip()
+              decision = str(result.get("decision", "")).strip().lower()
+              note = str(result.get("note", "")).strip()
+              source_checked = result.get("sourceChecked") is True
+              if decision not in allowed:
+                  raise SystemExit(f"判定値が不正です: {item_id}: {decision}")
+              if not note:
+                  raise SystemExit(f"監査理由がありません: {item_id}")
+              if decision == "pass" and not source_checked:
+                  raise SystemExit(f"合格には出典本文の確認が必要です: {item_id}")
+
+              status, review = labels[decision]
+              targets = [queue_items[item_id]]
+              if item_id in main_items:
+                  targets.append(main_items[item_id])
+              for item in targets:
+                  item["manualAuditStatus"] = status
+                  item["manualAuditDecision"] = decision
+                  item["manualAuditAt"] = now
+                  item["manualAuditNote"] = note
+                  item["reviewStatus"] = review
+                  item["verificationStatus"] = "verified" if decision == "pass" and source_checked else "unverified"
+                  if decision == "pass" and source_checked:
+                      item["reliability"] = "verified"
+                  else:
+                      item["reliability"] = item.get("reliability") or "unassessed"
+
+          queue["updatedAt"] = now
+          queue["count"] = len(queue.get("knowledge", []))
+          counts = {}
+          for item in queue.get("knowledge", []):
+              status = item.get("manualAuditStatus", "未設定")
+              counts[status] = counts.get(status, 0) + 1
+          queue["statusCounts"] = counts
+          queue["status"] = "手動監査未完" if counts.get("手動監査未完", 0) else "全件手動監査済み"
+
+          queue_path.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          main_path.write_text(json.dumps(main, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          json.loads(queue_path.read_text(encoding="utf-8"))
+          json.loads(main_path.read_text(encoding="utf-8"))
+          print("ChatGPT手動監査の反映件数:", len(results))
+          print("手動監査未完:", counts.get("手動監査未完", 0))
+          print("判定内訳:", json.dumps(counts, ensure_ascii=False))
+          PY
+
+      - name: Commit audit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/windows/chatgpt-audit-queue.json data/windows/knowledge.json
+          if git diff --cached --quiet; then
+            echo "変更がないためコミットをスキップします"
+          else
+            git commit -m "Apply ChatGPT manual audit results"
+            git push
+          fi
