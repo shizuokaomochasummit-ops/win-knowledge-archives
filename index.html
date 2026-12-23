@@ -381,7 +381,10 @@
   <div style="padding:12px;margin:0 0 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
     <h3 style="font-size:15px;margin:0 0 6px;">不採用一覧</h3>
     <p style="font-size:13px;line-height:1.6;margin:0 0 8px;">手動監査で不採用となった候補の履歴です。正式な検索データには登録せず、判断理由を記録として保存します。</p>
-    <a class="admin-action-link" href="https://github.com/shizuokaomochasummit-ops/win-knowledge-archives/blob/main/data/windows/rejected-knowledge.json" target="_blank" rel="noopener noreferrer">不採用一覧を開く（GitHub）</a>
+    <button id="showRejectedListBtn" type="button" class="secondary" style="margin:4px 0 8px;">アプリ内で不採用一覧を表示</button>
+    <div id="rejectedListStatus" class="status" style="margin:4px 0 8px;">不採用履歴は「ナレッジ更新」時に端末へ保存されます。</div>
+    <div id="rejectedListView" class="hidden" aria-live="polite"></div>
+    <a class="admin-action-link" href="https://github.com/shizuokaomochasummit-ops/win-knowledge-archives/blob/main/data/windows/rejected-knowledge.json" target="_blank" rel="noopener noreferrer">不採用履歴ファイルをGitHubで開く</a>
   </div>
   <div style="padding:12px;margin:0 0 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
     <h3 style="font-size:15px;margin:0 0 6px;">手動監査対象の確認</h3>
@@ -593,6 +596,7 @@
   const EVENT_ID_COLLECTION_URL = "./data/event-id-collection-drafts.json";
   const ERROR_CODE_DRAFTS_URL = "./data/error-code-drafts.json";
   const COMMANDS_URL = "./data/commands.json";
+  const REJECTED_URL = "./data/windows/rejected-knowledge.json";
   const DB_NAME = "WindowsKnowledgeDB";
   const STORE_NAME = "data";
   const PAGE_SIZE = 50;
@@ -603,6 +607,7 @@
   let nasDrafts = [];
   let commands = [];
   let recipes = [];
+  let rejectedKnowledge = [];
   let commandViewMode = "commands";
   let visibleItems = [];
   let unsortedItems = [];
@@ -2125,6 +2130,50 @@
       });
     });
   }
+  function renderRejectedList() {
+    const parent = $("rejectedListView");
+    if (!parent) return;
+    parent.replaceChildren();
+    const status = $("rejectedListStatus");
+    if (status) status.textContent = "保存済み不採用履歴：" + rejectedKnowledge.length.toLocaleString("ja-JP") + "件";
+    if (!rejectedKnowledge.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "現在、端末に保存されている不採用履歴はありません。オンラインで「ナレッジ更新」を実行してください。";
+      parent.appendChild(empty);
+      return;
+    }
+    rejectedKnowledge.forEach((record, index) => {
+      const card = document.createElement("article");
+      card.style.cssText = "padding:10px 0;border-bottom:1px solid #e2e8f0;";
+      const title = document.createElement("div");
+      title.style.cssText = "font-size:13px;font-weight:700;line-height:1.55;";
+      title.textContent = (index + 1) + ". " + (record.title || record.id || "不採用候補");
+      card.appendChild(title);
+      const meta = document.createElement("p");
+      meta.style.cssText = "font-size:11px;color:#64748b;margin:5px 0;overflow-wrap:anywhere;";
+      meta.textContent = "ID：" + (record.id || "不明") + (record.manufacturer ? " ／ メーカー：" + record.manufacturer : "") + (record.manualAuditAt ? " ／ 判定日：" + String(record.manualAuditAt).slice(0,10) : "");
+      card.appendChild(meta);
+      if (record.manualAuditNote || record.rejectionReason) {
+        const reason = document.createElement("p");
+        reason.style.cssText = "font-size:12px;line-height:1.6;white-space:pre-wrap;margin:5px 0;";
+        reason.textContent = "不採用理由：" + (record.manualAuditNote || record.rejectionReason);
+        card.appendChild(reason);
+      }
+      const sourceUrl = safeExternalUrl(record.sourceUrl);
+      if (sourceUrl) {
+        const source = document.createElement("a");
+        source.href = sourceUrl;
+        source.target = "_blank";
+        source.rel = "noopener noreferrer";
+        source.textContent = "出典を開く";
+        source.style.cssText = "font-size:12px;";
+        card.appendChild(source);
+      }
+      parent.appendChild(card);
+    });
+  }
+
   function search() {
     const word = $("keyword").value.trim();
     const category = $("category").value;
@@ -2208,7 +2257,7 @@
     showImportProgress("データファイルに接続しています...", 0, "準備中：障害ナレッジ8ファイル＋コマンドリファレンス1ファイル", true);
 
     try {
-      const [response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse, commandsResponse] = await Promise.all([
+      const [response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse, commandsResponse, rejectedResponse] = await Promise.all([
         fetch(DATA_URL, { cache: "no-store" }),
         fetch(NAS_DATA_URL, { cache: "no-store" }),
         fetch(DRAFTS_URL, { cache: "no-store" }),
@@ -2217,10 +2266,11 @@
         fetch(EVENT_ID_COLLECTION_URL, { cache: "no-store" }),
         fetch(ERROR_CODE_DRAFTS_URL, { cache: "no-store" }),
         fetch(NAS_DRAFTS_URL, { cache: "no-store" }),
-        fetch(COMMANDS_URL, { cache: "no-store" })
+        fetch(COMMANDS_URL, { cache: "no-store" }),
+        fetch(REJECTED_URL, { cache: "no-store" })
       ]);
 
-      if (![response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse, commandsResponse].every(x => x.ok)) {
+      if (![response, nasResponse, draftResponse, networkResponse, networkEventResponse, eventCollectionResponse, errorCodeResponse, nasDraftResponse, commandsResponse, rejectedResponse].every(x => x.ok)) {
         throw new Error("障害ナレッジまたはコマンドリファレンスの取得に失敗しました。");
       }
 
@@ -2233,14 +2283,15 @@
         Number(eventCollectionResponse.headers.get("content-length") || 0) +
         Number(errorCodeResponse.headers.get("content-length") || 0) +
         Number(nasDraftResponse.headers.get("content-length") || 0) +
-        Number(commandsResponse.headers.get("content-length") || 0);
+        Number(commandsResponse.headers.get("content-length") || 0) +
+        Number(rejectedResponse.headers.get("content-length") || 0);
       let receivedBytes = 0;
       const onBytes = bytes => {
         receivedBytes += bytes;
         showImportProgress("ナレッジデータを受信中...", responseTotal > 0 ? receivedBytes / responseTotal * 100 : 0, "受信済み " + Math.round(receivedBytes / 1024).toLocaleString("ja-JP") + " KB" + (responseTotal > 0 ? " / " + Math.round(responseTotal / 1024).toLocaleString("ja-JP") + " KB" : " ・ 全体量を取得中"), responseTotal <= 0);
       };
 
-      const [dataText, nasDataText, draftText, networkText, networkEventText, eventCollectionText, errorCodeText, nasDraftText, commandsText] = await Promise.all([
+      const [dataText, nasDataText, draftText, networkText, networkEventText, eventCollectionText, errorCodeText, nasDraftText, commandsText, rejectedText] = await Promise.all([
         readResponseTextWithProgress(response, onBytes),
         readResponseTextWithProgress(nasResponse, onBytes),
         readResponseTextWithProgress(draftResponse, onBytes),
@@ -2249,7 +2300,8 @@
         readResponseTextWithProgress(eventCollectionResponse, onBytes),
         readResponseTextWithProgress(errorCodeResponse, onBytes),
         readResponseTextWithProgress(nasDraftResponse, onBytes),
-        readResponseTextWithProgress(commandsResponse, onBytes)
+        readResponseTextWithProgress(commandsResponse, onBytes),
+        readResponseTextWithProgress(rejectedResponse, onBytes)
       ]);
       showImportProgress("登録済みデータを確認中...", 62, "1 / 5ファイルを解析しています。");
       const data = JSON.parse(dataText);
@@ -2263,6 +2315,9 @@
       const errorCodeData = JSON.parse(errorCodeText);
       const nasDraftData = JSON.parse(nasDraftText);
       const commandData = JSON.parse(commandsText);
+      const rejectedData = JSON.parse(rejectedText);
+      const rejectedRecords = Array.isArray(rejectedData.knowledge) ? rejectedData.knowledge : null;
+      if (!rejectedRecords || !rejectedRecords.every(x => x && typeof x.id === "string" && typeof x.title === "string")) throw new Error("不採用履歴の形式が正しくありません。");
       const nasDraftRecords = Array.isArray(nasDraftData.knowledge) ? nasDraftData.knowledge : [];
       const networkDiagnosticRecords = Array.isArray(networkData.records) ? networkData.records : [];
       const networkEventRecords = Array.isArray(networkEventData.records) ? networkEventData.records : [];
@@ -2282,7 +2337,7 @@
           !validItems(errorCodeRecords) || errorCodeRecords.some(x => x.type !== "errorcode") ||
           !validItems(nasDraftRecords) || nasDraftRecords.some(x => x.type !== "nas_issue" || x.deviceCategory !== "nas" || x.verificationStatus !== "unverified" || x.reviewStatus !== "未確認" || x.reliability !== "unassessed" || x.sourceType !== "manufacturer_official") ||
           !Array.isArray(commandData.commands) || !commandData.commands.every(x => x && typeof x.id === "string" && x.type === "command" && typeof x.shell === "string" && typeof x.name === "string") ||
-          !Array.isArray(commandData.recipes)) {
+          !Array.isArray(commandData.recipes) || !Array.isArray(rejectedRecords)) {
         throw new Error("データ形式またはデータ検証に問題があります。");
       }
 
@@ -2320,6 +2375,7 @@
         { key: "nasDrafts", items: nasDraftRecords },
         { key: "commands", items: commandData.commands },
         { key: "recipes", items: commandData.recipes },
+        { key: "rejectedKnowledge", items: rejectedRecords },
         { key: "syncMeta", items: { lastUpdatedAt: savedAt, registeredCount: registeredKnowledge.length, draftCount: integratedDrafts.length, nasDraftCount: nasDraftRecords.length, commandCount: commandData.commands.length, recipeCount: commandData.recipes.length } }
       ]);
 
@@ -2329,6 +2385,8 @@
       nasDrafts = nasDraftRecords;
       commands = commandData.commands;
       recipes = commandData.recipes;
+      rejectedKnowledge = rejectedRecords;
+      renderRejectedList();
       updateCounts();
       renderLocalDataStatus({ lastUpdatedAt: savedAt });
 
@@ -2364,13 +2422,14 @@
     }
 
     try {
-      const [savedKnowledge, savedNasKnowledge, savedDrafts, savedCommands, savedSyncMeta, savedNasDrafts] = await Promise.all([
+      const [savedKnowledge, savedNasKnowledge, savedDrafts, savedCommands, savedSyncMeta, savedNasDrafts, savedRejectedKnowledge] = await Promise.all([
         readLocal("knowledge"),
         readLocal("nasKnowledge"),
         readLocal("drafts"),
         readLocal("commands"),
         readLocal("syncMeta"),
-        readLocal("nasDrafts")
+        readLocal("nasDrafts"),
+        readLocal("rejectedKnowledge")
       ]);
 
       // 旧バージョンのknowledge保存領域に残るコマンドを新しい領域へ移行する。
@@ -2379,6 +2438,8 @@
       nasKnowledge = savedNasKnowledge;
       drafts = savedDrafts;
       nasDrafts = savedNasDrafts;
+      rejectedKnowledge = savedRejectedKnowledge;
+      renderRejectedList();
       commands = savedCommands.length ? savedCommands : legacyCommands;
 
       if (commands.length && savedCommands.length === 0) {
@@ -2417,6 +2478,14 @@
         "保存済みデータを読み込めません。";
     }
   }
+
+  $("showRejectedListBtn").addEventListener("click", () => {
+    const view = $("rejectedListView");
+    const opening = view.classList.contains("hidden");
+    view.classList.toggle("hidden", !opening);
+    $("showRejectedListBtn").textContent = opening ? "不採用一覧を閉じる" : "アプリ内で不採用一覧を表示";
+    if (opening) renderRejectedList();
+  });
 
   $("backFromAdminBtn").addEventListener("click", () => {
     $("adminPanel").classList.add("hidden");
