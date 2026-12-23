@@ -30,14 +30,18 @@ jobs:
           queue_path = Path("data/windows/chatgpt-audit-queue.json")
           main_path = Path("data/windows/knowledge.json")
           result_path = Path("data/windows/manual-audit-results.json")
+          rejected_path = Path("data/windows/rejected-knowledge.json")
 
-          for path in (queue_path, main_path, result_path):
+          for path in (queue_path, main_path, result_path, rejected_path):
               if not path.exists():
                   raise SystemExit(f"必要なファイルがありません: {path}")
 
           queue = json.loads(queue_path.read_text(encoding="utf-8"))
           main = json.loads(main_path.read_text(encoding="utf-8"))
           payload = json.loads(result_path.read_text(encoding="utf-8"))
+          rejected_archive = json.loads(rejected_path.read_text(encoding="utf-8"))
+          rejected_items = rejected_archive.setdefault("knowledge", [])
+          rejected_by_id = {str(x.get("id", "")): x for x in rejected_items if isinstance(x, dict)}
           results = payload.get("results")
 
           if not isinstance(results, list) or not results:
@@ -76,8 +80,18 @@ jobs:
               if decision == "pass" and not source_checked:
                   raise SystemExit(f"合格には出典本文の確認が必要です: {item_id}")
 
+              item_source = queue_items[item_id]
+              if item_id in rejected_by_id and decision != "reject":
+                  raise SystemExit(f"不採用履歴に登録済みのIDは再判定できません: {item_id}")
+              if decision == "reject" and item_id not in rejected_by_id:
+                  archived = dict(item_source)
+                  archived["manualAuditDecision"] = "reject"
+                  archived["manualAuditNote"] = note
+                  archived["manualAuditAt"] = now
+                  rejected_items.append(archived)
+                  rejected_by_id[item_id] = archived
               status, review = labels[decision]
-              targets = [queue_items[item_id]]
+              targets = [item_source]
               if item_id in main_items:
                   targets.append(main_items[item_id])
               for item in targets:
@@ -92,6 +106,15 @@ jobs:
                   else:
                       item["reliability"] = item.get("reliability") or "unassessed"
 
+          if rejected_by_id:
+              rejected_ids = set(rejected_by_id)
+              rejected_urls = {str(x.get("sourceUrl", "")).strip().rstrip("/").lower() for x in rejected_items if isinstance(x, dict) and x.get("sourceUrl")}
+              before = len(queue.get("knowledge", []))
+              queue["knowledge"] = [x for x in queue.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids and str(x.get("sourceUrl", "")).strip().rstrip("/").lower() not in rejected_urls]
+              print("不採用履歴により監査キューから除外:", before - len(queue["knowledge"]))
+          rejected_archive["updatedAt"] = now
+          rejected_archive["count"] = len(rejected_items)
+          rejected_path.write_text(json.dumps(rejected_archive, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           queue["updatedAt"] = now
           queue["count"] = len(queue.get("knowledge", []))
           counts = {}
@@ -105,6 +128,8 @@ jobs:
           main_path.write_text(json.dumps(main, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           json.loads(queue_path.read_text(encoding="utf-8"))
           json.loads(main_path.read_text(encoding="utf-8"))
+          json.loads(rejected_path.read_text(encoding="utf-8"))
+          print("不採用履歴件数:", len(rejected_items))
           print("ChatGPT手動監査の反映件数:", len(results))
           print("手動監査未完:", counts.get("手動監査未完", 0))
           print("判定内訳:", json.dumps(counts, ensure_ascii=False))
@@ -114,7 +139,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/windows/chatgpt-audit-queue.json data/windows/knowledge.json
+          git add data/windows/chatgpt-audit-queue.json data/windows/knowledge.json data/windows/rejected-knowledge.json
           if git diff --cached --quiet; then
             echo "変更がないためコミットをスキップします"
           else
