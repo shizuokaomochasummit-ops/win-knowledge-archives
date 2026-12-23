@@ -4367,6 +4367,39 @@ jobs:
                   "などが使われる可能性があります。実機のイベントビューアーに表示されたSource名を確認してください。"
               )
 
+          # 後段で追加されるメーカー製品イベントも含め、出力直前に独自コード分類を再確認する。
+          # メーカー公式というだけでは分類せず、製品・Provider・資料名の明示的な一致を条件とする。
+          for item in drafts:
+              if item.get("type") != "eventid":
+                  continue
+              manufacturer = clean(item.get("manufacturer", "")).casefold()
+              event_context = " ".join([
+                  clean(item.get("sourceTitle", "")),
+                  clean(item.get("sourceUrl", "")),
+                  clean(item.get("product", "")),
+                  clean(item.get("model", "")),
+                  " ".join(item.get("eventProviders") or []),
+                  clean(item.get("title", ""))
+              ]).casefold()
+              proprietary_family = ""
+              if manufacturer == "hp" and re.search(r"hp\\s*sure\\s*start|surestart", event_context):
+                  proprietary_family = "HP Sure Start"
+              elif manufacturer == "dell" and "trusted device" in event_context:
+                  proprietary_family = "Dell Trusted Device"
+              elif manufacturer in ("apc (schneider electric)", "apc", "schneider electric") and "powerchute" in event_context:
+                  proprietary_family = "APC PowerChute"
+              elif manufacturer == "lenovo" and re.search(r"xclarity\\s*controller|\\bxcc\\b", event_context):
+                  proprietary_family = "Lenovo XClarity Controller"
+              elif manufacturer in ("富士通", "fujitsu") and re.search(r"intel[- ]vroc|serverview\\s*raid", event_context):
+                  proprietary_family = "Fujitsu / Intel VROC・ServerView RAID"
+              if proprietary_family:
+                  item["eventIdCategory"] = "manufacturer_event"
+                  item["eventIdCategoryLabel"] = "メーカー独自イベントコード（" + proprietary_family + "）"
+                  item["eventViewerNote"] = (
+                      "メーカー製品・管理ソフト固有のイベントコード／Providerです。"
+                      "Windows標準イベントIDと混同せず、対象製品・バージョンの公式資料で確認してください。"
+                  )
+
           # 自動収集された全下書きに、ChatGPT手動監査が未完了であることを明示する。
           # 自動監査の合否とは独立した状態として保持する。
           for draft in drafts:
