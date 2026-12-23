@@ -4742,6 +4742,12 @@ jobs:
                   parts.append(event_provider(item))
               return "|".join(parts)
 
+          existing_by_id = {
+              str(record.get("id", "")): record
+              for record in existing
+              if isinstance(record, dict) and record.get("id")
+          }
+
           def has_scope(item):
               def present(value):
                   if isinstance(value, list):
@@ -4777,13 +4783,34 @@ jobs:
               source_url = as_text(item.get("sourceUrl")).lower()
               if item.get("type") == "eventid" and event_no is not None:
                   if "overview-of-ntlm-auditing-enhancements" in source_url and event_no in {4020, 4021, 4022, 4023, 4030, 4031, 4032, 4033}:
+                      prior = existing_by_id.get(str(item.get("id", "")), {})
+                      if (
+                          prior
+                          and prior.get("type") == "eventid"
+                          and as_text(prior.get("sourceUrl")).lower() == source_url
+                      ):
+                          # 同一ID・同一公式出典で既に正式登録された詳細を再利用し、再収集時の空欄化を防ぐ。
+                          for field in ("description", "cause", "solution", "steps"):
+                              if as_text(prior.get(field)) and (
+                                  not as_text(item.get(field))
+                                  or (field == "description" and len(as_text(item.get(field))) < 100)
+                              ):
+                                  item[field] = prior[field]
                       if event_no in {4020, 4021, 4022, 4023}:
                           item["windows"] = ["Windows 11 version 24H2 and later"]
-                          item["server"] = ["Windows Server 2019", "Windows Server 2022", "Windows Server 2025"]
+                          item["server"] = [
+                              "Windows Server 2025",
+                              "Windows Server 2022 (updates released on or after 2026-10-13)",
+                              "Windows Server 2019 (updates released on or after 2026-10-13)"
+                          ]
                       else:
                           # 4030-4033はドメインコントローラー側のログ。Windows Clientを適用先に含めない。
                           item["windows"] = []
-                          item["server"] = ["Windows Server 2025", "Windows Server 2019/2022 (2026-10-13以降の対象更新適用時)"]
+                          item["server"] = [
+                              "Windows Server 2025",
+                              "Windows Server 2022 (updates released on or after 2026-10-13)",
+                              "Windows Server 2019 (updates released on or after 2026-10-13)"
+                          ]
                       role = (
                           "client log" if event_no in {4020, 4021}
                           else "server log" if event_no in {4022, 4023}
@@ -4795,15 +4822,16 @@ jobs:
                       item["eventProviders"] = [provider]
                       item["eventLevels"] = ["Warning" if event_no in {4021, 4023, 4031, 4033} else "Information"]
                       item["eventLogRole"] = role
-                      item["scopeNote"] = "Microsoft公式資料の適用先一覧・展開情報に基づく。Windows Server 2019/2022は2026-10-13以降の対象更新プログラム適用が条件。なお同ページの変更ログにはServer 2016への言及がある一方、適用先一覧と展開説明にはServer 2016が記載されていないため、Server 2016は対象に含めず要確認とする。イベントの役割: " + role
-                      role_jp = {
-                          "client log": "クライアント側の送信NTLM認証",
-                          "server log": "サーバー側の受信NTLM認証",
-                          "domain controller cross-domain log (client-domain side)": "ドメインコントローラー側のクロスドメイン認証（クライアント側ドメイン）",
-                          "domain controller same-domain log": "ドメインコントローラー側の同一ドメイン認証"
-                      }.get(role, role)
-                      level_jp = "警告" if event_no in {4021, 4023, 4031, 4033} else "情報"
-                      item["description"] = f"Microsoft-Windows-NTLM/Operational に記録される{role_jp}のイベント。Event ID {event_no} は{level_jp}レベルで、NTLM認証の利用状況やセキュリティ状態を確認するために使用します。詳細なイベント本文・認証情報は公式資料を参照してください。"
+                      item["scopeNote"] = "Microsoft公式資料の適用対象・展開情報に基づく。Windows Server 2019/2022は2026-10-13以降の対象更新適用が条件。変更履歴にはServer 2016への言及がある一方、適用対象一覧と展開情報にはServer 2016が明記されていないため、Server 2016は矛盾解消まで適用対象に含めない。イベントの役割: " + role
+                      if not as_text(item.get("description")) or len(as_text(item.get("description"))) < 100:
+                          role_jp = {
+                              "client log": "クライアント側の送信NTLM認証",
+                              "server log": "サーバー側の受信NTLM認証",
+                              "domain controller cross-domain log (client-domain side)": "ドメインコントローラー側のクロスドメイン認証（クライアントアカウント側ドメイン）",
+                              "domain controller same-domain log": "ドメインコントローラー側の同一ドメイン認証"
+                          }.get(role, role)
+                          level_jp = "警告" if event_no in {4021, 4023, 4031, 4033} else "情報"
+                          item["description"] = f"Microsoft公式資料に記載された{role_jp}の監査イベントです。Event ID {event_no} は{level_jp}レベルで、NTLM認証の利用状況・セキュリティ状態を調査するために記録されます。"
               # 単なる「Windows」表記やメーカー名からClient／Serverを推測しない。
               text_blob = " ".join(
                   as_text(item.get(field))
@@ -5147,6 +5175,15 @@ jobs:
               )
               manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(record_id)
+
+          # 監査処理で補完したOS適用範囲・Provider・説明等を下書きJSONにも永続化する。
+          draft_data["knowledge"] = drafts
+          draft_data["count"] = len(drafts)
+          draft_path.write_text(
+              json.dumps(draft_data, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          json.loads(draft_path.read_text(encoding="utf-8"))
 
           queue_data = {
               "updatedAt": datetime.now(timezone.utc).isoformat(),
