@@ -56,7 +56,15 @@ jobs:
 
           queue_items = {str(x.get("id", "")): x for x in queue.get("knowledge", []) if isinstance(x, dict)}
           main_items = {str(x.get("id", "")): x for x in main.get("knowledge", []) if isinstance(x, dict)}
-          missing = [item_id for item_id in ids if item_id not in queue_items]
+          rejected_archive = json.loads(rejected_path.read_text(encoding="utf-8"))
+          rejected_items = rejected_archive.setdefault("knowledge", [])
+          rejected_by_id = {str(x.get("id", "")): x for x in rejected_items if isinstance(x, dict)}
+          result_by_id = {str(x.get("id", "")).strip(): x for x in results if isinstance(x, dict)}
+          missing = [
+              item_id for item_id in ids
+              if item_id not in queue_items
+              and not (item_id in rejected_by_id and str(result_by_id[item_id].get("decision", "")).strip().lower() == "reject")
+          ]
           if missing:
               raise SystemExit("監査キューに存在しないID: " + ", ".join(missing))
 
@@ -80,10 +88,13 @@ jobs:
               if decision == "pass" and not source_checked:
                   raise SystemExit(f"合格には出典本文の確認が必要です: {item_id}")
 
+              if item_id in rejected_by_id:
+                  if decision != "reject":
+                      raise SystemExit(f"不採用履歴に登録済みのIDは再判定できません: {item_id}")
+                  rejected_by_id[item_id]["manualAuditNote"] = note
+                  continue
               item_source = queue_items[item_id]
-              if item_id in rejected_by_id and decision != "reject":
-                  raise SystemExit(f"不採用履歴に登録済みのIDは再判定できません: {item_id}")
-              if decision == "reject" and item_id not in rejected_by_id:
+              if decision == "reject":
                   archived = dict(item_source)
                   archived["manualAuditDecision"] = "reject"
                   archived["manualAuditNote"] = note
@@ -92,7 +103,7 @@ jobs:
                   rejected_by_id[item_id] = archived
               status, review = labels[decision]
               targets = [item_source]
-              if item_id in main_items:
+              if item_id in main_items and decision != "reject":
                   targets.append(main_items[item_id])
               for item in targets:
                   item["manualAuditStatus"] = status
@@ -108,6 +119,7 @@ jobs:
 
           if rejected_by_id:
               rejected_ids = set(rejected_by_id)
+              main["knowledge"] = [x for x in main.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids]
               rejected_urls = {str(x.get("sourceUrl", "")).strip().rstrip("/").lower() for x in rejected_items if isinstance(x, dict) and x.get("sourceUrl")}
               before = len(queue.get("knowledge", []))
               queue["knowledge"] = [x for x in queue.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids and str(x.get("sourceUrl", "")).strip().rstrip("/").lower() not in rejected_urls]
