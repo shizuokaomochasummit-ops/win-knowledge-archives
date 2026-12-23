@@ -201,9 +201,20 @@ jobs:
                   if isinstance(url, str) and url and url not in urls:
                       urls.append(url)
               urls = urls[:MAX_SOURCES_PER_RECORD]
+              original_urls = set(urls)
               record_errors = []
               record_changed = 0
               record_checked_sources = 0
+              discovered_by_url = {}
+              try:
+                  for result in search_new_official_sources(record):
+                      url = result["url"]
+                      if url not in original_urls and url not in urls:
+                          urls.append(url)
+                          discovered_by_url[url] = result
+              except Exception as exc:
+                  record_errors.append({"search": "official-source search", "error": str(exc)[:500]})
+              urls = urls[:MAX_SOURCES_PER_RECORD + MAX_SEARCH_RESULTS_PER_RECORD]
 
               for url in urls:
                   if not is_official(url):
@@ -229,16 +240,20 @@ jobs:
                       if len(body) < 80:
                           raise ValueError("ページ本文が短く比較できません")
                       digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
-                      previous = state["sourceSnapshots"].get(url)
+                      snapshot_key = rid + "|" + url
+                      previous = state["sourceSnapshots"].get(snapshot_key)
+                      is_new_source = url not in original_urls
+                      has_previous = bool(previous and previous.get("contentHash"))
+                      source_changed = has_previous and previous["contentHash"] != digest
                       record_checked_sources += 1
 
-                      if previous and previous.get("contentHash") and previous["contentHash"] != digest:
-                          old_text = previous.get("textSample", "")
+                      if is_new_source or source_changed:
+                          old_text = previous.get("textSample", "") if previous else ""
                           new_text = body[:12000]
                           diff = list(difflib.unified_diff(
                               old_text.split(), new_text.split(),
                               fromfile="previous", tofile="current", lineterm="", n=2
-                          ))
+                          )) if old_text else []
                           key = (rid, url, digest)
                           if key not in candidate_keys:
                               candidate_items.append({
@@ -249,12 +264,14 @@ jobs:
                                   "title": record.get("title", ""),
                                   "sourceUrl": url,
                                   "finalUrl": final_url,
-                                  "sourceLabel": "登録済みレコードに紐づく公式出典",
+                                  "sourceLabel": "登録済みコード/IDの再検索で発見した公式出典" if is_new_source else "登録済みレコードに紐づく公式出典",
+                                  "searchResultTitle": discovered_by_url.get(url, {}).get("title", ""),
+                                  "searchResultSnippet": discovered_by_url.get(url, {}).get("snippet", ""),
                                   "sourceLastModified": last_modified,
-                                  "oldContentHash": previous["contentHash"],
+                                  "oldContentHash": previous.get("contentHash", "") if previous else "",
                                   "newContentHash": digest,
                                   "detectedAt": NOW,
-                                  "changeType": "公式出典ページの本文変更",
+                                  "changeType": "同一コード/IDに関する新しい公式出典を検出" if is_new_source else "既存の公式出典ページの本文変更",
                                   "diffExcerpt": "\\n".join(diff[:100])[:12000],
                                   "reviewStatus": "要監査",
                                   "manualAuditStatus": "手動監査未完",
@@ -264,7 +281,7 @@ jobs:
                           record_changed += 1
                           changed += 1
 
-                      state["sourceSnapshots"][url] = {
+                      state["sourceSnapshots"][snapshot_key] = {
                           "contentHash": digest,
                           "textSample": body[:12000],
                           "lastFetchedAt": NOW,
