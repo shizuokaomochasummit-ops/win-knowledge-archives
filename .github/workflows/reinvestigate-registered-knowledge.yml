@@ -94,10 +94,14 @@ jobs:
           def search_new_official_sources(record):
               # 既存コード/IDを再検索し、許可済み公式ドメインの新しい出典だけを返す。
               code = str(record.get("code", "")).strip()
-              if not code:
+              title = str(record.get("title", "")).strip()
+              if code:
+                  record_type = str(record.get("type", "")).lower()
+                  identity = f'"Event ID" "{code}"' if record_type == "eventid" else f'"{code}"'
+              elif title:
+                  identity = '"' + title[:140].replace('"', ' ') + '"'
+              else:
                   return []
-              record_type = str(record.get("type", "")).lower()
-              identity = f'"Event ID" "{code}"' if record_type == "eventid" else f'"{code}"'
               query = identity + " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
               endpoint = "https://www.bing.com/search?format=rss&" + urlencode({"q": query})
               req = Request(endpoint, headers={
