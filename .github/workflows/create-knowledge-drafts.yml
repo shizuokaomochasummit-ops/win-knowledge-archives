@@ -4874,8 +4874,25 @@ jobs:
               for pattern, label in server_patterns:
                   if re.search(pattern, text_blob, re.I) and label not in server:
                       server.append(label)
+
+              # NTLM 4030-4033はドメインコントローラー側のイベント。
+              # 公式資料ページのタイトルに「Windows 11」が含まれていても、
+              # それをイベント固有のClient適用根拠として流用しない。
+              if (
+                  item.get("type") == "eventid"
+                  and "overview-of-ntlm-auditing-enhancements" in source_url
+                  and event_no in {4030, 4031, 4032, 4033}
+              ):
+                  windows = []
+
               if windows:
                   item["windows"] = windows
+              elif (
+                  item.get("type") == "eventid"
+                  and "overview-of-ntlm-auditing-enhancements" in source_url
+                  and event_no in {4030, 4031, 4032, 4033}
+              ):
+                  item["windows"] = []
               if server:
                   item["server"] = server
 
