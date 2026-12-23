@@ -1094,6 +1094,21 @@ jobs:
                   )
                   cause_evidence_status = "not_explicit_in_extracted_source"
 
+              source_followup_text = " ".join([
+                  description, solution, resolution
+              ])
+              if re.search(
+                  r"under investigation|investigating|investigation is ongoing|"
+                  r"原因を調査中|調査を継続|調査中|原因究明中",
+                  source_followup_text,
+                  re.I
+              ):
+                  cause_followup_status = "原因未判明・公式調査中"
+              elif cause_evidence_status == "not_explicit_in_extracted_source":
+                  cause_followup_status = "原因情報更新待ち"
+              else:
+                  cause_followup_status = "原因判明・監査待ち"
+
               if resolution:
                   status = "解決済み"
               elif description or solution:
@@ -1119,6 +1134,8 @@ jobs:
                   "description": description,
                   "cause": cause,
                   "causeEvidenceStatus": cause_evidence_status,
+                  "causeFollowupStatus": cause_followup_status,
+                  "causeHistory": [],
                   "stepsEvidenceStatus": (
                       "extracted_from_source" if steps
                       else "no_explicit_steps_extracted"
@@ -4774,6 +4791,34 @@ jobs:
               for field in ("manualAuditStatus", "manualAuditAt", "manualAuditNote", "manualAuditDecision"):
                   if field in previous:
                       queue_item[field] = previous[field]
+
+              previous_cause_state = previous.get("causeEvidenceStatus", "")
+              current_cause_state = queue_item.get("causeEvidenceStatus", "")
+              previous_history = previous.get("causeHistory", [])
+              if isinstance(previous_history, list):
+                  queue_item["causeHistory"] = list(previous_history)
+
+              if (
+                  previous_cause_state == "not_explicit_in_extracted_source"
+                  and current_cause_state == "explicit_in_source"
+              ):
+                  old_cause = {
+                      "cause": previous.get("cause", ""),
+                      "causeEvidenceStatus": previous_cause_state,
+                      "sourceUrl": previous.get("sourceUrl", ""),
+                      "recordedAt": previous.get("causeLastCheckedAt", "")
+                  }
+                  queue_item["causeHistory"].append(old_cause)
+                  queue_item["causeFollowupStatus"] = "原因判明・監査待ち"
+              elif previous.get("causeFollowupStatus"):
+                  if current_cause_state == "explicit_in_source":
+                      queue_item["causeFollowupStatus"] = "原因判明・監査待ち"
+                  elif previous.get("causeFollowupStatus") == "原因監査済み":
+                      queue_item["causeFollowupStatus"] = "原因情報更新待ち"
+                  else:
+                      queue_item["causeFollowupStatus"] = previous["causeFollowupStatus"]
+
+              queue_item["causeLastCheckedAt"] = datetime.now(timezone.utc).isoformat()
               return queue_item
 
           # 既存正式データにも、キューで確定した手動監査結果を同期する。
@@ -4792,6 +4837,8 @@ jobs:
               "id", "type", "title", "code", "description", "cause",
               "solution", "steps", "windows", "server", "manufacturer",
               "sourceType", "sourceLabel", "sourceUrl", "sourceTitle",
+              "causeEvidenceStatus", "causeFollowupStatus", "causeHistory",
+              "causeLastCheckedAt",
               "collectionMethod", "manualAuditStatus", "verificationStatus",
               "reliability", "reviewStatus"
           )
