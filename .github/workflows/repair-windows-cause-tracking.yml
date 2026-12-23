@@ -61,6 +61,29 @@ jobs:
           print("Total repaired fields:", total)
           PY
 
+      - name: Verify repaired Windows issue metadata
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("data/windows/knowledge.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          issues = [
+              item for item in data.get("knowledge", [])
+              if isinstance(item, dict) and item.get("type") == "windows_issue"
+          ]
+          errors = []
+          for item in issues:
+              if not isinstance(item.get("causeHistory"), list):
+                  errors.append(f'{item.get("id")}: causeHistory')
+              if not item.get("causeLastCheckedAt"):
+                  errors.append(f'{item.get("id")}: causeLastCheckedAt')
+          if errors:
+              raise SystemExit("Metadata verification failed: " + ", ".join(errors))
+          print("Windows issue metadata verification passed:", len(issues))
+          PY
+
       - name: Commit metadata repair
         run: |
           if git diff --quiet; then
