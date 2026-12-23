@@ -5059,6 +5059,33 @@ jobs:
           enriched_existing += ntlm_scope_repairs
           print("NTLM正式データ適用範囲の補正フィールド数:", ntlm_scope_repairs)
 
+          # 不採用履歴に登録された候補は、IDまたは出典URLが一致すれば
+          # 下書き・自動登録・手動監査キューの再生成対象から恒久的に除外する。
+          rejected_path = Path("data/windows/rejected-knowledge.json")
+          rejected_ids = set()
+          rejected_urls = set()
+          if rejected_path.exists():
+              rejected_data = json.loads(rejected_path.read_text(encoding="utf-8"))
+              for rejected_item in rejected_data.get("knowledge", []):
+                  if not isinstance(rejected_item, dict):
+                      continue
+                  rejected_id = str(rejected_item.get("id", "")).strip()
+                  rejected_url = str(rejected_item.get("sourceUrl", "")).strip().rstrip("/")
+                  if rejected_id:
+                      rejected_ids.add(rejected_id)
+                  if rejected_url:
+                      rejected_urls.add(rejected_url)
+
+          drafts_before_rejection_filter = len(drafts)
+          drafts = [
+              item for item in drafts
+              if str(item.get("id", "")).strip() not in rejected_ids
+              and str(item.get("sourceUrl", "")).strip().rstrip("/") not in rejected_urls
+          ]
+          rejected_draft_count = drafts_before_rejection_filter - len(drafts)
+          print("不採用履歴との照合で下書き・再監査対象から除外:", rejected_draft_count)
+          print("不採用ID登録数:", len(rejected_ids), "不採用出典URL登録数:", len(rejected_urls))
+
           existing_ids = {str(x.get("id", "")) for x in existing if isinstance(x, dict)}
           existing_keys = {identity(x) for x in existing if isinstance(x, dict)}
           audit_counts = {"合格": 0, "要確認": 0, "重複": 0}
