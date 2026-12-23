@@ -2370,6 +2370,48 @@ jobs:
 
 
 
+      - name: Exclude permanently rejected sources
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.parse import urlsplit, urlunsplit
+
+          archive_path = Path("data/windows/rejected-knowledge.json")
+          candidate_path = Path("data/discovery-candidates.json")
+          archive = json.loads(archive_path.read_text(encoding="utf-8")) if archive_path.exists() else {"knowledge": []}
+          data = json.loads(candidate_path.read_text(encoding="utf-8"))
+
+          def normalized(value):
+              value = str(value or "").strip()
+              if not value:
+                  return ""
+              parts = urlsplit(value)
+              return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path.rstrip("/"), "", ""))
+
+          rejected_ids = {str(x.get("id", "")).strip() for x in archive.get("knowledge", []) if isinstance(x, dict) and x.get("id")}
+          rejected_urls = {normalized(x.get("sourceUrl")) for x in archive.get("knowledge", []) if isinstance(x, dict) and x.get("sourceUrl")}
+          before = len(data.get("candidates", []))
+          kept = []
+          for item in data.get("candidates", []):
+              if not isinstance(item, dict):
+                  continue
+              candidate_id = str(item.get("id", "")).strip()
+              candidate_url = normalized(item.get("url") or item.get("sourceUrl"))
+              if candidate_id in rejected_ids or (candidate_url and candidate_url in rejected_urls):
+                  continue
+              kept.append(item)
+          data["candidates"] = kept
+          data["count"] = len(kept)
+          data["rejectedArchiveExcludedCount"] = before - len(kept)
+          data["rejectedArchiveCheckedAt"] = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
+          candidate_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          json.loads(candidate_path.read_text(encoding="utf-8"))
+          print("不採用履歴により収集候補から除外:", before - len(kept))
+          print("除外履歴ID:", len(rejected_ids), "出典URL:", len(rejected_urls))
+          print("残存候補:", len(kept))
+          PY
+
       - name: Commit candidate list
         run: |
           git config user.name "github-actions[bot]"
