@@ -4661,6 +4661,45 @@ jobs:
           print("正式データから下書きへのStop Codeパラメーター情報同期:", parameter_details_synced)
           print("曖昧な複数候補のため同期を見送った件数:", parameter_details_skipped_ambiguous)
 
+          # Microsoft公式Bug Check Code Referenceは索引資料であり、
+          # 個別コードの根本原因を記載していない項目がある。
+          # 原因を推測で補わず「資料上未確認」と明示し、後日の再収集・再監査対象にする。
+          bugcheck_index_urls = {
+              "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+              "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          }
+          bugcheck_unknown_cause_note = (
+              "このMicrosoft公式Bug Check Code Referenceはコード一覧（索引）であり、"
+              "このレコードの個別の根本原因は記載されていません。原因は資料上未確認です。"
+              "個別コードの公式解説またはダンプ解析の根拠が得られた時点で再監査します。"
+          )
+          bugcheck_unknown_cause_marked = 0
+          for item in drafts:
+              if not isinstance(item, dict) or item.get("type") != "stopcode":
+                  continue
+              source_url = clean(item.get("sourceUrl", "")).rstrip("/")
+              source_title = clean(item.get("sourceTitle", "")).casefold()
+              if (
+                  source_url not in bugcheck_index_urls
+                  or "bug check code reference" not in source_title
+                  and "バグ チェック コード リファレンス" not in source_title
+                  or clean(item.get("cause", ""))
+              ):
+                  continue
+              item["cause"] = bugcheck_unknown_cause_note
+              item["causeEvidenceStatus"] = "not_explicit_in_extracted_source"
+              item["causeFollowupStatus"] = "原因情報更新待ち"
+              item["causeLastCheckedAt"] = datetime.now(timezone.utc).isoformat()
+              history = item.get("causeHistory")
+              if not isinstance(history, list):
+                  history = []
+              item["causeHistory"] = history
+              item["causeFollowupNote"] = (
+                  "索引資料に個別原因の記載なし。原因を推定せず、個別公式解説の追加・更新を待つ。"
+              )
+              bugcheck_unknown_cause_marked += 1
+          print("Microsoft Bug Check索引の原因未確認フラグ付与:", bugcheck_unknown_cause_marked)
+
           def event_provider(item):
               # Event IDは番号だけでなくProviderも識別する。
               # 明示フィールドを優先し、未設定時はタイトル接頭辞やcode表記を補助利用する。
