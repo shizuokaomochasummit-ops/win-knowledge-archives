@@ -82,6 +82,16 @@
     button.secondary { background: #475569; }
     button.light { background: #e2e8f0; color: #172033; }
     button:disabled { opacity: .5; }
+    .admin-action-link {
+      display: inline-block;
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
 
     .buttons {
       display: grid;
@@ -367,18 +377,18 @@
 <section class="panel hidden" id="adminPanel">
   <button id="backFromAdminBtn" class="light" style="margin-bottom:12px;">← メイン画面に戻る</button>
   <h2 style="font-size:19px;margin:0 0 8px;">管理者メニュー</h2>
-  <p style="font-size:12px;color:#475569;line-height:1.7;margin:0 0 14px;">管理者向けのデータ収集・監査機能です。実行時にはGitHub側で本人確認と権限確認を行います。</p>
+  <p style="font-size:12px;color:#475569;line-height:1.7;margin:0 0 14px;">このメニューの表示キーは本人確認ではありません。実行・編集にはGitHubへのサインインと、対象リポジトリのActions実行権限が必要です。</p>
   <div style="padding:12px;margin:0 0 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
-    <h3 style="font-size:15px;margin:0 0 6px;">手動監査実行</h3>
-    <p style="font-size:13px;line-height:1.6;margin:0 0 8px;">「手動監査未完」のデータを対象に、ChatGPTによる内容・出典・重複・情報レベルの監査を行う機能です。</p>
-    <button type="button" class="secondary" disabled>手動監査実行（認証連携準備中）</button>
+    <h3 style="font-size:15px;margin:0 0 6px;">手動監査対象の確認</h3>
+    <p style="font-size:13px;line-height:1.6;margin:0 0 8px;">「手動監査未完」の待ち一覧をGitHubで開きます。これはChatGPT監査の実行ボタンではありません。一覧をChatGPTに渡して監査した後、結果を反映する工程は別途行います。</p>
+    <a class="admin-action-link" href="https://github.com/shizuokaomochasummit-ops/win-knowledge-archives/blob/main/data/windows/chatgpt-audit-queue.json" target="_blank" rel="noopener noreferrer">手動監査待ち一覧を開く（GitHub）</a>
   </div>
   <div style="padding:12px;margin:0 0 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
     <h3 style="font-size:15px;margin:0 0 6px;">手動データ収集実行</h3>
-    <p style="font-size:13px;line-height:1.6;margin:0 0 8px;">公式情報を優先して新しい障害情報を収集し、ルールベースの自動監査を行う機能です。</p>
-    <button type="button" class="secondary" disabled>手動データ収集実行（認証連携準備中）</button>
+    <p style="font-size:13px;line-height:1.6;margin:0 0 8px;">GitHub Actionsの収集ワークフローを開きます。GitHubにサインインし、実行権限があるアカウントで「Run workflow」を操作してください。</p>
+    <a class="admin-action-link" href="https://github.com/shizuokaomochasummit-ops/win-knowledge-archives/actions/workflows/discover-windows-issues.yml" target="_blank" rel="noopener noreferrer">手動データ収集画面を開く（GitHub Actions）</a>
   </div>
-  <div class="status" style="padding:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;">現在は管理者メニューの表示部分のみです。GitHub側の安全な認証・実行経路が完成するまでは、処理ボタンは実行できません。</div>
+  <div class="status" style="padding:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;">GitHub側で権限確認されるため、アプリにGitHubトークンを埋め込む必要はありません。ChatGPTによる監査の自動実行は、現時点では未接続です。</div>
 </section>
 
 <section class="panel hidden" id="helpPanel">
@@ -2548,6 +2558,14 @@
   });
 
   $("searchBtn").addEventListener("click", search);
+
+  $("backFromAdminBtn").addEventListener("click", () => {
+    $("adminPanel").classList.add("hidden");
+    $("mainView").classList.remove("hidden");
+    $("results").classList.add("hidden");
+    $("keyword").focus();
+    window.scrollTo(0, 0);
+  });
 
   $("category").addEventListener("change", () => {
     $("eventOsFilterWrap").classList.toggle(
