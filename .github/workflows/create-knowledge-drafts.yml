@@ -1084,6 +1084,16 @@ jobs:
                   if sentence and cause_pattern.search(sentence):
                       cause_candidates.append(sentence)
               cause_candidates = list(dict.fromkeys(cause_candidates))
+              # エラーコード一覧・APIリファレンス等に含まれる各コードの説明は、
+              # 個別障害の根本原因ではないため原因候補として扱わない。
+              is_reference_catalog = bool(re.search(
+                  r"system error codes|error codes|reference|一覧|リファレンス|"
+                  r"定数一覧|コード一覧",
+                  title,
+                  re.I
+              ))
+              if is_reference_catalog:
+                  cause_candidates = []
               if cause_candidates:
                   cause = " ".join(cause_candidates)
                   cause_evidence_status = "explicit_in_source"
