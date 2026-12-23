@@ -1,0 +1,74 @@
+name: Repair Windows Cause Tracking Metadata
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/repair-windows-cause-tracking.yml"
+
+concurrency:
+  group: windows-knowledge-review-queue
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Repair missing metadata without changing audit decisions
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          paths = [
+              Path("data/windows/knowledge.json"),
+              Path("data/windows/chatgpt-audit-queue.json"),
+          ]
+          now = datetime.now(timezone.utc).isoformat()
+          total = 0
+
+          for path in paths:
+              if not path.exists():
+                  print("SKIP:", path)
+                  continue
+              data = json.loads(path.read_text(encoding="utf-8"))
+              records = data.get("knowledge", [])
+              changed = 0
+              for item in records:
+                  if not isinstance(item, dict) or item.get("type") != "windows_issue":
+                      continue
+                  if not isinstance(item.get("causeHistory"), list):
+                      item["causeHistory"] = []
+                      changed += 1
+                  if not item.get("causeLastCheckedAt"):
+                      item["causeLastCheckedAt"] = now
+                      changed += 1
+              if changed:
+                  path.write_text(
+                      json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                      encoding="utf-8"
+                  )
+              print(f"{path}: repaired fields={changed}")
+              total += changed
+
+          print("Total repaired fields:", total)
+          PY
+
+      - name: Commit metadata repair
+        run: |
+          if git diff --quiet; then
+            echo "No metadata repair was needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/windows/knowledge.json data/windows/chatgpt-audit-queue.json
+          git commit -m "Repair missing Windows cause tracking metadata"
+          git push
