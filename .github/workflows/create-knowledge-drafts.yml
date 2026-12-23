@@ -4747,10 +4747,28 @@ jobs:
                   if isinstance(value, list):
                       return any(str(v).strip() for v in value)
                   return bool(str(value or "").strip())
-              return present(item.get("windows")) or present(item.get("server"))
+              if present(item.get("windows")) or present(item.get("server")):
+                  return True
+              # メーカー固有Event IDはWindows Client／Server共通のOS障害コードではなく、
+              # メーカー製品・ファームウェア固有のログとしてメーカー別画面で扱う。
+              return (
+                  item.get("type") == "eventid"
+                  and item.get("eventIdCategory") == "manufacturer_event"
+                  and present(item.get("manufacturer"))
+                  and item.get("scopeApplicability") == "manufacturer_specific"
+              )
 
           def fill_explicit_scope(item):
               # 適用OSがタイトル・出典タイトル・抽出本文に明記されている場合だけ補完する。
+              # メーカー固有Event IDはOS適用範囲ではなく、メーカー固有区分を明示する。
+              if (
+                  item.get("type") == "eventid"
+                  and item.get("eventIdCategory") == "manufacturer_event"
+                  and as_text(item.get("manufacturer"))
+              ):
+                  item["scopeApplicability"] = "manufacturer_specific"
+                  item["scopeNote"] = "メーカー固有Event ID。Windows Client／Server共通の適用範囲判定対象外。メーカー別画面で扱う。"
+              
               # 単なる「Windows」表記やメーカー名からClient／Serverを推測しない。
               text_blob = " ".join(
                   as_text(item.get(field))
