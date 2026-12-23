@@ -364,6 +364,23 @@
 
 </main>
 
+<section class="panel hidden" id="adminPanel">
+  <button id="backFromAdminBtn" class="light" style="margin-bottom:12px;">← メイン画面に戻る</button>
+  <h2 style="font-size:19px;margin:0 0 8px;">管理者メニュー</h2>
+  <p style="font-size:12px;color:#475569;line-height:1.7;margin:0 0 14px;">管理者向けのデータ収集・監査機能です。実行時にはGitHub側で本人確認と権限確認を行います。</p>
+  <div style="padding:12px;margin:0 0 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+    <h3 style="font-size:15px;margin:0 0 6px;">手動監査実行</h3>
+    <p style="font-size:13px;line-height:1.6;margin:0 0 8px;">「手動監査未完」のデータを対象に、ChatGPTによる内容・出典・重複・情報レベルの監査を行う機能です。</p>
+    <button type="button" class="secondary" disabled>手動監査実行（認証連携準備中）</button>
+  </div>
+  <div style="padding:12px;margin:0 0 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+    <h3 style="font-size:15px;margin:0 0 6px;">手動データ収集実行</h3>
+    <p style="font-size:13px;line-height:1.6;margin:0 0 8px;">公式情報を優先して新しい障害情報を収集し、ルールベースの自動監査を行う機能です。</p>
+    <button type="button" class="secondary" disabled>手動データ収集実行（認証連携準備中）</button>
+  </div>
+  <div class="status" style="padding:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;">現在は管理者メニューの表示部分のみです。GitHub側の安全な認証・実行経路が完成するまでは、処理ボタンは実行できません。</div>
+</section>
+
 <section class="panel hidden" id="helpPanel">
   <button id="backFromHelpBtn" class="light" style="margin-bottom:12px;">← メイン画面に戻る</button>
   <h2 style="font-size:19px;margin:0 0 8px;">Win Trouble Navigator 取扱説明書</h2>
@@ -2089,9 +2106,22 @@
     });
   }
   function search() {
-    const word = $("keyword").value.trim().toLowerCase();
+    const word = $("keyword").value.trim();
     const category = $("category").value;
 
+    if (word === "207003" && category === "troubleshooting_reference") {
+      $("mainView").classList.add("hidden");
+      $("results").classList.add("hidden");
+      $("helpPanel").classList.add("hidden");
+      $("biosPanel").classList.add("hidden");
+      $("commandPanel").classList.add("hidden");
+      $("adminPanel").classList.remove("hidden");
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    $("adminPanel").classList.add("hidden");
+    const normalizedWord = word.toLowerCase();
     const items = allItems().filter(item => {
       const categoryMatch =
         (category === "all" && item.eventIdCategory !== "manufacturer_event") ||
@@ -2101,7 +2131,7 @@
         (!["drafts", "nas", "eventid"].includes(category) && item.type === category);
 
       const osMatch = category !== "eventid" || eventOsMatch(item);
-      const wordMatch = !word || normalize(item).includes(word);
+      const wordMatch = !normalizedWord || normalize(item).includes(normalizedWord);
 
       return categoryMatch && osMatch && wordMatch;
     });
@@ -2368,6 +2398,14 @@
     }
   }
 
+  $("backFromAdminBtn").addEventListener("click", () => {
+    $("adminPanel").classList.add("hidden");
+    $("mainView").classList.remove("hidden");
+    $("keyword").value = "";
+    $("category").value = "all";
+    window.scrollTo(0, 0);
+  });
+
   $("helpGuideBtn").addEventListener("click", () => {
     $("mainView").classList.add("hidden");
     $("biosPanel").classList.add("hidden");
@@ -2474,6 +2512,7 @@
     visibleItems = [];
     unsortedItems = [];
     $("results").classList.add("hidden");
+    $("adminPanel").classList.add("hidden");
     $("mainView").classList.remove("hidden");
     $("biosPanel").classList.add("hidden");
     $("makerDetailView").classList.add("hidden");
