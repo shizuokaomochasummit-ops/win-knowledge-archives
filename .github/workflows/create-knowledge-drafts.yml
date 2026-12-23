@@ -5004,12 +5004,25 @@ jobs:
                   "controllerModelSourceUrl", "controllerModelSourceTitle",
                   "eventProviderCandidates", "eventProviderNote",
                   # 再収集で補完した既存Event IDの監査情報も正式データへ同期する。
-                  "windows", "server", "eventProviders", "eventLevels",
-                  "eventLogRole", "scopeNote", "eventIdCategory",
-                  "scopeApplicability"
+                  "eventProviders", "eventLevels", "eventLogRole",
+                  "scopeNote", "eventIdCategory", "scopeApplicability"
               ):
                   if update.get(field) and current.get(field) != update[field]:
                       current[field] = update[field]
+                      enriched_existing += 1
+
+              # 適用範囲は「明示的な空配列」も更新指示として扱う。
+              # 空配列を truthy 判定で捨てると、誤った古い適用範囲が正式データに残る。
+              for field in ("windows", "server"):
+                  if field not in update or update[field] is None:
+                      continue
+                  value = update[field]
+                  if isinstance(value, list):
+                      value = "、".join(str(x).strip() for x in value if str(x).strip())
+                  else:
+                      value = as_text(value)
+                  if current.get(field) != value:
+                      current[field] = value
                       enriched_existing += 1
 
           existing_ids = {str(x.get("id", "")) for x in existing if isinstance(x, dict)}
