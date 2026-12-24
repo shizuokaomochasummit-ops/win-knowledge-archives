@@ -125,7 +125,17 @@ jobs:
               title = str(record.get("title", "")).strip()
               if code:
                   record_type = str(record.get("type", "")).lower()
-                  identity = f'"Event ID" "{code}"' if record_type == "eventid" else f'"{code}"'
+                  if record_type == "eventid":
+                      # Normalize labels such as "Event ID 2123" to the numeric ID,
+                      # so punctuation/em-dash differences in vendor manuals do not hide matches.
+                      ids = record.get("eventIds") or []
+                      numeric_id = next((str(value).strip() for value in ids if str(value).strip().isdigit()), "")
+                      if not numeric_id:
+                          match = re.search(r"\b(\d{3,})\b", code)
+                          numeric_id = match.group(1) if match else code
+                      identity = f'"Event ID" "{numeric_id}"'
+                  else:
+                      identity = f'"{code}"'
               elif title:
                   identity = '"' + title[:140].replace('"', ' ') + '"'
               else:
@@ -151,7 +161,7 @@ jobs:
                   if not is_official(link):
                       continue
                   identity_text = (result_title + " " + description).casefold()
-                  required_identity = code if code else title
+                  required_identity = numeric_id if code and str(record.get("type", "")).lower() == "eventid" else (code if code else title)
                   if required_identity.casefold() not in identity_text:
                       continue
                   normalized = link.split("#", 1)[0].rstrip("/")
