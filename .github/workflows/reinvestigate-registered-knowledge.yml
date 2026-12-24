@@ -364,13 +364,17 @@ jobs:
               "cycle": cycle, "checked": checked, "total": len(ids),
               "cycleAttempted": cycle_attempted, "cycleComplete": cycle_complete,
               "changed": changed, "fetchErrors": failures,
-              "updateCandidates": len(candidate_items)
+              "updateCandidates": len(candidate_items),
+              "errorSamples": [
+                  {"id": x["id"], "errors": state["records"].get(x["id"], {}).get("errors", [])[:2]}
+                  for x in batch_results if x["status"] == "fetch_error"
+              ][:5]
           }, ensure_ascii=False))
           PY
 
       - name: Commit reinvestigation state and report
         run: |
-          if git diff --quiet; then
+          if [ -z "$(git status --porcelain -- data/windows/reinvestigation-state.json data/windows/knowledge-update-candidates.json data/windows/reinvestigation-report.json)" ]; then
             echo "No reinvestigation changes to commit."
             exit 0
           fi
