@@ -160,38 +160,32 @@ jobs:
               )
 
           def search_new_official_sources(record, recovery=False):
-              # 通常検索に加え、登録URLが404の場合は製品・メーカー・資料名を加えた代替URL検索を行う。
+              # 404代替検索は資料・製品単位で実行し、共通資料を複数IDで再利用する。
               code = str(record.get("code", "")).strip()
               title = str(record.get("title", "")).strip()
-              if code:
-                  record_type = str(record.get("type", "")).lower()
-                  if record_type == "eventid":
-                      # Normalize labels such as "Event ID 2123" to the numeric ID,
-                      # so punctuation/em-dash differences in vendor manuals do not hide matches.
-                      ids = record.get("eventIds") or []
-                      numeric_id = next((str(value).strip() for value in ids if str(value).strip().isdigit()), "")
-                      if not numeric_id:
-                          match = re.search(r"\b(\d{3,})\b", code)
-                          numeric_id = match.group(1) if match else code
-                      identity = f'"Event ID" "{numeric_id}"'
-                  else:
-                      identity = f'"{code}"'
-              elif title:
-                  identity = '"' + title[:140].replace('"', ' ') + '"'
-              else:
+              record_type = str(record.get("type", "")).lower()
+              ids = record.get("eventIds") or []
+              numeric_id = next((str(value).strip() for value in ids if str(value).strip().isdigit()), "")
+              if not numeric_id and record_type == "eventid":
+                  match = re.search(r"\b(\d{3,})\b", code)
+                  numeric_id = match.group(1) if match else code
+              if not code and not title:
                   return []
-              context_terms = [
-                  str(record.get("manufacturer", "")).strip(),
-                  str(record.get("product", "")).strip(),
-                  str(record.get("model", "")).strip(),
-                  str(record.get("sourceTitle", "")).strip(),
-              ]
-              context_terms = [x for x in context_terms if x and x.casefold() not in ("unknown", "none", "n/a")]
-              recovery_context = " ".join(context_terms)[:300]
-              if recovery and recovery_context:
-                  query = identity + " " + recovery_context + " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
+              if recovery:
+                  context_terms = [
+                      str(record.get("manufacturer", "")).strip(),
+                      str(record.get("product", "")).strip(),
+                      str(record.get("model", "")).strip(),
+                      str(record.get("sourceTitle", "")).strip(),
+                  ]
+                  context_terms = [x for x in context_terms if x and x.casefold() not in ("unknown", "none", "n/a")]
+                  identity = " ".join(context_terms)[:400] or title[:140] or code
+              elif code:
+                  identity = f'"Event ID" "{numeric_id}"' if record_type == "eventid" else f'"{code}"'
               else:
-                  query = identity + " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
+                  identity = '"' + title[:140].replace('"', ' ') + '"'
+              domain_filter = " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
+              query = identity + domain_filter
               endpoint = "https://www.bing.com/search?format=rss&" + urlencode({"q": query})
               req = Request(endpoint, headers={
                   "User-Agent": "Mozilla/5.0 (compatible; WinTroubleNavigator/1.0)",
@@ -212,9 +206,10 @@ jobs:
                   if not is_official(link):
                       continue
                   identity_text = (result_title + " " + description).casefold()
-                  required_identity = numeric_id if code and str(record.get("type", "")).lower() == "eventid" else (code if code else title)
-                  if required_identity.casefold() not in identity_text:
-                      continue
+                  if not recovery:
+                      required_identity = numeric_id if code and record_type == "eventid" else (code if code else title)
+                      if required_identity.casefold() not in identity_text:
+                          continue
                   normalized = link.split("#", 1)[0].rstrip("/")
                   if normalized in seen:
                       continue
@@ -227,6 +222,30 @@ jobs:
                   if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
                       break
               return found
+
+          def canonical_source_url(url):
+              parsed = urlparse(url)
+              return parsed._replace(fragment="").geturl().rstrip("/")
+
+          def replacement_matches_record(record, body):
+              normalized_body = body.casefold()
+              if str(record.get("type", "")).lower() == "eventid":
+                  values = record.get("eventIds") or []
+                  code = str(record.get("code", "")).strip()
+                  numeric_id = next((str(value).strip() for value in values if str(value).strip().isdigit()), "")
+                  if not numeric_id:
+                      match = re.search(r"\b(\d{3,})\b", code)
+                      numeric_id = match.group(1) if match else code
+                  if not numeric_id or not re.search(r"(?<!\d)" + re.escape(numeric_id) + r"(?!\d)", body):
+                      return False
+                  context = " ".join(str(record.get(k, "")) for k in ("manufacturer", "product", "model", "sourceTitle")).casefold()
+                  anchors = [x for x in ("intel vroc", "primergy", "fujitsu", "raid") if x in context]
+                  return not anchors or any(anchor in normalized_body for anchor in anchors)
+              code = str(record.get("code", "")).strip()
+              if code:
+                  return code.casefold() in normalized_body
+              title = str(record.get("title", "")).strip()
+              return bool(title and title.casefold() in normalized_body)
 
           def read_json(path, fallback):
               if not path.exists():
@@ -352,6 +371,14 @@ jobs:
                               raise VerificationUnavailable("ページ本文が短く比較できません")
                       else:
                           raise VerificationUnavailable("HTML/テキスト/PDF以外の形式のため本文を確認できません")
+                      if url in recovery_urls and not replacement_matches_record(record, body):
+                          unverifiable += 1
+                          record_errors.append({
+                              "url": url, "category": "verification_unavailable",
+                              "error": "代替公式資料は取得できましたが、本文内で対象コード/IDと製品情報の一致を確認できないため候補化を見送りました"
+                          })
+                          time.sleep(0.4)
+                          continue
                       digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
                       snapshot_key = rid + "|" + url
                       previous = state["sourceSnapshots"].get(snapshot_key)
@@ -421,24 +448,27 @@ jobs:
                           if not recovery_search_done:
                               recovery_search_done = True
                               old_url = url
-                              code_key = str(record.get("code", "")).strip()
-                              if str(record.get("type", "")).lower() == "eventid":
-                                  ids_for_search = record.get("eventIds") or []
-                                  code_key = next((str(value).strip() for value in ids_for_search if str(value).strip().isdigit()), "") or (re.search(r"\\b(\\d{3,})\\b", code_key).group(1) if re.search(r"\\b(\\d{3,})\\b", code_key) else code_key)
-                              search_key = old_url + "|" + code_key
+                              search_key = canonical_source_url(old_url)
                               cached = state["replacementSearches"].get(search_key)
-                              cache_fresh = bool(cached and cached.get("searchedAt") and (datetime.now(timezone.utc) - datetime.fromisoformat(cached["searchedAt"])).total_seconds() < 7 * 86400)
+                              cache_fresh = False
+                              if cached and cached.get("searchedAt"):
+                                  try:
+                                      cache_fresh = (datetime.now(timezone.utc) - datetime.fromisoformat(cached["searchedAt"])).total_seconds() < 7 * 86400
+                                  except Exception:
+                                      cache_fresh = False
                               try:
                                   if cache_fresh:
                                       replacements_found = cached.get("results", [])
-                                      search_status = "cached"
+                                      search_status = "cached_by_old_url"
                                   else:
                                       replacements_found = search_new_official_sources(record, recovery=True)
-                                      search_status = "searched"
+                                      search_status = "searched_by_old_url"
                                       replacement_search_count += 1
                                       state["replacementSearches"][search_key] = {
-                                          "oldUrl": old_url, "recordId": rid, "identity": code_key,
-                                          "searchedAt": NOW, "status": "results_found" if replacements_found else "no_results",
+                                          "oldUrl": old_url,
+                                          "searchContext": " ".join(str(record.get(k, "")) for k in ("manufacturer", "product", "sourceTitle"))[:300],
+                                          "searchedAt": NOW,
+                                          "status": "results_found" if replacements_found else "no_results",
                                           "results": replacements_found[:5]
                                       }
                                   added_urls = []
@@ -527,7 +557,7 @@ jobs:
                   "searchesLoggedThisRun": len(replacement_searches),
                   "officialUrlsAddedForFetchThisRun": replacement_urls_found,
                   "details": replacement_searches[:200],
-                  "cachePolicy": "同一旧URL・同一コード/IDの検索結果は7日間再利用し、同じ検索の重複を抑制する"
+                  "cachePolicy": "同一旧URL単位で代替検索結果を7日間再利用し、取得資料はコード/IDと製品情報をレコードごとに本文照合してから候補化する"
               },
               "failedRecords": [
                   {"id": rid, "lastCheckedAt": v.get("lastCheckedAt"), "errors": v.get("errors", [])}
