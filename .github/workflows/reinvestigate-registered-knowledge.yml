@@ -111,8 +111,16 @@ jobs:
 
           def is_official(url):
               try:
-                  host = (urlparse(url).hostname or "").lower()
-                  return urlparse(url).scheme == "https" and any(
+                  parsed = urlparse(url)
+                  host = (parsed.hostname or "").lower()
+                  path = (parsed.path or "").lower()
+                  # Microsoft Q&A is hosted on learn.microsoft.com but contains
+                  # community/user posts and AI-generated answers, not primary documentation.
+                  if host == "learn.microsoft.com" and (
+                      path.startswith("/answers/") or path.startswith("/en-us/answers/")
+                  ):
+                      return False
+                  return parsed.scheme == "https" and any(
                       host == domain or host.endswith("." + domain)
                       for domain in OFFICIAL_DOMAINS
                   )
