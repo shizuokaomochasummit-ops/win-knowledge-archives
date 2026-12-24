@@ -110,25 +110,45 @@ jobs:
                   raise VerificationUnavailable("PDF本文を解析できません: " + str(exc)[:300])
 
           def source_classification(url):
-              # Distinguish Microsoft's community Q&A from primary Microsoft documentation.
+              # Official domains can also host user forums; classify page type as well as host.
               try:
                   parsed = urlparse(url)
                   host = (parsed.hostname or "").lower()
                   path = (parsed.path or "").lower()
-                  if host == "learn.microsoft.com" and (
-                      path.startswith("/answers/") or path.startswith("/en-us/answers/")
-                  ):
-                      return ("web_unclassified", "Microsoft Q&A（コミュニティ投稿）")
                   if parsed.scheme != "https":
                       return ("web_unclassified", "HTTPS公式出典として確認できないURL")
+
+                  microsoft_host = host == "microsoft.com" or host.endswith(".microsoft.com")
+                  microsoft_qna = host == "learn.microsoft.com" and (
+                      "/answers/" in path or path.startswith("/answers/")
+                  )
+                  if microsoft_qna:
+                      return ("web_unclassified", "Microsoft Q&A（コミュニティ投稿・回答）")
+
+                  community_hosts = (
+                      "community.", "communities.", "forum.", "forums.",
+                      "discuss.", "discussion.", "answers."
+                  )
+                  community_host = host.startswith(community_hosts)
+                  community_paths = (
+                      "/community/", "/communities/", "/forum/", "/forums/",
+                      "/discussion/", "/discussions/", "/threads/", "/boards/",
+                      "/t5/", "/answers/", "/questions/"
+                  )
+                  community_path = any(segment in path for segment in community_paths)
+                  if community_host or community_path:
+                      if microsoft_host:
+                          return ("web_unclassified", "Microsoftコミュニティ・フォーラム")
+                      return ("web_unclassified", "メーカーコミュニティ・フォーラム")
+
                   if host == "learn.microsoft.com" or host == "support.microsoft.com":
                       return ("microsoft_official", "Microsoft公式技術資料")
                   if any(host == domain or host.endswith("." + domain)
                          for domain in OFFICIAL_DOMAINS if domain not in (
                              "learn.microsoft.com", "support.microsoft.com", "microsoft.com"
                          )):
-                      return ("manufacturer_official", "メーカー公式資料")
-                  if host == "microsoft.com" or host.endswith(".microsoft.com"):
+                      return ("manufacturer_official", "メーカー公式技術資料")
+                  if microsoft_host:
                       return ("microsoft_official", "Microsoft公式資料")
               except Exception:
                   pass
