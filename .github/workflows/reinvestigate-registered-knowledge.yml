@@ -37,6 +37,7 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlparse, urlencode
           from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
           from pypdf import PdfReader
           import xml.etree.ElementTree as ET
 
@@ -331,6 +332,16 @@ jobs:
                   except VerificationUnavailable as exc:
                       unverifiable += 1
                       record_errors.append({"url": url, "category": "verification_unavailable", "error": str(exc)[:500]})
+                  except HTTPError as exc:
+                      if exc.code in (401, 403):
+                          unverifiable += 1
+                          record_errors.append({
+                              "url": url,
+                              "category": "verification_unavailable",
+                              "error": f"公式サイトがHTTP {exc.code}で取得を拒否したため、本文比較はできません"
+                          })
+                      else:
+                          record_errors.append({"url": url, "category": "fetch_error", "error": f"HTTP {exc.code}: {str(exc)[:400]}"})
                   except Exception as exc:
                       record_errors.append({"url": url, "category": "fetch_error", "error": str(exc)[:500]})
                   time.sleep(0.4)
@@ -392,6 +403,11 @@ jobs:
                   {"id": rid, "lastCheckedAt": v.get("lastCheckedAt"), "errors": v.get("errors", [])}
                   for rid, v in state["records"].items()
                   if v.get("lastStatus") == "fetch_error"
+              ][:200],
+              "unverifiableRecords": [
+                  {"id": rid, "lastCheckedAt": v.get("lastCheckedAt"), "errors": v.get("errors", [])}
+                  for rid, v in state["records"].items()
+                  if v.get("lastStatus") == "verification_unavailable"
               ][:200],
               "results": batch_results,
               "policy": "公式出典の本文変更を検知して監査候補に保存する。正式ナレッジは自動上書きしない。"
