@@ -25,8 +25,10 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
         run: |
+          python -m pip install --quiet pypdf
           python - <<'PY'
           import hashlib
+          import io
           import json
           import re
           import time
@@ -35,6 +37,7 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlparse, urlencode
           from urllib.request import Request, urlopen
+          from pypdf import PdfReader
           import xml.etree.ElementTree as ET
 
           MAIN = Path("data/windows/knowledge.json")
@@ -44,7 +47,7 @@ jobs:
           BATCH_SIZE = 30
           MAX_SOURCES_PER_RECORD = 3
           MAX_SEARCH_RESULTS_PER_RECORD = 2
-          MAX_BYTES = 2 * 1024 * 1024
+          MAX_BYTES = 8 * 1024 * 1024
           NOW = datetime.now(timezone.utc).isoformat()
 
           OFFICIAL_DOMAINS = (
@@ -74,11 +77,36 @@ jobs:
                       if value:
                           self.parts.append(value)
 
+          class VerificationUnavailable(Exception):
+              pass
+
           def clean_text(raw):
               parser = TextParser()
               parser.feed(raw.decode("utf-8", "replace"))
-              text = re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
+              text = re.sub(r"\\s+", " ", " ".join(parser.parts)).strip()
               return text[:200000]
+
+          def extract_pdf_text(raw):
+              try:
+                  reader = PdfReader(io.BytesIO(raw), strict=False)
+                  if reader.is_encrypted:
+                      try:
+                          reader.decrypt("")
+                      except Exception:
+                          raise VerificationUnavailable("暗号化PDFのため本文を抽出できません")
+                  parts = []
+                  for page in reader.pages[:100]:
+                      value = page.extract_text() or ""
+                      if value.strip():
+                          parts.append(value)
+                  text = re.sub(r"\\s+", " ", " ".join(parts)).strip()
+                  if len(text) < 80:
+                      raise VerificationUnavailable("PDFから十分な文字を抽出できません（スキャン画像PDFの可能性）")
+                  return text[:200000]
+              except VerificationUnavailable:
+                  raise
+              except Exception as exc:
+                  raise VerificationUnavailable("PDF本文を解析できません: " + str(exc)[:300])
 
           def is_official(url):
               try:
@@ -198,6 +226,7 @@ jobs:
           checked = 0
           changed = 0
           failures = 0
+          unverifiable = 0
           skipped = 0
           batch_results = []
 
@@ -231,7 +260,7 @@ jobs:
                   try:
                       req = Request(url, headers={
                           "User-Agent": "WinTroubleNavigator-Reinvestigation/1.0",
-                          "Accept": "text/html,application/xhtml+xml"
+                          "Accept": "text/html,application/xhtml+xml,application/pdf"
                       })
                       with urlopen(req, timeout=25) as response:
                           raw = response.read(MAX_BYTES + 1)
@@ -242,11 +271,15 @@ jobs:
                           last_modified = response.headers.get("Last-Modified", "")
                       if not is_official(final_url):
                           raise ValueError("転送先が公式許可ドメイン外です")
-                      if "html" not in content_type.lower() and "text" not in content_type.lower():
-                          raise ValueError("HTML/テキストではないため比較対象外")
-                      body = clean_text(raw)
-                      if len(body) < 80:
-                          raise ValueError("ページ本文が短く比較できません")
+                      is_pdf = "pdf" in content_type.lower() or raw.lstrip().startswith(b"%PDF-")
+                      if is_pdf:
+                          body = extract_pdf_text(raw)
+                      elif "html" in content_type.lower() or "text" in content_type.lower():
+                          body = clean_text(raw)
+                          if len(body) < 80:
+                              raise VerificationUnavailable("ページ本文が短く比較できません")
+                      else:
+                          raise VerificationUnavailable("HTML/テキスト/PDF以外の形式のため本文を確認できません")
                       digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
                       snapshot_key = rid + "|" + url
                       previous = state["sourceSnapshots"].get(snapshot_key)
@@ -292,12 +325,15 @@ jobs:
                           "lastModified": last_modified,
                           "finalUrl": final_url
                       }
+                  except VerificationUnavailable as exc:
+                      unverifiable += 1
+                      record_errors.append({"url": url, "category": "verification_unavailable", "error": str(exc)[:500]})
                   except Exception as exc:
-                      record_errors.append({"url": url, "error": str(exc)[:500]})
+                      record_errors.append({"url": url, "category": "fetch_error", "error": str(exc)[:500]})
                   time.sleep(0.4)
 
-              status = "checked" if record_checked_sources else ("fetch_error" if record_errors else "no_official_source")
-              if record_errors and not record_checked_sources:
+              status = "checked" if record_checked_sources else ("fetch_error" if any(e.get("category") == "fetch_error" for e in record_errors) else ("verification_unavailable" if record_errors else "no_official_source"))
+              if status == "fetch_error":
                   failures += 1
               entry.update({
                   "checkedCycle": cycle,
