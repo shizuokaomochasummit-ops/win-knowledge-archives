@@ -193,7 +193,8 @@ jobs:
                       str(record.get("sourceTitle", "")).strip(),
                   ]
                   context_terms = [x for x in context_terms if x and x.casefold() not in ("unknown", "none", "n/a")]
-                  identity = " ".join(context_terms)[:400] or title[:140] or code
+                  distinctive = [x for x in context_terms if any(k in x.casefold() for k in ("vroc", "primergy", "raid", "serverview", "powerchute"))]
+                  identity = " ".join(distinctive[:3] or context_terms[:3])[:240] or title[:140] or code
               elif code:
                   identity = f'"Event ID" "{numeric_id}"' if record_type == "eventid" else f'"{code}"'
               else:
@@ -220,7 +221,11 @@ jobs:
                   if not is_official(link):
                       continue
                   identity_text = (result_title + " " + description).casefold()
-                  if not recovery:
+                  if recovery:
+                      product_anchors = [x.casefold() for x in context_terms if any(k in x.casefold() for k in ("vroc", "primergy", "raid", "serverview", "powerchute"))]
+                      if product_anchors and not any(anchor in identity_text for anchor in product_anchors):
+                          continue
+                  else:
                       required_identity = numeric_id if code and record_type == "eventid" else (code if code else title)
                       if required_identity.casefold() not in identity_text:
                           continue
@@ -541,7 +546,8 @@ jobs:
               batch_results.append({
                   "id": rid, "type": record.get("type", ""), "status": status,
                   "checkedSources": record_checked_sources, "changedSources": record_changed,
-                  "errors": len(record_errors)
+                  "errors": len(record_errors),
+                  "errorDetails": record_errors[:10] if test_mode else []
               })
 
           # Test runs must not alter the normal cycle cursor, counters, or per-record status.
