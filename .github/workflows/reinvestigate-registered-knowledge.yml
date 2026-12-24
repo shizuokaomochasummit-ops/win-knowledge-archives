@@ -159,8 +159,8 @@ jobs:
                   "microsoft_official", "manufacturer_official"
               )
 
-          def search_new_official_sources(record):
-              # 既存コード/IDを再検索し、許可済み公式ドメインの新しい出典だけを返す。
+          def search_new_official_sources(record, recovery=False):
+              # 通常検索に加え、登録URLが404の場合は製品・メーカー・資料名を加えた代替URL検索を行う。
               code = str(record.get("code", "")).strip()
               title = str(record.get("title", "")).strip()
               if code:
@@ -180,7 +180,18 @@ jobs:
                   identity = '"' + title[:140].replace('"', ' ') + '"'
               else:
                   return []
-              query = identity + " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
+              context_terms = [
+                  str(record.get("manufacturer", "")).strip(),
+                  str(record.get("product", "")).strip(),
+                  str(record.get("model", "")).strip(),
+                  str(record.get("sourceTitle", "")).strip(),
+              ]
+              context_terms = [x for x in context_terms if x and x.casefold() not in ("unknown", "none", "n/a")]
+              recovery_context = " ".join(context_terms)[:300]
+              if recovery and recovery_context:
+                  query = identity + " " + recovery_context + " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
+              else:
+                  query = identity + " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
               endpoint = "https://www.bing.com/search?format=rss&" + urlencode({"q": query})
               req = Request(endpoint, headers={
                   "User-Agent": "Mozilla/5.0 (compatible; WinTroubleNavigator/1.0)",
@@ -213,7 +224,7 @@ jobs:
                       "title": result_title[:500],
                       "snippet": description[:1500]
                   })
-                  if len(found) >= MAX_SEARCH_RESULTS_PER_RECORD:
+                  if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
                       break
               return found
 
@@ -294,6 +305,8 @@ jobs:
               record_changed = 0
               record_checked_sources = 0
               discovered_by_url = {}
+              recovery_urls = set()
+              recovery_search_done = False
               try:
                   for result in search_new_official_sources(record):
                       url = result["url"]
@@ -365,11 +378,12 @@ jobs:
                                   "oldContentHash": previous.get("contentHash", "") if previous else "",
                                   "newContentHash": digest,
                                   "detectedAt": NOW,
-                                  "changeType": "同一コード/IDに関する新しい公式出典を検出" if is_new_source else "既存の公式出典ページの本文変更",
+                                  "changeType": "404になった旧公式URLの代替候補を検出" if url in recovery_urls else ("同一コード/IDに関する新しい公式出典を検出" if is_new_source else "既存の公式出典ページの本文変更"),
+                                  "replacesUnavailableSourceUrl": next((e.get("url") for e in record_errors if e.get("category") == "verification_unavailable" and "404" in e.get("error", "")), "") if url in recovery_urls else "",
                                   "diffExcerpt": "本文ハッシュが前回値から変化しました。旧ハッシュ: " + (previous.get("contentHash", "") if previous else "なし") + " / 新ハッシュ: " + digest,
                                   "reviewStatus": "要監査",
                                   "manualAuditStatus": "手動監査未完",
-                                  "note": "ページ本文の変更検知です。原因や対処法が変わったと確定したものではありません。出典区分を付与済みですが、内容・重複・既存ナレッジとの差分を監査するまで正式ナレッジは変更しません。"
+                                  "note": ("旧URLが404となったため追加検索で発見した代替候補です。旧資料と対象製品・イベントID・内容の同一性を監査してください。確認が終わるまで正式ナレッジの出典URLは変更しません。" if url in recovery_urls else "ページ本文の変更検知です。原因や対処法が変わったと確定したものではありません。出典区分を付与済みですが、内容・重複・既存ナレッジとの差分を監査するまで正式ナレッジは変更しません。")
                               })
                               candidate_keys.add(key)
                           record_changed += 1
@@ -397,8 +411,19 @@ jobs:
                           record_errors.append({
                               "url": url,
                               "category": "verification_unavailable",
-                              "error": "公式資料の登録URLがHTTP 404を返しました。資料の移転・公開終了・URL変更の可能性があるため、別の公式URLを確認するまで内容比較は保留します"
+                              "error": "公式資料の登録URLがHTTP 404を返しました。代替URLを追加検索します"
                           })
+                          if not recovery_search_done:
+                              recovery_search_done = True
+                              try:
+                                  for replacement in search_new_official_sources(record, recovery=True):
+                                      replacement_url = replacement["url"]
+                                      if replacement_url not in original_urls and replacement_url not in urls and is_official(replacement_url):
+                                          urls.append(replacement_url)
+                                          discovered_by_url[replacement_url] = replacement
+                                          recovery_urls.add(replacement_url)
+                              except Exception as search_exc:
+                                  record_errors.append({"search": "404 replacement-source search", "category": "fetch_error", "error": str(search_exc)[:500]})
                       else:
                           record_errors.append({"url": url, "category": "fetch_error", "error": f"HTTP {exc.code}: {str(exc)[:400]}"})
                   except Exception as exc:
