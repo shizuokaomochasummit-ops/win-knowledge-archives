@@ -109,23 +109,35 @@ jobs:
               except Exception as exc:
                   raise VerificationUnavailable("PDF本文を解析できません: " + str(exc)[:300])
 
-          def is_official(url):
+          def source_classification(url):
+              # Distinguish Microsoft's community Q&A from primary Microsoft documentation.
               try:
                   parsed = urlparse(url)
                   host = (parsed.hostname or "").lower()
                   path = (parsed.path or "").lower()
-                  # Microsoft Q&A is hosted on learn.microsoft.com but contains
-                  # community/user posts and AI-generated answers, not primary documentation.
                   if host == "learn.microsoft.com" and (
                       path.startswith("/answers/") or path.startswith("/en-us/answers/")
                   ):
-                      return False
-                  return parsed.scheme == "https" and any(
-                      host == domain or host.endswith("." + domain)
-                      for domain in OFFICIAL_DOMAINS
-                  )
+                      return ("web_unclassified", "Microsoft Q&A（コミュニティ投稿）")
+                  if parsed.scheme != "https":
+                      return ("web_unclassified", "HTTPS公式出典として確認できないURL")
+                  if host == "learn.microsoft.com" or host == "support.microsoft.com":
+                      return ("microsoft_official", "Microsoft公式技術資料")
+                  if any(host == domain or host.endswith("." + domain)
+                         for domain in OFFICIAL_DOMAINS if domain not in (
+                             "learn.microsoft.com", "support.microsoft.com", "microsoft.com"
+                         )):
+                      return ("manufacturer_official", "メーカー公式資料")
+                  if host == "microsoft.com" or host.endswith(".microsoft.com"):
+                      return ("microsoft_official", "Microsoft公式資料")
               except Exception:
-                  return False
+                  pass
+              return ("web_unclassified", "出典区分未確認")
+
+          def is_official(url):
+              return source_classification(url)[0] in (
+                  "microsoft_official", "manufacturer_official"
+              )
 
           def search_new_official_sources(record):
               # 既存コード/IDを再検索し、許可済み公式ドメインの新しい出典だけを返す。
@@ -315,6 +327,7 @@ jobs:
                       if is_new_source or source_changed:
                           key = (rid, url, digest)
                           if key not in candidate_keys:
+                              candidate_source_type, candidate_source_label = source_classification(final_url)
                               candidate_items.append({
                                   "candidateId": "UPDATE-" + hashlib.sha256((rid + "|" + url + "|" + digest).encode()).hexdigest()[:16].upper(),
                                   "recordId": rid,
@@ -323,7 +336,8 @@ jobs:
                                   "title": record.get("title", ""),
                                   "sourceUrl": url,
                                   "finalUrl": final_url,
-                                  "sourceLabel": "登録済みコード/IDの再検索で発見した公式出典" if is_new_source else "登録済みレコードに紐づく公式出典",
+                                  "sourceType": candidate_source_type,
+                                  "sourceLabel": candidate_source_label,
                                   "searchResultTitle": discovered_by_url.get(url, {}).get("title", ""),
                                   "searchResultSnippet": discovered_by_url.get(url, {}).get("snippet", ""),
                                   "newContentExcerpt": body[:12000],
@@ -335,7 +349,7 @@ jobs:
                                   "diffExcerpt": "本文ハッシュが前回値から変化しました。旧ハッシュ: " + (previous.get("contentHash", "") if previous else "なし") + " / 新ハッシュ: " + digest,
                                   "reviewStatus": "要監査",
                                   "manualAuditStatus": "手動監査未完",
-                                  "note": "ページ本文の変更検知です。原因や対処法が変わったと確定したものではありません。正式ナレッジは自動上書きしません。"
+                                  "note": "ページ本文の変更検知です。原因や対処法が変わったと確定したものではありません。出典区分を付与済みですが、内容・重複・既存ナレッジとの差分を監査するまで正式ナレッジは変更しません。"
                               })
                               candidate_keys.add(key)
                           record_changed += 1
