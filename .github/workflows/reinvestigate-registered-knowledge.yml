@@ -252,6 +252,7 @@ jobs:
           })
           state.setdefault("records", {})
           state.setdefault("sourceSnapshots", {})
+          state.setdefault("replacementSearches", {})
           # Keep one compact current snapshot per record/source; discard older stored page excerpts.
           for snapshot in state["sourceSnapshots"].values():
               if isinstance(snapshot, dict):
@@ -290,6 +291,9 @@ jobs:
           failures = 0
           unverifiable = 0
           skipped = 0
+          replacement_searches = []
+          replacement_search_count = 0
+          replacement_urls_found = 0
           batch_results = []
 
           for record in batch:
@@ -307,6 +311,7 @@ jobs:
               discovered_by_url = {}
               recovery_urls = set()
               recovery_search_done = False
+              recovery_search_details = []
               try:
                   for result in search_new_official_sources(record):
                       url = result["url"]
@@ -415,14 +420,46 @@ jobs:
                           })
                           if not recovery_search_done:
                               recovery_search_done = True
+                              old_url = url
+                              code_key = str(record.get("code", "")).strip()
+                              if str(record.get("type", "")).lower() == "eventid":
+                                  ids_for_search = record.get("eventIds") or []
+                                  code_key = next((str(value).strip() for value in ids_for_search if str(value).strip().isdigit()), "") or (re.search(r"\\b(\\d{3,})\\b", code_key).group(1) if re.search(r"\\b(\\d{3,})\\b", code_key) else code_key)
+                              search_key = old_url + "|" + code_key
+                              cached = state["replacementSearches"].get(search_key)
+                              cache_fresh = bool(cached and cached.get("searchedAt") and (datetime.now(timezone.utc) - datetime.fromisoformat(cached["searchedAt"])).total_seconds() < 7 * 86400)
                               try:
-                                  for replacement in search_new_official_sources(record, recovery=True):
+                                  if cache_fresh:
+                                      replacements_found = cached.get("results", [])
+                                      search_status = "cached"
+                                  else:
+                                      replacements_found = search_new_official_sources(record, recovery=True)
+                                      search_status = "searched"
+                                      replacement_search_count += 1
+                                      state["replacementSearches"][search_key] = {
+                                          "oldUrl": old_url, "recordId": rid, "identity": code_key,
+                                          "searchedAt": NOW, "status": "results_found" if replacements_found else "no_results",
+                                          "results": replacements_found[:5]
+                                      }
+                                  added_urls = []
+                                  for replacement in replacements_found:
                                       replacement_url = replacement["url"]
                                       if replacement_url not in original_urls and replacement_url not in urls and is_official(replacement_url):
                                           urls.append(replacement_url)
                                           discovered_by_url[replacement_url] = replacement
                                           recovery_urls.add(replacement_url)
+                                          added_urls.append(replacement_url)
+                                  replacement_urls_found += len(added_urls)
+                                  recovery_search_details.append({
+                                      "recordId": rid, "oldUrl": old_url, "identity": code_key,
+                                      "status": search_status, "resultCount": len(replacements_found),
+                                      "addedUrlCount": len(added_urls), "urls": [x["url"] for x in replacements_found[:5]]
+                                  })
                               except Exception as search_exc:
+                                  recovery_search_details.append({
+                                      "recordId": rid, "oldUrl": old_url, "identity": code_key,
+                                      "status": "search_error", "error": str(search_exc)[:500]
+                                  })
                                   record_errors.append({"search": "404 replacement-source search", "category": "fetch_error", "error": str(search_exc)[:500]})
                       else:
                           record_errors.append({"url": url, "category": "fetch_error", "error": f"HTTP {exc.code}: {str(exc)[:400]}"})
@@ -433,6 +470,8 @@ jobs:
               status = "checked" if record_checked_sources else ("fetch_error" if any(e.get("category") == "fetch_error" for e in record_errors) else ("verification_unavailable" if record_errors else "no_official_source"))
               if status == "fetch_error":
                   failures += 1
+              if recovery_search_details:
+                  replacement_searches.extend(recovery_search_details)
               entry.update({
                   "checkedCycle": cycle,
                   "lastCheckedAt": NOW,
@@ -483,6 +522,13 @@ jobs:
               "nonOfficialOrUnsupportedSourcesSkipped": skipped,
               "pendingCount": max(0, len(ids) - cycle_attempted),
               "updateCandidateCount": len(candidate_items),
+              "replacementUrlRecovery": {
+                  "searchesPerformedThisRun": replacement_search_count,
+                  "searchesLoggedThisRun": len(replacement_searches),
+                  "officialUrlsAddedForFetchThisRun": replacement_urls_found,
+                  "details": replacement_searches[:200],
+                  "cachePolicy": "同一旧URL・同一コード/IDの検索結果は7日間再利用し、同じ検索の重複を抑制する"
+              },
               "failedRecords": [
                   {"id": rid, "lastCheckedAt": v.get("lastCheckedAt"), "errors": v.get("errors", [])}
                   for rid, v in state["records"].items()
@@ -505,6 +551,8 @@ jobs:
               "cycleAttempted": cycle_attempted, "cycleComplete": cycle_complete,
               "changed": changed, "fetchErrors": failures, "verificationUnavailable": unverifiable,
               "updateCandidates": len(candidate_items),
+              "replacementSearches": replacement_search_count,
+              "replacementUrlsFound": replacement_urls_found,
               "errorSamples": [
                   {"id": x["id"], "errors": state["records"].get(x["id"], {}).get("errors", [])[:2]}
                   for x in batch_results if x["status"] == "fetch_error"
