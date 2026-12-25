@@ -126,6 +126,39 @@ jobs:
               if not item["sourceUrl"].startswith("https://"):
                   fail(f"{i}件目の出典URLが不正です")
 
+              # Formal registration requires an explicitly verified first-party source
+              # and a completed, passing ChatGPT manual audit. URL syntax alone is not proof.
+              from urllib.parse import urlparse
+              official_source_types = {
+                  "microsoft_official",
+                  "manufacturer_official",
+                  "cloud_provider_official"
+              }
+              if item.get("sourceType") not in official_source_types:
+                  fail(f"{i}件目の出典区分が公式確認済みではありません: {item['id']} / {item.get('sourceType')}")
+              if item.get("verificationStatus") != "verified":
+                  fail(f"{i}件目の出典検証が未完了です: {item['id']} / {item.get('verificationStatus')}")
+              if item.get("reviewStatus") != "確認済み":
+                  fail(f"{i}件目の内容監査が未完了です: {item['id']} / {item.get('reviewStatus')}")
+              if item.get("manualAuditStatus") != "手動監査済み・合格":
+                  fail(f"{i}件目のChatGPT手動監査が合格していません: {item['id']} / {item.get('manualAuditStatus')}")
+              host = (urlparse(item["sourceUrl"]).hostname or "").lower().rstrip(".")
+              official_roots = (
+                  "learn.microsoft.com", "support.microsoft.com", "microsoft.com",
+                  "dell.com", "hp.com", "hpe.com", "lenovo.com",
+                  "fujitsu.com", "fmworld.net", "nec.com", "nec.co.jp",
+                  "nec-lavie.jp", "express.nec.co.jp", "dynabook.com",
+                  "intel.com", "intel.co.jp", "amd.com", "nvidia.com",
+                  "realtek.com", "asus.com", "acer.com", "panasonic.co.jp",
+                  "panasonic.com", "vaio.com", "msi.com", "gigabyte.com",
+                  "buffalo.jp", "iodata.jp", "brother.co.jp", "brother.com",
+                  "canon.jp", "canon.com", "epson.jp", "epson.com",
+                  "se.com", "schneider-electric.com", "broadcom.com",
+                  "qnap.com", "synology.com", "asustor.com"
+              )
+              if not any(host == root or host.endswith("." + root) for root in official_roots):
+                  fail(f"{i}件目の主出典ドメインが公式許可リストにありません: {item['id']} / {host}")
+
               for key in ("steps", "windows", "keywords"):
                   if not isinstance(item[key], list):
                       fail(f"{i}件目の {key} は配列にしてください")
