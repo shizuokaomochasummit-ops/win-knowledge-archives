@@ -4423,7 +4423,7 @@ jobs:
               "count": len(drafts),
               "notice": (
                   "これは自動生成された確認用下書きです。"
-                  "自動監査に合格した項目のみ正式データへ登録されます。"
+                  "自動監査合格だけでは正式登録されません。出典本文確認とChatGPT手動監査合格が必要です。"
               ),
               "excluded": excluded,
               "knowledge": drafts
@@ -4559,7 +4559,7 @@ jobs:
           print("出力先:", OUTPUT)
           PY
 
-      - name: Auto-register complete drafts as unverified knowledge
+      - name: Keep collected drafts pending manual audit; never auto-add to formal knowledge
         run: |
           python - <<'PY'
           import json
@@ -5378,8 +5378,9 @@ jobs:
                   1 for item in drafts
                   if item.get("manualAuditStatus") == "手動監査未完"
               ),
-              "registeredCount": len(additions),
-              "registeredTotal": len(existing) + len(additions),
+              "registeredCount": 0,
+              "pendingRegistrationCount": len(additions),
+              "registeredTotal": len(existing),
               "counts": audit_counts,
               "holdReasons": audit_reasons,
               "heldRecords": [
@@ -5399,6 +5400,9 @@ jobs:
               "policy": {
                   "officialSourcesOnly": True,
                   "requiresExplicitClientOrServerScope": True,
+                  "formalPromotionRequiresVerifiedOfficialSource": True,
+                  "formalPromotionRequiresChatGPTManualAuditPass": True,
+                  "automaticPromotionEnabled": False,
                   "eventIdRequiresProvider": True,
                   "keepsReviewStatusUnconfirmed": True,
                   "keepsVerificationStatusUnverified": True,
@@ -5410,8 +5414,10 @@ jobs:
           audit_path.write_text(json.dumps(audit_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           json.loads(audit_path.read_text(encoding="utf-8"))
 
-          if additions or enriched_existing:
-              main_data["knowledge"] = existing + additions
+          # Newly collected records remain in knowledge-drafts.json and the manual audit queue.
+          # Never place unverified records into the formal knowledge file automatically.
+          if enriched_existing:
+              main_data["knowledge"] = existing
               main_data["updatedAt"] = today
               temp_path = main_path.with_suffix(".json.tmp")
               temp_path.write_text(json.dumps(main_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -5419,8 +5425,10 @@ jobs:
               temp_path.replace(main_path)
 
           print("既存ナレッジへのコントローラ情報追記フィールド数:", enriched_existing)
-          print("自動登録件数:", len(additions))
-          print("登録後の正式ナレッジ総数:", len(main_data.get("knowledge", [])))
+          print("正式登録への自動追加件数: 0")
+          print("手動監査待ち候補件数:", len(additions))
+          print("正式ナレッジ総数:", len(main_data.get("knowledge", [])))
+          print("未確認候補は下書き・監査キューに保持し、正式データには追加していません。")
           for kind in ("stopcode", "eventid", "windows_issue"):
               print(kind, sum(1 for x in additions if x.get("type") == kind))
           print("未確認・未検証の属性を維持。不完全な下書きは保持。")
