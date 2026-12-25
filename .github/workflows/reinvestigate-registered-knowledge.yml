@@ -174,17 +174,17 @@ jobs:
               )
 
           def search_new_official_sources(record, recovery=False):
-              # 404代替検索は資料・製品単位で実行し、共通資料を複数IDで再利用する。
               code = str(record.get("code", "")).strip()
               title = str(record.get("title", "")).strip()
               record_type = str(record.get("type", "")).lower()
               ids = record.get("eventIds") or []
               numeric_id = next((str(value).strip() for value in ids if str(value).strip().isdigit()), "")
               if not numeric_id and record_type == "eventid":
-                  match = re.search(r"\b(\d{3,})\b", code)
+                  match = re.search(r"\\b(\\d{3,})\\b", code)
                   numeric_id = match.group(1) if match else code
               if not code and not title:
                   return []
+
               if recovery:
                   context_terms = [
                       str(record.get("manufacturer", "")).strip(),
@@ -193,51 +193,85 @@ jobs:
                       str(record.get("sourceTitle", "")).strip(),
                   ]
                   context_terms = [x for x in context_terms if x and x.casefold() not in ("unknown", "none", "n/a")]
-                  distinctive = [x for x in context_terms if any(k in x.casefold() for k in ("vroc", "primergy", "raid", "serverview", "powerchute"))]
-                  identity = " ".join(distinctive[:3] or context_terms[:3])[:240] or title[:140] or code
-              elif code:
-                  identity = f'"Event ID" "{numeric_id}"' if record_type == "eventid" else f'"{code}"'
+                  context_text = " ".join(context_terms).casefold()
+                  # Search with short, independently meaningful phrases. Do not require a whole
+                  # long model/source-title field to appear verbatim in the search snippet.
+                  anchors = []
+                  for phrase in ("intel vroc", "primergy", "serverview", "raid"):
+                      if phrase in context_text and phrase not in anchors:
+                          anchors.append(phrase)
+                  manufacturer = str(record.get("manufacturer", "")).casefold()
+                  if "fujitsu" in manufacturer:
+                      sites = ("jp.fujitsu.com", "fujitsu.com", "fmworld.net")
+                  elif "dell" in manufacturer:
+                      sites = ("dell.com",)
+                  elif "hp" in manufacturer or "hewlett" in manufacturer:
+                      sites = ("hp.com",)
+                  elif "lenovo" in manufacturer:
+                      sites = ("lenovo.com",)
+                  else:
+                      sites = tuple(OFFICIAL_DOMAINS)
+                  identity = numeric_id or code or title[:100]
+                  queries = []
+                  if numeric_id and anchors:
+                      for anchor in anchors[:3]:
+                          for site in sites[:2]:
+                              queries.append(f'"{numeric_id}" "{anchor}" site:{site}')
+                  if numeric_id and "intel vroc" in anchors:
+                      queries.append(f'"{numeric_id}" "Intel VROC Software User Guide" site:jp.fujitsu.com')
+                  if not queries:
+                      queries = [f'"{identity}" ' + " OR ".join("site:" + site for site in sites[:5])]
               else:
-                  identity = '"' + title[:140].replace('"', ' ') + '"'
-              domain_filter = " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
-              query = identity + domain_filter
-              endpoint = "https://www.bing.com/search?format=rss&" + urlencode({"q": query})
-              req = Request(endpoint, headers={
-                  "User-Agent": "Mozilla/5.0 (compatible; WinTroubleNavigator/1.0)",
-                  "Accept": "application/rss+xml, application/xml, text/xml"
-              })
-              with urlopen(req, timeout=20) as response:
-                  raw = response.read(512 * 1024 + 1)
-              if len(raw) > 512 * 1024:
-                  raise ValueError("検索結果が512KBを超えました")
-              root = ET.fromstring(raw)
+                  if code:
+                      identity = f'"Event ID" "{numeric_id}"' if record_type == "eventid" else f'"{code}"'
+                  else:
+                      identity = '"' + title[:140].replace('"', ' ') + '"'
+                  domain_filter = " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
+                  queries = [identity + domain_filter]
+                  anchors = []
+
               found = []
               seen = set()
-              for item in root.findall(".//item"):
-                  link = (item.findtext("link") or "").strip()
-                  result_title = (item.findtext("title") or "").strip()
-                  description = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
-                  description = re.sub(r"\s+", " ", description).strip()
-                  if not is_official(link):
-                      continue
-                  identity_text = (result_title + " " + description).casefold()
-                  if recovery:
-                      product_anchors = [x.casefold() for x in context_terms if any(k in x.casefold() for k in ("vroc", "primergy", "raid", "serverview", "powerchute"))]
-                      if product_anchors and not any(anchor in identity_text for anchor in product_anchors):
-                          continue
-                  else:
-                      required_identity = numeric_id if code and record_type == "eventid" else (code if code else title)
-                      if required_identity.casefold() not in identity_text:
-                          continue
-                  normalized = link.split("#", 1)[0].rstrip("/")
-                  if normalized in seen:
-                      continue
-                  seen.add(normalized)
-                  found.append({
-                      "url": link,
-                      "title": result_title[:500],
-                      "snippet": description[:1500]
+              for query in queries:
+                  endpoint = "https://www.bing.com/search?format=rss&" + urlencode({"q": query})
+                  req = Request(endpoint, headers={
+                      "User-Agent": "Mozilla/5.0 (compatible; WinTroubleNavigator/1.0)",
+                      "Accept": "application/rss+xml, application/xml, text/xml"
                   })
+                  with urlopen(req, timeout=20) as response:
+                      raw = response.read(512 * 1024 + 1)
+                  if len(raw) > 512 * 1024:
+                      raise ValueError("検索結果が512KBを超えました")
+                  root = ET.fromstring(raw)
+                  for item in root.findall(".//item"):
+                      link = (item.findtext("link") or "").strip()
+                      result_title = (item.findtext("title") or "").strip()
+                      description = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
+                      description = re.sub(r"\\s+", " ", description).strip()
+                      if not is_official(link):
+                          continue
+                      identity_text = (result_title + " " + description).casefold()
+                      if recovery:
+                          if numeric_id and not re.search(r"(?<!\\d)" + re.escape(numeric_id) + r"(?!\\d)", identity_text):
+                              continue
+                          if anchors and not any(anchor in identity_text for anchor in anchors):
+                              continue
+                      else:
+                          required_identity = numeric_id if code and record_type == "eventid" else (code if code else title)
+                          if required_identity.casefold() not in identity_text:
+                              continue
+                      normalized = canonical_source_url(link)
+                      if normalized in seen:
+                          continue
+                      seen.add(normalized)
+                      found.append({
+                          "url": link,
+                          "title": result_title[:500],
+                          "snippet": description[:1500],
+                          "searchQuery": query[:500]
+                      })
+                      if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
+                          break
                   if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
                       break
               return found
