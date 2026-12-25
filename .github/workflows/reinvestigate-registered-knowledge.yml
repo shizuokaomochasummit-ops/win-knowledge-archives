@@ -49,7 +49,7 @@ jobs:
           from datetime import datetime, timezone
           from html.parser import HTMLParser
           from pathlib import Path
-          from urllib.parse import urlparse, urlencode
+          from urllib.parse import urlparse, urlencode, parse_qs
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError
           from pypdf import PdfReader
@@ -92,6 +92,26 @@ jobs:
                       value = re.sub(r"\s+", " ", data).strip()
                       if value:
                           self.parts.append(value)
+
+          class SearchResultParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.results = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      attrs = dict(attrs)
+                      classes = attrs.get("class", "").split()
+                      if "result__a" in classes and attrs.get("href"):
+                          self.current = {"url": attrs["href"], "title": ""}
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current["title"] += data
+              def handle_endtag(self, tag):
+                  if tag == "a" and self.current is not None:
+                      self.current["title"] = re.sub(r"\\s+", " ", self.current["title"]).strip()
+                      self.results.append(self.current)
+                      self.current = None
 
           class VerificationUnavailable(Exception):
               pass
@@ -297,6 +317,73 @@ jobs:
                           break
                   if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
                       break
+              # If Bing RSS returned no usable official URLs, retry through DuckDuckGo HTML.
+              # This is discovery only: every result must still pass the official-domain filter,
+              # and the fetched document body must match the exact code/ID and product before use.
+              if not found:
+                  for query in queries[:5]:
+                      query_diag = {
+                          "provider": "duckduckgo_html",
+                          "query": query[:500],
+                          "status": "started",
+                          "resultCount": 0,
+                          "acceptedCount": 0
+                      }
+                      SEARCH_DIAGNOSTICS.append(query_diag)
+                      try:
+                          endpoint = "https://html.duckduckgo.com/html/?" + urlencode({"q": query})
+                          req = Request(endpoint, headers={
+                              "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+                              "Accept": "text/html,application/xhtml+xml"
+                          })
+                          with urlopen(req, timeout=20) as response:
+                              raw = response.read(512 * 1024 + 1)
+                          if len(raw) > 512 * 1024:
+                              raise ValueError("検索結果が512KBを超えました")
+                          parser = SearchResultParser()
+                          parser.feed(raw.decode("utf-8", "replace"))
+                          results = parser.results
+                          query_diag["resultCount"] = len(results)
+                          query_diag["status"] = "completed"
+                      except Exception as search_error:
+                          query_diag["status"] = "search_error"
+                          query_diag["error"] = str(search_error)[:300]
+                          continue
+
+                      for result in results:
+                          link = result.get("url", "").strip()
+                          parsed_link = urlparse(link)
+                          if "duckduckgo.com" in (parsed_link.hostname or ""):
+                              redirect = parse_qs(parsed_link.query).get("uddg", [])
+                              if redirect:
+                                  link = redirect[0]
+                          result_title = result.get("title", "").strip()
+                          if not is_official(link):
+                              continue
+                          identity_text = result_title.casefold()
+                          if recovery:
+                              if anchors and not any(anchor in identity_text for anchor in anchors):
+                                  continue
+                          else:
+                              required_identity = numeric_id if code and record_type == "eventid" else (code if code else title)
+                              if required_identity.casefold() not in identity_text:
+                                  continue
+                          normalized = canonical_source_url(link)
+                          if normalized in seen:
+                              continue
+                          seen.add(normalized)
+                          found.append({
+                              "url": link,
+                              "title": result_title[:500],
+                              "snippet": "",
+                              "searchQuery": query[:500],
+                              "searchProvider": "duckduckgo_html"
+                          })
+                          query_diag["acceptedCount"] += 1
+                          if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
+                              break
+                      if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
+                          break
               return found
 
           def canonical_source_url(url):
