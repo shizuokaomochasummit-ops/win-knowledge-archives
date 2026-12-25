@@ -1,0 +1,156 @@
+name: Audit Formal Windows Knowledge Source Provenance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Audit formal Windows knowledge source provenance
+        id: audit
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.parse import urlparse
+          from datetime import datetime, timezone
+
+          path = Path("data/windows/knowledge.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          records = data.get("knowledge", [])
+          if not isinstance(records, list):
+              raise SystemExit("knowledge is not an array")
+
+          # These are domain families that can be recognized as first-party sources.
+          # Unknown domains are flagged for human review, not automatically called unofficial.
+          official_roots = (
+              "microsoft.com", "fujitsu.com", "fmworld.net", "nec.com", "nec.co.jp",
+              "lenovo.com", "dell.com", "hp.com", "hpe.com", "intel.com", "amd.com",
+              "nvidia.com", "realtek.com", "asus.com", "acer.com", "dynabook.com",
+              "panasonic.com", "vaio.com", "msi.com", "gigabyte.com", "buffalo.jp",
+              "iodata.jp", "brother.com", "canon.com", "epson.com", "se.com",
+              "schneider-electric.com", "broadcom.com", "qnap.com", "synology.com",
+              "ibm.com", "oracle.com", "vmware.com", "redhat.com", "ubuntu.com"
+          )
+          official_types = {"microsoft_official", "manufacturer_official", "cloud_provider_official"}
+
+          def host_of(value):
+              try:
+                  parsed = urlparse(str(value))
+                  if parsed.scheme != "https" or not parsed.hostname:
+                      return None
+                  return parsed.hostname.lower().rstrip(".")
+              except Exception:
+                  return None
+
+          def recognized(host):
+              return bool(host) and any(host == root or host.endswith("." + root) for root in official_roots)
+
+          findings = []
+          counts = {
+              "total": len(records),
+              "missing_source_type": 0,
+              "non_official_or_unclassified_type": 0,
+              "missing_primary_source": 0,
+              "primary_domain_unrecognized": 0,
+              "official_type_primary_domain_unrecognized": 0,
+              "secondary_non_official_or_unrecognized_urls": 0,
+              "source_label_conflicts": 0
+          }
+
+          for item in records:
+              if not isinstance(item, dict):
+                  findings.append({"id": None, "severity": "error", "reason": "record_not_object"})
+                  continue
+              rid = item.get("id")
+              stype = item.get("sourceType")
+              label = str(item.get("sourceLabel") or "")
+              primary = item.get("sourceUrl")
+              secondary = item.get("sourceUrls") or []
+              if not stype:
+                  counts["missing_source_type"] += 1
+              if stype not in official_types:
+                  counts["non_official_or_unclassified_type"] += 1
+              if not primary:
+                  counts["missing_primary_source"] += 1
+
+              primary_host = host_of(primary) if primary else None
+              primary_ok = recognized(primary_host)
+              if primary and not primary_ok:
+                  counts["primary_domain_unrecognized"] += 1
+              if stype in official_types and primary and not primary_ok:
+                  counts["official_type_primary_domain_unrecognized"] += 1
+
+              secondary_issues = []
+              if not isinstance(secondary, list):
+                  secondary_issues.append({"url": str(secondary), "host": None, "reason": "sourceUrls_not_array"})
+              else:
+                  for url in secondary:
+                      host = host_of(url)
+                      if not recognized(host):
+                          secondary_issues.append({"url": url, "host": host, "reason": "unrecognized_or_non_https_domain"})
+              if secondary_issues:
+                  counts["secondary_non_official_or_unrecognized_urls"] += 1
+
+              label_conflict = (stype == "web_unclassified" and ("公式" in label or "official" in label.lower()))
+              if label_conflict:
+                  counts["source_label_conflicts"] += 1
+
+              reasons = []
+              if not stype:
+                  reasons.append("sourceType_missing")
+              elif stype not in official_types:
+                  reasons.append("sourceType_not_official_verified")
+              if not primary:
+                  reasons.append("primary_source_missing")
+              elif not primary_ok:
+                  reasons.append("primary_domain_needs_manual_verification")
+              if secondary_issues:
+                  reasons.append("secondary_sources_need_review")
+              if label_conflict:
+                  reasons.append("source_label_conflicts_with_sourceType")
+
+              if reasons:
+                  findings.append({
+                      "id": rid,
+                      "title": item.get("title"),
+                      "type": item.get("type"),
+                      "code": item.get("code"),
+                      "sourceType": stype,
+                      "sourceLabel": label,
+                      "verificationStatus": item.get("verificationStatus"),
+                      "reviewStatus": item.get("reviewStatus"),
+                      "primarySourceUrl": primary,
+                      "primarySourceHost": primary_host,
+                      "secondarySourceIssues": secondary_issues,
+                      "reasons": reasons
+                  })
+
+          report = {
+              "generatedAt": datetime.now(timezone.utc).isoformat(),
+              "scope": "data/windows/knowledge.json",
+              "policy": "Domain allowlist is a triage aid only. Unrecognized domains are not automatically declared unofficial; human source/content verification is required. Formal records are not modified.",
+              "counts": counts,
+              "findingCount": len(findings),
+              "findings": findings
+          }
+          out = Path("formal-source-provenance-audit.json")
+          out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(counts, ensure_ascii=False, indent=2))
+          print("監査要確認レコード:", len(findings))
+          print("正式登録データは変更していません。")
+          PY
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: formal-source-provenance-audit
+          path: formal-source-provenance-audit.json
+          if-no-files-found: error
