@@ -428,6 +428,7 @@ jobs:
               return False, "insufficient_signals", "none", []
           candidates = {}
           failures = []
+          source_scan_results = []
 
           for source in SOURCES:
               source_url = source["url"]
@@ -523,6 +524,11 @@ jobs:
                   print("  確認リンク:", checked)
                   print("  除外リンク:", rejected)
                   print("  候補:", found)
+                  source_scan_results.append({
+                      "source": source["name"], "url": source_url,
+                      "status": "completed", "checkedLinks": checked,
+                      "rejectedLinks": rejected, "candidateCount": found
+                  })
 
               except Exception as error:
                   message = str(error)[:300]
@@ -530,6 +536,10 @@ jobs:
                       "source": source["name"],
                       "url": source_url,
                       "error": message
+                  })
+                  source_scan_results.append({
+                      "source": source["name"], "url": source_url,
+                      "status": "fetch_failed", "error": message
                   })
                   print("  取得できませんでした:", message)
 
@@ -1394,6 +1404,16 @@ jobs:
               "microsoftCount": len(microsoft),
               "manufacturerCount": len(manufacturers),
               "failures": failures,
+              "sourceScanResults": source_scan_results,
+              "sourceScanSummary": {
+                  "sourcesAttempted": len(source_scan_results),
+                  "sourcesSucceeded": sum(1 for x in source_scan_results if x["status"] == "completed"),
+                  "sourcesFailed": sum(1 for x in source_scan_results if x["status"] != "completed"),
+                  "linksChecked": sum(x.get("checkedLinks", 0) for x in source_scan_results),
+                  "linksRejected": sum(x.get("rejectedLinks", 0) for x in source_scan_results),
+                  "candidatesFound": len(ordered),
+                  "scopeNote": "登録済み情報源のページ内リンクを調査した結果であり、全世界の新規障害情報が存在しないことを意味しません。"
+              },
               "candidates": ordered
           }
 
