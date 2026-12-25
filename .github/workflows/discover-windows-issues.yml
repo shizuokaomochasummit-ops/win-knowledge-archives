@@ -2367,6 +2367,20 @@ jobs:
           data["webSearchSourceCounts"] = dict(source_counts)
           data["webSearchRejectionReasons"] = dict(rejection_reasons)
           data["webSearchRejectionSamples"] = rejection_samples
+          completed_queries = max(0, len(QUERIES) - failures)
+          data["webSearchSummary"] = {
+              "queriesAttempted": len(QUERIES),
+              "queriesCompleted": completed_queries,
+              "queriesFailed": failures,
+              "newCandidatesFound": added,
+              "duplicatesSkipped": duplicates,
+              "rejectedResults": rejected,
+              "status": (
+                  "search_failed" if failures >= len(QUERIES) else
+                  ("new_candidates_found" if added else "no_new_candidates_in_searched_scope")
+              ),
+              "scopeNote": "この結果は設定された検索語・検索エンジン・対象ドメインの範囲内での結果です。新規候補0件は、世界中に新しい障害情報が存在しないことを意味しません。"
+          }
           data["candidates"] = candidates
 
           with open(FILE, "w", encoding="utf-8") as f:
