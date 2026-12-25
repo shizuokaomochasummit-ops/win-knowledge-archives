@@ -173,7 +173,11 @@ jobs:
                   "microsoft_official", "manufacturer_official"
               )
 
+          SEARCH_DIAGNOSTICS = []
+
           def search_new_official_sources(record, recovery=False):
+              global SEARCH_DIAGNOSTICS
+              SEARCH_DIAGNOSTICS = []
               code = str(record.get("code", "")).strip()
               title = str(record.get("title", "")).strip()
               record_type = str(record.get("type", "")).lower()
@@ -239,17 +243,27 @@ jobs:
               found = []
               seen = set()
               for query in queries:
-                  endpoint = "https://www.bing.com/search?format=rss&" + urlencode({"q": query})
-                  req = Request(endpoint, headers={
-                      "User-Agent": "Mozilla/5.0 (compatible; WinTroubleNavigator/1.0)",
-                      "Accept": "application/rss+xml, application/xml, text/xml"
-                  })
-                  with urlopen(req, timeout=20) as response:
-                      raw = response.read(512 * 1024 + 1)
-                  if len(raw) > 512 * 1024:
-                      raise ValueError("検索結果が512KBを超えました")
-                  root = ET.fromstring(raw)
-                  for item in root.findall(".//item"):
+                  query_diag = {"query": query[:500], "status": "started", "resultCount": 0, "acceptedCount": 0}
+                  SEARCH_DIAGNOSTICS.append(query_diag)
+                  try:
+                      endpoint = "https://www.bing.com/search?format=rss&" + urlencode({"q": query})
+                      req = Request(endpoint, headers={
+                          "User-Agent": "Mozilla/5.0 (compatible; WinTroubleNavigator/1.0)",
+                          "Accept": "application/rss+xml, application/xml, text/xml"
+                      })
+                      with urlopen(req, timeout=20) as response:
+                          raw = response.read(512 * 1024 + 1)
+                      if len(raw) > 512 * 1024:
+                          raise ValueError("検索結果が512KBを超えました")
+                      root = ET.fromstring(raw)
+                      items = root.findall(".//item")
+                      query_diag["resultCount"] = len(items)
+                      query_diag["status"] = "completed"
+                  except Exception as search_error:
+                      query_diag["status"] = "search_error"
+                      query_diag["error"] = str(search_error)[:300]
+                      continue
+                  for item in items:
                       link = (item.findtext("link") or "").strip()
                       result_title = (item.findtext("title") or "").strip()
                       description = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
@@ -277,6 +291,7 @@ jobs:
                           "snippet": description[:1500],
                           "searchQuery": query[:500]
                       })
+                      query_diag["acceptedCount"] += 1
                       if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
                           break
                   if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
@@ -299,8 +314,13 @@ jobs:
                   if not numeric_id or not re.search(r"(?<!\d)" + re.escape(numeric_id) + r"(?!\d)", body):
                       return False
                   context = " ".join(str(record.get(k, "")) for k in ("manufacturer", "product", "model", "sourceTitle")).casefold()
-                  anchors = [x for x in ("intel vroc", "primergy", "fujitsu", "raid") if x in context]
-                  return not anchors or any(anchor in normalized_body for anchor in anchors)
+                  manufacturer_anchor = "fujitsu" if "fujitsu" in context else ""
+                  product_anchors = [x for x in ("intel vroc", "primergy", "serverview") if x in context]
+                  if manufacturer_anchor and manufacturer_anchor not in normalized_body:
+                      return False
+                  if product_anchors and not any(anchor in normalized_body for anchor in product_anchors):
+                      return False
+                  return True
               code = str(record.get("code", "")).strip()
               if code:
                   return code.casefold() in normalized_body
@@ -553,12 +573,14 @@ jobs:
                                   recovery_search_details.append({
                                       "recordId": rid, "oldUrl": old_url, "identity": str(record.get("code", "")),
                                       "status": search_status, "resultCount": len(replacements_found),
-                                      "addedUrlCount": len(added_urls), "urls": [x["url"] for x in replacements_found[:5]]
+                                      "addedUrlCount": len(added_urls), "urls": [x["url"] for x in replacements_found[:5]],
+                                      "queries": SEARCH_DIAGNOSTICS[:20]
                                   })
                               except Exception as search_exc:
                                   recovery_search_details.append({
                                       "recordId": rid, "oldUrl": old_url, "identity": str(record.get("code", "")),
-                                      "status": "search_error", "error": str(search_exc)[:500]
+                                      "status": "search_error", "error": str(search_exc)[:500],
+                                      "queries": SEARCH_DIAGNOSTICS[:20]
                                   })
                                   record_errors.append({"search": "404 replacement-source search", "category": "fetch_error", "error": str(search_exc)[:500]})
                       else:
@@ -636,7 +658,8 @@ jobs:
                   "searchesLoggedThisRun": len(replacement_searches),
                   "officialUrlsAddedForFetchThisRun": replacement_urls_found,
                   "details": replacement_searches[:200],
-                  "cachePolicy": "同一旧URL単位で代替検索結果を7日間再利用し、取得資料はコード/IDと製品情報をレコードごとに本文照合してから候補化する"
+                  "cachePolicy": "同一旧URL単位で代替検索結果を7日間再利用し、取得資料はコード/ID・メーカー・製品系統を本文照合してから候補化する",
+                  "verificationPolicy": "Event IDは本文中の数値ID完全一致を必須とし、メーカー名と製品系統アンカーも個別に確認する。一般語のRAIDだけでは一致扱いにしない。"
               },
               "failedRecords": [
                   {"id": rid, "lastCheckedAt": v.get("lastCheckedAt"), "errors": v.get("errors", [])}
