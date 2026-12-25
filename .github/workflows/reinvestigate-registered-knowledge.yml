@@ -219,8 +219,14 @@ jobs:
                               queries.append(f'"{numeric_id}" "{anchor}" site:{site}')
                   if numeric_id and "intel vroc" in anchors:
                       queries.append(f'"{numeric_id}" "Intel VROC Software User Guide" site:jp.fujitsu.com')
+                      # Also search by the official document/product title without requiring the
+                      # Event ID in the search snippet. The fetched document is validated below.
+                      queries.append('"Intel VROC Software User Guide" site:jp.fujitsu.com')
+                      queries.append('"Intel Virtual RAID on CPU" "PRIMERGY" site:jp.fujitsu.com')
                   if not queries:
                       queries = [f'"{identity}" ' + " OR ".join("site:" + site for site in sites[:5])]
+                      if context_terms:
+                          queries.append('"' + context_terms[0] + '" "' + context_terms[1] + '" ' + " OR ".join("site:" + site for site in sites[:3]) if len(context_terms) > 1 else '"' + context_terms[0] + '" ' + " OR ".join("site:" + site for site in sites[:3]))
               else:
                   if code:
                       identity = f'"Event ID" "{numeric_id}"' if record_type == "eventid" else f'"{code}"'
@@ -252,8 +258,9 @@ jobs:
                           continue
                       identity_text = (result_title + " " + description).casefold()
                       if recovery:
-                          if numeric_id and not re.search(r"(?<!\\d)" + re.escape(numeric_id) + r"(?!\\d)", identity_text):
-                              continue
+                          # Search snippets often omit individual Event IDs from long manuals.
+                          # Require a product/manufacturer anchor here; verify the exact ID and
+                          # product against the downloaded document body before creating a candidate.
                           if anchors and not any(anchor in identity_text for anchor in anchors):
                               continue
                       else:
