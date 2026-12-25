@@ -2,17 +2,11 @@
 name: Check Knowledge Duplicates
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "data/windows/knowledge.json"
-      - "data/windows/knowledge-drafts.json"
-      - ".github/workflows/check-duplicates.yml"
   workflow_dispatch:
   workflow_run:
     workflows:
       - Create Knowledge Drafts
+      - Promote Approved Knowledge
     types:
       - completed
 
@@ -440,6 +434,20 @@ jobs:
           git add data/windows/deduplication-report.json
           if ! git diff --cached --quiet; then
             git commit -m "Create Windows knowledge duplicate report"
-            git pull --rebase origin main
-            git push origin HEAD:main
+            for attempt in 1 2 3; do
+              git fetch origin main
+              if ! git rebase origin/main; then
+                git rebase --abort || true
+                echo "Rebase conflict: duplicate report requires reconciliation."
+                exit 1
+              fi
+              if git push origin HEAD:main; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "Push failed after 3 attempts."
+                exit 1
+              fi
+              sleep 2
+            done
           fi
