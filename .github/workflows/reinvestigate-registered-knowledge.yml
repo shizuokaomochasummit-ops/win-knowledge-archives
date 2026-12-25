@@ -702,4 +702,22 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/windows/reinvestigation-state.json data/windows/knowledge-update-candidates.json data/windows/reinvestigation-report.json
           git commit -m "Reinvestigate registered Windows knowledge"
-          git push
+          # Retry a non-fast-forward push after incorporating the latest main.
+          # A content conflict is reported explicitly; never discard another run's data.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Rebase conflict: shared reinvestigation data needs reconciliation."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Reinvestigation state and report pushed successfully."
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Push failed after 3 attempts."
+              exit 1
+            fi
+            sleep 2
+          done
