@@ -15,6 +15,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Test all production discovery queries without writing production data
+        env:
+          EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
         run: |
           python - <<'PY'
           import concurrent.futures
@@ -444,6 +446,65 @@ jobs:
               host = (host or "").lower()
               return not domains or any(host == d or host.endswith("." + d) for d in domains)
 
+          def run_exa_query(query, domains):
+              if not __import__("os").environ.get("EXA_API_KEY"):
+                  return {"status":"missing_secret","resultCount":0,"domainMatchedCount":0,"domainMismatchCount":0,"acceptedSamples":[]}
+              clean_query = re.sub(r"(?i)site:[^\\s]+", "", query)
+              clean_query = " ".join(clean_query.split())
+              payload = json.dumps({
+                  "query": clean_query,
+                  "type": "auto",
+                  "numResults": 5,
+                  "includeDomains": domains,
+                  "contents": {"highlights": True}
+              }).encode("utf-8")
+              req = Request(
+                  "https://api.exa.ai/search",
+                  data=payload,
+                  headers={
+                      "Content-Type":"application/json",
+                      "Accept":"application/json",
+                      "x-api-key":__import__("os").environ["EXA_API_KEY"]
+                  },
+                  method="POST"
+              )
+              started=time.monotonic()
+              try:
+                  with urlopen(req, timeout=15) as response:
+                      raw=response.read(1024*1024+1)
+                      status=response.status
+                  if len(raw)>1024*1024:
+                      raise ValueError("Exa response exceeded 1MB")
+                  data=json.loads(raw.decode("utf-8"))
+                  results=data.get("results",[])
+                  matched=0
+                  mismatch=0
+                  samples=[]
+                  for entry in results:
+                      url=entry.get("url","")
+                      host=(urlparse(url).hostname or "").lower()
+                      if host_matches(host,domains):
+                          matched+=1
+                      else:
+                          mismatch+=1
+                      if len(samples)<5:
+                          samples.append({
+                              "title":(entry.get("title") or "")[:200],
+                              "url":url[:500],
+                              "snippet":" ".join(entry.get("highlights") or [])[:600]
+                          })
+                  return {
+                      "status":"success" if status==200 else "http_error",
+                      "httpStatus":status,
+                      "resultCount":len(results),
+                      "domainMatchedCount":matched,
+                      "domainMismatchCount":mismatch,
+                      "samples":samples,
+                      "elapsedSeconds":round(time.monotonic()-started,2)
+                  }
+              except Exception as exc:
+                  return {"status":"failed","error":str(exc)[:200],"resultCount":0,"domainMatchedCount":0,"domainMismatchCount":0,"elapsedSeconds":round(time.monotonic()-started,2)}
+
           def run_query(item):
               started = time.monotonic()
               entries = []
@@ -549,6 +610,7 @@ jobs:
                   ("zero_results" if result["primaryStatus"] == "zero_results" or result["fallbackStatus"] == "zero_results" else "failed")
               )
               result["elapsedSeconds"] = round(time.monotonic() - started, 2)
+              result["exa"] = run_exa_query(query, domains)
               return result
 
           started = time.monotonic()
@@ -592,9 +654,14 @@ jobs:
           report["rawResultsReturned"] = sum(x.get("resultCount", 0) for x in report["queries"])
           report["domainMatchedResults"] = sum(x.get("domainMatchedCount", 0) for x in report["queries"])
           report["domainMismatchedResults"] = sum(x.get("domainMismatchCount", 0) for x in report["queries"])
+          report["exaSuccessfulQueries"] = sum(x.get("exa",{}).get("status")=="success" for x in report["queries"])
+          report["exaFailedQueries"] = sum(x.get("exa",{}).get("status")=="failed" for x in report["queries"])
+          report["exaRawResults"] = sum(x.get("exa",{}).get("resultCount",0) for x in report["queries"])
+          report["exaDomainMatchedResults"] = sum(x.get("exa",{}).get("domainMatchedCount",0) for x in report["queries"])
+          report["exaDomainMismatchedResults"] = sum(x.get("exa",{}).get("domainMismatchCount",0) for x in report["queries"])
           report["notes"] = [
               "本試験は本番 discover-windows-issues.yml の98検索語をそのまま使用します。",
-              "検索結果の取得・ドメイン一致状況のみを測定し、候補分類・正式登録・候補ファイルへの書き込みは行いません。",
+              "DuckDuckGo・Bing RSSに加えExaを独立取得し、ドメイン一致状況を比較します。候補分類・正式登録・候補ファイルへの書き込みは行いません。",
               "検索結果が0件であることは、対象範囲に障害情報が存在しないことを意味しません。",
               "この試験は検索品質の予備測定であり、本番ワークフロー全体の動作保証ではありません。"
           ]
