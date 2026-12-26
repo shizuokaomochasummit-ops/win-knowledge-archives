@@ -2322,24 +2322,58 @@ jobs:
               print("検索:", query)
 
               try:
-                  # Bing RSSはsite:指定を無視した無関係な結果を大量に返したため、
-                  # DuckDuckGo HTML検索へ切り替える。公式ドメイン照合は引き続き必須。
-                  params = urlencode({"q": query})
-                  search_url = "https://html.duckduckgo.com/html/?" + params
-                  request = Request(
-                      search_url,
-                      headers={
-                          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
-                          "Accept": "text/html,application/xhtml+xml"
-                      }
-                  )
-                  with urlopen(request, timeout=25) as response:
-                      raw = response.read(512 * 1024 + 1)
-                  if len(raw) > 512 * 1024:
-                      raise ValueError("検索結果が512KBを超えました")
-                  parser = SearchResultParser()
-                  parser.feed(raw.decode("utf-8", "replace"))
-                  results = parser.results
+                  # DuckDuckGoを主経路、失敗時はBing RSSへフォールバック。
+                  # どちらの検索結果も、後段で許可ドメインを必ず照合する。
+                  provider = "DuckDuckGo"
+                  results = []
+                  primary_error = ""
+                  try:
+                      params = urlencode({"q": query})
+                      search_url = "https://html.duckduckgo.com/html/?" + params
+                      request = Request(
+                          search_url,
+                          headers={
+                              "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+                              "Accept": "text/html,application/xhtml+xml"
+                          }
+                      )
+                      with urlopen(request, timeout=10) as response:
+                          raw = response.read(512 * 1024 + 1)
+                      if len(raw) > 512 * 1024:
+                          raise ValueError("検索結果が512KBを超えました")
+                      parser = SearchResultParser()
+                      parser.feed(raw.decode("utf-8", "replace"))
+                      results = parser.results
+                      if not results:
+                          raise ValueError("DuckDuckGo returned no parsed results")
+                  except Exception as primary_exc:
+                      primary_error = str(primary_exc)[:160]
+                      print("  DuckDuckGo失敗、Bing RSSへ切替:", primary_error)
+                      provider = "Bing RSS fallback"
+                      params = urlencode({"q": query, "format": "rss"})
+                      search_url = "https://www.bing.com/search?" + params
+                      request = Request(
+                          search_url,
+                          headers={
+                              "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/9.0",
+                              "Accept": "application/rss+xml,application/xml,text/xml"
+                          }
+                      )
+                      with urlopen(request, timeout=10) as response:
+                          raw = response.read(512 * 1024 + 1)
+                      if len(raw) > 512 * 1024:
+                          raise ValueError("Bing RSS result exceeded 512KB")
+                      root = ET.fromstring(raw)
+                      results = [
+                          {
+                              "title": entry.findtext("title") or "",
+                              "url": entry.findtext("link") or "",
+                              "snippet": entry.findtext("description") or ""
+                          }
+                          for entry in root.findall(".//item")
+                      ]
+                  current_query_metric["provider"] = provider
+                  current_query_metric["primaryProviderError"] = primary_error
                   found = 0
 
                   for entry in results:
@@ -2351,7 +2385,7 @@ jobs:
                           redirect = parse_qs(parsed_result.query).get("uddg", [])
                           if redirect:
                               url = redirect[0]
-                      snippet = ""
+                      snippet = entry.get("snippet", "") or ""
 
                       title = " ".join(title.split())
                       snippet = " ".join(snippet.split())
@@ -2401,7 +2435,7 @@ jobs:
                       candidates.append({
                           "title": title[:300],
                           "url": normalized,
-                          "source": "DuckDuckGo Web Search",
+                          "source": provider + " Web Search",
                           "sourceName": host,
                           "sourceType": source_type,
                           "sourceDomain": host,
