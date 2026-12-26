@@ -457,6 +457,7 @@ jobs:
           state.setdefault("records", {})
           state.setdefault("sourceSnapshots", {})
           state.setdefault("replacementSearches", {})
+          state.setdefault("unresolvedSourceIssues", {})
           # Keep one compact current snapshot per record/source; discard older stored page excerpts.
           for snapshot in state["sourceSnapshots"].values():
               if isinstance(snapshot, dict):
@@ -526,6 +527,7 @@ jobs:
               recovery_urls = set()
               recovery_search_done = False
               recovery_search_details = []
+              verified_urls = set()
               try:
                   for result in search_new_official_sources(record):
                       url = result["url"]
@@ -574,6 +576,7 @@ jobs:
                           })
                           time.sleep(0.4)
                           continue
+                      verified_urls.add(url)
                       digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
                       snapshot_key = rid + "|" + url
                       previous = state["sourceSnapshots"].get(snapshot_key)
@@ -624,13 +627,14 @@ jobs:
                       }
                   except VerificationUnavailable as exc:
                       unverifiable += 1
-                      record_errors.append({"url": url, "category": "verification_unavailable", "error": str(exc)[:500]})
+                      record_errors.append({"url": url, "category": "verification_unavailable", "reasonCode": "body_unverifiable", "error": str(exc)[:500]})
                   except HTTPError as exc:
                       if exc.code in (401, 403):
                           unverifiable += 1
                           record_errors.append({
                               "url": url,
                               "category": "verification_unavailable",
+                              "reasonCode": "access_blocked",
                               "error": f"公式サイトがHTTP {exc.code}で取得を拒否したため、本文比較はできません"
                           })
                       elif exc.code == 404:
@@ -638,7 +642,8 @@ jobs:
                           record_errors.append({
                               "url": url,
                               "category": "verification_unavailable",
-                              "error": "公式資料の登録URLがHTTP 404を返しました。代替URLを追加検索します"
+                              "reasonCode": "http_404_unconfirmed",
+                              "error": "公式資料の登録URLがHTTP 404を返しました。資料の廃止は未確認のため、代替資料の検索と再確認を継続します"
                           })
                           if not recovery_search_done:
                               recovery_search_done = True
@@ -648,7 +653,10 @@ jobs:
                               cache_fresh = False
                               if cached and cached.get("searchedAt"):
                                   try:
-                                      cache_fresh = (datetime.now(timezone.utc) - datetime.fromisoformat(cached["searchedAt"])).total_seconds() < 7 * 86400
+                                      age_seconds = (datetime.now(timezone.utc) - datetime.fromisoformat(cached["searchedAt"])).total_seconds()
+                                      cache_status = cached.get("status", "")
+                                      cache_ttl = 7 * 86400 if cache_status == "results_found" else (3600 if cache_status == "search_error" else 86400)
+                                      cache_fresh = age_seconds < cache_ttl
                                   except Exception:
                                       cache_fresh = False
                               try:
@@ -659,11 +667,15 @@ jobs:
                                       replacements_found = search_new_official_sources(record, recovery=True)
                                       search_status = "searched_by_old_url"
                                       replacement_search_count += 1
+                                      diagnostic_states = [x.get("status", "") for x in SEARCH_DIAGNOSTICS]
+                                      cache_result_status = "results_found" if replacements_found else (
+                                          "search_error" if diagnostic_states and all(x == "search_error" for x in diagnostic_states) else "no_results"
+                                      )
                                       state["replacementSearches"][search_key] = {
                                           "oldUrl": old_url,
                                           "searchContext": " ".join(str(record.get(k, "")) for k in ("manufacturer", "product", "sourceTitle"))[:300],
                                           "searchedAt": NOW,
-                                          "status": "results_found" if replacements_found else "no_results",
+                                          "status": cache_result_status,
                                           "results": replacements_found[:5]
                                       }
                                   added_urls = []
@@ -694,6 +706,32 @@ jobs:
                       record_errors.append({"url": url, "category": "fetch_error", "error": str(exc)[:500]})
                   time.sleep(0.4)
 
+              # Keep unresolved source checks in a separate ledger. HTTP 404 alone is not proof of discontinuation.
+              if not test_mode:
+                  issue_ledger = state["unresolvedSourceIssues"]
+                  for verified_url in verified_urls:
+                      issue_ledger.pop(rid + "|" + canonical_source_url(verified_url), None)
+                  for issue in record_errors:
+                      issue_url = issue.get("url", "")
+                      if not issue_url or issue.get("category") not in ("verification_unavailable", "fetch_error"):
+                          continue
+                      issue_key = rid + "|" + canonical_source_url(issue_url)
+                      previous_issue = issue_ledger.get(issue_key, {})
+                      issue_ledger[issue_key] = {
+                          "recordId": rid,
+                          "sourceUrl": issue_url,
+                          "manufacturer": record.get("manufacturer", ""),
+                          "product": record.get("product", ""),
+                          "code": record.get("code", ""),
+                          "reasonCode": issue.get("reasonCode", issue.get("category", "fetch_error")),
+                          "category": issue.get("category", ""),
+                          "status": "未解決",
+                          "firstDetectedAt": previous_issue.get("firstDetectedAt", NOW),
+                          "lastDetectedAt": NOW,
+                          "attemptCount": int(previous_issue.get("attemptCount", 0)) + 1,
+                          "lastError": str(issue.get("error", ""))[:500],
+                          "nextReview": "次回以降の定期再調査で再確認"
+                      }
               status = "checked" if record_checked_sources else ("fetch_error" if any(e.get("category") == "fetch_error" for e in record_errors) else ("verification_unavailable" if record_errors else "no_official_source"))
               if status == "fetch_error":
                   failures += 1
@@ -758,6 +796,12 @@ jobs:
               "nonOfficialOrUnsupportedSourcesSkipped": skipped,
               "pendingCount": max(0, len(ids) - cycle_attempted),
               "updateCandidateCount": len(candidate_items),
+              "unresolvedSourceIssueCount": len(state.get("unresolvedSourceIssues", {})),
+              "unresolvedSourceIssues": sorted(
+                  state.get("unresolvedSourceIssues", {}).values(),
+                  key=lambda x: x.get("lastDetectedAt", ""),
+                  reverse=True
+              )[:300],
               "replacementUrlRecovery": {
                   "searchesPerformedThisRun": replacement_search_count,
                   "searchesLoggedThisRun": len(replacement_searches),
@@ -777,7 +821,7 @@ jobs:
                   if v.get("lastStatus") == "verification_unavailable"
               ][:200],
               "results": batch_results,
-              "policy": "公式出典の本文変更を検知して監査候補に保存する。正式ナレッジは自動上書きしない。"
+              "policy": "公式出典の本文変更を検知して監査候補に保存する。HTTP 404等の未確認事項は未解決台帳に残して定期再調査し、正式ナレッジは自動上書きしない。"
           }
 
           STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
