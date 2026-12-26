@@ -136,6 +136,14 @@ jobs:
                   "webQueriesAttempted": int(web.get("queriesAttempted", 0) or 0),
                   "webQueriesCompleted": int(web.get("queriesCompleted", 0) or 0),
                   "webQueriesFailed": int(web.get("queriesFailed", 0) or 0),
+                  "primaryProvider": web.get("primaryProvider"),
+                  "primaryProviderSuccesses": int(web.get("primarySuccesses", 0) or 0),
+                  "primaryProviderFailures": int(web.get("primaryFailures", 0) or 0),
+                  "fallbackProvider": web.get("fallbackProvider"),
+                  "fallbackAttempts": int(web.get("fallbackAttempts", web.get("fallbackQueries", 0)) or 0),
+                  "fallbackSuccesses": int(web.get("fallbackSuccesses", 0) or 0),
+                  "fallbackFailures": int(web.get("fallbackFailures", 0) or 0),
+                  "allProvidersFailed": int(web.get("allProvidersFailed", 0) or 0),
                   "webCandidates": int(web.get("newCandidatesFound", 0) or 0),
               },
               "review": {
@@ -194,10 +202,21 @@ jobs:
                       notes.append(f"{name}: 取得処理は完了していますが確認リンク数が0です（次回も続く場合は警告）")
 
           web_summary = discovery.get("webSearchSummary", {})
-          if metrics["discovery"]["webQueriesAttempted"] and metrics["discovery"]["webQueriesFailed"] >= metrics["discovery"]["webQueriesAttempted"]:
-              warnings.append("Web検索クエリが全件失敗しています")
-          elif metrics["discovery"]["webQueriesFailed"]:
-              notes.append(f"Web検索クエリ失敗: {metrics['discovery']['webQueriesFailed']}/{metrics['discovery']['webQueriesAttempted']}")
+          web_metrics = metrics["discovery"]
+          if web_metrics["webQueriesAttempted"] and web_metrics["allProvidersFailed"] >= web_metrics["webQueriesAttempted"]:
+              warnings.append("Web検索の全プロバイダーが全クエリで失敗しています")
+          elif web_metrics["allProvidersFailed"]:
+              warnings.append(f"Web検索の全経路失敗: {web_metrics['allProvidersFailed']}/{web_metrics['webQueriesAttempted']}クエリ")
+          if web_metrics["primaryProviderFailures"]:
+              notes.append(
+                  f"{web_metrics.get('primaryProvider') or '主検索経路'}の失敗: "
+                  f"{web_metrics['primaryProviderFailures']}/{web_metrics['webQueriesAttempted']}クエリ"
+              )
+          if web_metrics["fallbackFailures"]:
+              warnings.append(
+                  f"{web_metrics.get('fallbackProvider') or '代替検索経路'}の失敗: "
+                  f"{web_metrics['fallbackFailures']}/{web_metrics['fallbackAttempts']}回"
+              )
           if web_summary.get("status") == "provider_degraded":
               warnings.append(
                   "Web検索品質低下: DuckDuckGoから全件フォールバックし、Bing RSSでも公式ドメイン一致の採用候補が0件です"
