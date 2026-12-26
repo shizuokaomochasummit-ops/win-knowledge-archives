@@ -1,0 +1,611 @@
+name: 98 Query Discovery Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-98-queries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Test all production discovery queries without writing production data
+        run: |
+          python - <<'PY'
+          import concurrent.futures
+          import json
+          import re
+          import time
+          import xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+          from html.parser import HTMLParser
+          from urllib.parse import urlencode, urlparse, parse_qs
+          from urllib.request import Request, urlopen
+
+          QUERIES = [
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows-hardware/drivers/debugger bug check stop code 0x Windows',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows "Event ID" Windows system error event',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com Windows "0x800f" OR "0x8007" error code fix',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com Windows "Device Manager" "Code 10" OR "Code 43"',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:support.microsoft.com Windows error code 0x800f 0x802 update',
+                            "domains": ["support.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:dell.com/support/kbdoc "error code" OR "stop code" Windows diagnostics',
+                            "domains": ["dell.com"]
+                        },
+                        {
+                            "q": 'site:support.hp.com "error code" OR "blue screen" Windows PC hardware',
+                            "domains": ["hp.com"]
+                        },
+                        {
+                            "q": 'site:support.lenovo.com "error code" OR "blue screen" Windows',
+                            "domains": ["lenovo.com"]
+                        },
+                        {
+                            "q": 'site:asus.com/support "error code" OR "blue screen" Windows',
+                            "domains": ["asus.com"]
+                        },
+                        {
+                            "q": 'site:intel.com/support "error code" OR "Event ID" Windows driver',
+                            "domains": ["intel.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com Windows RAID storage controller Event ID Storport disk array error',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:dell.com/support/kbdoc PERC RAID controller Windows Event Viewer event log predictive failure virtual disk degraded',
+                            "domains": ["dell.com"]
+                        },
+                        {
+                            "q": 'site:fujitsu.com RAID Windows Event Viewer iaStorE iaStorB Intel VROC Event ID',
+                            "domains": ["fujitsu.com"]
+                        },
+                        {
+                            "q": 'site:intel.com RAID Windows Event Viewer Intel VROC event log Event ID iaStor',
+                            "domains": ["intel.com"]
+                        },
+                        {
+                            "q": 'site:support.hpe.com Smart Array Windows event log RAID controller event ID',
+                            "domains": ["hpe.com"]
+                        },
+                        {
+                            "q": 'site:nvidia.com "error code" OR "blue screen" Windows driver',
+                            "domains": ["nvidia.com"]
+                        },
+                        {
+                            "q": 'site:amd.com "error code" OR "stop code" Windows driver',
+                            "domains": ["amd.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows/release-health "known issue" KB Windows 11',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows/release-health "resolved" KB Windows 11',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com "Bluetooth" "known issue" Windows update KB',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com "USB" "known issue" Windows update KB',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com "blue screen" Windows update KB fixed',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:support.microsoft.com "known issue" Windows 11 KB update',
+                            "domains": ["support.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:dell.com/support/kbdoc Windows 11 update "blue screen" driver',
+                            "domains": ["dell.com"]
+                        },
+                        {
+                            "q": 'site:dell.com/support/kbdoc Windows update "not working" error code',
+                            "domains": ["dell.com"]
+                        },
+                        {
+                            "q": 'site:support.hp.com Windows 11 update "blue screen" driver error',
+                            "domains": ["hp.com"]
+                        },
+                        {
+                            "q": 'site:support.hp.com Windows update USB audio device not working',
+                            "domains": ["hp.com"]
+                        },
+                        {
+                            "q": 'site:pcsupport.lenovo.com Windows update boot failure driver error',
+                            "domains": ["lenovo.com"]
+                        },
+                        {
+                            "q": 'site:pcsupport.lenovo.com Windows 11 update Bluetooth not working',
+                            "domains": ["lenovo.com"]
+                        },
+                        {
+                            "q": 'site:acer.com/support Windows 11 update blue screen driver error',
+                            "domains": ["acer.com"]
+                        },
+                        {
+                            "q": 'site:fmworld.net Windows Update 起動できない 不具合 BIOS',
+                            "domains": ["fmworld.net"]
+                        },
+                        {
+                            "q": 'site:support.nec-lavie.jp Windows 11 エラー 起動しない 不具合',
+                            "domains": ["support.nec-lavie.jp"]
+                        },
+                        {
+                            "q": 'site:dynabook.com Windows Update 起動しない エラー 不具合',
+                            "domains": ["dynabook.com"]
+                        },
+                        {
+                            "q": 'site:askpc.panasonic.co.jp Windows 起動しない エラー 不具合',
+                            "domains": ["panasonic.co.jp"]
+                        },
+                        {
+                            "q": 'site:support.vaio.com Windows 起動しない USB 不具合 エラー',
+                            "domains": ["support.vaio.com"]
+                        },
+                        {
+                            "q": 'site:jp.msi.com/support Windows 11 BIOS boot failure error code',
+                            "domains": ["msi.com"]
+                        },
+                        {
+                            "q": 'site:gigabyte.com Windows 11 BIOS boot failure error code',
+                            "domains": ["gigabyte.com"]
+                        },
+                        {
+                            "q": 'site:realtek.com Windows driver error code audio network',
+                            "domains": ["realtek.com"]
+                        },
+                        {
+                            "q": 'site:canon.jp/support Windows プリンター エラーコード ドライバー 不具合',
+                            "domains": ["canon.jp"]
+                        },
+                        {
+                            "q": 'site:epson.jp/support Windows プリンター エラーコード ドライバー 不具合',
+                            "domains": ["epson.jp"]
+                        },
+                        {
+                            "q": 'site:support.brother.co.jp Windows プリンター エラーコード ドライバー 不具合',
+                            "domains": ["support.brother.co.jp"]
+                        },
+                        {
+                            "q": 'site:support.hp.com Windows 11 BIOS update boot failure blue screen error code',
+                            "domains": ["hp.com"]
+                        },
+                        {
+                            "q": 'site:support.lenovo.com Windows 11 BIOS update boot failure blue screen error code',
+                            "domains": ["lenovo.com"]
+                        },
+                        {
+                            "q": 'site:dell.com/support/kbdoc Windows 11 BIOS update boot failure blue screen error code',
+                            "domains": ["dell.com"]
+                        },
+                        {
+                            "q": 'site:asus.com/support Windows update boot failure BIOS driver error',
+                            "domains": ["asus.com"]
+                        },
+                        {
+                            "q": 'site:intel.com/content/www/us/en/support Windows update graphics driver crash error',
+                            "domains": ["intel.com"]
+                        },
+                        {
+                            "q": 'site:nvidia.com Windows update graphics driver crash known issue',
+                            "domains": ["nvidia.com"]
+                        },
+                        {
+                            "q": 'site:amd.com/en/support Windows update driver timeout crash error',
+                            "domains": ["amd.com"]
+                        },
+                        {
+                            "q": 'site:epson.com/support Windows update printer driver error code',
+                            "domains": ["epson.com"]
+                        },
+                        {
+                            "q": 'site:reddit.com/r/Windows11 "after installing KB" Bluetooth OR USB OR audio',
+                            "domains": ["reddit.com"]
+                        },
+                        {
+                            "q": 'site:reddit.com/r/WindowsHelp Windows update boot failure blue screen error code',
+                            "domains": ["reddit.com"]
+                        },
+                        {
+                            "q": 'site:elevenforum.com Windows 11 KB "blue screen" OR "boot failure"',
+                            "domains": ["elevenforum.com"]
+                        },
+                        {
+                            "q": 'site:elevenforum.com Windows 11 KB Bluetooth USB audio not working',
+                            "domains": ["elevenforum.com"]
+                        },
+                        {
+                            "q": 'site:superuser.com Windows 11 update error code KB driver failure',
+                            "domains": ["superuser.com"]
+                        },
+                        {
+                            "q": '"Windows 11" "KB" "known issue" Bluetooth USB driver',
+                            "domains": []
+                        },
+                        {
+                            "q": '"Windows update" "blue screen" "KB" fixed issue',
+                            "domains": []
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference bug check code 0x Windows stop',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows-hardware/drivers/debugger bug check parameters stop code troubleshooting',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows/client-management/troubleshoot-event-id Windows Event ID System Kernel Power WHEA Disk Ntfs',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com Windows Event ID 41 1001 17 18 19 20 46 WHEA Kernel-Power BugCheck',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com Windows Event ID 7 51 55 98 153 157 disk ntfs error',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com Windows Event ID 7000 7001 7009 7011 7023 7031 7034 service control manager',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows "Event ID" "Warning" Kernel-Power WHEA-Logger Disk Ntfs',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows "Event ID" "Information" Windows event log provider',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com/en-us/windows "Event ID" "Critical" OR "Error" "WHEA-Logger" OR "Kernel-Power"',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'Windows Event Viewer provider Event ID warning information Kernel-Power WHEA Disk Ntfs Service Control Manager',
+                            "domains": []
+                        },
+                        {
+                            "q": 'Windows event log Event ID information warning provider DNS Client GroupPolicy WLAN AutoConfig',
+                            "domains": []
+                        },
+                        {
+                            "q": 'site:dell.com/support/kbdoc "DellIntegratedSupport" "Event ID" Windows Event Log',
+                            "domains": ["dell.com"]
+                        },
+                        {
+                            "q": 'site:dell.com/support/kbdoc Dell SupportAssist Windows Event Log event source provider',
+                            "domains": ["dell.com"]
+                        },
+                        {
+                            "q": 'site:support.hp.com "Event ID" printer driver Windows Event Log HP',
+                            "domains": ["hp.com"]
+                        },
+                        {
+                            "q": 'site:support.hp.com "Event ID" "HP" Windows driver event log',
+                            "domains": ["hp.com"]
+                        },
+                        {
+                            "q": 'site:intel.com "Event Viewer" "i40ea" OR "i40eb" OR "icea" Windows driver warning error',
+                            "domains": ["intel.com"]
+                        },
+                        {
+                            "q": 'site:intel.com Windows driver "Event ID" Event Viewer Intel',
+                            "domains": ["intel.com"]
+                        },
+                        {
+                            "q": 'site:download.lenovo.com "BIOS Event log" ThinkPad event log',
+                            "domains": ["lenovo.com"]
+                        },
+                        {
+                            "q": 'site:support.lenovo.com Windows Event Viewer "Event ID" Lenovo driver',
+                            "domains": ["lenovo.com"]
+                        },
+                        {
+                            "q": 'site:asus.com/support Windows Event Viewer "Event ID" driver ASUS',
+                            "domains": ["asus.com"]
+                        },
+                        {
+                            "q": 'site:acer.com/support Windows Event Viewer "Event ID" driver Acer',
+                            "domains": ["acer.com"]
+                        },
+                        {
+                            "q": 'site:dynabook.com/support Windows Event Viewer "Event ID" driver',
+                            "domains": ["dynabook.com"]
+                        },
+                        {
+                            "q": 'site:askpc.panasonic.co.jp Windows イベントビューアー イベントID ドライバー',
+                            "domains": ["panasonic.co.jp"]
+                        },
+                        {
+                            "q": 'site:support.nec-lavie.jp Windows イベントビューアー イベントID ドライバー',
+                            "domains": ["support.nec-lavie.jp"]
+                        },
+          
+                        {
+                            "q": 'site:learn.microsoft.com Windows Event ID 1014 DNS Client 10016 DistributedCOM WLAN AutoConfig 8001',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com Windows Device Manager error codes Code 1 3 10 12 19 28 31 43 45 52 56',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com Windows error code HRESULT NTSTATUS Win32 0xC000 0x800 Windows',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:learn.microsoft.com Windows Update error code 0x8024 0x800f DISM SFC servicing',
+                            "domains": ["learn.microsoft.com"]
+                        },
+                        {
+                            "q": 'site:dell.com/support/kbdoc ePSA diagnostic error code SupportAssist hardware test',
+                            "domains": ["dell.com"]
+                        },
+                        {
+                            "q": 'site:dell.com/support/kbdoc "2000-4NNN" OR "2000-4221" OR "2000-4224" OR "2000-4249" OR "2000-4278" ePSA',
+                            "domains": ["dell.com"]
+                        },
+                        {
+                            "q": 'site:support.lenovo.com "ThinkStation Diagnostics" "four-digit error code" OR "error code lookup"',
+                            "domains": ["lenovo.com"]
+                        },
+                        {
+                            "q": 'site:support.hp.com "HP PC Hardware Diagnostics" error code failure ID',
+                            "domains": ["hp.com"]
+                        },
+                        {
+                            "q": 'site:support.lenovo.com UEFI Diagnostics error code hardware test failure code',
+                            "domains": ["lenovo.com"]
+                        },
+                        {
+                            "q": 'site:asus.com/support diagnostic error code hardware test Windows',
+                            "domains": ["asus.com"]
+                        },
+                        {
+                            "q": 'site:acer.com/support diagnostic error code hardware test Windows',
+                            "domains": ["acer.com"]
+                        },
+                        {
+                            "q": 'site:dynabook.com/support diagnostic error code hardware test Windows',
+                            "domains": ["dynabook.com"]
+                        },
+                        {
+                            "q": 'site:fmworld.net/support diagnostic error code hardware test Windows',
+                            "domains": ["fmworld.net"]
+                        },
+                        {
+                            "q": 'site:solutions.vaio.com error code Windows USB boot failure BIOS',
+                            "domains": ["solutions.vaio.com"]
+                        },
+                        {
+                            "q": 'site:askpc.panasonic.co.jp エラーコード Windows 診断 ハードウェア 故障',
+                            "domains": ["panasonic.co.jp"]
+                        },
+                        {
+                            "q": 'site:support.nec-lavie.jp エラーコード Windows 診断 ハードウェア 障害',
+                            "domains": ["support.nec-lavie.jp"]
+                        },
+                        {
+                            "q": 'site:support.brother.co.jp Windows エラーコード プリンター スキャナー',
+                            "domains": ["support.brother.co.jp"]
+                        },
+                        {
+                            "q": 'site:epson.jp/support Windows エラーコード プリンター スキャナー',
+                            "domains": ["epson.jp"]
+                        }
+                    ]
+
+          class SearchResultParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.results = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "a" and "result__a" in attrs.get("class", ""):
+                      self.current = {"title": "", "url": attrs.get("href", "")}
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current["title"] += data
+              def handle_endtag(self, tag):
+                  if tag == "a" and self.current is not None:
+                      self.results.append(self.current)
+                      self.current = None
+
+          def host_matches(host, domains):
+              host = (host or "").lower()
+              return not domains or any(host == d or host.endswith("." + d) for d in domains)
+
+          def run_query(item):
+              query = item["q"]
+              domains = item.get("domains", [])
+              result = {
+                  "query": query,
+                  "allowedDomains": domains,
+                  "primaryProvider": "DuckDuckGo HTML",
+                  "primaryStatus": "not_attempted",
+                  "primaryResultCount": 0,
+                  "fallbackProvider": "Bing RSS",
+                  "fallbackStatus": "not_attempted",
+                  "fallbackResultCount": 0,
+                  "selectedProvider": None,
+                  "resultCount": 0,
+                  "domainMatchedCount": 0,
+                  "domainMismatchCount": 0,
+                  "status": "failed"
+              }
+              try:
+                  params = urlencode({"q": query})
+                  req = Request(
+                      "https://html.duckduckgo.com/html/?" + params,
+                      headers={
+                          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+                          "Accept": "text/html,application/xhtml+xml"
+                      }
+                  )
+                  with urlopen(req, timeout=7) as response:
+                      raw = response.read(512 * 1024 + 1)
+                      result["primaryHttpStatus"] = response.status
+                  if len(raw) > 512 * 1024:
+                      raise ValueError("DuckDuckGo response exceeded 512KB")
+                  parser = SearchResultParser()
+                  parser.feed(raw.decode("utf-8", "replace"))
+                  entries = parser.results
+                  if entries:
+                      result["primaryStatus"] = "success"
+                  else:
+                      result["primaryStatus"] = "zero_results"
+              except Exception as exc:
+                  result["primaryStatus"] = "failed"
+                  result["primaryError"] = str(exc)[:180]
+
+              if not entries if 'entries' in locals() else True:
+                  try:
+                      params = urlencode({"q": query, "format": "rss"})
+                      req = Request(
+                          "https://www.bing.com/search?" + params,
+                          headers={
+                              "User-Agent": "Mozilla/5.0 WinTroubleNavigator98QueryTest/1.0",
+                              "Accept": "application/rss+xml,application/xml,text/xml"
+                          }
+                      )
+                      with urlopen(req, timeout=7) as response:
+                          raw = response.read(512 * 1024 + 1)
+                          result["fallbackHttpStatus"] = response.status
+                      if len(raw) > 512 * 1024:
+                          raise ValueError("Bing RSS response exceeded 512KB")
+                      root = ET.fromstring(raw)
+                      entries = [
+                          {
+                              "title": entry.findtext("title") or "",
+                              "url": entry.findtext("link") or "",
+                              "snippet": entry.findtext("description") or ""
+                          }
+                          for entry in root.findall(".//item")
+                      ]
+                      result["fallbackResultCount"] = len(entries)
+                      result["fallbackStatus"] = "success" if entries else "zero_results"
+                  except Exception as exc:
+                      entries = []
+                      result["fallbackStatus"] = "failed"
+                      result["fallbackError"] = str(exc)[:180]
+              else:
+                  result["fallbackStatus"] = "not_needed"
+
+              if result["primaryStatus"] == "success":
+                  result["primaryResultCount"] = len(parser.results)
+                  result["selectedProvider"] = "DuckDuckGo HTML"
+                  selected = parser.results
+              else:
+                  result["selectedProvider"] = "Bing RSS" if entries else None
+                  selected = entries
+
+              result["resultCount"] = len(selected)
+              for entry in selected:
+                  url = entry.get("url", "")
+                  parsed = urlparse(url)
+                  if "duckduckgo.com" in (parsed.hostname or ""):
+                      target = parse_qs(parsed.query).get("uddg", [])
+                      if target:
+                          url = target[0]
+                          parsed = urlparse(url)
+                  if host_matches(parsed.hostname, domains):
+                      result["domainMatchedCount"] += 1
+                  else:
+                      result["domainMismatchCount"] += 1
+
+              result["status"] = (
+                  "success" if result["resultCount"] else
+                  ("zero_results" if result["primaryStatus"] == "zero_results" or result["fallbackStatus"] == "zero_results" else "failed")
+              )
+              result["elapsedSeconds"] = round(time.monotonic() - started, 2)
+              return result
+
+          started = time.monotonic()
+          report = {
+              "testMode": "production_98_query_dry_run",
+              "startedAt": datetime.now(timezone.utc).isoformat(),
+              "queryCountExpected": 98,
+              "queries": []
+          }
+          if len(QUERIES) != 98:
+              raise SystemExit(f"Expected 98 production queries, found {len(QUERIES)}")
+
+          def timed(item):
+              nonlocal_dummy = None
+              return run_query(item)
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+              futures = [pool.submit(timed, item) for item in QUERIES]
+              for index, future in enumerate(concurrent.futures.as_completed(futures), 1):
+                  try:
+                      report["queries"].append(future.result())
+                  except Exception as exc:
+                      report["queries"].append({
+                          "status": "failed",
+                          "unexpectedError": str(exc)[:200]
+                      })
+                  print(f"Completed {index}/{len(QUERIES)}")
+
+          report["queries"].sort(key=lambda x: next((i for i, q in enumerate(QUERIES) if q["q"] == x.get("query")), 999))
+          report["finishedAt"] = datetime.now(timezone.utc).isoformat()
+          report["elapsedSeconds"] = round(time.monotonic() - started, 2)
+          report["queryCountCompleted"] = len(report["queries"])
+          report["successfulQueries"] = sum(x.get("status") == "success" for x in report["queries"])
+          report["zeroResultQueries"] = sum(x.get("status") == "zero_results" for x in report["queries"])
+          report["failedQueries"] = sum(x.get("status") == "failed" for x in report["queries"])
+          report["duckDuckGoSuccesses"] = sum(x.get("primaryStatus") == "success" for x in report["queries"])
+          report["duckDuckGoFailures"] = sum(x.get("primaryStatus") == "failed" for x in report["queries"])
+          report["bingFallbackAttempts"] = sum(x.get("fallbackStatus") != "not_needed" for x in report["queries"])
+          report["bingFallbackSuccesses"] = sum(x.get("fallbackStatus") == "success" for x in report["queries"])
+          report["bingFallbackFailures"] = sum(x.get("fallbackStatus") == "failed" for x in report["queries"])
+          report["rawResultsReturned"] = sum(x.get("resultCount", 0) for x in report["queries"])
+          report["domainMatchedResults"] = sum(x.get("domainMatchedCount", 0) for x in report["queries"])
+          report["domainMismatchedResults"] = sum(x.get("domainMismatchCount", 0) for x in report["queries"])
+          report["notes"] = [
+              "本試験は本番 discover-windows-issues.yml の98検索語をそのまま使用します。",
+              "検索結果の取得・ドメイン一致状況のみを測定し、候補分類・正式登録・候補ファイルへの書き込みは行いません。",
+              "検索結果が0件であることは、対象範囲に障害情報が存在しないことを意味しません。",
+              "この試験は検索品質の予備測定であり、本番ワークフロー全体の動作保証ではありません。"
+          ]
+          with open("discovery-98-query-test-report.json", "w", encoding="utf-8") as f:
+              json.dump(report, f, ensure_ascii=False, indent=2)
+          print(json.dumps({k: v for k, v in report.items() if k != "queries"}, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Upload 98-query test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovery-98-query-test-report
+          path: discovery-98-query-test-report.json
+          if-no-files-found: warn
+          retention-days: 14
