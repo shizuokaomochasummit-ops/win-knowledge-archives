@@ -2666,19 +2666,63 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/discovery-candidates.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Improve Windows issue candidate discovery"
-            for attempt in 1 2 3; do
-              git fetch origin main
-              git rebase origin/main
-              if git push origin HEAD:main; then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                echo "Push failed after 3 attempts."
-                exit 1
-              fi
-              sleep 2
-            done
-          fi
+          cp data/discovery-candidates.json /tmp/discovery-candidates-generated.json
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.parse import urlsplit, urlunsplit
+
+          target = Path("data/discovery-candidates.json")
+          generated = json.loads(Path("/tmp/discovery-candidates-generated.json").read_text(encoding="utf-8"))
+          current = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+          merged = {}
+          seen_ids, seen_urls = set(), set()
+
+          def norm(value):
+              value = str(value or "").strip()
+              if not value:
+                  return ""
+              p = urlsplit(value)
+              return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path.rstrip("/"), "", ""))
+
+          candidates = []
+          for item in list(current.get("candidates", [])) + list(generated.get("candidates", [])):
+              if not isinstance(item, dict):
+                  continue
+              cid = str(item.get("id", "")).strip()
+              url = norm(item.get("url") or item.get("sourceUrl"))
+              if (cid and cid in seen_ids) or (url and url in seen_urls):
+                  continue
+              if cid:
+                  seen_ids.add(cid)
+              if url:
+                  seen_urls.add(url)
+              candidates.append(item)
+
+          merged.update(current)
+          merged.update({k: v for k, v in generated.items() if k != "candidates"})
+          merged["candidates"] = candidates
+          merged["count"] = len(candidates)
+          merged["concurrentMergeAt"] = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
+          target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          json.loads(target.read_text(encoding="utf-8"))
+          print("既存候補と今回候補を統合:", len(candidates))
+          PY
+            git add data/discovery-candidates.json
+            if git diff --cached --quiet; then
+              echo "No candidate changes after merge."
+              exit 0
+            fi
+            git commit -m "Merge Windows issue discovery candidates"
+            if git push origin HEAD:main; then
+              echo "Candidate list committed successfully."
+              exit 0
+            fi
+            echo "Push raced with another writer; retrying merge (attempt $attempt)."
+            sleep 2
+          done
+          echo "Push failed after 5 merge attempts."
+          exit 1
