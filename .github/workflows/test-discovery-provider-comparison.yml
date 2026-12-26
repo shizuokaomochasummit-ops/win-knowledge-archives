@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Compare providers using production candidate classifier
         shell: bash
+        env:
+          EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
         run: |
           python - <<'PY'
           import json, re, time
@@ -146,7 +148,7 @@ jobs:
                   if not title_has_code and not has_known: return False,"nonofficial_without_specific_title"
               return True,"web_issue_candidate_unverified"
 
-          def fetch(provider, query):
+          def fetch(provider, query, domains):
               started=time.monotonic()
               try:
                   if provider=="DuckDuckGo HTML":
@@ -155,6 +157,15 @@ jobs:
                       with urlopen(req,timeout=9) as r: raw=r.read(512*1024+1); status=r.status
                       if len(raw)>512*1024: raise ValueError("response_over_512KB")
                       parser=DDGParser(); parser.feed(raw.decode("utf-8","replace")); results=parser.results
+                  elif provider=="Exa Search":
+                      if not __import__('os').environ.get('EXA_API_KEY'):
+                          raise RuntimeError("missing_EXA_API_KEY_secret")
+                      payload=json.dumps({"query":query.replace('site:learn.microsoft.com/en-us/windows-hardware/drivers/debugger ', '').replace('site:learn.microsoft.com/en-us/windows ', '').replace('site:learn.microsoft.com/en-us/windows/release-health ', '').replace('site:dell.com/support/kbdoc ', ''),"type":"auto","numResults":5,"includeDomains":domains,"contents":{"highlights":True}}).encode()
+                      req=Request("https://api.exa.ai/search",data=payload,headers={"Content-Type":"application/json","x-api-key":__import__('os').environ['EXA_API_KEY'],"Accept":"application/json"},method="POST")
+                      with urlopen(req,timeout=15) as r: raw=r.read(1024*1024+1); status=r.status
+                      if len(raw)>1024*1024: raise ValueError("response_over_1MB")
+                      data=json.loads(raw.decode("utf-8"))
+                      results=[{"title":e.get("title") or "","url":e.get("url") or "","snippet":" ".join(e.get("highlights") or [])} for e in data.get("results",[])]
                   else:
                       u="https://www.bing.com/search?"+urlencode({"q":query,"format":"rss"})
                       req=Request(u,headers={"User-Agent":"Mozilla/5.0 WindowsKnowledgeArchive/9.0","Accept":"application/rss+xml,application/xml,text/xml"})
@@ -174,13 +185,13 @@ jobs:
           with ThreadPoolExecutor(max_workers=4) as pool:
               future_map={}
               for q in QUERIES:
-                  for provider in ["DuckDuckGo HTML","Bing RSS"]:
-                      future_map[pool.submit(fetch,provider,q["q"])]=(q,provider)
+                  for provider in ["DuckDuckGo HTML","Bing RSS","Exa Search"]:
+                      future_map[pool.submit(fetch,provider,q["q"],q["domains"])]=(q,provider)
               for fut in as_completed(future_map):
                   q,provider=future_map[fut]
                   keyed.append((q,provider,fut.result()))
 
-          provider_totals={p:{"requests":0,"httpSuccesses":0,"failures":0,"rawResults":0,"validHttps":0,"domainMatches":0,"uniqueUrls":0,"accepted":0,"rejections":{},"elapsedMs":0} for p in ["DuckDuckGo HTML","Bing RSS"]}
+          provider_totals={p:{"requests":0,"httpSuccesses":0,"failures":0,"rawResults":0,"validHttps":0,"domainMatches":0,"uniqueUrls":0,"accepted":0,"rejections":{},"elapsedMs":0} for p in ["DuckDuckGo HTML","Bing RSS","Exa Search"]}
           seen_by_provider={p:set() for p in provider_totals}
           cross_provider={}
           for q,provider,res in keyed:
