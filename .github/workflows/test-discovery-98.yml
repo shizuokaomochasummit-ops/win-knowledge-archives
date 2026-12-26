@@ -445,6 +445,8 @@ jobs:
               return not domains or any(host == d or host.endswith("." + d) for d in domains)
 
           def run_query(item):
+              started = time.monotonic()
+              entries = []
               query = item["q"]
               domains = item.get("domains", [])
               result = {
@@ -487,7 +489,7 @@ jobs:
                   result["primaryStatus"] = "failed"
                   result["primaryError"] = str(exc)[:180]
 
-              if not entries if 'entries' in locals() else True:
+              if not entries:
                   try:
                       params = urlencode({"q": query, "format": "rss"})
                       req = Request(
