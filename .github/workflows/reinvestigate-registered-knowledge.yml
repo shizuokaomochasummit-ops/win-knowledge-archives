@@ -208,10 +208,20 @@ jobs:
               )
 
           def is_recovery_domain(url, allowed_sites):
-              # Search providers may ignore site: filters. Re-check the actual host so
-              # a Fujitsu recovery query cannot silently return unrelated Intel homepages.
-              host = (urlparse(url).hostname or "").lower()
-              return any(host == site or host.endswith("." + site) for site in allowed_sites)
+              # Search providers may ignore site: filters. Re-check the actual host.
+              parsed = urlparse(url)
+              host = (parsed.hostname or "").lower()
+              path = (parsed.path or "").strip("/")
+              if parsed.scheme != "https" or not path:
+                  return False
+              if not any(host == site or host.endswith("." + site) for site in allowed_sites):
+                  return False
+              # Reject generic home, account, sign-in, and portal pages even on an official host.
+              generic_segments = {"", "account", "login", "signin", "sign-in", "myaccount", "home"}
+              first_segment = path.split("/", 1)[0].lower()
+              if first_segment in generic_segments:
+                  return False
+              return True
 
           SEARCH_DIAGNOSTICS = []
 
@@ -253,6 +263,10 @@ jobs:
                       sites = ("hp.com",)
                   elif "lenovo" in manufacturer:
                       sites = ("lenovo.com",)
+                  elif "microsoft" in manufacturer or not manufacturer:
+                      # Do not let a broad microsoft.com search return account/login/home pages.
+                      # Recovery candidates must come from the technical documentation hosts.
+                      sites = ("learn.microsoft.com", "support.microsoft.com")
                   else:
                       sites = tuple(OFFICIAL_DOMAINS)
                   identity = numeric_id or code or title[:100]
@@ -674,7 +688,19 @@ jobs:
                                       cache_fresh = False
                               try:
                                   if cache_fresh and not force_recovery_search:
-                                      replacements_found = cached.get("results", [])
+                                      # Revalidate cached URLs too: older cache entries may contain
+                                      # generic official homepages that passed a broad domain check.
+                                      replacements_found = [
+                                          x for x in cached.get("results", [])
+                                          if is_official(x.get("url", "")) and is_recovery_domain(x.get("url", ""), (
+                                              ("jp.fujitsu.com", "fujitsu.com", "fmworld.net") if "fujitsu" in str(record.get("manufacturer", "")).casefold()
+                                              else ("dell.com",) if "dell" in str(record.get("manufacturer", "")).casefold()
+                                              else ("hp.com",) if "hp" in str(record.get("manufacturer", "")).casefold()
+                                              else ("lenovo.com",) if "lenovo" in str(record.get("manufacturer", "")).casefold()
+                                              else ("learn.microsoft.com", "support.microsoft.com") if "microsoft" in str(record.get("manufacturer", "")).casefold() or not str(record.get("manufacturer", "")).strip()
+                                              else tuple(OFFICIAL_DOMAINS)
+                                          ))
+                                      ]
                                       search_status = "cached_by_old_url"
                                   else:
                                       replacements_found = search_new_official_sources(record, recovery=True)
