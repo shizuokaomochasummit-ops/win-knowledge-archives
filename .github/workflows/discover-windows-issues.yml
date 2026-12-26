@@ -40,6 +40,7 @@ jobs:
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
           import time
+          import xml.etree.ElementTree as ET
 
           SOURCES = [
               {"name": "Microsoft", "type": "microsoft_official",
@@ -573,6 +574,64 @@ jobs:
                       "error": message
                   })
                   print(f"  取得できませんでした（{attempts}/3回試行）:", message)
+
+          # robots.txtで公開されている公式サイトマップを検出し、到達性を計測する。
+          # この段階では候補登録せず、サイトマップの構造・取得可否を安全に調査する。
+          sitemap_probe_results = []
+          sitemap_probe_hosts = sorted({
+              (urlparse(source["url"]).hostname or "").lower()
+              for source in SOURCES
+              if urlparse(source["url"]).hostname
+          })
+          for host in sitemap_probe_hosts:
+              probe = {"host": host, "robotsStatus": "not_checked", "sitemaps": []}
+              try:
+                  robots_request = Request(
+                      f"https://{host}/robots.txt",
+                      headers={"User-Agent": "WinTroubleNavigatorResearch/1.0", "Accept": "text/plain"}
+                  )
+                  with urlopen(robots_request, timeout=10) as response:
+                      robots_text = response.read(256 * 1024 + 1).decode("utf-8", "replace")
+                  if len(robots_text.encode("utf-8")) > 256 * 1024:
+                      raise ValueError("robots.txt exceeds 256KB")
+                  probe["robotsStatus"] = "success"
+                  sitemap_urls = []
+                  for line in robots_text.splitlines():
+                      match = re.match(r"\s*Sitemap\s*:\s*(https?://\S+)", line, re.IGNORECASE)
+                      if match:
+                          candidate_url = match.group(1).strip()
+                          parsed_sitemap = urlparse(candidate_url)
+                          if parsed_sitemap.scheme == "https" and (
+                              parsed_sitemap.hostname == host
+                              or parsed_sitemap.hostname.endswith("." + host)
+                          ):
+                              if candidate_url not in sitemap_urls:
+                                  sitemap_urls.append(candidate_url)
+                  probe["sitemapCount"] = len(sitemap_urls)
+                  for sitemap_url in sitemap_urls[:2]:
+                      item = {"url": sitemap_url, "status": "failed", "locCount": 0}
+                      try:
+                          sitemap_request = Request(
+                              sitemap_url,
+                              headers={"User-Agent": "WinTroubleNavigatorResearch/1.0", "Accept": "application/xml,text/xml"}
+                          )
+                          with urlopen(sitemap_request, timeout=12) as response:
+                              raw_sitemap = response.read(1024 * 1024 + 1)
+                          if len(raw_sitemap) > 1024 * 1024:
+                              raise ValueError("sitemap exceeds 1MB probe limit")
+                          root = ET.fromstring(raw_sitemap)
+                          locs = root.findall(".//{*}loc")
+                          item["locCount"] = len(locs)
+                          item["rootType"] = root.tag.rsplit("}", 1)[-1]
+                          item["status"] = "success"
+                      except Exception as sitemap_error:
+                          item["error"] = str(sitemap_error)[:180]
+                      probe["sitemaps"].append(item)
+              except Exception as robots_error:
+                  probe["robotsStatus"] = "failed"
+                  probe["error"] = str(robots_error)[:180]
+              sitemap_probe_results.append(probe)
+          print("公式robots.txt / sitemap調査:", json.dumps(sitemap_probe_results, ensure_ascii=False))
 
           # 検索エンジンの結果に依存せず、障害症状や診断コードを含む
           # メーカー公式の具体的なサポート記事を直接候補に追加する。
@@ -1436,6 +1495,17 @@ jobs:
               "manufacturerCount": len(manufacturers),
               "failures": failures,
               "sourceScanResults": source_scan_results,
+              "sitemapProbeResults": sitemap_probe_results,
+              "sitemapProbeSummary": {
+                  "hostsChecked": len(sitemap_probe_results),
+                  "robotsSucceeded": sum(1 for x in sitemap_probe_results if x.get("robotsStatus") == "success"),
+                  "robotsFailed": sum(1 for x in sitemap_probe_results if x.get("robotsStatus") != "success"),
+                  "sitemapUrlsFound": sum(int(x.get("sitemapCount", 0) or 0) for x in sitemap_probe_results),
+                  "sitemapsSucceeded": sum(1 for x in sitemap_probe_results for y in x.get("sitemaps", []) if y.get("status") == "success"),
+                  "sitemapsFailed": sum(1 for x in sitemap_probe_results for y in x.get("sitemaps", []) if y.get("status") != "success"),
+                  "locEntriesObserved": sum(int(y.get("locCount", 0) or 0) for x in sitemap_probe_results for y in x.get("sitemaps", [])),
+                  "note": "到達性と構造の調査のみ。正式候補の登録・本文収集にはまだ使用していません。"
+              },
               "sourceScanSummary": {
                   "sourcesAttempted": len(source_scan_results),
                   "sourcesSucceeded": sum(1 for x in source_scan_results if x["status"] == "completed"),
