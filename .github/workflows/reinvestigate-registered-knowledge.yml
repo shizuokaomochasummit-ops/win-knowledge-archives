@@ -296,8 +296,10 @@ jobs:
                           # Search snippets often omit individual Event IDs from long manuals.
                           # Require a product/manufacturer anchor here; verify the exact ID and
                           # product against the downloaded document body before creating a candidate.
-                          if anchors and not any(anchor in identity_text for anchor in anchors):
-                              continue
+                          # Search is already restricted to official manufacturer domains.
+                          # Snippets often omit product names for indexed PDFs/manuals; let the
+                          # candidate reach strict body verification instead of rejecting it here.
+                          # Exact ID/code and product/manufacturer must match in the fetched body.
                       else:
                           required_identity = numeric_id if code and record_type == "eventid" else (code if code else title)
                           if required_identity.casefold() not in identity_text:
@@ -364,8 +366,10 @@ jobs:
                               continue
                           identity_text = result_title.casefold()
                           if recovery:
-                              if anchors and not any(anchor in identity_text for anchor in anchors):
-                                  continue
+                              # Search is already restricted to official manufacturer domains.
+                              # Snippets often omit product names for indexed PDFs/manuals; let the
+                              # candidate reach strict body verification instead of rejecting it here.
+                              # Exact ID/code and product/manufacturer must match in the fetched body.
                           else:
                               required_identity = numeric_id if code and record_type == "eventid" else (code if code else title)
                               if required_identity.casefold() not in identity_text:
