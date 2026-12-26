@@ -109,7 +109,7 @@ jobs:
                       self.current["title"] += data
               def handle_endtag(self, tag):
                   if tag == "a" and self.current is not None:
-                      self.current["title"] = re.sub(r"\\s+", " ", self.current["title"]).strip()
+                      self.current["title"] = re.sub(r"\s+", " ", self.current["title"]).strip()
                       self.results.append(self.current)
                       self.current = None
 
@@ -119,7 +119,7 @@ jobs:
           def clean_text(raw):
               parser = TextParser()
               parser.feed(raw.decode("utf-8", "replace"))
-              text = re.sub(r"\\s+", " ", " ".join(parser.parts)).strip()
+              text = re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
               return text[:200000]
 
           def extract_pdf_text(raw):
@@ -135,7 +135,7 @@ jobs:
                       value = page.extract_text() or ""
                       if value.strip():
                           parts.append(value)
-                  text = re.sub(r"\\s+", " ", " ".join(parts)).strip()
+                  text = re.sub(r"\s+", " ", " ".join(parts)).strip()
                   if len(text) < 80:
                       raise VerificationUnavailable("PDFから十分な文字を抽出できません（スキャン画像PDFの可能性）")
                   return text[:200000]
@@ -205,7 +205,7 @@ jobs:
               ids = record.get("eventIds") or []
               numeric_id = next((str(value).strip() for value in ids if str(value).strip().isdigit()), "")
               if not numeric_id and record_type == "eventid":
-                  match = re.search(r"\\b(\\d{3,})\\b", code)
+                  match = re.search(r"\b(\d{3,})\b", code)
                   numeric_id = match.group(1) if match else code
               if not code and not title:
                   return []
@@ -288,7 +288,7 @@ jobs:
                       link = (item.findtext("link") or "").strip()
                       result_title = (item.findtext("title") or "").strip()
                       description = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
-                      description = re.sub(r"\\s+", " ", description).strip()
+                      description = re.sub(r"\s+", " ", description).strip()
                       if not is_official(link):
                           continue
                       identity_text = (result_title + " " + description).casefold()
@@ -352,6 +352,8 @@ jobs:
 
                       for result in results:
                           link = result.get("url", "").strip()
+                          if link.startswith("//"):
+                              link = "https:" + link
                           parsed_link = urlparse(link)
                           if "duckduckgo.com" in (parsed_link.hostname or ""):
                               redirect = parse_qs(parsed_link.query).get("uddg", [])
