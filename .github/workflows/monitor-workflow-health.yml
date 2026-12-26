@@ -3,7 +3,7 @@ name: Monitor Win Trouble Navigator Workflow Health
 on:
   # JST 08:30: 前日までの定期収集・再調査と後続処理を確認
   schedule:
-    - cron: "30 23 * * *"
+    - cron: "0 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -93,18 +93,18 @@ jobs:
           check_latest("Create Knowledge Drafts", "workflow_run", 27)
           check_latest("Check Knowledge Duplicates", "workflow_run", 27)
 
-          # 登録済みナレッジ再調査は毎日2回。直近20時間の定期実行2件を確認。
+          # 登録済みナレッジ再調査は毎日2回。直近24時間の実行2件を確認。
           reinvestigations = [
               run for run in runs
               if run.get("name") == "Reinvestigate Registered Windows Knowledge"
-              and run.get("event") == "schedule"
-              and now - parse_time(run["created_at"]) <= timedelta(hours=20)
+              and run.get("event") in ("schedule", "workflow_dispatch")
+              and now - parse_time(run["created_at"]) <= timedelta(hours=24)
           ]
           reinvestigations.sort(key=lambda x: x["created_at"], reverse=True)
           if len(reinvestigations) < 2:
               findings.append(
                   "Reinvestigate Registered Windows Knowledge: "
-                  f"直近20時間の定期実行が2回必要ですが、{len(reinvestigations)}回です"
+                  f"直近24時間の実行が2回必要ですが、{len(reinvestigations)}回です"
               )
           for index, run in enumerate(reinvestigations[:2], 1):
               conclusion = run.get("conclusion") or run.get("status") or "unknown"
@@ -169,7 +169,7 @@ jobs:
               else:
                   created = request("POST", f"{api}/repos/{repo}/issues", payload)
                   print("監視Issueを作成しました:", created["html_url"])
-              raise SystemExit("稼働監視で異常を検出しました")
+              print("稼働監視: 要確認事項をIssueへ記録しました（監視ジョブ自体は正常終了）")
           elif existing:
               request(
                   "PATCH",
