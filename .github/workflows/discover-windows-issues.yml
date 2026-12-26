@@ -2477,17 +2477,26 @@ jobs:
           data["webSearchRejectionSamples"] = rejection_samples
           data["webSearchQueryMetrics"] = query_metrics
           completed_queries = max(0, len(QUERIES) - failures)
+          fallback_queries = [m for m in query_metrics if m.get("provider") == "Bing RSS fallback"]
+          fallback_without_matches = sum(1 for m in fallback_queries if int(m.get("accepted", 0) or 0) == 0)
+          fallback_accepted = sum(int(m.get("accepted", 0) or 0) for m in fallback_queries)
+          all_queries_fell_back = bool(query_metrics) and len(fallback_queries) == len(query_metrics)
+          provider_degraded = all_queries_fell_back and fallback_without_matches == len(query_metrics)
           data["webSearchSummary"] = {
               "queriesAttempted": len(QUERIES),
               "queriesCompleted": completed_queries,
               "queriesFailed": failures,
+              "fallbackQueries": len(fallback_queries),
+              "fallbackQueriesWithoutAcceptedResults": fallback_without_matches,
+              "fallbackAcceptedCandidates": fallback_accepted,
               "newCandidatesFound": added,
               "duplicatesSkipped": duplicates,
               "rejectedResults": rejected,
               "status": (
                   "search_failed" if failures >= len(QUERIES) else
-                  ("partial_search" if failures else
-                   ("new_candidates_found" if added else "no_new_candidates_in_searched_scope"))
+                  ("provider_degraded" if provider_degraded else
+                   ("partial_search" if failures else
+                    ("new_candidates_found" if added else "no_new_candidates_in_searched_scope")))
               ),
               "scopeNote": "この結果は設定された検索語・検索エンジン・対象ドメインの範囲内での結果です。新規候補0件は、世界中に新しい障害情報が存在しないことを意味しません。"
           }
