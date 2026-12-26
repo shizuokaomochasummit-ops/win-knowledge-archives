@@ -1,0 +1,125 @@
+name: Quick Discovery Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quick-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check repository data and search providers
+        id: diagnostics
+        run: |
+          python - <<'PY'
+          import concurrent.futures
+          import json
+          import re
+          import time
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+
+          report = {
+              "testMode": "quick",
+              "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+              "searchChecks": [],
+              "dataChecks": [],
+              "notes": [
+                  "この試験は検索経路の疎通と既存JSONの整合性を短時間で確認します。",
+                  "正式ナレッジ・候補データは変更しません。"
+              ]
+          }
+
+          files = [
+              "data/discovery-candidates.json",
+              "data/windows/knowledge.json",
+              "data/windows/rejected-knowledge.json"
+          ]
+          for name in files:
+              item = {"file": name, "status": "missing"}
+              path = Path(name)
+              if path.exists():
+                  try:
+                      parsed = json.loads(path.read_text(encoding="utf-8"))
+                      item["status"] = "valid_json"
+                      item["topLevelType"] = type(parsed).__name__
+                      if isinstance(parsed, dict):
+                          item["candidateCount"] = len(parsed.get("candidates", [])) if isinstance(parsed.get("candidates"), list) else None
+                          item["knowledgeCount"] = len(parsed.get("knowledge", [])) if isinstance(parsed.get("knowledge"), list) else None
+                  except Exception as exc:
+                      item["status"] = "invalid_json"
+                      item["error"] = str(exc)[:300]
+              report["dataChecks"].append(item)
+
+          queries = [
+              'site:learn.microsoft.com/en-us/windows "known issues" Windows',
+              'site:support.dell.com Windows error code support'
+          ]
+
+          def check_provider(provider, query):
+              started = time.monotonic()
+              result = {
+                  "provider": provider,
+                  "query": query,
+                  "status": "failed",
+                  "httpStatus": None,
+                  "resultCount": 0,
+                  "elapsedSeconds": None
+              }
+              try:
+                  if provider == "DuckDuckGo HTML":
+                      url = "https://html.duckduckgo.com/html/?" + urlencode({"q": query})
+                      headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"}
+                  else:
+                      url = "https://www.bing.com/search?" + urlencode({"q": query, "format": "rss"})
+                      headers = {"User-Agent": "WinTroubleNavigatorQuickTest/1.0", "Accept": "application/rss+xml,application/xml,text/xml"}
+                  request = Request(url, headers=headers)
+                  with urlopen(request, timeout=6) as response:
+                      raw = response.read(512 * 1024)
+                      result["httpStatus"] = response.status
+                  if provider == "Bing RSS":
+                      root = ET.fromstring(raw)
+                      result["resultCount"] = len(root.findall(".//item"))
+                  else:
+                      html = raw.decode("utf-8", "replace")
+                      result["resultCount"] = len(re.findall(r'<a[^>]+class=["\\'][^"\\']*result__a', html, re.I))
+                  result["status"] = "success" if result["resultCount"] else "zero_results"
+              except Exception as exc:
+                  result["error"] = str(exc)[:250]
+              result["elapsedSeconds"] = round(time.monotonic() - started, 2)
+              return result
+
+          tasks = [(provider, query) for query in queries for provider in ("DuckDuckGo HTML", "Bing RSS")]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              futures = [pool.submit(check_provider, provider, query) for provider, query in tasks]
+              report["searchChecks"] = [future.result() for future in futures]
+
+          report["finishedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+          report["searchSuccesses"] = sum(x["status"] == "success" for x in report["searchChecks"])
+          report["searchFailures"] = sum(x["status"] == "failed" for x in report["searchChecks"])
+          report["validJsonFiles"] = sum(x["status"] == "valid_json" for x in report["dataChecks"])
+          report["invalidJsonFiles"] = sum(x["status"] == "invalid_json" for x in report["dataChecks"])
+
+          Path("quick-discovery-test-report.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8"
+          )
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Upload quick test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-discovery-test-report
+          path: quick-discovery-test-report.json
+          if-no-files-found: warn
+          retention-days: 14
