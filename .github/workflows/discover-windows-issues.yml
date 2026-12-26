@@ -37,6 +37,8 @@ jobs:
           from html.parser import HTMLParser
           from urllib.parse import urljoin, urlparse, urldefrag
           from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+          import time
 
           SOURCES = [
               {"name": "Microsoft", "type": "microsoft_official",
@@ -430,11 +432,12 @@ jobs:
           failures = []
           source_scan_results = []
 
-          for source in SOURCES:
-              source_url = source["url"]
-              print("調査中:", source["name"], source_url)
-
-              try:
+          def fetch_source_page(source_url):
+              # 一時的な混雑・ゲートウェイ障害は間隔を空けて最大3回再試行する。
+              # 404/403など恒久的・権限系の応答は再試行せず、原因を記録する。
+              retryable = {429, 500, 502, 503, 504}
+              last_error = None
+              for attempt in range(3):
                   request = Request(
                       source_url,
                       headers={
@@ -442,13 +445,30 @@ jobs:
                           "Accept": "text/html,application/xhtml+xml"
                       }
                   )
+                  try:
+                      with urlopen(request, timeout=30) as response:
+                          raw = response.read()
+                          final_url = response.geturl()
+                          charset = response.headers.get_content_charset() or "utf-8"
+                      return raw.decode(charset, errors="replace"), final_url, attempt + 1
+                  except HTTPError as error:
+                      last_error = error
+                      if error.code not in retryable or attempt == 2:
+                          raise
+                  except URLError as error:
+                      last_error = error
+                      if attempt == 2:
+                          raise
+                  time.sleep(2 ** attempt)
+              raise last_error
 
-                  with urlopen(request, timeout=30) as response:
-                      html = response.read().decode(
-                          response.headers.get_content_charset() or "utf-8",
-                          errors="replace"
-                      )
-                      final_url = response.geturl()
+          for source in SOURCES:
+              source_url = source["url"]
+              print("調査中:", source["name"], source_url)
+
+              try:
+                  html, final_url, fetch_attempts = fetch_source_page(source_url)
+                  print("  取得試行回数:", fetch_attempts)
 
                   parser = LinkParser()
                   parser.feed(html)
