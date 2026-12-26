@@ -408,10 +408,12 @@ jobs:
                   if not numeric_id or not re.search(r"(?<!\d)" + re.escape(numeric_id) + r"(?!\d)", body):
                       return False
                   context = " ".join(str(record.get(k, "")) for k in ("manufacturer", "product", "model", "sourceTitle")).casefold()
-                  manufacturer_anchor = "fujitsu" if "fujitsu" in context else ""
+                  # The source URL has already passed the official-domain check.
+                  # Fujitsu manuals may identify PRIMERGY/VROC without repeating the
+                  # Latin string "Fujitsu" in extracted PDF text. Require an exact ID
+                  # plus a product-family anchor; do not require the manufacturer name
+                  # to be repeated in the body when the official host establishes it.
                   product_anchors = [x for x in ("intel vroc", "primergy", "serverview") if x in context]
-                  if manufacturer_anchor and manufacturer_anchor not in normalized_body:
-                      return False
                   if product_anchors and not any(anchor in normalized_body for anchor in product_anchors):
                       return False
                   return True
