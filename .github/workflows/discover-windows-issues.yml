@@ -2322,11 +2322,16 @@ jobs:
               print("検索:", query)
 
               try:
-                  # DuckDuckGoを主経路、失敗時はBing RSSへフォールバック。
-                  # どちらの検索結果も、後段で許可ドメインを必ず照合する。
+                  # 検索プロバイダーごとの成否を分離して記録する。
+                  # 検索結果は後段で許可ドメインを必ず照合する。
                   provider = "DuckDuckGo"
                   results = []
-                  primary_error = ""
+                  current_query_metric["primaryProvider"] = "DuckDuckGo HTML"
+                  current_query_metric["fallbackProvider"] = "Bing RSS"
+                  current_query_metric["primaryStatus"] = "failed"
+                  current_query_metric["fallbackStatus"] = "not_attempted"
+                  current_query_metric["primaryError"] = ""
+                  current_query_metric["fallbackError"] = ""
                   try:
                       params = urlencode({"q": query})
                       search_url = "https://html.duckduckgo.com/html/?" + params
@@ -2346,10 +2351,12 @@ jobs:
                       results = parser.results
                       if not results:
                           raise ValueError("DuckDuckGo returned no parsed results")
+                      current_query_metric["primaryStatus"] = "success"
                   except Exception as primary_exc:
-                      primary_error = str(primary_exc)[:160]
-                      print("  DuckDuckGo失敗、Bing RSSへ切替:", primary_error)
+                      current_query_metric["primaryError"] = str(primary_exc)[:160]
+                      print("  DuckDuckGo失敗、Bing RSSへ切替:", current_query_metric["primaryError"])
                       provider = "Bing RSS fallback"
+                      current_query_metric["fallbackStatus"] = "failed"
                       params = urlencode({"q": query, "format": "rss"})
                       search_url = "https://www.bing.com/search?" + params
                       request = Request(
@@ -2359,21 +2366,28 @@ jobs:
                               "Accept": "application/rss+xml,application/xml,text/xml"
                           }
                       )
-                      with urlopen(request, timeout=10) as response:
-                          raw = response.read(512 * 1024 + 1)
-                      if len(raw) > 512 * 1024:
-                          raise ValueError("Bing RSS result exceeded 512KB")
-                      root = ET.fromstring(raw)
-                      results = [
-                          {
-                              "title": entry.findtext("title") or "",
-                              "url": entry.findtext("link") or "",
-                              "snippet": entry.findtext("description") or ""
-                          }
-                          for entry in root.findall(".//item")
-                      ]
+                      try:
+                          with urlopen(request, timeout=10) as response:
+                              raw = response.read(512 * 1024 + 1)
+                          if len(raw) > 512 * 1024:
+                              raise ValueError("Bing RSS result exceeded 512KB")
+                          root = ET.fromstring(raw)
+                          results = [
+                              {
+                                  "title": entry.findtext("title") or "",
+                                  "url": entry.findtext("link") or "",
+                                  "snippet": entry.findtext("description") or ""
+                              }
+                              for entry in root.findall(".//item")
+                          ]
+                          current_query_metric["fallbackStatus"] = "success"
+                      except Exception as fallback_exc:
+                          current_query_metric["fallbackError"] = str(fallback_exc)[:160]
+                          current_query_metric["searchStatus"] = "all_providers_failed"
+                          raise
                   current_query_metric["provider"] = provider
-                  current_query_metric["primaryProviderError"] = primary_error
+                  current_query_metric["resultsReturned"] = len(results)
+                  current_query_metric["searchStatus"] = "results_returned" if results else "provider_returned_zero_results"
                   found = 0
 
                   for entry in results:
@@ -2477,16 +2491,28 @@ jobs:
           data["webSearchRejectionSamples"] = rejection_samples
           data["webSearchQueryMetrics"] = query_metrics
           completed_queries = max(0, len(QUERIES) - failures)
-          fallback_queries = [m for m in query_metrics if m.get("provider") == "Bing RSS fallback"]
+          fallback_queries = [m for m in query_metrics if m.get("fallbackStatus") in ("success", "failed")]
+          fallback_successes = sum(1 for m in query_metrics if m.get("fallbackStatus") == "success")
+          fallback_failures = sum(1 for m in query_metrics if m.get("fallbackStatus") == "failed")
+          primary_successes = sum(1 for m in query_metrics if m.get("primaryStatus") == "success")
+          primary_failures = sum(1 for m in query_metrics if m.get("primaryStatus") == "failed")
+          all_provider_failures = sum(1 for m in query_metrics if m.get("searchStatus") == "all_providers_failed")
           fallback_without_matches = sum(1 for m in fallback_queries if int(m.get("accepted", 0) or 0) == 0)
           fallback_accepted = sum(int(m.get("accepted", 0) or 0) for m in fallback_queries)
           all_queries_fell_back = bool(query_metrics) and len(fallback_queries) == len(query_metrics)
-          provider_degraded = all_queries_fell_back and fallback_without_matches == len(query_metrics)
+          provider_degraded = all_queries_fell_back and fallback_successes == 0
           data["webSearchSummary"] = {
               "queriesAttempted": len(QUERIES),
               "queriesCompleted": completed_queries,
               "queriesFailed": failures,
-              "fallbackQueries": len(fallback_queries),
+              "primaryProvider": "DuckDuckGo HTML",
+              "primarySuccesses": primary_successes,
+              "primaryFailures": primary_failures,
+              "fallbackProvider": "Bing RSS",
+              "fallbackAttempts": len(fallback_queries),
+              "fallbackSuccesses": fallback_successes,
+              "fallbackFailures": fallback_failures,
+              "allProvidersFailed": all_provider_failures,
               "fallbackQueriesWithoutAcceptedResults": fallback_without_matches,
               "fallbackAcceptedCandidates": fallback_accepted,
               "newCandidatesFound": added,
@@ -2509,7 +2535,8 @@ jobs:
           print("新規Web候補:", added)
           print("除外Web候補:", rejected)
           print("重複候補:", duplicates)
-          print("検索失敗:", failures)
+          print("全検索経路失敗:", failures)
+          print("検索経路別:", json.dumps(data["webSearchSummary"], ensure_ascii=False))
           print("情報源別採用件数:", dict(source_counts))
           print("除外理由別件数:")
 
