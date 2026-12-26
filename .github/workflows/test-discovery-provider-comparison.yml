@@ -166,28 +166,6 @@ jobs:
               except Exception as e:
                   return {"provider":provider,"httpStatus":None,"results":[],"elapsedMs":round((time.monotonic()-started)*1000),"error":str(e)[:180]}
 
-          tasks=[]
-          with ThreadPoolExecutor(max_workers=4) as pool:
-              for q in QUERIES:
-                  for provider in ["DuckDuckGo HTML","Bing RSS"]:
-                      tasks.append(pool.submit(fetch,provider,q["q"]))
-              fetched=[f.result() for f in as_completed(tasks)]
-
-          report={"test":"discovery_provider_comparison","classifierSnapshot":CLASSIFIER_VERSION,
-              "note":"候補採用率は本番classify()のスナップショットによる機械判定。人手で確認した真の適合率ではない。各プロバイダー最大5件。正式データ・候補ファイルは変更しない。",
-              "queries":[],"providers":{},"uniqueAcrossProviders":{}}
-          by_key={(x["provider"],x["results"][0].get("_query","") if x["results"] else ""):x for x in []}
-          all_unique={}
-          for q in QUERIES:
-              qrow={"id":q["id"],"query":q["q"],"allowedDomains":q["domains"],"providers":{}}
-              for provider in ["DuckDuckGo HTML","Bing RSS"]:
-                  # Each task is uniquely matched by provider/query; attach query using a second deterministic fetch-result map.
-                  pass
-              report["queries"].append(qrow)
-
-          # Map results by stable submission order: futures complete out of order, so repeat via keyed task metadata.
-          # Re-run matching is avoided; construct keyed results from captured future metadata above.
-          # The keyed collection below is populated in a separate bounded pass to preserve exact query association.
           keyed=[]
           with ThreadPoolExecutor(max_workers=4) as pool:
               future_map={}
@@ -198,8 +176,6 @@ jobs:
                   q,provider=future_map[fut]
                   keyed.append((q,provider,fut.result()))
 
-          # Use the second pass only if the initial parallel fetches completed; this report flags it explicitly.
-          report["repeatFetchForKeying"]=True
           provider_totals={p:{"requests":0,"httpSuccesses":0,"failures":0,"rawResults":0,"validHttps":0,"domainMatches":0,"uniqueUrls":0,"accepted":0,"rejections":{},"elapsedMs":0} for p in ["DuckDuckGo HTML","Bing RSS"]}
           seen_by_provider={p:set() for p in provider_totals}
           cross_provider={}
