@@ -1,0 +1,109 @@
+name: Audit Registered Knowledge Provenance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 11 * * 6"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-knowledge-provenance-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit registered source metadata without modifying knowledge
+        run: |
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          from datetime import datetime, timezone
+          p = Path("data/windows/knowledge.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          records = data.get("knowledge", [])
+          official_microsoft = ("learn.microsoft.com", "support.microsoft.com")
+          official_manufacturer = (
+              "jp.fujitsu.com", "fujitsu.com", "fmworld.net", "dell.com",
+              "hp.com", "hpe.com", "lenovo.com", "nec.com", "nec.co.jp",
+              "dynabook.com", "buffalo.jp", "iodata.jp", "synology.com",
+              "qnap.com", "asus.com", "acer.com", "panasonic.com",
+              "vaio.com", "se.com", "canon.jp", "epson.jp", "brother.co.jp"
+          )
+          def host_of(value):
+              m = re.match(r"^https?://([^/:?#]+)", str(value or ""), re.I)
+              return m.group(1).lower() if m else ""
+          def domain_matches(host, domains):
+              return any(host == d or host.endswith("." + d) for d in domains)
+          findings = []
+          counts = {
+              "total": len(records), "missingSourceUrl": 0,
+              "missingSourceType": 0, "missingCollectionMethod": 0,
+              "unclassifiedSourceType": 0, "sourceTypeHostMismatch": 0,
+              "invalidSourceUrl": 0, "officialMicrosoftHost": 0,
+              "officialManufacturerHost": 0, "otherHost": 0
+          }
+          for r in records:
+              url = r.get("sourceUrl", "")
+              host = host_of(url)
+              st = r.get("sourceType", "")
+              method = r.get("collectionMethod", "")
+              issues = []
+              if not url:
+                  counts["missingSourceUrl"] += 1; issues.append("source_url_missing")
+              elif not host:
+                  counts["invalidSourceUrl"] += 1; issues.append("source_url_invalid")
+              elif domain_matches(host, official_microsoft):
+                  counts["officialMicrosoftHost"] += 1
+              elif domain_matches(host, official_manufacturer):
+                  counts["officialManufacturerHost"] += 1
+              else:
+                  counts["otherHost"] += 1; issues.append("host_not_in_official_allowlist")
+              if not st:
+                  counts["missingSourceType"] += 1; issues.append("source_type_missing")
+              elif st == "web_unclassified":
+                  counts["unclassifiedSourceType"] += 1; issues.append("source_type_unclassified")
+              if not method:
+                  counts["missingCollectionMethod"] += 1; issues.append("collection_method_unknown")
+              host_is_ms = domain_matches(host, official_microsoft)
+              host_is_vendor = domain_matches(host, official_manufacturer)
+              if (st == "microsoft_official" and not host_is_ms) or (st == "manufacturer_official" and not host_is_vendor):
+                  counts["sourceTypeHostMismatch"] += 1; issues.append("source_type_host_mismatch")
+              if issues:
+                  findings.append({
+                      "id": r.get("id"), "type": r.get("type"),
+                      "title": r.get("title"), "code": r.get("code"),
+                      "manufacturer": r.get("manufacturer", ""),
+                      "sourceUrl": url, "sourceHost": host,
+                      "sourceType": st, "sourceLabel": r.get("sourceLabel", ""),
+                      "collectionMethod": method, "issues": issues
+                  })
+          report = {
+              "generatedAt": datetime.now(timezone.utc).isoformat(),
+              "knowledgeUpdatedAt": data.get("updatedAt"),
+              "scope": "metadata-only; no formal knowledge records modified; URL reachability and original discovery route are not inferred",
+              "counts": counts,
+              "findingsCount": len(findings),
+              "findings": findings
+          }
+          out = Path("data/formal-source-provenance-audit.json")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(counts, ensure_ascii=False, indent=2))
+          print("findings:", len(findings))
+          PY
+      - name: Commit audit report
+        run: |
+          if git diff --quiet -- data/formal-source-provenance-audit.json; then
+            echo "No provenance audit report changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/formal-source-provenance-audit.json
+          git commit -m "Add registered knowledge provenance audit report"
+          git push
