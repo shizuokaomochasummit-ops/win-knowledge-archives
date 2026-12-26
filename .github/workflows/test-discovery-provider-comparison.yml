@@ -148,7 +148,26 @@ jobs:
                   if not title_has_code and not has_known: return False,"nonofficial_without_specific_title"
               return True,"web_issue_candidate_unverified"
 
-          def fetch(provider, query, domains):
+          EXA_QUERIES = {
+              "stop_code": "Microsoft Learn official Windows bug check code reference and individual documentation for Windows stop codes such as 0x0000007B INACCESSIBLE_BOOT_DEVICE. Find the reference list and specific code explanations.",
+              "event_id": "Microsoft official Windows Event Viewer System event ID reference and documented event descriptions, including Kernel-Power, WHEA-Logger, Disk and Ntfs events.",
+              "windows_update_kb": "Microsoft Windows 11 release health known issues and notifications for cumulative updates, including KB numbers, symptoms, affected versions and resolved status.",
+              "manufacturer_raid": "Dell official PERC RAID controller documentation for Windows Server, virtual disk degraded status, predictive failure messages, controller event log messages and diagnostic codes."
+          }
+
+          def is_official_reference(title, url, stype):
+              if stype not in ("microsoft_official", "manufacturer_official"):
+                  return False
+              value=(title+" "+url).lower()
+              signals=[
+                  "bug check code reference", "bug check", "event identifiers",
+                  "event id", "event viewer", "release health", "known issues",
+                  "virtual disk degraded", "predictive failure", "perc",
+                  "error code reference", "device manager error codes"
+              ]
+              return any(x in value for x in signals)
+
+          def fetch(provider, query, domains, query_id):
               started=time.monotonic()
               try:
                   if provider=="DuckDuckGo HTML":
@@ -160,7 +179,7 @@ jobs:
                   elif provider=="Exa Search":
                       if not __import__('os').environ.get('EXA_API_KEY'):
                           raise RuntimeError("missing_EXA_API_KEY_secret")
-                      payload=json.dumps({"query":query.replace('site:learn.microsoft.com/en-us/windows-hardware/drivers/debugger ', '').replace('site:learn.microsoft.com/en-us/windows ', '').replace('site:learn.microsoft.com/en-us/windows/release-health ', '').replace('site:dell.com/support/kbdoc ', ''),"type":"auto","numResults":5,"includeDomains":domains,"contents":{"highlights":True}}).encode()
+                      payload=json.dumps({"query":EXA_QUERIES[query_id],"type":"auto","numResults":5,"includeDomains":domains,"contents":{"highlights":True}}).encode()
                       req=Request("https://api.exa.ai/search",data=payload,headers={"Content-Type":"application/json","x-api-key":__import__('os').environ['EXA_API_KEY'],"Accept":"application/json"},method="POST")
                       with urlopen(req,timeout=15) as r: raw=r.read(1024*1024+1); status=r.status
                       if len(raw)>1024*1024: raise ValueError("response_over_1MB")
@@ -186,7 +205,7 @@ jobs:
               future_map={}
               for q in QUERIES:
                   for provider in ["DuckDuckGo HTML","Bing RSS","Exa Search"]:
-                      future_map[pool.submit(fetch,provider,q["q"],q["domains"])]=(q,provider)
+                      future_map[pool.submit(fetch,provider,q["q"],q["domains"],q["id"])]=(q,provider)
               for fut in as_completed(future_map):
                   q,provider=future_map[fut]
                   keyed.append((q,provider,fut.result()))
@@ -201,7 +220,7 @@ jobs:
               elif res["httpStatus"] and 200<=res["httpStatus"]<300: total["httpSuccesses"]+=1
               if res.get("resultStatus")=="zero_results": total.setdefault("zeroResultResponses",0); total["zeroResultResponses"]+=1
               total["rawResults"]+=len(raw)
-              row={"httpStatus":res["httpStatus"],"error":res["error"],"elapsedMs":res["elapsedMs"],"rawResultCount":len(raw),"validHttps":0,"domainMatches":0,"accepted":0,"rejections":{},"samples":[],"rawSamples":[]}
+              row={"httpStatus":res["httpStatus"],"error":res["error"],"elapsedMs":res["elapsedMs"],"rawResultCount":len(raw),"validHttps":0,"domainMatches":0,"accepted":0,"referenceResources":0,"referenceResourceSamples":[],"rejections":{},"samples":[],"rawSamples":[]}
               local_urls=set()
               for item in raw:
                   title=" ".join((item.get("title") or "").split()); url=(item.get("url") or "").strip(); snippet=" ".join((item.get("snippet") or "").split())
@@ -221,6 +240,10 @@ jobs:
                           else:
                               local_urls.add(normalized)
                               stype=source_type(host,urlparse(url).path)
+                              if is_official_reference(title,url,stype):
+                                  row["referenceResources"]+=1
+                                  if len(row["referenceResourceSamples"])<5:
+                                      row["referenceResourceSamples"].append({"title":title[:180],"url":url[:300],"sourceType":stype})
                               accepted,why=classify(title,snippet,url,stype)
                               if accepted:
                                   row["accepted"]+=1; total["accepted"]+=1
