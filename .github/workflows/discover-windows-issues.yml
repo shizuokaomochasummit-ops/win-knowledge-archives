@@ -2263,11 +2263,18 @@ jobs:
           rejection_reasons = Counter()
           rejection_samples = {}
           source_counts = Counter()
+          query_metrics = []
+          current_query_metric = None
 
           def record_rejection(reason, title, url):
               global rejected
               rejected += 1
               rejection_reasons[reason] += 1
+              if current_query_metric is not None:
+                  current_query_metric["rejected"] += 1
+                  current_query_metric["rejectionReasons"][reason] = current_query_metric["rejectionReasons"].get(reason, 0) + 1
+                  if len(current_query_metric["samples"]) < 3:
+                      current_query_metric["samples"].append({"reason": reason, "title": title[:160], "url": url[:350]})
 
               samples = rejection_samples.setdefault(reason, [])
 
@@ -2280,6 +2287,16 @@ jobs:
           for query_info in QUERIES:
               query = query_info["q"]
               allowed_domains = query_info["domains"]
+              current_query_metric = {
+                  "query": query,
+                  "allowedDomains": allowed_domains,
+                  "resultsSeen": 0,
+                  "accepted": 0,
+                  "rejected": 0,
+                  "rejectionReasons": {},
+                  "samples": []
+              }
+              query_metrics.append(current_query_metric)
 
               print("検索:", query)
 
@@ -2306,6 +2323,7 @@ jobs:
                   found = 0
 
                   for entry in root.findall(".//item"):
+                      current_query_metric["resultsSeen"] += 1
                       title = entry.findtext("title") or ""
                       url = entry.findtext("link") or ""
                       snippet = entry.findtext("description") or ""
@@ -2376,6 +2394,7 @@ jobs:
                       added += 1
                       found += 1
                       source_counts[source_type] += 1
+                      current_query_metric["accepted"] += 1
 
                       if found >= 5:
                           break
@@ -2397,6 +2416,7 @@ jobs:
           data["webSearchSourceCounts"] = dict(source_counts)
           data["webSearchRejectionReasons"] = dict(rejection_reasons)
           data["webSearchRejectionSamples"] = rejection_samples
+          data["webSearchQueryMetrics"] = query_metrics
           completed_queries = max(0, len(QUERIES) - failures)
           data["webSearchSummary"] = {
               "queriesAttempted": len(QUERIES),
