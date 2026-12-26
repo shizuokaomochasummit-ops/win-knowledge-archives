@@ -454,11 +454,13 @@ jobs:
                       return raw.decode(charset, errors="replace"), final_url, attempt + 1
                   except HTTPError as error:
                       last_error = error
+                      error.fetch_attempts = attempt + 1
                       print(f"  取得失敗: 試行{attempt + 1}/3, HTTP {error.code}: {error.reason}")
                       if error.code not in retryable or attempt == 2:
                           raise
                   except URLError as error:
                       last_error = error
+                      error.fetch_attempts = attempt + 1
                       print(f"  接続失敗: 試行{attempt + 1}/3, {error.reason}")
                       if attempt == 2:
                           raise
@@ -557,16 +559,19 @@ jobs:
 
               except Exception as error:
                   message = str(error)[:300]
+                  attempts = int(getattr(error, "fetch_attempts", 1))
                   failures.append({
                       "source": source["name"],
                       "url": source_url,
+                      "attempts": attempts,
                       "error": message
                   })
                   source_scan_results.append({
                       "source": source["name"], "url": source_url,
-                      "status": "fetch_failed", "error": message
+                      "status": "fetch_failed", "fetchAttempts": attempts,
+                      "error": message
                   })
-                  print("  取得できませんでした:", message)
+                  print(f"  取得できませんでした（{attempts}/3回試行）:", message)
 
           # 検索エンジンの結果に依存せず、障害症状や診断コードを含む
           # メーカー公式の具体的なサポート記事を直接候補に追加する。
