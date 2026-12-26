@@ -13,6 +13,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate embedded audit Python syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          lines = Path(".github/workflows/audit-formal-source-provenance.yml").read_text(encoding="utf-8").splitlines()
+          starts = [i for i, line in enumerate(lines) if line.strip() == "python - <<'PY'"]
+          start = starts[-1]
+          end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "PY")
+          code_lines = [line[10:] if line.startswith("          ") else line for line in lines[start + 1:end]]
+          compile("\n".join(code_lines), "formal-source-provenance-audit.py", "exec")
+          print("Embedded audit Python syntax: OK")
+          PY
+
       - name: Audit formal Windows knowledge source provenance
         id: audit
         run: |
@@ -99,9 +112,9 @@ jobs:
               if secondary_issues:
                   counts["secondary_non_official_or_unrecognized_urls"] += 1
 
-              label_lower = label.lower()
-          label_claims_official = (("公式" in label and "非公式" not in label) or ("official" in label_lower and "unofficial" not in label_lower))
-          label_conflict = (stype == "web_unclassified" and label_claims_official)
+                  label_lower = label.lower()
+              label_claims_official = (("公式" in label and "非公式" not in label) or ("official" in label_lower and "unofficial" not in label_lower))
+              label_conflict = (stype == "web_unclassified" and label_claims_official)
               if label_conflict:
                   counts["source_label_conflicts"] += 1
 
