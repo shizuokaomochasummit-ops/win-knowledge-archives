@@ -162,9 +162,9 @@ jobs:
                       if len(raw)>512*1024: raise ValueError("response_over_512KB")
                       root=ET.fromstring(raw)
                       results=[{"title":e.findtext("title") or "","url":e.findtext("link") or "","snippet":e.findtext("description") or ""} for e in root.findall(".//item")]
-                  return {"provider":provider,"httpStatus":status,"results":results[:5],"elapsedMs":round((time.monotonic()-started)*1000),"error":""}
+                  return {"provider":provider,"httpStatus":status,"results":results[:5],"elapsedMs":round((time.monotonic()-started)*1000),"error":"","resultStatus":"success" if results else "zero_results"}
               except Exception as e:
-                  return {"provider":provider,"httpStatus":None,"results":[],"elapsedMs":round((time.monotonic()-started)*1000),"error":str(e)[:180]}
+                  return {"provider":provider,"httpStatus":None,"results":[],"elapsedMs":round((time.monotonic()-started)*1000),"error":str(e)[:180],"resultStatus":"error"}
 
           report={"test":"discovery_provider_comparison","classifierSnapshot":CLASSIFIER_VERSION,
               "note":"候補採用率は本番classify()のスナップショットによる機械判定。人手で確認した真の適合率ではない。各プロバイダー最大5件。正式データ・候補ファイルは変更しない。",
@@ -188,12 +188,15 @@ jobs:
               total["requests"]+=1; total["elapsedMs"]+=res["elapsedMs"]
               if res["error"]: total["failures"]+=1
               elif res["httpStatus"] and 200<=res["httpStatus"]<300: total["httpSuccesses"]+=1
+              if res.get("resultStatus")=="zero_results": total.setdefault("zeroResultResponses",0); total["zeroResultResponses"]+=1
               total["rawResults"]+=len(raw)
-              row={"httpStatus":res["httpStatus"],"error":res["error"],"elapsedMs":res["elapsedMs"],"rawResultCount":len(raw),"validHttps":0,"domainMatches":0,"accepted":0,"rejections":{},"samples":[]}
+              row={"httpStatus":res["httpStatus"],"error":res["error"],"elapsedMs":res["elapsedMs"],"rawResultCount":len(raw),"validHttps":0,"domainMatches":0,"accepted":0,"rejections":{},"samples":[],"rawSamples":[]}
               local_urls=set()
               for item in raw:
                   title=" ".join((item.get("title") or "").split()); url=(item.get("url") or "").strip(); snippet=" ".join((item.get("snippet") or "").split())
                   reason=None
+                  if len(row["rawSamples"])<5:
+                      row["rawSamples"].append({"title":title[:180],"url":url[:300],"host":(urlparse(url).hostname or "").lower(),"snippet":snippet[:240]})
                   if not title: reason="empty_title"
                   elif not valid_url(url): reason="invalid_or_blocked_url"
                   else:
