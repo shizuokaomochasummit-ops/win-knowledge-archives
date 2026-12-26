@@ -202,9 +202,14 @@ jobs:
           if len(snapshots) >= 3:
               prior = snapshots[-14:]
               names = set(source_metrics)
+              prior_names = set()
               for snapshot in prior:
-                  names.update(snapshot.get("discovery", {}).get("sourceMetrics", {}).keys())
-              for name in sorted(names):
+                  previous_sources = snapshot.get("discovery", {}).get("sourceMetrics", {})
+                  prior_names.update(previous_sources.keys())
+              # 過去に監視していた情報源自体が現行設定から消えた場合も検知する。
+              for name in sorted(prior_names - set(source_metrics)):
+                  warnings.append(f"{name}: 過去の監視対象情報源が今回の収集結果に存在しません")
+              for name in sorted(names | prior_names):
                   old_values = [
                       int(s.get("discovery", {}).get("sourceMetrics", {}).get(name, {}).get("linksChecked", 0) or 0)
                       for s in prior
@@ -218,6 +223,26 @@ jobs:
                   # 候補数の増減ではなく、ページ内リンクを読めているかを比較する。
                   if baseline >= 8 and now_links < max(2, baseline * 0.25):
                       warnings.append(f"{name}: 確認リンク数が過去中央値から大幅低下（現在 {now_links} / 基準中央値 {baseline:g}）")
+
+              # 本文抽出率も情報源別に比較。候補件数の増減とは分離する。
+              review_names = set(review_by_source)
+              prior_review_names = set()
+              for snapshot in prior:
+                  prior_review_names.update(snapshot.get("review", {}).get("sourceMetrics", {}).keys())
+              for name in sorted(prior_review_names - review_names):
+                  notes.append(f"{name}: 今回の審査結果に情報源別の記録がありません（候補がなかった可能性もあるため要確認）")
+              for name in sorted(review_names & prior_review_names):
+                  rates = []
+                  for snapshot in prior:
+                      previous = snapshot.get("review", {}).get("sourceMetrics", {}).get(name)
+                      if previous and int(previous.get("items", 0) or 0) > 0:
+                          rates.append(int(previous.get("withSections", 0) or 0) / int(previous["items"]))
+                  current_review = review_by_source[name]
+                  if len(rates) >= 3 and current_review["items"] >= 2:
+                      baseline_rate = statistics.median(rates)
+                      current_rate = current_review["withSections"] / current_review["items"]
+                      if baseline_rate >= 0.7 and current_rate < baseline_rate * 0.5:
+                          warnings.append(f"{name}: 本文セクション抽出率が過去中央値から大幅低下（現在 {current_rate:.0%} / 基準 {baseline_rate:.0%}）")
           else:
               notes.append(f"品質基準値を蓄積中です（過去記録 {len(snapshots)}回、比較開始には3回必要）")
 
