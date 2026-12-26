@@ -1,0 +1,186 @@
+name: Monitor Win Trouble Navigator Workflow Health
+
+on:
+  # JST 08:30: 前日までの定期収集・再調査と後続処理を確認
+  schedule:
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  issues: write
+
+concurrency:
+  group: win-trouble-navigator-health-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check scheduled and chained workflow health
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          API_URL: ${{ github.api_url }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+
+          repo = os.environ["REPOSITORY"]
+          api = os.environ["API_URL"].rstrip("/")
+          token = os.environ["GH_TOKEN"]
+          now = datetime.now(timezone.utc)
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": "Bearer " + token,
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "WinTroubleNavigator-HealthMonitor"
+          }
+
+          def request(method, url, payload=None):
+              data = json.dumps(payload).encode("utf-8") if payload is not None else None
+              req = Request(url, data=data, headers=headers, method=method)
+              with urlopen(req, timeout=30) as response:
+                  raw = response.read()
+                  return json.loads(raw.decode("utf-8")) if raw else {}
+
+          runs = request(
+              "GET",
+              f"{api}/repos/{repo}/actions/runs?per_page=100"
+          ).get("workflow_runs", [])
+
+          def parse_time(value):
+              return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+          findings = []
+          report = []
+
+          def check_latest(name, event, max_age_hours):
+              matches = [
+                  run for run in runs
+                  if run.get("name") == name
+                  and run.get("event") == event
+                  and now - parse_time(run["created_at"]) <= timedelta(hours=max_age_hours)
+              ]
+              matches.sort(key=lambda x: x["created_at"], reverse=True)
+              if not matches:
+                  findings.append(
+                      f"{name}: 過去{max_age_hours}時間以内の {event} 実行がありません"
+                  )
+                  report.append((name, "MISSING", "対象期間内の実行なし"))
+                  return
+              run = matches[0]
+              conclusion = run.get("conclusion") or run.get("status") or "unknown"
+              if run.get("status") != "completed" or run.get("conclusion") != "success":
+                  findings.append(
+                      f"{name}: 最新実行が正常終了していません "
+                      f"(status={run.get('status')}, conclusion={run.get('conclusion')}) "
+                      f"{run.get('html_url', '')}"
+                  )
+              report.append((name, conclusion.upper(), run.get("html_url", "")))
+
+          # 日次の新規収集と、そこから連鎖する4工程を確認。
+          check_latest("Discover Windows and Manufacturer Issues", "schedule", 27)
+          check_latest("Fetch Windows Issue Details", "workflow_run", 27)
+          check_latest("Check Review Queue", "workflow_run", 27)
+          check_latest("Create Knowledge Drafts", "workflow_run", 27)
+          check_latest("Check Knowledge Duplicates", "workflow_run", 27)
+
+          # 登録済みナレッジ再調査は毎日2回。直近20時間の定期実行2件を確認。
+          reinvestigations = [
+              run for run in runs
+              if run.get("name") == "Reinvestigate Registered Windows Knowledge"
+              and run.get("event") == "schedule"
+              and now - parse_time(run["created_at"]) <= timedelta(hours=20)
+          ]
+          reinvestigations.sort(key=lambda x: x["created_at"], reverse=True)
+          if len(reinvestigations) < 2:
+              findings.append(
+                  "Reinvestigate Registered Windows Knowledge: "
+                  f"直近20時間の定期実行が2回必要ですが、{len(reinvestigations)}回です"
+              )
+          for index, run in enumerate(reinvestigations[:2], 1):
+              conclusion = run.get("conclusion") or run.get("status") or "unknown"
+              if run.get("status") != "completed" or run.get("conclusion") != "success":
+                  findings.append(
+                      "Reinvestigate Registered Windows Knowledge: "
+                      f"直近の定期実行{index}件目が正常終了していません "
+                      f"(status={run.get('status')}, conclusion={run.get('conclusion')}) "
+                      f"{run.get('html_url', '')}"
+                  )
+              report.append((
+                  f"Reinvestigation scheduled run #{index}",
+                  conclusion.upper(),
+                  run.get("html_url", "")
+              ))
+
+          title = "[自動監視] Win Trouble Navigator 稼働異常"
+          lines = [
+              "## Win Trouble Navigator 自動稼働監視",
+              "",
+              f"- 確認日時 (UTC): {now.isoformat()}",
+              f"- リポジトリ: {repo}",
+              "",
+              "### 実行状況"
+          ]
+          for name, status, url in report:
+              suffix = f" — {url}" if url else ""
+              lines.append(f"- **{status}** {name}{suffix}")
+
+          if findings:
+              lines.extend(["", "### 要確認事項"])
+              lines.extend(f"- {item}" for item in findings)
+              lines.extend([
+                  "",
+                  "このIssueは自動監視が異常を検出した際に作成・更新されます。",
+                  "次回監視で正常状態が確認された場合、自動的にクローズされます。"
+              ])
+          else:
+              lines.extend([
+                  "",
+                  "異常は検出されませんでした。",
+                  "※この監視はワークフローの実行状況を確認するもので、取得内容の正確性を保証するものではありません。"
+              ])
+
+          body = "\n".join(lines)
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          summary.write_text(body + "\n", encoding="utf-8")
+
+          issues_url = f"{api}/repos/{repo}/issues?state=open&per_page=100"
+          open_issues = request("GET", issues_url)
+          existing = next(
+              (item for item in open_issues
+               if item.get("title") == title and "pull_request" not in item),
+              None
+          )
+
+          if findings:
+              payload = {"title": title, "body": body}
+              if existing:
+                  request("PATCH", existing["url"], payload)
+                  print("既存の監視Issueを更新しました:", existing["html_url"])
+              else:
+                  created = request("POST", f"{api}/repos/{repo}/issues", payload)
+                  print("監視Issueを作成しました:", created["html_url"])
+              raise SystemExit("稼働監視で異常を検出しました")
+          elif existing:
+              request(
+                  "PATCH",
+                  existing["url"],
+                  {
+                      "state": "closed",
+                      "state_reason": "completed",
+                      "body": body + "\n\n前回検出した異常は、今回の確認で解消を確認しました。"
+                  }
+              )
+              print("復旧を確認したため監視Issueをクローズしました:", existing["html_url"])
+          else:
+              print("稼働監視: すべて正常")
+          PY
