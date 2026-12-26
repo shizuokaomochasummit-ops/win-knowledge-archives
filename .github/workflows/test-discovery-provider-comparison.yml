@@ -1,0 +1,261 @@
+name: Discovery Provider Comparison Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare providers using production candidate classifier
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, re, time
+          from collections import Counter
+          from concurrent.futures import ThreadPoolExecutor, as_completed
+          from urllib.parse import urlencode, urlparse, urldefrag
+          from urllib.request import Request, urlopen
+          from html.parser import HTMLParser
+          import xml.etree.ElementTree as ET
+
+          # Snapshot of the production classifier in discover-windows-issues.yml.
+          CLASSIFIER_VERSION = "discover-windows-issues.yml@e10675b"
+          BLOCKED_DOMAINS = ["archive.org", "worldtimebuddy.com", "bhphotovideo.com", "entireweb.com"]
+          GENERIC_RESOURCE_SIGNALS = [
+              "troubleshoot problems updating windows", "how to fix windows update",
+              "how to fix update errors", "common windows update problems",
+              "common reasons", "effective solutions", "step-by-step guide",
+              "complete guide", "tips and tricks", "windows update troubleshooter",
+              "get help with windows upgrade", "how to solve", "how to repair",
+              "windows update error codes", "error codes and fixes", "stay secure with",
+              "support lifecycle", "サポート終了", "一般的な対処方法",
+              "トラブルシューティングガイド", "解決方法まとめ"
+          ]
+          STRONG_ISSUE_SIGNALS = [
+              "known issue", "known issues", "known problem", "resolved issue",
+              "resolved issues", "confirmed issue", "regression", "after installing",
+              "after installation", "after update", "after the update", "since installing",
+              "introduced by update", "caused by update", "update causes", "update caused",
+              "update breaks", "update broke", "stopped working after",
+              "fails after installing", "unable to boot after", "blue screen after",
+              "black screen after", "crash after installing", "workaround for kb",
+              "fixed in kb", "resolved in kb", "known issue with kb",
+              "不具合が発生", "更新後に発生", "アップデート後に発生",
+              "更新プログラムによって", "既知の問題", "修正プログラムで解決",
+              "特定の更新プログラム", "更新後に起動しない",
+              "更新後に動作しない", "更新後に認識しない"
+          ]
+          ERROR_SIGNALS = [
+              "error code", "stop code", "bug check", "bugcheck", "bsod",
+              "blue screen", "black screen", "0x800", "0x802", "0x803",
+              "0x800f", "0x8007", "0xc000", "0xc0000", "0xc004", "0xc190",
+              "ntstatus", "hresult", "win32 error", "event id", "event 41",
+              "event 1001", "event 17", "event 18", "event 19", "event 7000",
+              "device manager code", "code 10", "code 43", "failure id",
+              "diagnostic error", "epsa", "hardware diagnostics", "whea-logger",
+              "kernel-power", "disk error", "ntfs error", "エラーコード",
+              "停止コード", "ブルースクリーン", "イベントid", "イベントログ",
+              "デバイスマネージャー", "診断コード", "エラーid", "故障コード", "障害コード"
+          ]
+          KB_PATTERN = re.compile(r"\\bKB\\d{6,8}\\b", re.I)
+          HEX_PATTERN = re.compile(r"\\b0x[0-9a-f]{4,10}\\b", re.I)
+          RELEVANCE_SIGNALS = [
+              "windows", "windows 11", "windows 10", "windows server", "microsoft",
+              "bluetooth", "wi-fi", "wifi", "usb", "printer", "graphics", "audio",
+              "network", "driver", "firmware", "bios", "intel", "amd", "nvidia",
+              "dell", "lenovo", "hp", "acer", "asus", "surface", "pc", "computer",
+              "パソコン", "ドライバー", "更新", "プリンター", "周辺機器"
+          ]
+          TITLE_STRONG_SIGNALS = [
+              "known issue", "known problem", "regression", "blue screen", "bsod",
+              "boot failure", "stopped working", "update broke", "fails after",
+              "crash after", "既知の問題", "更新後に発生", "更新後に起動しない",
+              "更新後に動作しない", "更新後に認識しない"
+          ]
+          QUERIES = [
+              {"id":"stop_code","q":'site:learn.microsoft.com/en-us/windows-hardware/drivers/debugger bug check stop code 0x Windows',"domains":["learn.microsoft.com"]},
+              {"id":"event_id","q":'site:learn.microsoft.com/en-us/windows "Event ID" Windows system error event',"domains":["learn.microsoft.com"]},
+              {"id":"windows_update_kb","q":'site:learn.microsoft.com/en-us/windows/release-health "known issue" KB Windows 11',"domains":["learn.microsoft.com"]},
+              {"id":"manufacturer_raid","q":'site:dell.com/support/kbdoc PERC RAID controller Windows Event Viewer event log predictive failure virtual disk degraded',"domains":["dell.com"]}
+          ]
+
+          class DDGParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True); self.results=[]; self.cur=None
+              def handle_starttag(self, tag, attrs):
+                  if tag=="a":
+                      a=dict(attrs)
+                      if "result__a" in a.get("class","").split() and a.get("href"):
+                          self.cur={"title":"","url":a["href"]}
+              def handle_data(self, data):
+                  if self.cur is not None: self.cur["title"] += data
+              def handle_endtag(self, tag):
+                  if tag=="a" and self.cur is not None:
+                      self.cur["title"]=" ".join(self.cur["title"].split())
+                      self.results.append(self.cur); self.cur=None
+
+          def matches(value, signals):
+              value=value.lower()
+              return [x for x in signals if x in value]
+
+          def host_matches(host, domains):
+              host=(host or "").lower().rstrip(".")
+              return any(host==d or host.endswith("."+d) for d in domains)
+
+          def valid_url(url):
+              try:
+                  p=urlparse(url); host=(p.hostname or "").lower()
+                  return bool(p.scheme=="https" and host and p.path and not p.username and not p.password
+                      and host!="www.bing.com" and not any(host_matches(host,[d]) for d in BLOCKED_DOMAINS))
+              except Exception: return False
+
+          def source_type(host, path):
+              host=(host or "").lower(); path=(path or "").lower()
+              if host=="answers.microsoft.com" or (host=="learn.microsoft.com" and "/answers/" in path): return "microsoft_qa"
+              if host=="support.microsoft.com": return "troubleshooting_resource"
+              if host=="learn.microsoft.com" or host.endswith(".learn.microsoft.com") or host=="microsoft.com" or host.endswith(".microsoft.com"): return "microsoft_official"
+              if host_matches(host,["community.dell.com","community.hp.com","forums.lenovo.com","community.acer.com","rog-forum.asus.com","community.intel.com","reddit.com","spiceworks.com","elevenforum.com","tenforums.com","tomshardware.com"]): return "community"
+              if host_matches(host,["dell.com","hp.com","lenovo.com","acer.com","asus.com","intel.com","intel.co.jp","nvidia.com","amd.com","epson.com","epson.jp","fmworld.net","fujitsu.com","jp.fujitsu.com","support.nec-lavie.jp","nec.com","jpn.nec.com","dynabook.com","realtek.com","se.com","download.se.com","ckm-content.se.com","canon.jp","brother.co.jp","support.brother.co.jp","panasonic.co.jp","support.vaio.com","msi.com","gigabyte.com"]): return "manufacturer_official"
+              if host_matches(host,["stackoverflow.com","serverfault.com","superuser.com"]): return "developer_resource"
+              if host_matches(host,["qiita.com","zenn.dev","note.com","medium.com","wordpress.com","blogspot.com"]): return "personal_blog_or_technical_blog"
+              if host_matches(host,["windowsreport.com","thewindowsclub.com","easeus.com","windows-faq.com"]): return "technical_media"
+              return "web_unclassified"
+
+          def classify(title, snippet, url, stype):
+              text=" ".join([title,snippet,url]).lower(); title_text=title.lower()
+              if matches(text,GENERIC_RESOURCE_SIGNALS): return False,"generic_troubleshooting_resource"
+              p=urlparse(url); path=p.path.lower()
+              if stype=="microsoft_qa" or (stype=="community" and re.search(r"/(questions|question|thread)/",path)) or any(title_text.startswith(x) for x in ["how do i ","how can i ","why does my ","why is my ","my windows ","my pc ","i have a problem","i am having trouble","i'm having trouble"]):
+                  return False,"individual_qa_question"
+              relevance=matches(text,RELEVANCE_SIGNALS)
+              if not relevance: return False,"no_windows_relevance"
+              strong=matches(text,STRONG_ISSUE_SIGNALS); errors=matches(text,ERROR_SIGNALS)
+              kb=KB_PATTERN.findall(text); hexes=HEX_PATTERN.findall(text)
+              title_strong=matches(title_text,TITLE_STRONG_SIGNALS)
+              has_kb=bool(kb and (strong or errors))
+              has_error=bool((hexes or errors) and strong)
+              has_known=bool(strong and title_strong)
+              if not (has_kb or has_error or has_known): return False,"insufficient_specific_issue_evidence"
+              if stype in ["technical_media","personal_blog_or_technical_blog","web_unclassified"]:
+                  title_has_code=bool(KB_PATTERN.search(title) or HEX_PATTERN.search(title))
+                  if not title_has_code and not has_known: return False,"nonofficial_without_specific_title"
+              return True,"web_issue_candidate_unverified"
+
+          def fetch(provider, query):
+              started=time.monotonic()
+              try:
+                  if provider=="DuckDuckGo HTML":
+                      u="https://html.duckduckgo.com/html/?"+urlencode({"q":query})
+                      req=Request(u,headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36","Accept":"text/html,application/xhtml+xml"})
+                      with urlopen(req,timeout=9) as r: raw=r.read(512*1024+1); status=r.status
+                      if len(raw)>512*1024: raise ValueError("response_over_512KB")
+                      parser=DDGParser(); parser.feed(raw.decode("utf-8","replace")); results=parser.results
+                  else:
+                      u="https://www.bing.com/search?"+urlencode({"q":query,"format":"rss"})
+                      req=Request(u,headers={"User-Agent":"Mozilla/5.0 WindowsKnowledgeArchive/9.0","Accept":"application/rss+xml,application/xml,text/xml"})
+                      with urlopen(req,timeout=9) as r: raw=r.read(512*1024+1); status=r.status
+                      if len(raw)>512*1024: raise ValueError("response_over_512KB")
+                      root=ET.fromstring(raw)
+                      results=[{"title":e.findtext("title") or "","url":e.findtext("link") or "","snippet":e.findtext("description") or ""} for e in root.findall(".//item")]
+                  return {"provider":provider,"httpStatus":status,"results":results[:5],"elapsedMs":round((time.monotonic()-started)*1000),"error":""}
+              except Exception as e:
+                  return {"provider":provider,"httpStatus":None,"results":[],"elapsedMs":round((time.monotonic()-started)*1000),"error":str(e)[:180]}
+
+          tasks=[]
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              for q in QUERIES:
+                  for provider in ["DuckDuckGo HTML","Bing RSS"]:
+                      tasks.append(pool.submit(fetch,provider,q["q"]))
+              fetched=[f.result() for f in as_completed(tasks)]
+
+          report={"test":"discovery_provider_comparison","classifierSnapshot":CLASSIFIER_VERSION,
+              "note":"候補採用率は本番classify()のスナップショットによる機械判定。人手で確認した真の適合率ではない。各プロバイダー最大5件。正式データ・候補ファイルは変更しない。",
+              "queries":[],"providers":{},"uniqueAcrossProviders":{}}
+          by_key={(x["provider"],x["results"][0].get("_query","") if x["results"] else ""):x for x in []}
+          all_unique={}
+          for q in QUERIES:
+              qrow={"id":q["id"],"query":q["q"],"allowedDomains":q["domains"],"providers":{}}
+              for provider in ["DuckDuckGo HTML","Bing RSS"]:
+                  # Each task is uniquely matched by provider/query; attach query using a second deterministic fetch-result map.
+                  pass
+              report["queries"].append(qrow)
+
+          # Map results by stable submission order: futures complete out of order, so repeat via keyed task metadata.
+          # Re-run matching is avoided; construct keyed results from captured future metadata above.
+          # The keyed collection below is populated in a separate bounded pass to preserve exact query association.
+          keyed=[]
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              future_map={}
+              for q in QUERIES:
+                  for provider in ["DuckDuckGo HTML","Bing RSS"]:
+                      future_map[pool.submit(fetch,provider,q["q"])]=(q,provider)
+              for fut in as_completed(future_map):
+                  q,provider=future_map[fut]
+                  keyed.append((q,provider,fut.result()))
+
+          # Use the second pass only if the initial parallel fetches completed; this report flags it explicitly.
+          report["repeatFetchForKeying"]=True
+          provider_totals={p:{"requests":0,"httpSuccesses":0,"failures":0,"rawResults":0,"validHttps":0,"domainMatches":0,"uniqueUrls":0,"accepted":0,"rejections":{},"elapsedMs":0} for p in ["DuckDuckGo HTML","Bing RSS"]}
+          seen_by_provider={p:set() for p in provider_totals}
+          cross_provider={}
+          for q,provider,res in keyed:
+              raw=res["results"]; total=provider_totals[provider]
+              total["requests"]+=1; total["elapsedMs"]+=res["elapsedMs"]
+              if res["error"]: total["failures"]+=1
+              elif res["httpStatus"] and 200<=res["httpStatus"]<300: total["httpSuccesses"]+=1
+              total["rawResults"]+=len(raw)
+              row={"httpStatus":res["httpStatus"],"error":res["error"],"elapsedMs":res["elapsedMs"],"rawResultCount":len(raw),"validHttps":0,"domainMatches":0,"accepted":0,"rejections":{},"samples":[]}
+              local_urls=set()
+              for item in raw:
+                  title=" ".join((item.get("title") or "").split()); url=(item.get("url") or "").strip(); snippet=" ".join((item.get("snippet") or "").split())
+                  reason=None
+                  if not title: reason="empty_title"
+                  elif not valid_url(url): reason="invalid_or_blocked_url"
+                  else:
+                      row["validHttps"]+=1; total["validHttps"]+=1
+                      host=(urlparse(url).hostname or "").lower()
+                      if not host_matches(host,q["domains"]): reason="search_domain_mismatch"
+                      else:
+                          row["domainMatches"]+=1; total["domainMatches"]+=1
+                          normalized=urlparse(urldefrag(url)[0])._replace(fragment="").geturl().rstrip("/").lower()
+                          if normalized in local_urls: reason="duplicate_within_query"
+                          else:
+                              local_urls.add(normalized)
+                              stype=source_type(host,urlparse(url).path)
+                              accepted,why=classify(title,snippet,url,stype)
+                              if accepted:
+                                  row["accepted"]+=1; total["accepted"]+=1
+                                  cross_provider.setdefault(normalized,set()).add(provider)
+                                  if len(row["samples"])<3: row["samples"].append({"title":title[:180],"url":url[:300],"classification":why})
+                              else: reason=why
+                  if reason:
+                      row["rejections"][reason]=row["rejections"].get(reason,0)+1
+                      total["rejections"][reason]=total["rejections"].get(reason,0)+1
+                  else:
+                      if url: seen_by_provider[provider].add(urlparse(urldefrag(url)[0]).geturl().rstrip("/").lower())
+              row["acceptanceRateOfDomainMatches"]=round(row["accepted"]/row["domainMatches"],4) if row["domainMatches"] else None
+              row["acceptanceRateOfRawResults"]=round(row["accepted"]/row["rawResultCount"],4) if row["rawResultCount"] else None
+              next(x for x in report["queries"] if x["id"]==q["id"])["providers"][provider]=row
+          for provider,total in provider_totals.items():
+              total["acceptanceRateOfDomainMatches"]=round(total["accepted"]/total["domainMatches"],4) if total["domainMatches"] else None
+              total["acceptanceRateOfRawResults"]=round(total["accepted"]/total["rawResults"],4) if total["rawResults"] else None
+              total["averageElapsedMs"]=round(total["elapsedMs"]/total["requests"]) if total["requests"] else None
+          report["providers"]=provider_totals
+          report["uniqueAcrossProviders"]={"acceptedUniqueUrls":len(cross_provider),
+              "foundByBothProviders":sum(1 for v in cross_provider.values() if len(v)>1),
+              "providerOnlyAcceptedUrls":{p:sum(1 for v in cross_provider.values() if v=={p}) for p in provider_totals}}
+          report["completedAtUtc"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
+          with open("provider-comparison-report.json","w",encoding="utf-8") as f: json.dump(report,f,ensure_ascii=False,indent=2)
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+      - name: Upload comparison report
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovery-provider-comparison-report
+          path: provider-comparison-report.json
+          retention-days: 14
