@@ -32,6 +32,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate embedded reinvestigation Python syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          lines = Path(".github/workflows/reinvestigate-registered-knowledge.yml").read_text(encoding="utf-8").splitlines()
+          start = next(i for i, line in enumerate(lines) if line.strip() == "python - <<'PY'")
+          end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "PY")
+          code_lines = [line[10:] if line.startswith("          ") else line for line in lines[start + 1:end]]
+          compile("\\n".join(code_lines), "reinvestigate-registered-knowledge.py", "exec")
+          print("Embedded reinvestigation Python syntax: OK")
+          PY
+
       - name: Recheck a rotating batch of registered records against their official sources
         env:
           PYTHONUNBUFFERED: "1"
