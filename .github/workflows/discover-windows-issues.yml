@@ -450,16 +450,21 @@ jobs:
                           raw = response.read()
                           final_url = response.geturl()
                           charset = response.headers.get_content_charset() or "utf-8"
+                      print(f"  取得成功: 試行{attempt + 1}/3, HTTP {response.status}")
                       return raw.decode(charset, errors="replace"), final_url, attempt + 1
                   except HTTPError as error:
                       last_error = error
+                      print(f"  取得失敗: 試行{attempt + 1}/3, HTTP {error.code}: {error.reason}")
                       if error.code not in retryable or attempt == 2:
                           raise
                   except URLError as error:
                       last_error = error
+                      print(f"  接続失敗: 試行{attempt + 1}/3, {error.reason}")
                       if attempt == 2:
                           raise
-                  time.sleep(2 ** attempt)
+                  delay = 2 ** attempt
+                  print(f"  {delay}秒後に再試行します。")
+                  time.sleep(delay)
               raise last_error
 
           for source in SOURCES:
