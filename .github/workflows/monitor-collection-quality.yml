@@ -1,0 +1,346 @@
+name: Monitor Win Trouble Navigator Collection Quality
+
+on:
+  # JST 19:30: 日次収集・後続処理・夕方の再調査後に品質を確認
+  schedule:
+    - cron: "30 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  issues: write
+  contents: read
+
+concurrency:
+  group: win-trouble-navigator-quality-monitor
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore recent quality history
+        uses: actions/cache/restore@v4
+        with:
+          path: .quality-monitor-history.json
+          key: collection-quality-v1-${{ github.run_id }}
+          restore-keys: |
+            collection-quality-v1-
+
+      - name: Compare collection quality with historical baseline
+        id: quality
+        env:
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          API_URL: ${{ github.api_url }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import statistics
+          from collections import Counter, defaultdict
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+
+          now = datetime.now(timezone.utc)
+          history_path = Path(".quality-monitor-history.json")
+          report_path = Path("collection-quality-report.json")
+          warnings = []
+          notes = []
+
+          def read_json(path):
+              p = Path(path)
+              if not p.exists():
+                  warnings.append(f"監視対象ファイルがありません: {path}")
+                  return {}
+              try:
+                  return json.loads(p.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  warnings.append(f"JSONを読み取れません: {path}: {exc}")
+                  return {}
+
+          discovery = read_json("data/discovery-candidates.json")
+          review = read_json("data/review-report.json")
+          drafts = read_json("data/windows/knowledge-drafts.json")
+          audit = read_json("data/windows/auto-registration-audit.json")
+          reinvestigation = read_json("data/windows/reinvestigation-report.json")
+
+          def parse_dt(value):
+              if not value:
+                  return None
+              try:
+                  return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+              except Exception:
+                  return None
+
+          def age_hours(value):
+              dt = parse_dt(value)
+              return (now - dt).total_seconds() / 3600 if dt else None
+
+          # 候補件数ゼロは、新しい障害情報がなかった可能性があるため単独では異常にしない。
+          scan_results = discovery.get("sourceScanResults", [])
+          source_metrics = {}
+          for item in scan_results:
+              name = str(item.get("source") or item.get("sourceName") or "Unknown")
+              current = source_metrics.setdefault(name, {
+                  "attempts": 0, "completed": 0, "failed": 0,
+                  "linksChecked": 0, "linksRejected": 0, "candidates": 0
+              })
+              current["attempts"] += 1
+              current["completed"] += int(item.get("status") == "completed")
+              current["failed"] += int(item.get("status") != "completed")
+              current["linksChecked"] += int(item.get("checkedLinks", 0) or 0)
+              current["linksRejected"] += int(item.get("rejectedLinks", 0) or 0)
+              current["candidates"] += int(item.get("candidateCount", 0) or 0)
+
+          source_metrics = {
+              name: values for name, values in source_metrics.items()
+          }
+          web = discovery.get("webSearchSummary", {})
+          review_items = review.get("items", [])
+          review_by_source = defaultdict(lambda: {"items": 0, "withSections": 0, "sections": 0})
+          for item in review_items:
+              name = str(item.get("sourceName") or item.get("source") or item.get("manufacturer") or "Unknown")
+              bucket = review_by_source[name]
+              bucket["items"] += 1
+              section_count = int(item.get("sectionCount", 0) or 0)
+              bucket["sections"] += section_count
+              bucket["withSections"] += int(section_count > 0)
+
+          drafts_list = drafts.get("knowledge", []) if isinstance(drafts, dict) else []
+          draft_types = Counter(str(x.get("type") or "unknown") for x in drafts_list if isinstance(x, dict))
+          metrics = {
+              "timestamp": now.isoformat(),
+              "discoveryUpdatedAt": discovery.get("updatedAt"),
+              "reviewUpdatedAt": review.get("updatedAt"),
+              "draftUpdatedAt": drafts.get("updatedAt"),
+              "reinvestigationUpdatedAt": reinvestigation.get("updatedAt"),
+              "discovery": {
+                  "candidateCount": int(discovery.get("count", len(discovery.get("candidates", []))) or 0),
+                  "microsoftCount": int(discovery.get("microsoftCount", 0) or 0),
+                  "manufacturerCount": int(discovery.get("manufacturerCount", 0) or 0),
+                  "sourceMetrics": source_metrics,
+                  "webQueriesAttempted": int(web.get("queriesAttempted", 0) or 0),
+                  "webQueriesCompleted": int(web.get("queriesCompleted", 0) or 0),
+                  "webQueriesFailed": int(web.get("queriesFailed", 0) or 0),
+                  "webCandidates": int(web.get("newCandidatesFound", 0) or 0),
+              },
+              "review": {
+                  "total": int(review.get("total", len(review_items)) or 0),
+                  "issueCandidates": int(review.get("issueCandidates", 0) or 0),
+                  "needsReview": int(review.get("needsReview", 0) or 0),
+                  "sourceMetrics": dict(review_by_source),
+              },
+              "drafts": {
+                  "count": int(len(drafts_list)),
+                  "types": dict(draft_types),
+                  "manualAuditPendingCount": int(audit.get("manualAuditPendingCount", 0) or 0),
+                  "registeredTotal": int(audit.get("registeredTotal", 0) or 0),
+                  "automaticPromotionEnabled": bool(audit.get("policy", {}).get("automaticPromotionEnabled", False)),
+              },
+              "reinvestigation": {
+                  "checkedThisRun": int(reinvestigation.get("checkedThisRun", 0) or 0),
+                  "sourceChangesDetectedThisRun": int(reinvestigation.get("sourceChangesDetectedThisRun", 0) or 0),
+                  "recordsWithFetchErrorsThisRun": int(reinvestigation.get("recordsWithFetchErrorsThisRun", 0) or 0),
+                  "sourcesUnverifiableThisRun": int(reinvestigation.get("sourcesUnverifiableThisRun", 0) or 0),
+                  "pendingCount": int(reinvestigation.get("pendingCount", 0) or 0),
+                  "updateCandidateCount": int(reinvestigation.get("updateCandidateCount", 0) or 0),
+              }
+          }
+
+          # ファイル更新停滞は収集件数とは別に検出する。
+          for label, value, max_age in (
+              ("新規情報源調査", metrics["discoveryUpdatedAt"], 36),
+              ("取得・審査レポート", metrics["reviewUpdatedAt"], 36),
+              ("下書き監査", metrics["draftUpdatedAt"], 48),
+              ("登録済み情報再調査", metrics["reinvestigationUpdatedAt"], 30),
+          ):
+              age = age_hours(value)
+              if age is None:
+                  warnings.append(f"{label}: 更新日時を確認できません")
+              elif age > max_age:
+                  warnings.append(f"{label}: 最終更新から{age:.1f}時間経過（基準 {max_age}時間）")
+
+          # 明確な取得失敗は即時警告。候補ゼロは警告しない。
+          for name, values in source_metrics.items():
+              if values["failed"]:
+                  warnings.append(f"{name}: 情報源取得失敗 {values['failed']}/{values['attempts']}件")
+              if values["attempts"] and values["completed"] and values["linksChecked"] == 0:
+                  notes.append(f"{name}: 取得処理は完了していますが確認リンク数が0です（構造変更等を要確認）")
+
+          if metrics["discovery"]["webQueriesAttempted"] and metrics["discovery"]["webQueriesFailed"] >= metrics["discovery"]["webQueriesAttempted"]:
+              warnings.append("Web検索クエリが全件失敗しています")
+          elif metrics["discovery"]["webQueriesFailed"]:
+              notes.append(f"Web検索クエリ失敗: {metrics['discovery']['webQueriesFailed']}/{metrics['discovery']['webQueriesAttempted']}")
+
+          if review_items:
+              empty_sections = sum(1 for x in review_items if int(x.get("sectionCount", 0) or 0) == 0)
+              if empty_sections / len(review_items) >= 0.5:
+                  warnings.append(f"取得ページの本文セクション欠落率が高い: {empty_sections}/{len(review_items)}")
+          if metrics["reinvestigation"]["recordsWithFetchErrorsThisRun"]:
+              notes.append(f"登録済み情報の再調査で取得エラー: {metrics['reinvestigation']['recordsWithFetchErrorsThisRun']}件")
+          if metrics["reinvestigation"]["sourcesUnverifiableThisRun"]:
+              notes.append(f"登録済み情報の再調査で検証不能: {metrics['reinvestigation']['sourcesUnverifiableThisRun']}件")
+
+          # 直近30回の同一情報源の実績と比較。初回は基準値を作るだけ。
+          history = {"version": 1, "snapshots": []}
+          if history_path.exists():
+              try:
+                  loaded = json.loads(history_path.read_text(encoding="utf-8"))
+                  if loaded.get("version") == 1 and isinstance(loaded.get("snapshots"), list):
+                      history = loaded
+              except Exception:
+                  notes.append("過去の品質履歴を読み取れないため、今回から基準値を再構築します")
+
+          snapshots = history["snapshots"]
+          if len(snapshots) >= 3:
+              prior = snapshots[-14:]
+              names = set(source_metrics)
+              for snapshot in prior:
+                  names.update(snapshot.get("discovery", {}).get("sourceMetrics", {}).keys())
+              for name in sorted(names):
+                  old_values = [
+                      int(s.get("discovery", {}).get("sourceMetrics", {}).get(name, {}).get("linksChecked", 0) or 0)
+                      for s in prior
+                      if name in s.get("discovery", {}).get("sourceMetrics", {})
+                  ]
+                  current = source_metrics.get(name)
+                  if not current or len(old_values) < 3:
+                      continue
+                  baseline = statistics.median(old_values)
+                  now_links = current["linksChecked"]
+                  # 候補数の増減ではなく、ページ内リンクを読めているかを比較する。
+                  if baseline >= 8 and now_links < max(2, baseline * 0.25):
+                      warnings.append(f"{name}: 確認リンク数が過去中央値から大幅低下（現在 {now_links} / 基準中央値 {baseline:g}）")
+          else:
+              notes.append(f"品質基準値を蓄積中です（過去記録 {len(snapshots)}回、比較開始には3回必要）")
+
+          snapshots.append(metrics)
+          history["snapshots"] = snapshots[-30:]
+          history_path.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          report = {
+              "checkedAt": now.isoformat(),
+              "status": "warning" if warnings else "ok",
+              "warnings": warnings,
+              "notes": notes,
+              "metrics": metrics,
+              "baselineSnapshots": len(snapshots) - 1,
+              "policy": {
+                  "zeroNewCandidatesIsNotFailure": True,
+                  "formalKnowledgeModified": False,
+                  "automaticPromotionEnabled": False,
+                  "historyRetention": 30
+              }
+          }
+          report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          lines = [
+              "# Win Trouble Navigator 収集品質監視",
+              "",
+              f"- 判定: **{report['status'].upper()}**",
+              f"- 情報源: {len(source_metrics)}種類",
+              f"- 発見候補: {metrics['discovery']['candidateCount']}件（0件だけでは異常扱いしません）",
+              f"- 取得審査対象: {metrics['review']['total']}件 / 本文候補 {metrics['review']['issueCandidates']}件",
+              f"- 下書き: {metrics['drafts']['count']}件 / 手動監査待ち {metrics['drafts']['manualAuditPendingCount']}件",
+              f"- 再調査: {metrics['reinvestigation']['checkedThisRun']}件確認 / 更新候補 {metrics['reinvestigation']['updateCandidateCount']}件",
+              f"- 比較用履歴: {len(snapshots) - 1}回（最大30回保持）",
+              "",
+              "## 要対応"
+          ]
+          lines += [f"- {x}" for x in warnings] or ["- 現時点で重大な品質低下は検出されませんでした"]
+          lines += ["", "## 注意・継続確認"] + ([f"- {x}" for x in notes] or ["- 特記事項なし"])
+          lines += ["", "正式登録済みナレッジは変更していません。新規候補の自動昇格も行いません。"]
+          summary.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Save updated quality history
+        uses: actions/cache/save@v4
+        with:
+          path: .quality-monitor-history.json
+          key: collection-quality-v1-${{ github.run_id }}
+
+      - name: Upload quality report
+        uses: actions/upload-artifact@v4
+        with:
+          name: collection-quality-report
+          path: collection-quality-report.json
+          retention-days: 30
+
+      - name: Create or update quality alert issue
+        if: always() && steps.quality.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          API_URL: ${{ github.api_url }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+
+          repo = os.environ["REPOSITORY"]
+          api = os.environ["API_URL"].rstrip("/")
+          token = os.environ["GH_TOKEN"]
+          report = json.loads(Path("collection-quality-report.json").read_text(encoding="utf-8"))
+          title = "[品質監視] Win Trouble Navigator の収集品質低下"
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": "Bearer " + token,
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "WinTroubleNavigator-QualityMonitor"
+          }
+
+          def request(method, url, payload=None):
+              data = json.dumps(payload).encode("utf-8") if payload is not None else None
+              req = Request(url, data=data, headers=headers, method=method)
+              with urlopen(req, timeout=30) as response:
+                  raw = response.read()
+                  return json.loads(raw.decode("utf-8")) if raw else {}
+
+          issues = request("GET", f"{api}/repos/{repo}/issues?state=open&per_page=100")
+          existing = next((x for x in issues if x.get("title") == title and "pull_request" not in x), None)
+          if report["warnings"]:
+              body = [
+                  "## 収集品質監視で確認が必要な項目",
+                  "",
+                  f"- 確認日時: {report['checkedAt']}",
+                  f"- 品質履歴: {report['baselineSnapshots']}回",
+                  "",
+                  "### 警告"
+              ] + [f"- {x}" for x in report["warnings"]]
+              body += ["", "### 継続確認"] + [f"- {x}" for x in report["notes"]]
+              body += [
+                  "",
+                  "候補件数0件だけでは異常と判定していません。",
+                  "この監視は警告を出すだけで、正式登録済みナレッジを変更・削除・自動昇格しません。",
+                  "",
+                  f"品質レポート: {os.environ.get('GITHUB_SERVER_URL','https://github.com')}/{repo}/actions/runs/{os.environ.get('GITHUB_RUN_ID','')}"
+              ]
+              payload = {"title": title, "body": "\n".join(body)}
+              if existing:
+                  request("PATCH", existing["url"], payload)
+                  print("既存の品質監視Issueを更新しました")
+              else:
+                  request("POST", f"{api}/repos/{repo}/issues", payload)
+                  print("品質監視Issueを作成しました")
+          elif existing:
+              request("PATCH", existing["url"], {
+                  "state": "closed",
+                  "body": existing.get("body", "") + "\n\n---\n自動監視: 今回の実行では警告が解消・再現しなかったためクローズしました。"
+              })
+              print("警告が解消したため品質監視Issueをクローズしました")
+          else:
+              print("品質監視Issueを作成する必要はありません")
+          PY
