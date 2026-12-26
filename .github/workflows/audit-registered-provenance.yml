@@ -92,18 +92,18 @@ jobs:
           }
           out = Path("data/formal-source-provenance-audit.json")
           out.parent.mkdir(parents=True, exist_ok=True)
-          out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(counts, ensure_ascii=False, indent=2))
           print("findings:", len(findings))
           PY
       - name: Commit audit report
         run: |
-          if git diff --quiet -- data/formal-source-provenance-audit.json; then
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/formal-source-provenance-audit.json
+          if git diff --cached --quiet; then
             echo "No provenance audit report changes."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/formal-source-provenance-audit.json
           git commit -m "Add registered knowledge provenance audit report"
           git push
