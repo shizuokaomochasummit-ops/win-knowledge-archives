@@ -446,6 +446,313 @@ jobs:
               host = (host or "").lower()
               return not domains or any(host == d or host.endswith("." + d) for d in domains)
 
+                    GENERIC_RESOURCE_SIGNALS = [
+                        "troubleshoot problems updating windows",
+                        "how to fix windows update",
+                        "how to fix update errors",
+                        "common windows update problems",
+                        "common reasons",
+                        "effective solutions",
+                        "step-by-step guide",
+                        "complete guide",
+                        "tips and tricks",
+                        "windows update troubleshooter",
+                        "get help with windows upgrade",
+                        "how to solve",
+                        "how to repair",
+                        "windows update error codes",
+                        "error codes and fixes",
+                        "stay secure with",
+                        "support lifecycle",
+                        "サポート終了",
+                        "一般的な対処方法",
+                        "トラブルシューティングガイド",
+                        "解決方法まとめ"
+                    ]
+          
+                    # 個別ユーザーの質問は、既知障害として採用しない。
+                    QA_DOMAINS = [
+                        "answers.microsoft.com",
+                        "learn.microsoft.com"
+                    ]
+          
+                    STRONG_ISSUE_SIGNALS = [
+                        "known issue",
+                        "known issues",
+                        "known problem",
+                        "resolved issue",
+                        "resolved issues",
+                        "confirmed issue",
+                        "regression",
+                        "after installing",
+                        "after installation",
+                        "after update",
+                        "after the update",
+                        "since installing",
+                        "introduced by update",
+                        "caused by update",
+                        "update causes",
+                        "update caused",
+                        "update breaks",
+                        "update broke",
+                        "stopped working after",
+                        "fails after installing",
+                        "unable to boot after",
+                        "blue screen after",
+                        "black screen after",
+                        "crash after installing",
+                        "workaround for kb",
+                        "fixed in kb",
+                        "resolved in kb",
+                        "known issue with kb",
+                        "不具合が発生",
+                        "更新後に発生",
+                        "アップデート後に発生",
+                        "更新プログラムによって",
+                        "既知の問題",
+                        "修正プログラムで解決",
+                        "特定の更新プログラム",
+                        "更新後に起動しない",
+                        "更新後に動作しない",
+                        "更新後に認識しない"
+                    ]
+          
+                    ERROR_SIGNALS = [
+                        "error code", "stop code", "bug check", "bugcheck",
+                        "bsod", "blue screen", "black screen",
+                        "0x800", "0x802", "0x803", "0x800f", "0x8007",
+                        "0xc000", "0xc0000", "0xc004", "0xc190",
+                        "ntstatus", "hresult", "win32 error",
+                        "event id", "event 41", "event 1001", "event 17",
+                        "event 18", "event 19", "event 7000",
+                        "device manager code", "code 10", "code 43",
+                        "failure id", "diagnostic error", "epsa",
+                        "hardware diagnostics", "whea-logger",
+                        "kernel-power", "disk error", "ntfs error",
+                        "エラーコード", "停止コード", "ブルースクリーン",
+                        "イベントid", "イベントログ", "デバイスマネージャー",
+                        "診断コード", "エラーid", "故障コード", "障害コード"
+                    ]
+          
+                    KB_PATTERN = re.compile(r"\bKB\d{6,8}\b", re.IGNORECASE)
+                    HEX_PATTERN = re.compile(r"\b0x[0-9a-f]{4,10}\b", re.IGNORECASE)
+          
+                    def matches(text, signals):
+                        text = text.lower()
+                        return [s for s in signals if s in text]
+          
+                    def get_source_type(host, path):
+                        host = (host or "").lower()
+                        path = (path or "").lower()
+          
+                        # Microsoft Q&Aは公式障害情報と区別する。
+                        if (
+                            host == "answers.microsoft.com"
+                            or (
+                                host == "learn.microsoft.com"
+                                and "/answers/" in path
+                            )
+                        ):
+                            return "microsoft_qa"
+          
+                        if host == "support.microsoft.com":
+                            return "troubleshooting_resource"
+          
+                        if (
+                            host == "learn.microsoft.com"
+                            or host.endswith(".learn.microsoft.com")
+                            or host == "microsoft.com"
+                            or host.endswith(".microsoft.com")
+                        ):
+                            return "microsoft_official"
+          
+                        # メーカーのコミュニティ・掲示板を先に判定する。
+                        if host_matches(host, [
+                            "community.dell.com",
+                            "community.hp.com",
+                            "forums.lenovo.com",
+                            "community.acer.com",
+                            "rog-forum.asus.com",
+                            "community.intel.com",
+                            "reddit.com",
+                            "spiceworks.com",
+                            "elevenforum.com",
+                            "tenforums.com",
+                            "tomshardware.com"
+                        ]):
+                            return "community"
+          
+                        # メーカー公式サポート・ドライバー情報。
+                        if host_matches(host, [
+                            "dell.com", "hp.com", "lenovo.com",
+                            "acer.com", "asus.com", "intel.com", "intel.co.jp",
+                            "nvidia.com", "amd.com", "epson.com", "epson.jp",
+                            "fmworld.net", "fujitsu.com", "jp.fujitsu.com",
+                            "support.nec-lavie.jp", "nec.com", "jpn.nec.com",
+                            "dynabook.com", "realtek.com", "se.com",
+                            "download.se.com", "ckm-content.se.com",
+                            "canon.jp", "brother.co.jp", "support.brother.co.jp",
+                            "panasonic.co.jp", "support.vaio.com",
+                            "msi.com", "gigabyte.com"
+                        ]):
+                            return "manufacturer_official"
+          
+                        if host_matches(host, [
+                            "stackoverflow.com",
+                            "serverfault.com",
+                            "superuser.com"
+                        ]):
+                            return "developer_resource"
+          
+                        if host_matches(host, [
+                            "qiita.com",
+                            "zenn.dev",
+                            "note.com",
+                            "medium.com",
+                            "wordpress.com",
+                            "blogspot.com"
+                        ]):
+                            return "personal_blog_or_technical_blog"
+          
+                        if host_matches(host, [
+                            "windowsreport.com",
+                            "thewindowsclub.com",
+                            "easeus.com",
+                            "windows-faq.com"
+                        ]):
+                            return "technical_media"
+          
+                        return "web_unclassified"
+          
+                    def is_individual_question(title, url, source_type):
+                        parsed = urlparse(url)
+                        path = parsed.path.lower()
+          
+                        if source_type == "microsoft_qa":
+                            return True
+          
+                        if (
+                            source_type == "community"
+                            and re.search(r"/(questions|question|thread)/", path)
+                        ):
+                            return True
+          
+                        title_lower = title.lower()
+          
+                        question_starts = [
+                            "how do i ",
+                            "how can i ",
+                            "why does my ",
+                            "why is my ",
+                            "my windows ",
+                            "my pc ",
+                            "i have a problem",
+                            "i am having trouble",
+                            "i'm having trouble"
+                        ]
+          
+                        return any(
+                            title_lower.startswith(prefix)
+                            for prefix in question_starts
+                        )
+          
+                    def classify(title, snippet, url, source_type):
+                        text = " ".join([title, snippet, url]).lower()
+                        title_text = title.lower()
+          
+                        # 一般的なサポート記事は障害候補にしない。
+                        if matches(text, GENERIC_RESOURCE_SIGNALS):
+                            return False, "generic_troubleshooting_resource", []
+          
+                        # Q&Aの個別相談は既知障害候補にしない。
+                        if is_individual_question(title, url, source_type):
+                            return False, "individual_qa_question", []
+          
+                        # Windowsとの関連性を確認。
+                        relevance = matches(text, [
+                            "windows", "windows 11", "windows 10",
+                            "windows server", "microsoft",
+                            "bluetooth", "wi-fi", "wifi", "usb",
+                            "printer", "graphics", "audio",
+                            "network", "driver", "firmware",
+                            "bios", "intel", "amd", "nvidia",
+                            "dell", "lenovo", "hp", "acer",
+                            "asus", "surface", "pc", "computer",
+                            "パソコン", "ドライバー", "更新",
+                            "プリンター", "周辺機器"
+                        ])
+          
+                        if not relevance:
+                            return False, "no_windows_relevance", []
+          
+                        strong = matches(text, STRONG_ISSUE_SIGNALS)
+                        errors = matches(text, ERROR_SIGNALS)
+                        kb_codes = KB_PATTERN.findall(text)
+                        hex_codes = HEX_PATTERN.findall(text)
+          
+                        # タイトルに具体的な障害の兆候があるか確認。
+                        title_strong = matches(title_text, [
+                            "known issue", "known problem",
+                            "regression", "blue screen",
+                            "bsod", "boot failure",
+                            "stopped working", "update broke",
+                            "fails after", "crash after",
+                            "既知の問題", "更新後に発生",
+                            "更新後に起動しない",
+                            "更新後に動作しない",
+                            "更新後に認識しない"
+                        ])
+          
+                        # KB番号だけでは障害と判断しない。
+                        # KB番号に加えて具体的な症状・修正情報が必要。
+                        has_kb_context = bool(
+                            kb_codes and (strong or errors)
+                        )
+          
+                        # エラーコードだけでも、障害の説明が必要。
+                        has_error_context = bool(
+                            (hex_codes or errors) and strong
+                        )
+          
+                        # 特定の更新後に発生した障害など。
+                        has_known_issue = bool(strong and title_strong)
+          
+                        if not (
+                            has_kb_context
+                            or has_error_context
+                            or has_known_issue
+                        ):
+                            return False, "insufficient_specific_issue_evidence", []
+          
+                        # 一般的な解説サイトは、具体的なKBやエラーコードが
+                        # タイトルに含まれる場合を優先する。
+                        if source_type in [
+                            "technical_media",
+                            "personal_blog_or_technical_blog",
+                            "web_unclassified"
+                        ]:
+                            title_has_code = bool(
+                                KB_PATTERN.search(title)
+                                or HEX_PATTERN.search(title)
+                            )
+          
+                            if not title_has_code and not has_known_issue:
+                                return False, "nonofficial_without_specific_title", []
+          
+                        matched = (
+                            strong[:8]
+                            + errors[:8]
+                            + relevance[:8]
+                        )
+          
+                        if kb_codes:
+                            matched.append("KB_number")
+          
+                        if hex_codes:
+                            matched.append("error_code")
+          
+                        return True, "web_issue_candidate_unverified", matched[:20]
+
           def run_exa_query(query, domains):
               if not __import__("os").environ.get("EXA_API_KEY"):
                   return {"status":"missing_secret","resultCount":0,"domainMatchedCount":0,"domainMismatchCount":0,"acceptedSamples":[]}
@@ -480,18 +787,31 @@ jobs:
                   matched=0
                   mismatch=0
                   samples=[]
+                  accepted=0
+                  rejection_reasons={}
                   for entry in results:
                       url=entry.get("url","")
                       host=(urlparse(url).hostname or "").lower()
+                      title=entry.get("title") or ""
+                      snippet=" ".join(entry.get("highlights") or [])
                       if host_matches(host,domains):
                           matched+=1
                       else:
                           mismatch+=1
+                      source_type=get_source_type(host,urlparse(url).path)
+                      ok,reason,signals=classify(title,snippet,url,source_type)
+                      if ok:
+                          accepted+=1
+                      else:
+                          rejection_reasons[reason]=rejection_reasons.get(reason,0)+1
                       if len(samples)<5:
                           samples.append({
-                              "title":(entry.get("title") or "")[:200],
+                              "title":title[:200],
                               "url":url[:500],
-                              "snippet":" ".join(entry.get("highlights") or [])[:600]
+                              "snippet":snippet[:600],
+                              "sourceType":source_type,
+                              "classification":"accepted_candidate_unverified" if ok else reason,
+                              "matchedSignals":signals
                           })
                   return {
                       "status":"success" if status==200 else "http_error",
@@ -499,6 +819,9 @@ jobs:
                       "resultCount":len(results),
                       "domainMatchedCount":matched,
                       "domainMismatchCount":mismatch,
+                      "productionClassifierAccepted":accepted,
+                      "productionClassifierRejected":len(results)-accepted,
+                      "classifierRejectionReasons":rejection_reasons,
                       "samples":samples,
                       "elapsedSeconds":round(time.monotonic()-started,2)
                   }
@@ -659,9 +982,15 @@ jobs:
           report["exaRawResults"] = sum(x.get("exa",{}).get("resultCount",0) for x in report["queries"])
           report["exaDomainMatchedResults"] = sum(x.get("exa",{}).get("domainMatchedCount",0) for x in report["queries"])
           report["exaDomainMismatchedResults"] = sum(x.get("exa",{}).get("domainMismatchCount",0) for x in report["queries"])
+          report["exaClassifierAccepted"] = sum(x.get("exa",{}).get("productionClassifierAccepted",0) for x in report["queries"])
+          report["exaClassifierRejected"] = sum(x.get("exa",{}).get("productionClassifierRejected",0) for x in report["queries"])
+          report["exaClassifierRejectionReasons"] = {}
+          for x in report["queries"]:
+              for reason,count in x.get("exa",{}).get("classifierRejectionReasons",{}).items():
+                  report["exaClassifierRejectionReasons"][reason] = report["exaClassifierRejectionReasons"].get(reason,0)+count
           report["notes"] = [
               "本試験は本番 discover-windows-issues.yml の98検索語をそのまま使用します。",
-              "DuckDuckGo・Bing RSSに加えExaを独立取得し、ドメイン一致状況を比較します。候補分類・正式登録・候補ファイルへの書き込みは行いません。",
+              "DuckDuckGo・Bing RSS・Exaの取得結果を比較し、Exa結果には本番と同じ候補分類ロジックを適用します。候補分類結果の記録のみで、正式登録・候補ファイルへの書き込みは行いません。",
               "検索結果が0件であることは、対象範囲に障害情報が存在しないことを意味しません。",
               "この試験は検索品質の予備測定であり、本番ワークフロー全体の動作保証ではありません。"
           ]
