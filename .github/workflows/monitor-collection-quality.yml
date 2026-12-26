@@ -193,10 +193,23 @@ jobs:
                   else:
                       notes.append(f"{name}: 取得処理は完了していますが確認リンク数が0です（次回も続く場合は警告）")
 
+          web_summary = discovery.get("webSearchSummary", {})
           if metrics["discovery"]["webQueriesAttempted"] and metrics["discovery"]["webQueriesFailed"] >= metrics["discovery"]["webQueriesAttempted"]:
               warnings.append("Web検索クエリが全件失敗しています")
           elif metrics["discovery"]["webQueriesFailed"]:
               notes.append(f"Web検索クエリ失敗: {metrics['discovery']['webQueriesFailed']}/{metrics['discovery']['webQueriesAttempted']}")
+          if web_summary.get("status") == "provider_degraded":
+              warnings.append(
+                  "Web検索品質低下: DuckDuckGoから全件フォールバックし、Bing RSSでも公式ドメイン一致の採用候補が0件です"
+              )
+          elif (
+              int(web_summary.get("queriesAttempted", 0) or 0) > 0
+              and int(web_summary.get("newCandidatesFound", 0) or 0) == 0
+              and int(web_summary.get("fallbackQueries", 0) or 0) > 0
+          ):
+              notes.append(
+                  f"Web検索フォールバック: {web_summary.get('fallbackQueries', 0)}件。採用0件だけでは新規障害なしと判断しません"
+              )
 
           if review_items:
               empty_sections = sum(1 for x in review_items if int(x.get("sectionCount", 0) or 0) == 0)
