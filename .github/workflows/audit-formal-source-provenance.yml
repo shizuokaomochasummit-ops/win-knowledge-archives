@@ -99,7 +99,9 @@ jobs:
               if secondary_issues:
                   counts["secondary_non_official_or_unrecognized_urls"] += 1
 
-              label_conflict = (stype == "web_unclassified" and ("公式" in label or "official" in label.lower()))
+              label_lower = label.lower()
+          label_claims_official = (("公式" in label and "非公式" not in label) or ("official" in label_lower and "unofficial" not in label_lower))
+          label_conflict = (stype == "web_unclassified" and label_claims_official)
               if label_conflict:
                   counts["source_label_conflicts"] += 1
 
@@ -142,7 +144,7 @@ jobs:
               "findings": findings
           }
           out = Path("formal-source-provenance-audit.json")
-          out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(counts, ensure_ascii=False, indent=2))
           print("監査要確認レコード:", len(findings))
           print("正式登録データは変更していません。")
