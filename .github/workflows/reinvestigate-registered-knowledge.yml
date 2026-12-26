@@ -194,6 +194,12 @@ jobs:
                   "microsoft_official", "manufacturer_official"
               )
 
+          def is_recovery_domain(url, allowed_sites):
+              # Search providers may ignore site: filters. Re-check the actual host so
+              # a Fujitsu recovery query cannot silently return unrelated Intel homepages.
+              host = (urlparse(url).hostname or "").lower()
+              return any(host == site or host.endswith("." + site) for site in allowed_sites)
+
           SEARCH_DIAGNOSTICS = []
 
           def search_new_official_sources(record, recovery=False):
@@ -290,7 +296,7 @@ jobs:
                       result_title = (item.findtext("title") or "").strip()
                       description = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
                       description = re.sub(r"\s+", " ", description).strip()
-                      if not is_official(link):
+                      if not is_official(link) or (recovery and not is_recovery_domain(link, sites)):
                           continue
                       identity_text = (result_title + " " + description).casefold()
                       if recovery:
@@ -364,7 +370,7 @@ jobs:
                               if redirect:
                                   link = redirect[0]
                           result_title = result.get("title", "").strip()
-                          if not is_official(link):
+                          if not is_official(link) or (recovery and not is_recovery_domain(link, sites)):
                               continue
                           identity_text = result_title.casefold()
                           if recovery:
