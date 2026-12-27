@@ -601,14 +601,31 @@ jobs:
               re.IGNORECASE
           )
 
-          # robots.txtで公開されている公式サイトマップを検出し、到達性を計測する。
-          # この段階では候補登録せず、サイトマップの構造・取得可否を安全に調査する。
+          # 公式サイトマップをたどり、個別のWindows障害ページを候補化する。
+          # NASは別プロジェクトのため、ホスト調査・候補取得とも対象外。
           sitemap_probe_results = []
+          sitemap_page_urls = []
+          sitemap_page_scan_results = []
           sitemap_probe_hosts = sorted({
               (urlparse(source["url"]).hostname or "").lower()
               for source in SOURCES
-              if urlparse(source["url"]).hostname
+              if source.get("deviceCategory") != "nas" and urlparse(source["url"]).hostname
           })
+
+          def fetch_sitemap_locs(sitemap_url, allowed_host):
+              request = Request(
+                  sitemap_url,
+                  headers={"User-Agent": "WinTroubleNavigatorResearch/1.0", "Accept": "application/xml,text/xml"}
+              )
+              with urlopen(request, timeout=15) as response:
+                  raw = response.read(5 * 1024 * 1024 + 1)
+              if len(raw) > 5 * 1024 * 1024:
+                  raise ValueError("sitemap exceeds 5MB scan limit")
+              root = ET.fromstring(raw)
+              root_type = root.tag.rsplit("}", 1)[-1].lower()
+              locs = [(loc.text or "").strip() for loc in root.findall(".//{*}loc")]
+              return root_type, locs
+
           for host in sitemap_probe_hosts:
               probe = {"host": host, "robotsStatus": "not_checked", "sitemaps": []}
               try:
@@ -617,40 +634,51 @@ jobs:
                       headers={"User-Agent": "WinTroubleNavigatorResearch/1.0", "Accept": "text/plain"}
                   )
                   with urlopen(robots_request, timeout=10) as response:
-                      robots_text = response.read(256 * 1024 + 1).decode("utf-8", "replace")
-                  if len(robots_text.encode("utf-8")) > 256 * 1024:
+                      robots_raw = response.read(256 * 1024 + 1)
+                  if len(robots_raw) > 256 * 1024:
                       raise ValueError("robots.txt exceeds 256KB")
+                  robots_text = robots_raw.decode("utf-8", "replace")
                   probe["robotsStatus"] = "success"
                   sitemap_urls = []
                   for line in robots_text.splitlines():
-                      match = re.match(r"\s*Sitemap\s*:\s*(https?://\S+)", line, re.IGNORECASE)
+                      match = re.match(r"\\s*Sitemap\\s*:\\s*(https?://\\S+)", line, re.IGNORECASE)
                       if match:
                           candidate_url = match.group(1).strip()
-                          parsed_sitemap = urlparse(candidate_url)
-                          if parsed_sitemap.scheme == "https" and (
-                              parsed_sitemap.hostname == host
-                              or parsed_sitemap.hostname.endswith("." + host)
-                          ):
-                              if candidate_url not in sitemap_urls:
-                                  sitemap_urls.append(candidate_url)
+                          parsed = urlparse(candidate_url)
+                          if parsed.scheme == "https" and (
+                              parsed.hostname == host or (parsed.hostname or "").endswith("." + host)
+                          ) and candidate_url not in sitemap_urls:
+                              sitemap_urls.append(candidate_url)
                   probe["sitemapCount"] = len(sitemap_urls)
                   for sitemap_url in sitemap_urls[:2]:
-                      item = {"url": sitemap_url, "status": "failed", "locCount": 0}
+                      item = {"url": sitemap_url, "status": "failed", "locCount": 0, "childSitemapsFetched": 0}
                       try:
-                          sitemap_request = Request(
-                              sitemap_url,
-                              headers={"User-Agent": "WinTroubleNavigatorResearch/1.0", "Accept": "application/xml,text/xml"}
-                          )
-                          with urlopen(sitemap_request, timeout=12) as response:
-                              raw_sitemap = response.read(1024 * 1024 + 1)
-                          if len(raw_sitemap) > 1024 * 1024:
-                              raise ValueError("sitemap exceeds 1MB probe limit")
-                          root = ET.fromstring(raw_sitemap)
-                          locs = root.findall(".//{*}loc")
+                          root_type, locs = fetch_sitemap_locs(sitemap_url, host)
+                          item["rootType"] = root_type
                           item["locCount"] = len(locs)
-                          item["rootType"] = root.tag.rsplit("}", 1)[-1]
-                          for loc in locs:
-                              page_url = (loc.text or "").strip()
+                          page_locs = []
+                          if root_type == "sitemapindex":
+                              child_urls = []
+                              for child in locs:
+                                  parsed_child = urlparse(child)
+                                  if parsed_child.scheme == "https" and (
+                                      parsed_child.hostname == host or (parsed_child.hostname or "").endswith("." + host)
+                                  ):
+                                      child_urls.append(child)
+                              for child_url in child_urls[:4]:
+                                  try:
+                                      child_type, child_locs = fetch_sitemap_locs(child_url, host)
+                                      item["childSitemapsFetched"] += 1
+                                      if child_type == "urlset":
+                                          page_locs.extend(child_locs)
+                                  except Exception as child_error:
+                                      item.setdefault("childErrors", []).append(str(child_error)[:120])
+                          elif root_type == "urlset":
+                              page_locs = locs
+                          else:
+                              item["status"] = "unsupported_root_type"
+                          selected_before = len(sitemap_page_urls)
+                          for page_url in page_locs:
                               parsed_page = urlparse(page_url)
                               if parsed_page.scheme != "https":
                                   continue
@@ -659,9 +687,7 @@ jobs:
                                   if source.get("deviceCategory") != "nas"
                                   and allowed_domain(parsed_page.hostname or "", source["domains"])
                               ), None)
-                              if not matching_source:
-                                  continue
-                              if not sitemap_path_signal.search(parsed_page.path):
+                              if not matching_source or not sitemap_path_signal.search(parsed_page.path):
                                   continue
                               sitemap_page_urls.append({
                                   "url": page_url,
@@ -669,11 +695,9 @@ jobs:
                                   "sitemapUrl": sitemap_url,
                                   "host": parsed_page.hostname or ""
                               })
-                          item["candidatePageUrlsSelected"] = sum(
-                              1 for entry in sitemap_page_urls
-                              if entry["sitemapUrl"] == sitemap_url
-                          )
-                          item["status"] = "success"
+                          item["candidatePageUrlsSelected"] = len(sitemap_page_urls) - selected_before
+                          if root_type in ("urlset", "sitemapindex"):
+                              item["status"] = "success"
                       except Exception as sitemap_error:
                           item["error"] = str(sitemap_error)[:180]
                       probe["sitemaps"].append(item)
@@ -681,8 +705,8 @@ jobs:
                   probe["robotsStatus"] = "failed"
                   probe["error"] = str(robots_error)[:180]
               sitemap_probe_results.append(probe)
-          # サイトマップから選んだ公式ページを少数ずつ直接取得し、タイトルとURLを
-          # 既存の候補判定器に通す。ページ本文は正式ナレッジへ自動登録しない。
+
+          # 情報源ごとに最大3ページを取得。ページ本文は正式登録せず候補として保留する。
           sitemap_pages_by_source = {}
           for entry in sitemap_page_urls:
               source_name = entry["source"]["name"]
@@ -690,17 +714,15 @@ jobs:
               if len(sitemap_pages_by_source[source_name]) < 3:
                   sitemap_pages_by_source[source_name].append(entry)
 
+          sitemap_pages_attempted = 0
           sitemap_pages_fetched = 0
           sitemap_candidates_found = 0
           for source_name, entries in sitemap_pages_by_source.items():
               source = entries[0]["source"]
               for entry in entries:
                   page_url = entry["url"]
-                  scan = {
-                      "source": source_name,
-                      "url": page_url,
-                      "status": "failed"
-                  }
+                  scan = {"source": source_name, "url": page_url, "status": "failed"}
+                  sitemap_pages_attempted += 1
                   try:
                       page_request = Request(
                           page_url,
@@ -709,19 +731,17 @@ jobs:
                               "Accept": "text/html,application/xhtml+xml"
                           }
                       )
-                      with urlopen(page_request, timeout=8) as response:
+                      with urlopen(page_request, timeout=10) as response:
                           raw_page = response.read(512 * 1024 + 1)
                           charset = response.headers.get_content_charset() or "utf-8"
                       if len(raw_page) > 512 * 1024:
-                          raise ValueError("sitemap page exceeds 512KB scan limit")
+                          raise ValueError("HTML page exceeds 512KB scan limit")
                       page_parser = PageTitleParser()
                       page_parser.feed(raw_page.decode(charset, errors="replace"))
                       title = " ".join(" ".join(page_parser.title_parts).split())
                       if not title:
                           title = urlparse(page_url).path.rstrip("/").split("/")[-1].replace("-", " ").replace("_", " ")
-                      accepted, reason, category, matched = classify_candidate(
-                          title, page_url, source["type"]
-                      )
+                      accepted, reason, category, matched = classify_candidate(title, page_url, source["type"])
                       scan.update({
                           "status": "candidate" if accepted else "checked_not_candidate",
                           "title": title[:180],
@@ -754,7 +774,8 @@ jobs:
           print(
               "公式サイトマップ個別ページ調査:",
               json.dumps({
-                  "urlsSelected": len(sitemap_page_urls),
+                  "sitemapUrlsSelected": len(sitemap_page_urls),
+                  "pagesAttempted": sitemap_pages_attempted,
                   "pagesFetched": sitemap_pages_fetched,
                   "candidatesFound": sitemap_candidates_found,
                   "samples": sitemap_page_scan_results[:10]
