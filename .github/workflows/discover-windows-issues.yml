@@ -312,8 +312,9 @@ jobs:
           KB_PATTERN = re.compile(r"\bKB\d{6,8}\b", re.IGNORECASE)
           ERROR_PATTERN = re.compile(r"\b0x[0-9a-f]{4,10}\b", re.IGNORECASE)
 
-          def classify_candidate(title, url, source_type):
-              text = (title + " " + url).lower()
+          def classify_candidate(title, url, source_type, context_text=""):
+              # ページタイトル・URLに加え、公式ページの説明文と見出しも判定材料にする。
+              text = (title + " " + url + " " + context_text).lower()
               path = urlparse(url).path.lower()
 
               excluded = matches(text, EXCLUDE_SIGNALS)
@@ -581,21 +582,45 @@ jobs:
               def __init__(self):
                   super().__init__()
                   self.in_title = False
+                  self.heading_tag = None
                   self.title_parts = []
+                  self.description_parts = []
+                  self.heading_parts = []
+
               def handle_starttag(self, tag, attrs):
-                  if tag.lower() == "title":
+                  tag = tag.lower()
+                  attrs = dict(attrs)
+                  if tag == "title":
                       self.in_title = True
+                  elif tag in ("h1", "h2"):
+                      self.heading_tag = tag
+                  elif tag == "meta":
+                      key = (attrs.get("name") or attrs.get("property") or "").lower()
+                      if key in ("description", "og:description"):
+                          value = (attrs.get("content") or "").strip()
+                          if value:
+                              self.description_parts.append(value)
+
               def handle_endtag(self, tag):
-                  if tag.lower() == "title":
+                  tag = tag.lower()
+                  if tag == "title":
                       self.in_title = False
+                  elif tag in ("h1", "h2") and self.heading_tag == tag:
+                      self.heading_tag = None
+
               def handle_data(self, data):
+                  value = " ".join(data.split())
+                  if not value:
+                      return
                   if self.in_title:
-                      self.title_parts.append(data)
+                      self.title_parts.append(value)
+                  if self.heading_tag:
+                      self.heading_parts.append(value)
 
           sitemap_page_urls = []
           sitemap_page_scan_results = []
           sitemap_path_signal = re.compile(
-              r"(kb\\d{6,8}|faq|qanda|known.?issues?|release.?notes?|advisory|"
+              r"(kb\d{6,8}|faq|qanda|known.?issues?|release.?notes?|advisory|"
               r"security|error|event|driver|firmware|troubleshoot|problem|bug|"
               r"crash|stop.?code|blue.?screen|hotfix|incident|article)",
               re.IGNORECASE
@@ -617,7 +642,7 @@ jobs:
               if sitemap_path_signal.search(path):
                   score += 4
               if re.search(
-                  r"kb\\d{6,8}|/faq/|/qanda/|known.?issues?|release.?notes?|"
+                  r"kb\d{6,8}|/faq/|/qanda/|known.?issues?|release.?notes?|"
                   r"advisory|/error|/event|/driver|/firmware|troubleshoot|"
                   r"stop.?code|blue.?screen",
                   path,
@@ -781,10 +806,17 @@ jobs:
                       title = " ".join(" ".join(page_parser.title_parts).split())
                       if not title:
                           title = urlparse(page_url).path.rstrip("/").split("/")[-1].replace("-", " ").replace("_", " ")
-                      accepted, reason, category, matched = classify_candidate(title, page_url, source["type"])
+                      description = " ".join(" ".join(page_parser.description_parts).split())
+                      headings = " ".join(" ".join(page_parser.heading_parts).split())
+                      context_text = " ".join(part for part in (description, headings) if part)
+                      accepted, reason, category, matched = classify_candidate(
+                          title, page_url, source["type"], context_text
+                      )
                       scan.update({
                           "status": "candidate" if accepted else "checked_not_candidate",
                           "title": title[:180],
+                          "description": description[:240],
+                          "headings": headings[:240],
                           "reason": reason
                       })
                       sitemap_pages_fetched += 1
