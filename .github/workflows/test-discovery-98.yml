@@ -788,6 +788,9 @@ jobs:
                   mismatch=0
                   samples=[]
                   accepted=0
+                  strict_evidence_accepted=0
+                  strict_evidence_rejected=0
+                  strict_evidence_samples=[]
                   rejection_reasons={}
                   for entry in results:
                       url=entry.get("url","")
@@ -800,10 +803,37 @@ jobs:
                           mismatch+=1
                       source_type=get_source_type(host,urlparse(url).path)
                       ok,reason,signals=classify(title,snippet,url,source_type)
+                      combined_text=" ".join([title,snippet,url])
+                      has_specific_identifier=bool(
+                          re.search(r"(?i)\\bKB\\d{6,8}\\b",combined_text)
+                          or re.search(r"(?i)\\b0x[0-9a-f]{4,}\\b",combined_text)
+                          or re.search(r"(?i)\\b(?:event\\s*id|eventid)\\s*[:#]?\\s*\\d{3,6}\\b",combined_text)
+                          or re.search(r"(?i)\\bbug\\s*check\\s*0x[0-9a-f]+",combined_text)
+                      )
+                      has_specific_issue_phrase=bool(matches(combined_text.lower(),[
+                          "known issue","known problem","after installing","after update",
+                          "fails after","crash after","blue screen","stop error",
+                          "event viewer error","predictive failure","virtual disk degraded",
+                          "error 0x","event id "
+                      ]))
+                      strict_ok=bool(ok and source_type in ("microsoft_official","manufacturer_official")
+                                     and (has_specific_identifier or has_specific_issue_phrase))
                       if ok:
                           accepted+=1
                       else:
                           rejection_reasons[reason]=rejection_reasons.get(reason,0)+1
+                      if strict_ok:
+                          strict_evidence_accepted+=1
+                      else:
+                          strict_evidence_rejected+=1
+                      if len(strict_evidence_samples)<5 and ok:
+                          strict_evidence_samples.append({
+                              "title":title[:200],"url":url[:500],
+                              "sourceType":source_type,
+                              "strictEvidenceAccepted":strict_ok,
+                              "hasSpecificIdentifier":has_specific_identifier,
+                              "hasSpecificIssuePhrase":has_specific_issue_phrase
+                          })
                       if len(samples)<5:
                           samples.append({
                               "title":title[:200],
@@ -821,6 +851,9 @@ jobs:
                       "domainMismatchCount":mismatch,
                       "productionClassifierAccepted":accepted,
                       "productionClassifierRejected":len(results)-accepted,
+                      "strictEvidenceAccepted":strict_evidence_accepted,
+                      "strictEvidenceRejected":strict_evidence_rejected,
+                      "strictEvidenceSamples":strict_evidence_samples,
                       "classifierRejectionReasons":rejection_reasons,
                       "samples":samples,
                       "elapsedSeconds":round(time.monotonic()-started,2)
@@ -984,6 +1017,8 @@ jobs:
           report["exaDomainMismatchedResults"] = sum(x.get("exa",{}).get("domainMismatchCount",0) for x in report["queries"])
           report["exaClassifierAccepted"] = sum(x.get("exa",{}).get("productionClassifierAccepted",0) for x in report["queries"])
           report["exaClassifierRejected"] = sum(x.get("exa",{}).get("productionClassifierRejected",0) for x in report["queries"])
+          report["exaStrictEvidenceAccepted"] = sum(x.get("exa",{}).get("strictEvidenceAccepted",0) for x in report["queries"])
+          report["exaStrictEvidenceRejected"] = sum(x.get("exa",{}).get("strictEvidenceRejected",0) for x in report["queries"])
           report["exaClassifierRejectionReasons"] = {}
           for x in report["queries"]:
               for reason,count in x.get("exa",{}).get("classifierRejectionReasons",{}).items():
