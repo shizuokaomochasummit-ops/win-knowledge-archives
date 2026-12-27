@@ -13,11 +13,10 @@ jobs:
     steps:
       - name: Compare providers using production candidate classifier
         shell: bash
-        env:
-          EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
         run: |
           python - <<'PY'
           import json, re, time
+          from urllib.parse import parse_qs, urljoin
           from collections import Counter
           from concurrent.futures import ThreadPoolExecutor, as_completed
           from urllib.parse import urlencode, urlparse, urldefrag
@@ -148,13 +147,6 @@ jobs:
                   if not title_has_code and not has_known: return False,"nonofficial_without_specific_title"
               return True,"web_issue_candidate_unverified"
 
-          EXA_QUERIES = {
-              "stop_code": "Microsoft Learn official Windows bug check code reference and individual documentation for Windows stop codes such as 0x0000007B INACCESSIBLE_BOOT_DEVICE. Find the reference list and specific code explanations.",
-              "event_id": "Microsoft official Windows Event Viewer System event ID reference and documented event descriptions, including Kernel-Power, WHEA-Logger, Disk and Ntfs events.",
-              "windows_update_kb": "Microsoft Windows 11 release health known issues and notifications for cumulative updates, including KB numbers, symptoms, affected versions and resolved status.",
-              "manufacturer_raid": "Dell official PERC RAID controller documentation for Windows Server, virtual disk degraded status, predictive failure messages, controller event log messages and diagnostic codes."
-          }
-
           def is_official_reference(title, url, stype):
               if stype not in ("microsoft_official", "manufacturer_official"):
                   return False
@@ -167,6 +159,35 @@ jobs:
               ]
               return any(x in value for x in signals)
 
+          class GenericSearchParser(HTMLParser):
+              def __init__(self, base_url):
+                  super().__init__(convert_charrefs=True)
+                  self.base_url=base_url; self.items=[]; self.current=None
+              def handle_starttag(self, tag, attrs):
+                  if tag=="a":
+                      attrs=dict(attrs)
+                      href=attrs.get("href","")
+                      if href:
+                          self.current={"url":urljoin(self.base_url,href),"title":""}
+              def handle_data(self, data):
+                  if self.current is not None: self.current["title"] += " " + data
+              def handle_endtag(self, tag):
+                  if tag=="a" and self.current is not None:
+                      title=" ".join(self.current["title"].split())
+                      url=self.current["url"]
+                      parsed=urlparse(url)
+                      if parsed.hostname in ("www.google.com","google.com") and parsed.path=="/url":
+                          target=parse_qs(parsed.query).get("q",[])
+                          if target: url=target[0]
+                      host=(urlparse(url).hostname or "").lower()
+                      if title and len(title)>12 and host and host not in {
+                          "www.google.com","google.com","search.brave.com","www.mojeek.com",
+                          "www.bing.com","html.duckduckgo.com","duckduckgo.com",
+                          "search.yahoo.com","r.search.yahoo.com"
+                      }:
+                          self.items.append({"title":title,"url":url,"snippet":""})
+                      self.current=None
+
           def fetch(provider, query, domains, query_id):
               started=time.monotonic()
               try:
@@ -176,15 +197,20 @@ jobs:
                       with urlopen(req,timeout=9) as r: raw=r.read(512*1024+1); status=r.status
                       if len(raw)>512*1024: raise ValueError("response_over_512KB")
                       parser=DDGParser(); parser.feed(raw.decode("utf-8","replace")); results=parser.results
-                  elif provider=="Exa Search":
-                      if not __import__('os').environ.get('EXA_API_KEY'):
-                          raise RuntimeError("missing_EXA_API_KEY_secret")
-                      payload=json.dumps({"query":EXA_QUERIES[query_id],"type":"auto","numResults":5,"includeDomains":domains,"contents":{"highlights":True}}).encode()
-                      req=Request("https://api.exa.ai/search",data=payload,headers={"Content-Type":"application/json","x-api-key":__import__('os').environ['EXA_API_KEY'],"Accept":"application/json"},method="POST")
-                      with urlopen(req,timeout=15) as r: raw=r.read(1024*1024+1); status=r.status
+                  elif provider in ("Google Search HTML","Brave Search HTML","Mojeek Search HTML"):
+                      if provider=="Google Search HTML":
+                          base="https://www.google.com/search?"+urlencode({"q":query,"num":10})
+                          host="www.google.com"
+                      elif provider=="Brave Search HTML":
+                          base="https://search.brave.com/search?"+urlencode({"q":query,"source":"web"})
+                          host="search.brave.com"
+                      else:
+                          base="https://www.mojeek.com/search?"+urlencode({"q":query})
+                          host="www.mojeek.com"
+                      req=Request(base,headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36","Accept":"text/html,application/xhtml+xml"})
+                      with urlopen(req,timeout=10) as r: raw=r.read(1024*1024+1); status=r.status
                       if len(raw)>1024*1024: raise ValueError("response_over_1MB")
-                      data=json.loads(raw.decode("utf-8"))
-                      results=[{"title":e.get("title") or "","url":e.get("url") or "","snippet":" ".join(e.get("highlights") or [])} for e in data.get("results",[])]
+                      parser=GenericSearchParser(base); parser.feed(raw.decode("utf-8","replace")); results=parser.items
                   else:
                       u="https://www.bing.com/search?"+urlencode({"q":query,"format":"rss"})
                       req=Request(u,headers={"User-Agent":"Mozilla/5.0 WindowsKnowledgeArchive/9.0","Accept":"application/rss+xml,application/xml,text/xml"})
@@ -201,16 +227,17 @@ jobs:
               "queries":[{"id":q["id"],"query":q["q"],"allowedDomains":q["domains"],"providers":{}} for q in QUERIES],
               "providers":{},"uniqueAcrossProviders":{}}
           keyed=[]
-          with ThreadPoolExecutor(max_workers=4) as pool:
+          providers=["DuckDuckGo HTML","Bing RSS","Google Search HTML","Brave Search HTML","Mojeek Search HTML"]
+          with ThreadPoolExecutor(max_workers=8) as pool:
               future_map={}
               for q in QUERIES:
-                  for provider in ["DuckDuckGo HTML","Bing RSS","Exa Search"]:
+                  for provider in providers:
                       future_map[pool.submit(fetch,provider,q["q"],q["domains"],q["id"])]=(q,provider)
               for fut in as_completed(future_map):
                   q,provider=future_map[fut]
                   keyed.append((q,provider,fut.result()))
 
-          provider_totals={p:{"requests":0,"httpSuccesses":0,"failures":0,"rawResults":0,"validHttps":0,"domainMatches":0,"uniqueUrls":0,"accepted":0,"rejections":{},"elapsedMs":0} for p in ["DuckDuckGo HTML","Bing RSS","Exa Search"]}
+          provider_totals={p:{"requests":0,"httpSuccesses":0,"failures":0,"rawResults":0,"validHttps":0,"domainMatches":0,"uniqueUrls":0,"accepted":0,"rejections":{},"elapsedMs":0} for p in providers}
           seen_by_provider={p:set() for p in provider_totals}
           cross_provider={}
           for q,provider,res in keyed:
