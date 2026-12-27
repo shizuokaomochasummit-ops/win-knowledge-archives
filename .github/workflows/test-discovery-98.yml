@@ -968,6 +968,8 @@ jobs:
                   rejection_reasons={}
                   category_counts={"issue_case":0,"official_reference":0,"generic_support":0,"needs_review":0}
                   category_samples={"issue_case":[],"official_reference":[],"generic_support":[],"needs_review":[]}
+                  category_urls={"issue_case":[],"official_reference":[],"generic_support":[],"needs_review":[]}
+                  strict_evidence_urls=[]
                   for entry in results:
                       url=entry.get("url","")
                       host=(urlparse(url).hostname or "").lower()
@@ -981,6 +983,7 @@ jobs:
                       ok,reason,signals=classify(title,snippet,url,source_type)
                       category,category_reason=classify_exa_category(title,snippet,url,source_type,ok)
                       category_counts[category]+=1
+                      category_urls[category].append(url)
                       if len(category_samples[category])<5:
                           category_samples[category].append({"title":title[:200],"url":url[:500],"sourceType":source_type,"reason":category_reason})
                       combined_text=" ".join([title,snippet,url])
@@ -996,8 +999,14 @@ jobs:
                           "event viewer error","predictive failure","virtual disk degraded",
                           "error 0x","event id "
                       ]))
-                      strict_ok=bool(ok and source_type in ("microsoft_official","manufacturer_official")
-                                     and (has_specific_identifier or has_specific_issue_phrase))
+                      strict_ok=bool(
+                          category == "issue_case"
+                          and source_type in ("microsoft_official","manufacturer_official")
+                          and not community_source
+                          and (has_specific_identifier or has_specific_issue_phrase)
+                      )
+                      if strict_ok:
+                          strict_evidence_urls.append(url)
                       if ok:
                           accepted+=1
                       else:
@@ -1037,6 +1046,8 @@ jobs:
                       "strictEvidenceRejected":strict_evidence_rejected,
                       "proposedCategoryCounts":category_counts,
                       "proposedCategorySamples":category_samples,
+                      "categoryUrls":category_urls,
+                      "strictEvidenceUrls":strict_evidence_urls,
                       "resultUrls":[entry.get("url","") for entry in results if entry.get("url")],
                       "strictEvidenceSamples":strict_evidence_samples,
                       "classifierRejectionReasons":rejection_reasons,
@@ -1237,14 +1248,25 @@ jobs:
                   if normalized:
                       formal_urls.add(normalized)
           exa_urls = []
+          exa_issue_case_urls = []
+          exa_strict_urls = []
           for query_result in report["queries"]:
-              exa_urls.extend(query_result.get("exa", {}).get("resultUrls", []))
+              exa_data = query_result.get("exa", {})
+              exa_urls.extend(exa_data.get("resultUrls", []))
+              exa_issue_case_urls.extend(exa_data.get("categoryUrls", {}).get("issue_case", []))
+              exa_strict_urls.extend(exa_data.get("strictEvidenceUrls", []))
           exa_normalized_urls = [normalize_compare_url(value) for value in exa_urls]
           exa_normalized_urls = [value for value in exa_normalized_urls if value]
           exa_unique_urls = set(exa_normalized_urls)
           candidate_overlap = sorted(exa_unique_urls & candidate_urls)
           formal_overlap = sorted(exa_unique_urls & formal_urls)
           new_urls = exa_unique_urls - candidate_urls - formal_urls
+          issue_case_unique = {normalize_compare_url(value) for value in exa_issue_case_urls}
+          issue_case_unique.discard("")
+          strict_unique = {normalize_compare_url(value) for value in exa_strict_urls}
+          strict_unique.discard("")
+          new_issue_case_urls = issue_case_unique - candidate_urls - formal_urls
+          new_strict_urls = strict_unique - candidate_urls - formal_urls
           report["exaShadowComparison"] = {
               "mode": "read_only_no_production_writes",
               "existingCandidateRecords": len(current_candidate_data.get("candidates", [])),
@@ -1254,6 +1276,12 @@ jobs:
               "overlapWithExistingCandidateUrls": len(candidate_overlap),
               "overlapWithFormalKnowledgeSourceUrls": len(formal_overlap),
               "newUniqueUrlsNotInCandidateOrFormal": len(new_urls),
+              "uniqueIssueCaseUrls": len(issue_case_unique),
+              "newIssueCaseUrlsNotInCandidateOrFormal": len(new_issue_case_urls),
+              "uniqueStrictEvidenceIssueUrls": len(strict_unique),
+              "newStrictEvidenceIssueUrlsNotInCandidateOrFormal": len(new_strict_urls),
+              "newIssueCaseUrlSamples": sorted(new_issue_case_urls)[:20],
+              "newStrictEvidenceUrlSamples": sorted(new_strict_urls)[:20],
               "candidateOverlapSamples": candidate_overlap[:10],
               "formalOverlapSamples": formal_overlap[:10],
               "newUrlSamples": sorted(new_urls)[:20]
@@ -1272,6 +1300,7 @@ jobs:
               "DuckDuckGo・Bing RSS・Exaの取得結果を比較し、Exa結果には本番と同じ候補分類ロジックを適用します。候補分類結果の記録のみで、正式登録・候補ファイルへの書き込みは行いません。",
               "追加分類は issue_case / official_reference / generic_support / needs_review の4区分です。本番採否とは独立した試験用分類であり、正式採用ルールではありません。",
               "検索結果が0件であることは、対象範囲に障害情報が存在しないことを意味しません。",
+              "Exaの厳格候補は、個別障害記事(issue_case)に分類され、公式発行元で、コミュニティ投稿を除外したURLだけを数えます。",
               "この試験は検索品質の予備測定であり、本番ワークフロー全体の動作保証ではありません。",
               "Exa URLは既存候補・正式ナレッジの出典URLと読み取り専用で比較します。候補・正式データへの書き込みや登録は行いません。"
           ]
