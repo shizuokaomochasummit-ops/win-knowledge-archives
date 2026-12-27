@@ -758,10 +758,13 @@ jobs:
               parsed = urlparse(url or "")
               path = (parsed.path or "").lower()
               official = source_type in ("microsoft_official", "manufacturer_official")
+
               if is_individual_question(title or "", url or "", source_type):
                   return "needs_review", "individual_question"
               if matches(combined, GENERIC_RESOURCE_SIGNALS):
                   return "generic_support", "generic_resource_signal"
+
+              # Reference catalogs are a separate knowledge type, not individual incident reports.
               reference_path_signals = [
                   "bug-check-code-reference", "event-identifiers",
                   "device-manager-error-messages", "windows-error-codes",
@@ -779,24 +782,46 @@ jobs:
                   or bool(matches((title or "").lower(), reference_title_signals))
               )
               has_identifier = bool(
-                  re.search(r"(?i)\\bKB\\d{6,8}\\b", combined)
-                  or re.search(r"(?i)\\b0x[0-9a-f]{3,}\\b", combined)
-                  or re.search(r"(?i)\\b(?:event\\s*id|eventid)\\s*[:#]?\\s*\\d{1,6}\\b", combined)
-                  or re.search(r"(?i)\\bcode\\s*(?:10|12|19|28|31|43|45|52|56)\\b", combined)
+                  re.search(r"(?i)\bKB\d{6,8}\b", combined)
+                  or re.search(r"(?i)\b0x[0-9a-f]{3,}\b", combined)
+                  or re.search(r"(?i)\b(?:event\s*id|eventid)\s*[:#]?\s*\d{1,6}\b", combined)
+                  or re.search(r"(?i)\bcode\s*(?:10|12|19|28|31|43|45|52|56)\b", combined)
+                  or re.search(r"(?i)\bbug\s*check\s*0x[0-9a-f]+\b", combined)
               )
               windows_context = bool(matches(combined, [
                   "windows", "bug check", "stop code", "event viewer",
                   "event log", "device manager", "kernel-power", "whea",
                   "ntfs", "storport", "windows server"
               ]))
-              if official and windows_context and (has_reference_marker or (has_identifier and any(
-                  term in combined for term in ["event id", "event identifiers", "bug check", "device manager", "error code reference"]
-              ))):
-                  return "official_reference", "official_code_or_event_catalog"
+
+              if official and windows_context and has_reference_marker:
+                  return "official_reference", "official_catalog_title_or_path"
+
+              # Do not infer an incident case merely because the old production classifier passed.
+              # Require evidence of a concrete symptom/incident, plus an identifier or a specific
+              # incident phrase. Generic how-to pages should remain outside issue_case.
+              issue_signals = [
+                  "known issue", "known problem", "after installing", "after update",
+                  "fails after", "crash after", "blue screen", "stop error",
+                  "unexpected reboot", "will not boot", "cannot boot",
+                  "device not working", "not recognized", "code 10", "code 43",
+                  "error 0x", "event id ", "error message", "failed to install",
+                  "installation failure", "起動しない", "認識しない", "エラーが発生",
+                  "更新後", "インストール後", "ブルースクリーン"
+              ]
+              has_concrete_issue = bool(matches(combined, issue_signals))
+              has_resolution_or_cause = bool(matches(combined, [
+                  "caused by", "due to", "resolved", "workaround", "fix",
+                  "solution", "driver issue", "firmware issue", "原因", "対処方法",
+                  "回避策", "修正"
+              ]))
+              if production_ok and has_concrete_issue and (has_identifier or has_resolution_or_cause):
+                  return "issue_case", "concrete_issue_evidence"
+
+              if official and (has_identifier or windows_context or production_ok):
+                  return "needs_review", "official_or_candidate_needs_content_review"
               if production_ok:
-                  return "issue_case", "production_classifier_pass"
-              if official and (has_identifier or windows_context):
-                  return "needs_review", "official_but_insufficient_issue_context"
+                  return "needs_review", "classifier_pass_without_concrete_issue_evidence"
               return "generic_support", "not_specific_enough"
 
           def run_exa_query(query, domains):
