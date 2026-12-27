@@ -810,20 +810,6 @@ jobs:
               if official and windows_context and has_reference_marker:
                   return "official_reference", "official_catalog_title_or_path"
 
-              # Broad status hubs, specifications, manuals, security advisories and general
-              # BSOD explainers are not individual incident records even if snippets contain codes.
-              broad_title_signals = [
-                  "blue screen of death", "causes, fixes", "common issues",
-                  "troubleshooting guidance", "troubleshoot problems",
-                  "how to troubleshoot", "how to analyze", "technical product specification",
-                  "windows message center", "known issues and notifications",
-                  "resolved issues in windows", "security feature bypass vulnerability",
-                  "installation guide", "user guide", "technical specification",
-                  "reference table of", "error codes on"
-              ]
-              if matches(title_text, broad_title_signals) and not has_specific_code_title:
-                  return "needs_review", "broad_status_or_reference_title"
-
               issue_signals = [
                   "known issue", "known problem", "after installing", "after update",
                   "fails after", "crash after", "blue screen", "stop error",
@@ -841,6 +827,30 @@ jobs:
                   or (re.search(r"(?i)\b0x[0-9a-f]{3,}\b", title_text)
                       and bool(matches(title_text, ["error", "failed", "failure", "issue"])))
               )
+
+              # Broad status hubs, specifications, manuals, security advisories and general
+              # BSOD explainers are not individual incident records even if snippets contain codes.
+              broad_title_signals = [
+                  "blue screen of death", "causes, fixes", "common issues",
+                  "troubleshooting guidance", "troubleshoot problems",
+                  "how to troubleshoot", "how to analyze", "technical product specification",
+                  "windows message center", "known issues and notifications",
+                  "resolved issues in windows", "security feature bypass vulnerability",
+                  "installation guide", "user guide", "technical specification",
+                  "reference table of", "error codes on"
+              ]
+              if matches(title_text, broad_title_signals) and not has_specific_code_title:
+                  return "needs_review", "broad_status_or_reference_title"
+
+              # A monthly KB release-note title is not a specific incident merely because it
+              # contains a KB identifier and update-related words.
+              monthly_update_title = bool(
+                  re.search(r"(?i)\bKB\d{6,8}\b", title_text)
+                  and matches(title_text, ["security update", "cumulative update", "os build", "servicing stack"])
+                  and not matches(title_text, ["known issue", "resolved issue", "error 0x", "fails to install"])
+              )
+              if monthly_update_title:
+                  return "needs_review", "monthly_update_release_note_not_incident"
 
               # Broad collections/FAQ/status pages can mention many identifiers in snippets,
               # but they are not individual incident records.
