@@ -791,18 +791,26 @@ jobs:
               source_name = entry["source"]["name"]
               sitemap_pages_by_source.setdefault(source_name, [])
               sitemap_pages_by_source[source_name].append(entry)
+          # 旧設定は情報源ごとに3ページだけだったため、サイトマップで見つけた
+          # 多数の公式障害ページを調査できていなかった。品質を保ちながら上限を拡大する。
+          MAX_SITEMAP_PAGES_PER_SOURCE = 10
+          MAX_SITEMAP_PAGES_TOTAL = 80
           for source_name in list(sitemap_pages_by_source):
               sitemap_pages_by_source[source_name] = sorted(
                   sitemap_pages_by_source[source_name],
                   key=lambda item: (-item.get("priority", 0), item.get("url", ""))
-              )[:3]
+              )[:MAX_SITEMAP_PAGES_PER_SOURCE]
 
           sitemap_pages_attempted = 0
           sitemap_pages_fetched = 0
           sitemap_candidates_found = 0
           for source_name, entries in sitemap_pages_by_source.items():
+              if sitemap_pages_attempted >= MAX_SITEMAP_PAGES_TOTAL:
+                  break
               source = entries[0]["source"]
               for entry in entries:
+                  if sitemap_pages_attempted >= MAX_SITEMAP_PAGES_TOTAL:
+                      break
                   page_url = entry["url"]
                   scan = {"source": source_name, "url": page_url, "status": "failed"}
                   sitemap_pages_attempted += 1
