@@ -2382,6 +2382,7 @@ jobs:
                   "query": query,
                   "allowedDomains": allowed_domains,
                   "resultsSeen": 0,
+                  "domainMatchedResults": 0,
                   "accepted": 0,
                   "rejected": 0,
                   "rejectionReasons": {},
@@ -2500,6 +2501,7 @@ jobs:
                           )
                           continue
 
+                      current_query_metric["domainMatchedResults"] += 1
                       normalized = normalize_url(url)
 
                       if normalized in existing_urls:
@@ -2569,8 +2571,24 @@ jobs:
           all_provider_failures = sum(1 for m in query_metrics if m.get("searchStatus") == "all_providers_failed")
           fallback_without_matches = sum(1 for m in fallback_queries if int(m.get("accepted", 0) or 0) == 0)
           fallback_accepted = sum(int(m.get("accepted", 0) or 0) for m in fallback_queries)
+          total_results_seen = sum(int(m.get("resultsSeen", 0) or 0) for m in query_metrics)
+          domain_matched_results = sum(int(m.get("domainMatchedResults", 0) or 0) for m in query_metrics)
+          domain_mismatched_results = sum(int(m.get("rejectionReasons", {}).get("search_domain_mismatch", 0) or 0) for m in query_metrics)
+          queries_without_domain_matches = sum(
+              1 for m in query_metrics
+              if int(m.get("resultsSeen", 0) or 0) > 0
+              and int(m.get("domainMatchedResults", 0) or 0) == 0
+          )
+          domain_match_rate = round(domain_matched_results / total_results_seen, 4) if total_results_seen else 0.0
           all_queries_fell_back = bool(query_metrics) and len(fallback_queries) == len(query_metrics)
           provider_degraded = all_queries_fell_back and fallback_successes == 0
+          relevance_degraded = (
+              total_results_seen >= 100
+              and domain_match_rate < 0.10
+          ) or (
+              len(query_metrics) >= 20
+              and queries_without_domain_matches / len(query_metrics) >= 0.80
+          )
           data["webSearchSummary"] = {
               "queriesAttempted": len(QUERIES),
               "queriesCompleted": completed_queries,
@@ -2585,14 +2603,21 @@ jobs:
               "allProvidersFailed": all_provider_failures,
               "fallbackQueriesWithoutAcceptedResults": fallback_without_matches,
               "fallbackAcceptedCandidates": fallback_accepted,
+              "resultsSeen": total_results_seen,
+              "domainMatchedResults": domain_matched_results,
+              "domainMismatchedResults": domain_mismatched_results,
+              "domainMatchRate": domain_match_rate,
+              "queriesWithoutDomainMatches": queries_without_domain_matches,
+              "relevanceDegraded": relevance_degraded,
               "newCandidatesFound": added,
               "duplicatesSkipped": duplicates,
               "rejectedResults": rejected,
               "status": (
                   "search_failed" if failures >= len(QUERIES) else
                   ("provider_degraded" if provider_degraded else
-                   ("partial_search" if failures else
-                    ("new_candidates_found" if added else "no_new_candidates_in_searched_scope")))
+                   ("low_relevance_results" if relevance_degraded else
+                    ("partial_search" if failures else
+                    ("new_candidates_found" if added else "no_new_candidates_in_searched_scope"))))
               ),
               "scopeNote": "この結果は設定された検索語・検索エンジン・対象ドメインの範囲内での結果です。新規候補0件は、世界中に新しい障害情報が存在しないことを意味しません。"
           }
