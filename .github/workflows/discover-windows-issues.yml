@@ -2182,11 +2182,11 @@ jobs:
               },
               {
                   "q": '"Windows 11" "KB" "known issue" Bluetooth USB driver',
-                  "domains": []
+                  "domains": ["learn.microsoft.com", "support.microsoft.com"]
               },
               {
                   "q": '"Windows update" "blue screen" "KB" fixed issue',
-                  "domains": []
+                  "domains": ["learn.microsoft.com", "support.microsoft.com"]
               },
               {
                   "q": 'site:learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference bug check code 0x Windows stop',
@@ -2225,12 +2225,12 @@ jobs:
                   "domains": ["learn.microsoft.com"]
               },
               {
-                  "q": 'Windows Event Viewer provider Event ID warning information Kernel-Power WHEA Disk Ntfs Service Control Manager',
-                  "domains": []
+                  "q": 'site:learn.microsoft.com Windows Event Viewer provider Event ID warning information Kernel-Power WHEA Disk Ntfs Service Control Manager',
+                  "domains": ["learn.microsoft.com"]
               },
               {
-                  "q": 'Windows event log Event ID information warning provider DNS Client GroupPolicy WLAN AutoConfig',
-                  "domains": []
+                  "q": 'site:learn.microsoft.com Windows event log Event ID information warning provider DNS Client GroupPolicy WLAN AutoConfig',
+                  "domains": ["learn.microsoft.com"]
               },
               {
                   "q": 'site:dell.com/support/kbdoc "DellIntegratedSupport" "Event ID" Windows Event Log',
@@ -2473,6 +2473,10 @@ jobs:
 
           KB_PATTERN = re.compile(r"\bKB\d{6,8}\b", re.IGNORECASE)
           HEX_PATTERN = re.compile(r"\b0x[0-9a-f]{4,10}\b", re.IGNORECASE)
+          # Event Viewerで照合できる具体的なイベントID・デバイスマネージャーコード。
+          EVENT_ID_PATTERN = re.compile(r"\\bEvent\\s*ID\\s*[:#]?\\s*\\d{1,6}\\b", re.IGNORECASE)
+          JP_EVENT_ID_PATTERN = re.compile(r"イベント\\s*ID\\s*[:：#]?\\s*\\d{1,6}", re.IGNORECASE)
+          DEVICE_CODE_PATTERN = re.compile(r"\\bCode\\s*(?:10|12|19|24|28|31|32|37|39|43|45|48|52|56)\\b", re.IGNORECASE)
 
           def matches(text, signals):
               text = text.lower()
@@ -2716,10 +2720,23 @@ jobs:
               # 特定の更新後に発生した障害など。
               has_known_issue = bool(strong and title_strong)
 
+              # 公式資料に明記された具体的なEvent IDやデバイスコードは、
+              # 更新障害の文言がなくても参照候補として残す（正式登録は別途監査）。
+              code_text = title + " " + snippet
+              official_code_reference = (
+                  source_type in ["microsoft_official", "manufacturer_official"]
+                  and bool(
+                      EVENT_ID_PATTERN.search(code_text)
+                      or JP_EVENT_ID_PATTERN.search(code_text)
+                      or DEVICE_CODE_PATTERN.search(code_text)
+                  )
+              )
+
               if not (
                   has_kb_context
                   or has_error_context
                   or has_known_issue
+                  or official_code_reference
               ):
                   return False, "insufficient_specific_issue_evidence", []
 
@@ -2743,6 +2760,8 @@ jobs:
                   + errors[:8]
                   + relevance[:8]
               )
+              if official_code_reference:
+                  matched.append("official_event_or_device_code_reference")
 
               if kb_codes:
                   matched.append("KB_number")
