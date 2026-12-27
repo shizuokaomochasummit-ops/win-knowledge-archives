@@ -595,11 +595,40 @@ jobs:
           sitemap_page_urls = []
           sitemap_page_scan_results = []
           sitemap_path_signal = re.compile(
-              r"(windows|support|kb\d{6,8}|faq|known.?issues?|release.?notes?|"
-              r"advisory|security|error|event|driver|firmware|troubleshoot|"
-              r"problem|bug|crash|stop.?code|blue.?screen|update|hotfix|incident|article|qanda)",
+              r"(kb\\d{6,8}|faq|qanda|known.?issues?|release.?notes?|advisory|"
+              r"security|error|event|driver|firmware|troubleshoot|problem|bug|"
+              r"crash|stop.?code|blue.?screen|hotfix|incident|article)",
               re.IGNORECASE
           )
+          sitemap_path_exclude = re.compile(
+              r"(^|/)(contact|download|downloads|products?|category|categories|"
+              r"blog|newsroom|press|events?|videos?|manuals?|catalog|search|"
+              r"login|register)(/|$)",
+              re.IGNORECASE
+          )
+
+          def sitemap_url_priority(page_url):
+              path = urlparse(page_url).path or "/"
+              if re.search(r"/support/products?/?$", path, re.IGNORECASE):
+                  return 0
+              if sitemap_path_exclude.search(path):
+                  return 0
+              score = 0
+              if sitemap_path_signal.search(path):
+                  score += 4
+              if re.search(
+                  r"kb\\d{6,8}|/faq/|/qanda/|known.?issues?|release.?notes?|"
+                  r"advisory|/error|/event|/driver|/firmware|troubleshoot|"
+                  r"stop.?code|blue.?screen",
+                  path,
+                  re.IGNORECASE
+              ):
+                  score += 3
+              if re.search(r"windows|win(10|11)", path, re.IGNORECASE):
+                  score += 2
+              if len([part for part in path.split("/") if part]) >= 2:
+                  score += 1
+              return score
 
           # 公式サイトマップをたどり、個別のWindows障害ページを候補化する。
           # NASは別プロジェクトのため、ホスト調査・候補取得とも対象外。
@@ -687,10 +716,16 @@ jobs:
                                   if source.get("deviceCategory") != "nas"
                                   and allowed_domain(parsed_page.hostname or "", source["domains"])
                               ), None)
-                              if not matching_source or not sitemap_path_signal.search(parsed_page.path):
+                              priority = sitemap_url_priority(page_url)
+                              if not matching_source or priority < 4:
+                                  continue
+                              normalized_page_url = normalize_url(page_url)
+                              if any(existing.get("normalizedUrl") == normalized_page_url for existing in sitemap_page_urls):
                                   continue
                               sitemap_page_urls.append({
                                   "url": page_url,
+                                  "normalizedUrl": normalized_page_url,
+                                  "priority": priority,
                                   "source": matching_source,
                                   "sitemapUrl": sitemap_url,
                                   "host": parsed_page.hostname or ""
@@ -706,13 +741,18 @@ jobs:
                   probe["error"] = str(robots_error)[:180]
               sitemap_probe_results.append(probe)
 
-          # 情報源ごとに最大3ページを取得。ページ本文は正式登録せず候補として保留する。
+          # 情報源ごとに障害情報シグナルが強いページを優先して最大3件取得する。
+          # サイトマップの並び順先頭にある一般サポート・製品ページへの偏りを防ぐ。
           sitemap_pages_by_source = {}
           for entry in sitemap_page_urls:
               source_name = entry["source"]["name"]
               sitemap_pages_by_source.setdefault(source_name, [])
-              if len(sitemap_pages_by_source[source_name]) < 3:
-                  sitemap_pages_by_source[source_name].append(entry)
+              sitemap_pages_by_source[source_name].append(entry)
+          for source_name in list(sitemap_pages_by_source):
+              sitemap_pages_by_source[source_name] = sorted(
+                  sitemap_pages_by_source[source_name],
+                  key=lambda item: (-item.get("priority", 0), item.get("url", ""))
+              )[:3]
 
           sitemap_pages_attempted = 0
           sitemap_pages_fetched = 0
