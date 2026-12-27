@@ -54,6 +54,17 @@ jobs:
           warnings = []
           notes = []
 
+          # 履歴は情報源ごとの連続0件検知でも参照するため、判定処理の前に復元する。
+          history = {"version": 1, "snapshots": []}
+          if history_path.exists():
+              try:
+                  loaded = json.loads(history_path.read_text(encoding="utf-8"))
+                  if loaded.get("version") == 1 and isinstance(loaded.get("snapshots"), list):
+                      history = loaded
+              except Exception:
+                  notes.append("過去の品質履歴を読み取れないため、今回から基準値を再構築します")
+          snapshots = history["snapshots"]
+
           def read_json(path):
               p = Path(path)
               if not p.exists():
@@ -240,16 +251,6 @@ jobs:
               notes.append(f"登録済み情報の再調査で検証不能: {metrics['reinvestigation']['sourcesUnverifiableThisRun']}件")
 
           # 直近30回の同一情報源の実績と比較。初回は基準値を作るだけ。
-          history = {"version": 1, "snapshots": []}
-          if history_path.exists():
-              try:
-                  loaded = json.loads(history_path.read_text(encoding="utf-8"))
-                  if loaded.get("version") == 1 and isinstance(loaded.get("snapshots"), list):
-                      history = loaded
-              except Exception:
-                  notes.append("過去の品質履歴を読み取れないため、今回から基準値を再構築します")
-
-          snapshots = history["snapshots"]
           if len(snapshots) >= 3:
               prior = snapshots[-14:]
               names = set(source_metrics)
