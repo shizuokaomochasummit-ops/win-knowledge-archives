@@ -318,7 +318,17 @@ jobs:
           def classify_candidate(title, url, source_type, context_text=""):
               # ページタイトル・URLに加え、公式ページの説明文と見出しも判定材料にする。
               text = (title + " " + url + " " + context_text).lower()
+              title_text = title.lower()
+              title_issue = matches(title_text, ISSUE_SIGNALS)
+              title_device = matches(title_text, DEVICE_SIGNALS)
               path = urlparse(url).path.lower()
+              # メーカーのサポートサイトには契約・ライセンス・教育・管理者向けページも
+              # 多数含まれる。URLや共通説明文にWindows/エラー語があるだけでは採用しない。
+              if source_type == "manufacturer_official" and re.search(
+                  r"/(?:support/)?(?:account|admin|education|licensing|subscription|blog|events?)(?:/|$)",
+                  path
+              ):
+                  return False, "manufacturer_non_issue_section", "none", []
 
               # 明らかにWindows障害情報の対象外となる旧Dynamics AX API群や
               # 企業イベント一覧は、キーワード誤一致より先に除外する。
@@ -372,11 +382,11 @@ jobs:
                   return False, "no_issue_signal", "none", []
 
               # セキュリティ情報
-              security = matches(text, SECURITY_SIGNALS)
+              security = matches(title_text, SECURITY_SIGNALS)
               # セキュリティ情報は、Windows・PC・デバイス・
               # ドライバー・ファームウェアに関係するものに限定する。
               # 脆弱性窓口や製品一般の告知による候補の水増しを防ぐ。
-              security_device = matches(text, DEVICE_SIGNALS)
+              security_device = title_device
               if security and (device or security_device):
                   return (
                       True,
@@ -386,7 +396,7 @@ jobs:
                   )
 
               # リカバリー情報
-              recovery = matches(text, RECOVERY_SIGNALS)
+              recovery = matches(title_text, RECOVERY_SIGNALS)
               if recovery:
                   return (
                       True,
@@ -396,10 +406,10 @@ jobs:
                   )
 
               # メーカー公式の具体的な障害候補
-              if issue and (device or kb_codes or error_codes):
+              if title_issue and (title_device or kb_codes or error_codes):
                   matched = (
-                      issue[:8]
-                      + device[:8]
+                      title_issue[:8]
+                      + title_device[:8]
                       + (["KB_number"] if kb_codes else [])
                       + (["error_code"] if error_codes else [])
                   )
@@ -412,19 +422,19 @@ jobs:
                   )
 
               # BIOS・ファームウェアの注意喚起
-              if special:
+              if matches(title_text, SPECIAL_SIGNALS):
                   return (
                       True,
                       "manufacturer_maintenance_candidate",
                       "maintenance_advisory",
-                      special[:10]
+                      matches(title_text, SPECIAL_SIGNALS)[:10]
                   )
 
               # Windowsのバージョン別サポート情報
               if (
-                  "windows" in text
-                  and re.search(r"(20\d{2}|2[456]h[12])", text)
-                  and ("update" in text or "サポート情報" in text)
+                  "windows" in title_text
+                  and re.search(r"(20\d{2}|2[456]h[12])", title_text)
+                  and ("update" in title_text or "サポート情報" in title_text)
               ):
                   return (
                       True,
