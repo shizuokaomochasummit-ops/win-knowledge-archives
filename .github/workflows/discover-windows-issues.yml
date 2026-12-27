@@ -3156,6 +3156,8 @@ jobs:
           candidates = []
           legacy_community = list(current.get("excludedLegacyCommunityCandidates", []))
           legacy_seen = {norm(x.get("url") or x.get("sourceUrl")) for x in legacy_community if isinstance(x, dict)}
+          irrelevant_archive = list(current.get("excludedIrrelevantCandidates", []))
+          irrelevant_seen = {norm(x.get("url") or x.get("sourceUrl")) for x in irrelevant_archive if isinstance(x, dict)}
           for item in list(current.get("candidates", [])) + list(generated.get("candidates", [])):
               if not isinstance(item, dict):
                   continue
@@ -3181,6 +3183,27 @@ jobs:
                       })
                       legacy_seen.add(url)
                   continue
+              # 既存候補に残っているAutodeskの契約・アカウント管理ページ等を
+              # 再収集対象から外し、理由付き履歴に保管する。正式ナレッジには触れない。
+              is_non_issue_autodesk = (
+                  host in ("autodesk.com", "www.autodesk.com", "help.autodesk.com")
+                  and (
+                      path.startswith("/support/account/")
+                      or path.startswith("/view/ssoguide/")
+                  )
+              )
+              if is_non_issue_autodesk:
+                  if url and url not in irrelevant_seen:
+                      irrelevant_archive.append({
+                          "title": item.get("title", ""),
+                          "url": url,
+                          "source": item.get("source", ""),
+                          "manufacturer": item.get("manufacturer", "Autodesk"),
+                          "reason": "autodesk_account_or_sso_administration_not_windows_issue",
+                          "excludedAt": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
+                      })
+                      irrelevant_seen.add(url)
+                  continue
               if (cid and cid in seen_ids) or (url and url in seen_urls):
                   continue
               if cid:
@@ -3195,10 +3218,13 @@ jobs:
           merged["count"] = len(candidates)
           merged["excludedLegacyCommunityCandidates"] = legacy_community
           merged["excludedLegacyCommunityCount"] = len(legacy_community)
+          merged["excludedIrrelevantCandidates"] = irrelevant_archive
+          merged["excludedIrrelevantCandidateCount"] = len(irrelevant_archive)
           merged["concurrentMergeAt"] = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
           target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           json.loads(target.read_text(encoding="utf-8"))
           print("既存候補と今回候補を統合:", len(candidates))
+          print("無関係候補を理由付き履歴へ移動:", len(irrelevant_archive))
           PY
             git add data/discovery-candidates.json
             if git diff --cached --quiet; then
