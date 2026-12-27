@@ -835,12 +835,34 @@ jobs:
 
               # Specific official error articles can be useful even when hosted under a broad
               # troubleshooting section. Require a specific identifier/title or concrete symptom.
+              # Microsoft Support pages are sometimes labeled as generic troubleshooting resources
+              # by the source classifier. Promote only when the page title itself names a concrete
+              # Windows error/KB and the fetched content confirms the identifier.
+              microsoft_support_host = host == "support.microsoft.com"
+              support_title_specific = bool(
+                  re.search(r"(?i)\bKB\d{6,8}\b", title_text)
+                  or re.search(r"(?i)\b0x[0-9a-f]{3,}\b", title_text)
+                  or re.search(r"(?i)\b(?:event\s*id|eventid)\s*[:#]?\s*\d{1,6}\b", title_text)
+              )
+              if microsoft_support_host and has_identifier and support_title_specific and has_concrete_issue:
+                  return "issue_case", "microsoft_support_specific_error_title"
+
               if official and has_identifier and (
                   has_specific_code_title or (has_concrete_issue and has_resolution_or_cause)
               ):
                   return "issue_case", "official_specific_identifier_and_issue"
               if production_ok and has_concrete_issue and has_identifier and not community_source:
-                  return "issue_case", "concrete_issue_and_identifier"
+                  return "needs_review", "candidate_has_issue_signals_but_title_not_specific"
+
+              broad_title_signals = [
+                  "blue screen of death", "causes, fixes", "common issues",
+                  "troubleshooting guidance", "troubleshoot problems",
+                  "how to troubleshoot", "how to analyze", "technical product specification",
+                  "windows message center", "known issues and notifications",
+                  "resolved issues in windows"
+              ]
+              if matches(title_text, broad_title_signals) and not has_specific_code_title:
+                  return "needs_review", "broad_resource_title_requires_review"
 
               if matches(combined, GENERIC_RESOURCE_SIGNALS):
                   return "generic_support", "generic_resource_signal"
