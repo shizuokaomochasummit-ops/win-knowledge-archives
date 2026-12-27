@@ -999,9 +999,22 @@ jobs:
                           "event viewer error","predictive failure","virtual disk degraded",
                           "error 0x","event id "
                       ]))
+                      host_lower=(urlparse(url).hostname or "").lower()
+                      path_lower=(urlparse(url).path or "").lower()
+                      community_source=(
+                          host_lower.startswith("community.")
+                          or host_lower.startswith("forums.")
+                          or "/community/" in path_lower
+                          or "/forums/" in path_lower
+                          or host_lower in ("reddit.com","www.reddit.com","spiceworks.com","www.spiceworks.com","elevenforum.com","www.elevenforum.com","tenforums.com","www.tenforums.com","tomshardware.com","www.tomshardware.com")
+                      )
+                      official_issue_source=(
+                          source_type in ("microsoft_official","manufacturer_official")
+                          or category_reason == "microsoft_support_specific_error_title"
+                      )
                       strict_ok=bool(
                           category == "issue_case"
-                          and source_type in ("microsoft_official","manufacturer_official")
+                          and official_issue_source
                           and not community_source
                           and (has_specific_identifier or has_specific_issue_phrase)
                       )
