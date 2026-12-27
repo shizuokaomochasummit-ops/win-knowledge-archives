@@ -230,17 +230,20 @@ jobs:
                       req=Request(base,headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36","Accept":"text/html,application/xhtml+xml"})
                       with urlopen(req,timeout=10) as r: raw=r.read(1024*1024+1); status=r.status
                       if len(raw)>1024*1024: raise ValueError("response_over_1MB")
-                      parser=GenericSearchParser(base,provider); parser.feed(raw.decode("utf-8","replace")); results=parser.items
+                      decoded=raw.decode("utf-8","replace")
+                      parser=GenericSearchParser(base,provider); parser.feed(decoded); results=parser.items
+                      html_preview=decoded[:3500]
                   else:
+                      html_preview=""
                       u="https://www.bing.com/search?"+urlencode({"q":query,"format":"rss"})
                       req=Request(u,headers={"User-Agent":"Mozilla/5.0 WindowsKnowledgeArchive/9.0","Accept":"application/rss+xml,application/xml,text/xml"})
                       with urlopen(req,timeout=9) as r: raw=r.read(512*1024+1); status=r.status
                       if len(raw)>512*1024: raise ValueError("response_over_512KB")
                       root=ET.fromstring(raw)
                       results=[{"title":e.findtext("title") or "","url":e.findtext("link") or "","snippet":e.findtext("description") or ""} for e in root.findall(".//item")]
-                  return {"provider":provider,"httpStatus":status,"results":results[:5],"elapsedMs":round((time.monotonic()-started)*1000),"error":"","resultStatus":"success" if results else "zero_results"}
+                  return {"provider":provider,"httpStatus":status,"results":results[:5],"htmlPreview":html_preview if provider in ("Google Search HTML","Brave Search HTML","Mojeek Search HTML") else "","elapsedMs":round((time.monotonic()-started)*1000),"error":"","resultStatus":"success" if results else "zero_results"}
               except Exception as e:
-                  return {"provider":provider,"httpStatus":None,"results":[],"elapsedMs":round((time.monotonic()-started)*1000),"error":str(e)[:180],"resultStatus":"error"}
+                  return {"provider":provider,"httpStatus":None,"results":[],"htmlPreview":"","elapsedMs":round((time.monotonic()-started)*1000),"error":str(e)[:180],"resultStatus":"error"}
 
           report={"test":"discovery_provider_comparison","classifierSnapshot":CLASSIFIER_VERSION,
               "note":"候補採用率は本番classify()のスナップショットによる機械判定。人手で確認した真の適合率ではない。各プロバイダー最大5件。正式データ・候補ファイルは変更しない。",
@@ -267,7 +270,7 @@ jobs:
               elif res["httpStatus"] and 200<=res["httpStatus"]<300: total["httpSuccesses"]+=1
               if res.get("resultStatus")=="zero_results": total.setdefault("zeroResultResponses",0); total["zeroResultResponses"]+=1
               total["rawResults"]+=len(raw)
-              row={"httpStatus":res["httpStatus"],"error":res["error"],"elapsedMs":res["elapsedMs"],"rawResultCount":len(raw),"validHttps":0,"domainMatches":0,"accepted":0,"referenceResources":0,"referenceResourceSamples":[],"rejections":{},"samples":[],"rawSamples":[]}
+              row={"httpStatus":res["httpStatus"],"error":res["error"],"htmlPreview":res.get("htmlPreview",""),"elapsedMs":res["elapsedMs"],"rawResultCount":len(raw),"validHttps":0,"domainMatches":0,"accepted":0,"referenceResources":0,"referenceResourceSamples":[],"rejections":{},"samples":[],"rawSamples":[]}
               local_urls=set()
               for item in raw:
                   title=" ".join((item.get("title") or "").split()); url=(item.get("url") or "").strip(); snippet=" ".join((item.get("snippet") or "").split())
