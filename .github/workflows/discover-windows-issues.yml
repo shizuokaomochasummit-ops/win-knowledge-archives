@@ -2392,22 +2392,13 @@ jobs:
 
               print("検索:", query)
 
-              try:
-                  # 検索プロバイダーごとの成否を分離して記録する。
-                  # 検索結果は後段で許可ドメインを必ず照合する。
-                  provider = "DuckDuckGo"
-                  results = []
-                  current_query_metric["primaryProvider"] = "DuckDuckGo HTML"
-                  current_query_metric["fallbackProvider"] = "Bing RSS"
-                  current_query_metric["primaryStatus"] = "failed"
-                  current_query_metric["fallbackStatus"] = "not_attempted"
-                  current_query_metric["primaryError"] = ""
-                  current_query_metric["fallbackError"] = ""
+              # Provider adapters return one shared result shape:
+              # {provider, status, results, httpStatus, error}.
+              def search_duckduckgo(search_query):
                   try:
-                      params = urlencode({"q": query})
-                      search_url = "https://html.duckduckgo.com/html/?" + params
+                      params = urlencode({"q": search_query})
                       request = Request(
-                          search_url,
+                          "https://html.duckduckgo.com/html/?" + params,
                           headers={
                               "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
                               "Accept": "text/html,application/xhtml+xml"
@@ -2415,49 +2406,109 @@ jobs:
                       )
                       with urlopen(request, timeout=10) as response:
                           raw = response.read(512 * 1024 + 1)
+                          http_status = response.status
                       if len(raw) > 512 * 1024:
-                          raise ValueError("検索結果が512KBを超えました")
+                          raise ValueError("DuckDuckGo response exceeded 512KB")
                       parser = SearchResultParser()
                       parser.feed(raw.decode("utf-8", "replace"))
-                      results = parser.results
-                      if not results:
-                          raise ValueError("DuckDuckGo returned no parsed results")
-                      current_query_metric["primaryStatus"] = "success"
-                  except Exception as primary_exc:
-                      current_query_metric["primaryError"] = str(primary_exc)[:160]
-                      print("  DuckDuckGo失敗、Bing RSSへ切替:", current_query_metric["primaryError"])
-                      provider = "Bing RSS fallback"
-                      current_query_metric["fallbackStatus"] = "failed"
-                      params = urlencode({"q": query, "format": "rss"})
-                      search_url = "https://www.bing.com/search?" + params
+                      entries = [
+                          {
+                              "title": item.get("title", ""),
+                              "url": item.get("url", ""),
+                              "snippet": item.get("snippet", "")
+                          }
+                          for item in parser.results
+                      ]
+                      return {
+                          "provider": "DuckDuckGo HTML",
+                          "status": "success" if entries else "zero_results",
+                          "results": entries,
+                          "httpStatus": http_status,
+                          "error": ""
+                      }
+                  except Exception as exc:
+                      return {
+                          "provider": "DuckDuckGo HTML",
+                          "status": "failed",
+                          "results": [],
+                          "httpStatus": None,
+                          "error": str(exc)[:160]
+                      }
+
+              def search_bing_rss(search_query):
+                  try:
+                      params = urlencode({"q": search_query, "format": "rss"})
                       request = Request(
-                          search_url,
+                          "https://www.bing.com/search?" + params,
                           headers={
                               "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/9.0",
                               "Accept": "application/rss+xml,application/xml,text/xml"
                           }
                       )
-                      try:
-                          with urlopen(request, timeout=10) as response:
-                              raw = response.read(512 * 1024 + 1)
-                          if len(raw) > 512 * 1024:
-                              raise ValueError("Bing RSS result exceeded 512KB")
-                          root = ET.fromstring(raw)
-                          results = [
-                              {
-                                  "title": entry.findtext("title") or "",
-                                  "url": entry.findtext("link") or "",
-                                  "snippet": entry.findtext("description") or ""
-                              }
-                              for entry in root.findall(".//item")
-                          ]
-                          current_query_metric["fallbackStatus"] = "success" if results else "zero_results"
-                      except Exception as fallback_exc:
-                          current_query_metric["fallbackError"] = str(fallback_exc)[:160]
-                          current_query_metric["searchStatus"] = "all_providers_failed"
-                          raise
+                      with urlopen(request, timeout=10) as response:
+                          raw = response.read(512 * 1024 + 1)
+                          http_status = response.status
+                      if len(raw) > 512 * 1024:
+                          raise ValueError("Bing RSS result exceeded 512KB")
+                      root = ET.fromstring(raw)
+                      entries = [
+                          {
+                              "title": entry.findtext("title") or "",
+                              "url": entry.findtext("link") or "",
+                              "snippet": entry.findtext("description") or ""
+                          }
+                          for entry in root.findall(".//item")
+                      ]
+                      return {
+                          "provider": "Bing RSS",
+                          "status": "success" if entries else "zero_results",
+                          "results": entries,
+                          "httpStatus": http_status,
+                          "error": ""
+                      }
+                  except Exception as exc:
+                      return {
+                          "provider": "Bing RSS",
+                          "status": "failed",
+                          "results": [],
+                          "httpStatus": None,
+                          "error": str(exc)[:160]
+                      }
+
+              try:
+                  primary = search_duckduckgo(query)
+                  current_query_metric["primaryProvider"] = primary["provider"]
+                  current_query_metric["primaryStatus"] = primary["status"]
+                  current_query_metric["primaryHttpStatus"] = primary["httpStatus"]
+                  current_query_metric["primaryError"] = primary["error"]
+                  selected = primary
+                  if primary["status"] != "success":
+                      print("  DuckDuckGo結果なし/失敗、Bing RSSへ切替:", primary["status"])
+                      fallback = search_bing_rss(query)
+                      current_query_metric["fallbackProvider"] = fallback["provider"]
+                      current_query_metric["fallbackStatus"] = fallback["status"]
+                      current_query_metric["fallbackHttpStatus"] = fallback["httpStatus"]
+                      current_query_metric["fallbackError"] = fallback["error"]
+                      if fallback["status"] == "success":
+                          selected = fallback
+                      elif primary["status"] == "zero_results" and fallback["status"] == "zero_results":
+                          selected = fallback
+                      else:
+                          selected = fallback
+                  else:
+                      current_query_metric["fallbackProvider"] = "Bing RSS"
+                      current_query_metric["fallbackStatus"] = "not_needed"
+                      current_query_metric["fallbackError"] = ""
+
+                  provider = selected["provider"]
+                  results = selected["results"]
                   current_query_metric["provider"] = provider
-                  current_query_metric["resultsReturned"] = len(results)
+                  current_query_metric["searchStatus"] = (
+                      "results_returned" if results else
+                      ("zero_results" if primary["status"] == "zero_results" and current_query_metric["fallbackStatus"] == "zero_results" else
+                       ("all_providers_failed" if primary["status"] == "failed" and current_query_metric["fallbackStatus"] == "failed" else
+                        "no_results_after_fallback"))
+                  )
                   current_query_metric["searchStatus"] = "results_returned" if results else "provider_returned_zero_results"
                   found = 0
 
