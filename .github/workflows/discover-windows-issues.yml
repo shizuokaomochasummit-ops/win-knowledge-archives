@@ -587,10 +587,18 @@ jobs:
                   self.h1_parts = []
                   self.description_parts = []
                   self.heading_parts = []
+                  self.body_parts = []
+                  self.content_depth = 0
+                  self.skip_depth = 0
+                  self.skip_tags = {"nav", "footer", "header", "aside", "script", "style", "noscript"}
 
               def handle_starttag(self, tag, attrs):
                   tag = tag.lower()
                   attrs = dict(attrs)
+                  if tag in ("article", "main"):
+                      self.content_depth += 1
+                  if tag in self.skip_tags:
+                      self.skip_depth += 1
                   if tag == "title":
                       self.in_title = True
                   elif tag in ("h1", "h2"):
@@ -608,6 +616,10 @@ jobs:
                       self.in_title = False
                   elif tag in ("h1", "h2") and self.heading_tag == tag:
                       self.heading_tag = None
+                  if tag in self.skip_tags and self.skip_depth:
+                      self.skip_depth -= 1
+                  if tag in ("article", "main") and self.content_depth:
+                      self.content_depth -= 1
 
               def handle_data(self, data):
                   value = " ".join(data.split())
@@ -619,6 +631,9 @@ jobs:
                       self.h1_parts.append(value)
                   if self.heading_tag:
                       self.heading_parts.append(value)
+                  # 記事本文だけを抽出し、ナビ・ヘッダー・スクリプト類は除外する。
+                  if self.content_depth > 0 and self.skip_depth == 0 and len(self.body_parts) < 500:
+                      self.body_parts.append(value)
 
           sitemap_page_urls = []
           sitemap_page_scan_results = []
@@ -814,7 +829,8 @@ jobs:
                           title = urlparse(page_url).path.rstrip("/").split("/")[-1].replace("-", " ").replace("_", " ")
                       description = " ".join(" ".join(page_parser.description_parts).split())
                       headings = " ".join(" ".join(page_parser.heading_parts).split())
-                      context_text = " ".join(part for part in (description, headings) if part)
+                      body_text = " ".join(" ".join(page_parser.body_parts).split())[:6000]
+                      context_text = " ".join(part for part in (description, headings, body_text) if part)
                       accepted, reason, category, matched = classify_candidate(
                           title, page_url, source["type"], context_text
                       )
@@ -823,6 +839,7 @@ jobs:
                           "title": title[:180],
                           "description": description[:240],
                           "headings": headings[:240],
+                          "bodyEvidence": body_text[:500],
                           "reason": reason
                       })
                       sitemap_pages_fetched += 1
