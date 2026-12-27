@@ -810,6 +810,20 @@ jobs:
               if official and windows_context and has_reference_marker:
                   return "official_reference", "official_catalog_title_or_path"
 
+              # Broad status hubs, specifications, manuals, security advisories and general
+              # BSOD explainers are not individual incident records even if snippets contain codes.
+              broad_title_signals = [
+                  "blue screen of death", "causes, fixes", "common issues",
+                  "troubleshooting guidance", "troubleshoot problems",
+                  "how to troubleshoot", "how to analyze", "technical product specification",
+                  "windows message center", "known issues and notifications",
+                  "resolved issues in windows", "security feature bypass vulnerability",
+                  "installation guide", "user guide", "technical specification",
+                  "reference table of", "error codes on"
+              ]
+              if matches(title_text, broad_title_signals) and not has_specific_code_title:
+                  return "needs_review", "broad_status_or_reference_title"
+
               issue_signals = [
                   "known issue", "known problem", "after installing", "after update",
                   "fails after", "crash after", "blue screen", "stop error",
@@ -853,16 +867,6 @@ jobs:
                   return "issue_case", "official_specific_identifier_and_issue"
               if production_ok and has_concrete_issue and has_identifier and not community_source:
                   return "needs_review", "candidate_has_issue_signals_but_title_not_specific"
-
-              broad_title_signals = [
-                  "blue screen of death", "causes, fixes", "common issues",
-                  "troubleshooting guidance", "troubleshoot problems",
-                  "how to troubleshoot", "how to analyze", "technical product specification",
-                  "windows message center", "known issues and notifications",
-                  "resolved issues in windows"
-              ]
-              if matches(title_text, broad_title_signals) and not has_specific_code_title:
-                  return "needs_review", "broad_resource_title_requires_review"
 
               if matches(combined, GENERIC_RESOURCE_SIGNALS):
                   return "generic_support", "generic_resource_signal"
