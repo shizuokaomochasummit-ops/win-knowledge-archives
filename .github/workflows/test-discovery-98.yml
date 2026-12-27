@@ -584,7 +584,7 @@ jobs:
 
               # メーカー公式サポート・ドライバー情報。
               if host_matches(host, [
-                  "dell.com", "hp.com", "hpe.com", "ibm.com", "lenovo.com",
+                  "dell.com", "hp.com", "hpe.com", "support.hpe.com", "ibm.com", "lenovo.com",
                   "acer.com", "asus.com", "intel.com", "intel.co.jp",
                   "nvidia.com", "amd.com", "epson.com", "epson.jp",
                   "fmworld.net", "fujitsu.com", "jp.fujitsu.com",
@@ -717,10 +717,32 @@ jobs:
               # 特定の更新後に発生した障害など。
               has_known_issue = bool(strong and title_strong)
 
+              # 公式の個別障害ページでは、タイトルに明示された
+              # Bug Check / Event ID / Code / Error番号も根拠として扱う。
+              # 一般的な月例KBリリースノートはここから除外する。
+              title_specific_identifier = bool(
+                  re.search(r"(?i)\\b(?:bug\\s*check|bugcheck|stop\\s*code)\\s*0x[0-9a-f]+", title_text)
+                  or re.search(r"(?i)\\b(?:event\\s*id|eventid)\\s*[:#]?\\s*\\d{1,6}\\b", title_text)
+                  or re.search(r"(?i)\\bcode\\s*(?:10|12|19|28|31|43|45|52|56)\\b", title_text)
+                  or (HEX_PATTERN.search(title) and bool(matches(title_text, ["error", "failed", "failure", "issue"])))
+              )
+              monthly_release_note = bool(
+                  KB_PATTERN.search(title)
+                  and matches(title_text, ["security update", "cumulative update", "os build", "servicing stack"])
+                  and not matches(title_text, ["known issue", "resolved issue", "error 0x", "fails to install"])
+              )
+              official_specific_title = bool(
+                  source_type in ("microsoft_official", "manufacturer_official")
+                  and title_specific_identifier
+                  and relevance
+                  and not monthly_release_note
+              )
+
               if not (
                   has_kb_context
                   or has_error_context
                   or has_known_issue
+                  or official_specific_title
               ):
                   return False, "insufficient_specific_issue_evidence", []
 
