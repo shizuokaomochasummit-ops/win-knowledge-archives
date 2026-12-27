@@ -23,6 +23,7 @@ jobs:
           import json
           import re
           import time
+          import threading
           import xml.etree.ElementTree as ET
           from datetime import datetime, timezone
           from html.parser import HTMLParser
@@ -927,7 +928,11 @@ jobs:
                   return "needs_review", "classifier_pass_without_specific_issue_evidence"
               return "generic_support", "not_specific_enough"
 
+          exa_payment_blocked = threading.Event()
+
           def run_exa_query(query, domains):
+              if exa_payment_blocked.is_set():
+                  return {"status":"skipped_after_payment_required","resultCount":0,"domainMatchedCount":0,"domainMismatchCount":0}
               if not __import__("os").environ.get("EXA_API_KEY"):
                   return {"status":"missing_secret","resultCount":0,"domainMatchedCount":0,"domainMismatchCount":0,"acceptedSamples":[]}
               clean_query = re.sub(r"(?i)site:[^\\s]+", "", query)
@@ -1068,6 +1073,9 @@ jobs:
                       "elapsedSeconds":round(time.monotonic()-started,2)
                   }
               except Exception as exc:
+                  if getattr(exc, "code", None) == 402:
+                      exa_payment_blocked.set()
+                      return {"status":"payment_required","error":"Exa API returned HTTP 402 Payment Required; remaining Exa requests are skipped to avoid repeated billing failures.","httpStatus":402,"resultCount":0,"domainMatchedCount":0,"domainMismatchCount":0,"elapsedSeconds":round(time.monotonic()-started,2)}
                   return {"status":"failed","error":str(exc)[:200],"resultCount":0,"domainMatchedCount":0,"domainMismatchCount":0,"elapsedSeconds":round(time.monotonic()-started,2)}
 
           def run_query(item):
