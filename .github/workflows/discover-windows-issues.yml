@@ -670,27 +670,54 @@ jobs:
               re.IGNORECASE
           )
 
+          def is_microsoft_qa_sitemap_url(page_url):
+              parsed = urlparse(page_url)
+              host = (parsed.hostname or "").lower()
+              path = (parsed.path or "").lower()
+              # Microsoft Q&Aは一般ユーザー投稿を含むため、公式記事候補の
+              # URL選定段階で除外し、取得枠を公式サポート記事に使う。
+              return (
+                  host == "answers.microsoft.com"
+                  or (host == "learn.microsoft.com" and path.startswith("/answers/"))
+              )
+
           def sitemap_url_priority(page_url):
-              path = urlparse(page_url).path or "/"
+              parsed = urlparse(page_url)
+              path = parsed.path or "/"
+              path_lower = path.lower()
+              if is_microsoft_qa_sitemap_url(page_url):
+                  return 0
               if re.search(r"/support/products?/?$", path, re.IGNORECASE):
                   return 0
               if sitemap_path_exclude.search(path):
                   return 0
-              score = 0
-              if sitemap_path_signal.search(path):
-                  score += 4
-              if re.search(
-                  r"kb\d{6,8}|/faq/|/qanda/|known.?issues?|release.?notes?|"
-                  r"advisory|/error|/event|/driver|/firmware|troubleshoot|"
-                  r"stop.?code|blue.?screen",
-                  path,
-                  re.IGNORECASE
+              # APIリファレンスや旧製品資料は、Event等の単語だけで
+              # 障害情報と誤認しやすいため優先度を下げる。
+              if (
+                  "/api/" in path_lower
+                  or "/reference/" in path_lower
+                  or "/previous-versions/" in path_lower
+                  or "/archive/" in path_lower
               ):
-                  score += 3
+                  return 0
+              score = 0
+              # 個別の障害・既知問題・KB・リリース情報を最優先。
+              if re.search(r"kb\\d{6,8}", path, re.IGNORECASE):
+                  score += 10
+              if re.search(r"known.?issues?|resolved.?issues?|release.?health|"
+                           r"release.?notes?|stop.?code|blue.?screen|bug.?check|"
+                           r"error.?code|event.?id|advisory|hotfix|incident", path, re.IGNORECASE):
+                  score += 8
+              if re.search(r"/(faq|qanda|troubleshoot|troubleshooting|support)/", path, re.IGNORECASE):
+                  score += 4
+              if sitemap_path_signal.search(path):
+                  score += 2
               if re.search(r"windows|win(10|11)", path, re.IGNORECASE):
                   score += 2
               if len([part for part in path.split("/") if part]) >= 2:
                   score += 1
+              if parsed.query:
+                  score -= 2
               return score
 
           # 公式サイトマップをたどり、個別のWindows障害ページを候補化する。
@@ -773,6 +800,8 @@ jobs:
                           for page_url in page_locs:
                               parsed_page = urlparse(page_url)
                               if parsed_page.scheme != "https":
+                                  continue
+                              if is_microsoft_qa_sitemap_url(page_url):
                                   continue
                               matching_source = next((
                                   source for source in SOURCES
