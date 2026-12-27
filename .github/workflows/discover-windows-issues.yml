@@ -317,6 +317,13 @@ jobs:
               text = (title + " " + url + " " + context_text).lower()
               path = urlparse(url).path.lower()
 
+              # 明らかにWindows障害情報の対象外となる旧Dynamics AX API群や
+              # 企業イベント一覧は、キーワード誤一致より先に除外する。
+              if "/previous-versions/dynamicsax-2012/" in path:
+                  return False, "microsoft_legacy_dynamics_api", "none", []
+              if re.search(r"/corporate/events?(?:/|\\.|$)", path):
+                  return False, "corporate_event_listing", "none", []
+
               excluded = matches(text, EXCLUDE_SIGNALS)
               if excluded:
                   return False, "excluded", "none", excluded[:10]
