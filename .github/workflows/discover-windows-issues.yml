@@ -689,6 +689,10 @@ jobs:
                   return 0
               if re.search(r"/support/products?/?$", path, re.IGNORECASE):
                   return 0
+              # ソフトウェア配布・ドライバー一覧は障害記事ではないため除外。
+              # 個別KBや既知問題ページ内のドライバー記述は引き続き対象にする。
+              if re.search(r"/(support/)?(software|downloads?)/", path, re.IGNORECASE):
+                  return 0
               if sitemap_path_exclude.search(path):
                   return 0
               # APIリファレンスや旧製品資料は、Event等の単語だけで
@@ -3085,11 +3089,33 @@ jobs:
               return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path.rstrip("/"), "", ""))
 
           candidates = []
+          legacy_community = list(current.get("excludedLegacyCommunityCandidates", []))
+          legacy_seen = {norm(x.get("url") or x.get("sourceUrl")) for x in legacy_community if isinstance(x, dict)}
           for item in list(current.get("candidates", [])) + list(generated.get("candidates", [])):
               if not isinstance(item, dict):
                   continue
               cid = str(item.get("id", "")).strip()
               url = norm(item.get("url") or item.get("sourceUrl"))
+              parsed = urlsplit(url)
+              host = (parsed.hostname or "").lower()
+              path = (parsed.path or "").lower()
+              # 過去に候補化されたMicrosoft Q&A投稿は公式情報ではない。
+              # 候補一覧から外すが、監査可能なよう履歴欄に保持する。
+              is_community = (
+                  host == "answers.microsoft.com"
+                  or (host == "learn.microsoft.com" and "/answers/" in path)
+              )
+              if is_community:
+                  if url and url not in legacy_seen:
+                      legacy_community.append({
+                          "title": item.get("title", ""),
+                          "url": url,
+                          "source": item.get("source", ""),
+                          "reason": "microsoft_qa_community_not_official",
+                          "excludedAt": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
+                      })
+                      legacy_seen.add(url)
+                  continue
               if (cid and cid in seen_ids) or (url and url in seen_urls):
                   continue
               if cid:
@@ -3102,6 +3128,8 @@ jobs:
           merged.update({k: v for k, v in generated.items() if k != "candidates"})
           merged["candidates"] = candidates
           merged["count"] = len(candidates)
+          merged["excludedLegacyCommunityCandidates"] = legacy_community
+          merged["excludedLegacyCommunityCount"] = len(legacy_community)
           merged["concurrentMergeAt"] = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
           target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           json.loads(target.read_text(encoding="utf-8"))
