@@ -841,6 +841,24 @@ jobs:
                   or (re.search(r"(?i)\b0x[0-9a-f]{3,}\b", title_text)
                       and bool(matches(title_text, ["error", "failed", "failure", "issue"])))
               )
+
+              # Broad collections/FAQ/status pages can mention many identifiers in snippets,
+              # but they are not individual incident records.
+              broad_collection_title = bool(matches(title_text, [
+                  "common windows update errors",
+                  "windows update issues: frequently asked questions",
+                  "frequently asked questions",
+                  "known issues",
+                  "known issue list",
+                  "support information",
+                  "preinstalled model",
+                  "error codes in device manager",
+                  "windows message center",
+                  "resolved issues in windows",
+                  "nvidia virtual gpu software known issues"
+              ]))
+              if broad_collection_title and not has_specific_code_title:
+                  return "needs_review", "broad_collection_or_faq_title"
               has_resolution_or_cause = bool(matches(combined, [
                   "caused by", "due to", "resolved", "workaround", "fix",
                   "solution", "driver issue", "firmware issue", "原因",
@@ -861,10 +879,10 @@ jobs:
               if microsoft_support_host and has_identifier and support_title_specific and has_concrete_issue:
                   return "issue_case", "microsoft_support_specific_error_title"
 
-              if official and has_identifier and (
-                  has_specific_code_title or (has_concrete_issue and has_resolution_or_cause)
-              ):
-                  return "issue_case", "official_specific_identifier_and_issue"
+              if official and has_identifier and has_specific_code_title:
+                  return "issue_case", "official_specific_identifier_in_title"
+              if official and has_identifier and has_concrete_issue and has_resolution_or_cause and not broad_collection_title:
+                  return "needs_review", "official_issue_signals_without_specific_title"
               if production_ok and has_concrete_issue and has_identifier and not community_source:
                   return "needs_review", "candidate_has_issue_signals_but_title_not_specific"
 
