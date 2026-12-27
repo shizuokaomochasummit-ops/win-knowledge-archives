@@ -753,6 +753,52 @@ jobs:
 
               return True, "web_issue_candidate_unverified", matched[:20]
 
+          def classify_exa_category(title, snippet, url, source_type, production_ok):
+              combined = " ".join([title or "", snippet or "", url or ""]).lower()
+              parsed = urlparse(url or "")
+              path = (parsed.path or "").lower()
+              official = source_type in ("microsoft_official", "manufacturer_official")
+              if is_individual_question(title or "", url or "", source_type):
+                  return "needs_review", "individual_question"
+              if matches(combined, GENERIC_RESOURCE_SIGNALS):
+                  return "generic_support", "generic_resource_signal"
+              reference_path_signals = [
+                  "bug-check-code-reference", "event-identifiers",
+                  "device-manager-error-messages", "windows-error-codes",
+                  "system-error-codes", "event-id"
+              ]
+              reference_title_signals = [
+                  "bug check code reference", "bug check reference",
+                  "event identifiers", "event id reference",
+                  "device manager error messages", "device manager error codes",
+                  "system error codes", "windows error codes",
+                  "イベント識別子", "デバイス マネージャーのエラー"
+              ]
+              has_reference_marker = (
+                  any(signal in path for signal in reference_path_signals)
+                  or bool(matches((title or "").lower(), reference_title_signals))
+              )
+              has_identifier = bool(
+                  re.search(r"(?i)\\bKB\\d{6,8}\\b", combined)
+                  or re.search(r"(?i)\\b0x[0-9a-f]{3,}\\b", combined)
+                  or re.search(r"(?i)\\b(?:event\\s*id|eventid)\\s*[:#]?\\s*\\d{1,6}\\b", combined)
+                  or re.search(r"(?i)\\bcode\\s*(?:10|12|19|28|31|43|45|52|56)\\b", combined)
+              )
+              windows_context = bool(matches(combined, [
+                  "windows", "bug check", "stop code", "event viewer",
+                  "event log", "device manager", "kernel-power", "whea",
+                  "ntfs", "storport", "windows server"
+              ]))
+              if official and windows_context and (has_reference_marker or (has_identifier and any(
+                  term in combined for term in ["event id", "event identifiers", "bug check", "device manager", "error code reference"]
+              ))):
+                  return "official_reference", "official_code_or_event_catalog"
+              if production_ok:
+                  return "issue_case", "production_classifier_pass"
+              if official and (has_identifier or windows_context):
+                  return "needs_review", "official_but_insufficient_issue_context"
+              return "generic_support", "not_specific_enough"
+
           def run_exa_query(query, domains):
               if not __import__("os").environ.get("EXA_API_KEY"):
                   return {"status":"missing_secret","resultCount":0,"domainMatchedCount":0,"domainMismatchCount":0,"acceptedSamples":[]}
@@ -792,6 +838,8 @@ jobs:
                   strict_evidence_rejected=0
                   strict_evidence_samples=[]
                   rejection_reasons={}
+                  category_counts={"issue_case":0,"official_reference":0,"generic_support":0,"needs_review":0}
+                  category_samples={"issue_case":[],"official_reference":[],"generic_support":[],"needs_review":[]}
                   for entry in results:
                       url=entry.get("url","")
                       host=(urlparse(url).hostname or "").lower()
@@ -803,6 +851,10 @@ jobs:
                           mismatch+=1
                       source_type=get_source_type(host,urlparse(url).path)
                       ok,reason,signals=classify(title,snippet,url,source_type)
+                      category,category_reason=classify_exa_category(title,snippet,url,source_type,ok)
+                      category_counts[category]+=1
+                      if len(category_samples[category])<5:
+                          category_samples[category].append({"title":title[:200],"url":url[:500],"sourceType":source_type,"reason":category_reason})
                       combined_text=" ".join([title,snippet,url])
                       has_specific_identifier=bool(
                           re.search(r"(?i)\\bKB\\d{6,8}\\b",combined_text)
@@ -841,6 +893,8 @@ jobs:
                               "snippet":snippet[:600],
                               "sourceType":source_type,
                               "classification":"accepted_candidate_unverified" if ok else reason,
+                              "proposedCategory":category,
+                              "categoryReason":category_reason,
                               "matchedSignals":signals
                           })
                   return {
@@ -853,6 +907,8 @@ jobs:
                       "productionClassifierRejected":len(results)-accepted,
                       "strictEvidenceAccepted":strict_evidence_accepted,
                       "strictEvidenceRejected":strict_evidence_rejected,
+                      "proposedCategoryCounts":category_counts,
+                      "proposedCategorySamples":category_samples,
                       "strictEvidenceSamples":strict_evidence_samples,
                       "classifierRejectionReasons":rejection_reasons,
                       "samples":samples,
@@ -1019,6 +1075,16 @@ jobs:
           report["exaClassifierRejected"] = sum(x.get("exa",{}).get("productionClassifierRejected",0) for x in report["queries"])
           report["exaStrictEvidenceAccepted"] = sum(x.get("exa",{}).get("strictEvidenceAccepted",0) for x in report["queries"])
           report["exaStrictEvidenceRejected"] = sum(x.get("exa",{}).get("strictEvidenceRejected",0) for x in report["queries"])
+          report["exaProposedCategoryCounts"] = {"issue_case":0,"official_reference":0,"generic_support":0,"needs_review":0}
+          for x in report["queries"]:
+              for category,count in x.get("exa",{}).get("proposedCategoryCounts",{}).items():
+                  report["exaProposedCategoryCounts"][category] += count
+          report["exaProposedCategorySamples"] = {"issue_case":[],"official_reference":[],"generic_support":[],"needs_review":[]}
+          for x in report["queries"]:
+              for category,samples in x.get("exa",{}).get("proposedCategorySamples",{}).items():
+                  remaining = 5-len(report["exaProposedCategorySamples"][category])
+                  if remaining > 0:
+                      report["exaProposedCategorySamples"][category].extend(samples[:remaining])
           report["exaClassifierRejectionReasons"] = {}
           for x in report["queries"]:
               for reason,count in x.get("exa",{}).get("classifierRejectionReasons",{}).items():
@@ -1026,7 +1092,8 @@ jobs:
           report["notes"] = [
               "本試験は本番 discover-windows-issues.yml の98検索語をそのまま使用します。",
               "DuckDuckGo・Bing RSS・Exaの取得結果を比較し、Exa結果には本番と同じ候補分類ロジックを適用します。候補分類結果の記録のみで、正式登録・候補ファイルへの書き込みは行いません。",
-              "検索結果が0件であることは、対象範囲に障害情報が存在しないことを意味しません。",
+              "追加分類は issue_case / official_reference / generic_support / needs_review の4区分です。本番採否とは独立した試験用分類であり、正式採用ルールではありません。",
+              "検索結果が0件であることは、対象範囲に障害情報が存在しないことを意味しません。,
               "この試験は検索品質の予備測定であり、本番ワークフロー全体の動作保証ではありません。"
           ]
           with open("discovery-98-query-test-report.json", "w", encoding="utf-8") as f:
