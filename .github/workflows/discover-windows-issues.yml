@@ -575,6 +575,32 @@ jobs:
                   })
                   print(f"  取得できませんでした（{attempts}/3回試行）:", message)
 
+          # 公式サイトマップを実際の個別ページ探索にも利用する。
+          # NAS系の情報源は別管理方針のため、このWindows収集経路では対象外。
+          class PageTitleParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.in_title = False
+                  self.title_parts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "title":
+                      self.in_title = True
+              def handle_endtag(self, tag):
+                  if tag.lower() == "title":
+                      self.in_title = False
+              def handle_data(self, data):
+                  if self.in_title:
+                      self.title_parts.append(data)
+
+          sitemap_page_urls = []
+          sitemap_page_scan_results = []
+          sitemap_path_signal = re.compile(
+              r"(windows|support|kb\\d{6,8}|faq|known.?issues?|release.?notes?|"
+              r"advisory|security|error|event|driver|firmware|troubleshoot|"
+              r"problem|bug|crash|stop.?code|blue.?screen|update|hotfix|incident|article|qanda)",
+              re.IGNORECASE
+          )
+
           # robots.txtで公開されている公式サイトマップを検出し、到達性を計測する。
           # この段階では候補登録せず、サイトマップの構造・取得可否を安全に調査する。
           sitemap_probe_results = []
@@ -623,6 +649,30 @@ jobs:
                           locs = root.findall(".//{*}loc")
                           item["locCount"] = len(locs)
                           item["rootType"] = root.tag.rsplit("}", 1)[-1]
+                          for loc in locs:
+                              page_url = (loc.text or "").strip()
+                              parsed_page = urlparse(page_url)
+                              if parsed_page.scheme != "https":
+                                  continue
+                              matching_source = next((
+                                  source for source in SOURCES
+                                  if source.get("deviceCategory") != "nas"
+                                  and allowed_domain(parsed_page.hostname or "", source["domains"])
+                              ), None)
+                              if not matching_source:
+                                  continue
+                              if not sitemap_path_signal.search(parsed_page.path):
+                                  continue
+                              sitemap_page_urls.append({
+                                  "url": page_url,
+                                  "source": matching_source,
+                                  "sitemapUrl": sitemap_url,
+                                  "host": parsed_page.hostname or ""
+                              })
+                          item["candidatePageUrlsSelected"] = sum(
+                              1 for entry in sitemap_page_urls
+                              if entry["sitemapUrl"] == sitemap_url
+                          )
                           item["status"] = "success"
                       except Exception as sitemap_error:
                           item["error"] = str(sitemap_error)[:180]
@@ -631,6 +681,85 @@ jobs:
                   probe["robotsStatus"] = "failed"
                   probe["error"] = str(robots_error)[:180]
               sitemap_probe_results.append(probe)
+          # サイトマップから選んだ公式ページを少数ずつ直接取得し、タイトルとURLを
+          # 既存の候補判定器に通す。ページ本文は正式ナレッジへ自動登録しない。
+          sitemap_pages_by_source = {}
+          for entry in sitemap_page_urls:
+              source_name = entry["source"]["name"]
+              sitemap_pages_by_source.setdefault(source_name, [])
+              if len(sitemap_pages_by_source[source_name]) < 3:
+                  sitemap_pages_by_source[source_name].append(entry)
+
+          sitemap_pages_fetched = 0
+          sitemap_candidates_found = 0
+          for source_name, entries in sitemap_pages_by_source.items():
+              source = entries[0]["source"]
+              for entry in entries:
+                  page_url = entry["url"]
+                  scan = {
+                      "source": source_name,
+                      "url": page_url,
+                      "status": "failed"
+                  }
+                  try:
+                      page_request = Request(
+                          page_url,
+                          headers={
+                              "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/5.0",
+                              "Accept": "text/html,application/xhtml+xml"
+                          }
+                      )
+                      with urlopen(page_request, timeout=8) as response:
+                          raw_page = response.read(512 * 1024 + 1)
+                          charset = response.headers.get_content_charset() or "utf-8"
+                      if len(raw_page) > 512 * 1024:
+                          raise ValueError("sitemap page exceeds 512KB scan limit")
+                      page_parser = PageTitleParser()
+                      page_parser.feed(raw_page.decode(charset, errors="replace"))
+                      title = " ".join(" ".join(page_parser.title_parts).split())
+                      if not title:
+                          title = urlparse(page_url).path.rstrip("/").split("/")[-1].replace("-", " ").replace("_", " ")
+                      accepted, reason, category, matched = classify_candidate(
+                          title, page_url, source["type"]
+                      )
+                      scan.update({
+                          "status": "candidate" if accepted else "checked_not_candidate",
+                          "title": title[:180],
+                          "reason": reason
+                      })
+                      sitemap_pages_fetched += 1
+                      if accepted:
+                          normalized = normalize_url(page_url)
+                          if normalized not in candidates:
+                              candidates[normalized] = {
+                                  "title": title[:300],
+                                  "url": normalized,
+                                  "source": source_name + " official sitemap",
+                                  "manufacturer": "" if source_name == "Microsoft" else source_name,
+                                  "sourceType": source["type"],
+                                  "sourceDomain": entry["host"],
+                                  "discoveryMethod": "official_sitemap_direct_fetch",
+                                  "discoveryReason": reason,
+                                  "candidateCategory": category,
+                                  "matchedSignals": matched,
+                                  "reliability": "unassessed",
+                                  "verificationStatus": "unverified"
+                              }
+                              sitemap_candidates_found += 1
+                  except Exception as page_error:
+                      scan["error"] = str(page_error)[:180]
+                  if len(sitemap_page_scan_results) < 100:
+                      sitemap_page_scan_results.append(scan)
+
+          print(
+              "公式サイトマップ個別ページ調査:",
+              json.dumps({
+                  "urlsSelected": len(sitemap_page_urls),
+                  "pagesFetched": sitemap_pages_fetched,
+                  "candidatesFound": sitemap_candidates_found,
+                  "samples": sitemap_page_scan_results[:10]
+              }, ensure_ascii=False)
+          )
           print("公式robots.txt / sitemap調査:", json.dumps(sitemap_probe_results, ensure_ascii=False))
 
           # 検索エンジンの結果に依存せず、障害症状や診断コードを含む
@@ -1504,7 +1633,11 @@ jobs:
                   "sitemapsSucceeded": sum(1 for x in sitemap_probe_results for y in x.get("sitemaps", []) if y.get("status") == "success"),
                   "sitemapsFailed": sum(1 for x in sitemap_probe_results for y in x.get("sitemaps", []) if y.get("status") != "success"),
                   "locEntriesObserved": sum(int(y.get("locCount", 0) or 0) for x in sitemap_probe_results for y in x.get("sitemaps", [])),
-                  "note": "到達性と構造の調査のみ。正式候補の登録・本文収集にはまだ使用していません。"
+                  "candidatePageUrlsSelected": len(sitemap_page_urls),
+                  "pagesFetched": sitemap_pages_fetched,
+                  "candidatesFound": sitemap_candidates_found,
+                  "pageScanSamples": sitemap_page_scan_results[:20],
+                  "note": "robots.txtで公開された公式サイトマップからWindows関連URLを選別し、少数の個別ページを直接取得して候補判定します。正式ナレッジには自動登録しません。NAS情報源はこの経路から除外しています。"
               },
               "sourceScanSummary": {
                   "sourcesAttempted": len(source_scan_results),
