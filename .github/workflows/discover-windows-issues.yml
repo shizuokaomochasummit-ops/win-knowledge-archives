@@ -331,6 +331,19 @@ jobs:
               kb_codes = KB_PATTERN.findall(text)
               error_codes = ERROR_PATTERN.findall(text)
 
+              # Microsoftの旧APIリファレンス（Dynamics AX等）は、
+              # "Event" などの単語だけで障害情報と誤判定しやすいため除外する。
+              if source_type == "microsoft_official":
+                  api_reference_terms = (
+                      " class", " constructor", " property", " delegate",
+                      " method", " enumeration", " interface"
+                  )
+                  if (
+                      "/previous-versions/" in path
+                      and any(term in (" " + title.lower()) for term in api_reference_terms)
+                  ):
+                      return False, "microsoft_api_reference", "none", []
+
               # Microsoft公式の既知障害情報
               if source_type == "microsoft_official":
                   if issue or kb_codes or error_codes:
@@ -646,7 +659,7 @@ jobs:
           sitemap_path_exclude = re.compile(
               r"(^|/)(contact|download|downloads|products?|category|categories|"
               r"blog|newsroom|press|events?|videos?|manuals?|catalog|search|"
-              r"login|register)(/|$)",
+              r"login|register)(/|\\.|$)",
               re.IGNORECASE
           )
 
