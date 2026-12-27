@@ -1232,17 +1232,73 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/review-queue.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Fetch official manufacturer detail pages"
-            # Discoveryなど別ワークフローの同時pushと競合した場合は、
-            # 最新mainを取り込んでから再pushする。
-            for attempt in 1 2 3; do
-              git fetch origin main
-              git rebase origin/main
-              if git push origin HEAD:main; then
-                break
-              fi
+          cp data/review-queue.json /tmp/review-queue-generated.json
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from urllib.parse import urlsplit, urlunsplit
+
+          path = Path("data/review-queue.json")
+          generated = json.loads(Path("/tmp/review-queue-generated.json").read_text(encoding="utf-8"))
+          current = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+          def key(item):
+              url = (item.get("url") or "").strip()
+              if not url:
+                  return "title:" + (item.get("title") or "").strip().lower()
+              p = urlsplit(url)
+              return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path.rstrip("/"), p.query, "")).lower()
+          def score(item):
+              return (2 if item.get("status") == "ok" else 0) + len(item.get("sections") or []) + len(item.get("discoveredLinks") or [])
+          merged = {}
+          for item in (current.get("items") or []) + (generated.get("items") or []):
+              k = key(item)
+              if not k or k == "title:":
+                  continue
+              if k not in merged:
+                  merged[k] = item
+                  continue
+              old = merged[k]
+              preferred, other = (item, old) if score(item) > score(old) else (old, item)
+              combined = dict(other)
+              combined.update(preferred)
+              if len(other.get("sections") or []) > len(preferred.get("sections") or []):
+                  combined["sections"] = other["sections"]
+              links = {}
+              for link in (other.get("discoveredLinks") or []) + (preferred.get("discoveredLinks") or []):
+                  if link.get("url"):
+                      links[link["url"]] = link
+              if links:
+                  combined["discoveredLinks"] = list(links.values())
+              merged[k] = combined
+          result = dict(current)
+          result.update({k:v for k,v in generated.items() if k not in ("items","count","updatedAt")})
+          result["items"] = list(merged.values())
+          result["count"] = len(result["items"])
+          result["updatedAt"] = datetime.now(timezone.utc).isoformat()
+          path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          json.loads(path.read_text(encoding="utf-8"))
+          print("既存キューと今回取得結果をURL単位で統合:", len(result["items"]))
+          PY
+            git add data/review-queue.json
+            if git diff --cached --quiet; then
+              echo "No review queue changes after merge."
+              exit 0
+            fi
+            git commit -m "Merge fetched Windows issue details"
+            if git push origin HEAD:main; then
+              echo "Review queue committed successfully."
+              exit 0
+            fi
+            echo "Push raced with another writer; retrying URL merge (attempt $attempt)."
+            sleep 2
+          done
+          echo "Review queue push failed after 5 merge attempts."
+          exit 1
+
               if [ "$attempt" -eq 3 ]; then
                 echo "Push failed after 3 attempts."
                 exit 1
