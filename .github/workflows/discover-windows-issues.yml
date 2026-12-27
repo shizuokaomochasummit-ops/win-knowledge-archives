@@ -859,9 +859,24 @@ jobs:
                       headings = " ".join(" ".join(page_parser.heading_parts).split())
                       body_text = " ".join(" ".join(page_parser.body_parts).split())[:6000]
                       context_text = " ".join(part for part in (description, headings, body_text) if part)
-                      accepted, reason, category, matched = classify_candidate(
-                          title, page_url, source["type"], context_text
+                      page_path = urlparse(page_url).path.lower()
+                      is_microsoft_qa = (
+                          (urlparse(page_url).hostname or "").lower() == "answers.microsoft.com"
+                          or (
+                              (urlparse(page_url).hostname or "").lower() == "learn.microsoft.com"
+                              and "/answers/" in page_path
+                          )
                       )
+                      if is_microsoft_qa:
+                          # Microsoft Q&Aは一般ユーザー投稿を含むため、Microsoft公式見解として
+                          # サイトマップ候補へ混在させない。Q&A専用検索経路で別途扱う。
+                          accepted, reason, category, matched = (
+                              False, "microsoft_qa_community_not_official", "none", []
+                          )
+                      else:
+                          accepted, reason, category, matched = classify_candidate(
+                              title, page_url, source["type"], context_text
+                          )
                       scan.update({
                           "status": "candidate" if accepted else "checked_not_candidate",
                           "title": title[:180],
