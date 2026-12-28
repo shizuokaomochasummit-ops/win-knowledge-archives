@@ -268,3 +268,47 @@
 ### 次の調査開始点
 - QNAPの拡張筐体接続・電源・互換性/ファームウェアの公式情報を追加確認し、複数ディスク同時消失パターンを深掘りする。
 - その後、Synologyの互換性リスト/ドライブファームウェアとモデル固有の注意を補足する。
+
+
+## 追加調査：QNAP拡張エンクロージャーの切断・復旧・構成リスク（2026-12-28）
+
+### 公式資料と確認事項
+
+#### 1. NASが拡張エンクロージャーを認識しない場合
+- QNAP公式FAQ（2020-03-16更新）: https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-a-nas-or-computer-does-not-detect-a-connected-raid-or-jbod-expansion-enclosure
+- USB/Thunderbolt/miniSAS接続で認識しない場合、電源コードとデータケーブルの接続、筐体の電源、ステータスLEDを確認。電源を切り、電源/データケーブルを外して10秒待ってから再接続し、別ケーブルや別機器でケーブルを検証する。解消しなければQNAP Helpdeskへ。
+- これは接続不良時の初期確認であり、ストレージプール/RAIDが存在する筐体の稼働中ケーブル抜去を指示するものではない。
+
+#### 2. 拡張筐体が誤って切断された場合の状態変化と復旧
+- QTS 6.1公式: https://docs.qnap.com/operating-system/qts/6.1.x/en-us/expansion-unit-recovery-1A08D640.html
+- QuTS hero 6.0公式: https://docs.qnap.com/operating-system/quts-hero/6.0.x/en-us/expansion-unit-recovery-B5046343.html
+- 予定外シャットダウン/ケーブル切断などで拡張筐体が切断されると、筐体上の全ストレージプールが `Error` となり、RAIDグループはQTS 6.1では `Not Active`、QuTS hero 6.0では `Failed` と表示される。
+- 再接続後、OSが復旧フローを案内する。手動復旧はStorage & Snapshots/Storage ManagerのDisks/VJBOD > Recoverから行う場合がある。
+- `Reinitialize Enclosure IDs` はエンクロージャーIDを物理接続順に振り直す操作。`Attach and Recover Storage Pool` はNASと接続済み拡張筐体上の既存ボリューム/LUN/ストレージプールをスキャンする操作。
+- この2つは目的が違う。データ構成や画面の状態を確認せずに実行を勧めない。画面指示とバックアップを確認し、必要ならQNAPサポートへ。
+- QTS/QuTS heroのバージョンでRAID状態ラベルとメニューが異なる。異なるOS版の表示を一つの共通エラーコードに統合しない。
+
+#### 3. 複数エンクロージャー構成の設計上のリスク
+- QNAP公式FAQ（最終更新 2025-10-01）: https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-use-multiple-qnap-expansion-enclosures-with-my-nas
+- SAS/PCIe拡張筐体（TL-RXXXXSep-RP / TL-RXXXXPES-RP）に関する説明。USB/SATA拡張筐体には適用しない旨の注記あり。
+- 複数エンクロージャーのドライブを1つのRAIDグループにまたがって構成することは非対応。
+- 別筐体内で完結する新しいRAIDグループを既存ストレージプールに追加し、プールを複数筐体にまたがらせることは可能。ただし1筐体の切断でプール全体と全ボリュームが利用不能になる単一障害点が生じ得る。
+- QNAPは各エンクロージャーを独立したストレージプールとして管理することを推奨。拡張筐体ごとにRAIDグループを閉じ、必要性がある場合だけプールをまたがせる。
+- SAS拡張筐体TL-RXXXXSep-RPシリーズではデュアルパスに対応する構成があり、ケーブル/ポート片系障害時にもう一方の経路を利用できる。対応シリーズ限定であり、全筐体に一般化しない。
+
+#### 4. JBODの安全な取り外し
+- QNAP TL-RXXXXPES-RPシリーズ公式ユーザーガイド: https://download.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/tl-rxx00pes-rp-ug-en-us.pdf
+- JBOD上にストレージプールまたはRAIDグループがある場合、Safe Detachを行わずホット切断するとデータ損失/損傷につながる。QTS/QuTS heroのDisks/VJBOD > NAS and Enclosureから筐体を選択し、Action > Safely Detachを実行してからケーブルを外す。
+- 複数JBOD筐体を切断する場合は最後段から順に、電源ケーブルと指定接続ケーブルを切断するようガイドに記載。型番/接続方式に依存するため対象ガイドを照合。
+- 稼働中にケーブルを抜く、または電源を切ることを一般的なトラブルシューティングとして案内しない。
+
+### 既存データ照合（GitHub正式データを再取得）
+- 正式NASデータは 560件。
+- 文字列一致: {"QNAP":0,"Expansion enclosure":0,"expansion unit":0,"JBOD":0,"Dual path":0,"Not Active":0,"Enclosure disconnected":0}。
+- QNAP/拡張エンクロージャーの復旧状態や複数筐体構成の注意は、既存正式データでは文字列一致を確認できなかった。文字列一致0は同義記載がないことの完全証明ではない。
+- 今回の追加価値は単なるディスク故障コードではなく、拡張筐体切断時に筐体内のプール/RAID状態が一括して変化すること、OS版による状態表示差、Safe DetachとRecover操作の区別、複数筐体にまたがるプールの単一障害点を説明する点にある。
+- 正式データ560件・下書き56件には追加していない。調査台帳のみ更新。
+
+### 次の調査開始点
+- Synologyの互換性リスト/ドライブファームウェア/モデル別サポート条件を確認し、交換前チェック項目を整理。
+- QNAPについてはUSB/SATA接続のTRシリーズとSAS/PCIe TLシリーズの手順差、各シリーズのLED/ビープコードを型番限定で調査。
