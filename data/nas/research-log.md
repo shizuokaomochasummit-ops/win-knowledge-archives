@@ -1823,3 +1823,79 @@
 ### 今回の監査結論
 - 新規正式コード候補0件。3社の具体的な障害事例、原因候補、復旧可能性、危険操作、モデル依存のHot-swap条件を追加。
 - 正式NASデータ560件・下書き56件は未変更。調査結果は本台帳にのみ保存。
+
+
+## NASネットワーク・SMB共有接続障害（Synology/QNAP/ASUSTOR＋Windows）（2026-12-28）
+
+### 既存データ照合
+- NAS正式データ560件、下書き56件。Synology/QNAP/ASUSTORの正式登録は各0件。今回も正式データ・下書きは変更しない。
+- 新規NASメーカー固有の数値エラーコード候補0件。Windows側のエラー文字列/NTSTATUS、NAS側ログ文言、SMB設定・権限状態を分けて記録する。
+
+### 1. Synology：SMB共有へ接続できない場合
+- Synology公式FAQ（2026-04-08更新、DSM 7/旧DSM/Enterprise）は、NASとWindows PCが同一LAN、NAS固定IP、ファイアウォール、Volume Normal、共有フォルダ存在/暗号化フォルダのマウント、SMB有効化、SMBアプリ権限、共有フォルダACL、Auto Block、SMB最小/最大バージョンを確認するよう案内。
+- Windows側では資格情報マネージャーのNAS IP/サーバー名に紐づく保存済み資格情報を確認。IPでは接続できるが名前では失敗する場合は名前解決を疑い、pingで名前の解決先を確認し、必要に応じて nbtstat -R。異なる資格情報で同じPCから複数接続している場合は既存接続/マップドドライブを整理して再接続する。net use * /delete /y は全マップドライブを切断するため、実行前に影響を確認する。
+- Synology FAQはSMBの137-139/445ポートをファイアウォールで遮断しないことを案内。インターネットへSMBを直接公開するポート転送は避け、リモート利用はVPNを優先。
+- Windows Hello利用時の資格情報問題として A specified logon session does not exist. It may already have been terminated が出る事例を公式が記載。保存済み資格情報とNASアカウントのユーザー名形式を確認し、Windows Hello PIN/顔認証自体をNASパスワードと混同しない。
+- DSM 7更新後のConnection Log例：User [xxx] from [x.x.x.x] failed to log in via [SMB] due to [NTLMv1 not permitted]. DSM 7.0でNTLMv1認証はセキュリティ上無効化され、NTLMv2のみ許可。古いWindows/カメラ/複合機等がNTLMv1しか使えないと認証失敗する。NTLMv1再有効化はセキュリティ低下を伴う最終手段であり、端末更新/交換を優先。
+- ドメインアカウントのみ失敗する場合は、共有フォルダ権限・SMBアプリ権限・ドメイン接続・NTLM制限ポリシー・PC/NAS/ドメインコントローラーのDNS/時刻を確認。
+- 公式出典：
+  - https://kb.synology.com/en-af/DSM/tutorial/Why_cant_access_shared_folder
+  - https://kb.synology.com/en-in/DSM/tutorial/specified_logon_session_does_not_exist_error_message_SMB
+  - https://kb.synology.com/en-af/DSM/tutorial/I_cannot_access_shared_folders_from_WinXP_computer
+  - https://kb.synology.com/en-id/DSM/tutorial/What_to_do_when_SMB_access_with_domain_accounts_fails
+
+### 2. QNAP：Windows ExplorerからSMB共有へ接続できない
+- QNAP公式FAQ（2024-10-25更新、QTS/QuTS hero）は、NAS firmware、File Stationでのファイル可視性、SMB有効化、SMB最大/最小バージョン、共有フォルダ権限、Microsoft Networking host access、QuFirewall/Allow-Deny listを確認する。
+- 同FAQは標準的な最低SMBバージョンをSMB2、最高をSMB3とし、一部旧機器はSMB1のみの場合があると説明。SMB1はセキュリティが低いため、通常の解決策として有効化せずNAS/クライアント更新を優先する。
+- QNAPのSMBログイン失敗は、ユーザーが共有フォルダを開いていない時にも記録され得る。公式FAQ（2026-09-03更新、QTS 5.1.7+/QuTS hero h5.1.7+）によると、WindowsはバックグラウンドでWindowsアカウント資格情報をSMBサーバーへ送信することがあり、NASアカウントと異なれば拒否ログが残る。ネットワークプリンター、ウイルス対策、同期/スキャンサービス等も接続を試みる。必ずしも侵入やネットワーク障害を意味しない。
+- 同FAQでは同一ユーザー・送信元IP・PC名で3秒以内に発生した失敗をQTS側で一つにまとめる。ログ件数をそのまま攻撃回数と数えない。
+- Windows更新後にQNAP共有へ突然接続できなくなった公式事例（2026-07-07更新）では、NAS側設定ではなくWindows側の古いSMB資格情報キャッシュが不整合の原因。Credential Managerで対象NASの古い資格情報のみを削除し、NASのIP/ホスト名・NASユーザー名・パスワードを再登録する。
+- 公式出典：
+  - https://www.qnap.com/ja-jp/how-to/faq/article/windows-%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%97%E3%83%AD%E3%83%BC%E3%83%A9%E3%83%BC-smb-%E3%81%A7-nas-%E5%85%B1%E6%9C%89%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E3%81%AB%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%81%A7%E3%81%8D%E3%81%AA%E3%81%84%E3%81%AE%E3%81%AF%E3%81%AA%E3%81%9C%E3%81%A7%E3%81%99%E3%81%8B
+  - https://www.qnap.com/ja-jp/how-to/faq/article/smb-%E7%B5%8C%E7%94%B1%E3%81%A7-windows-%E3%81%8B%E3%82%89-nas-%E5%85%B1%E6%9C%89%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E3%81%AB%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%81%99%E3%82%8B%E3%81%A8windows-%E3%81%A8-qts-%E3%81%8c%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E5%A4%B1%E6%95%97%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8b%E3%83%A1%E3%83%83%E3%82%bb%E3%83%BC%E3%82%B8%E3%82%92%E8%A1%A8%E7%A4%BA%E3%81%99%E3%82%8b%E3%81%AE%E3%81%af%E3%81%AA%E3%81%9c%E3%81%A7%E3%81%99%E3%81%8b
+  - https://www.qnap.com/ja-jp/how-to/faq/article/what-to-do-if-windows-cannot-access-a-qnap-nas-via-smb-after-a-windows-update
+
+### 3. ASUSTOR：SMBサービスとWindowsネットワーク表示
+- ASUSTOR公式ADMオンラインヘルプは、SMBを有効にするとSMB対応OSから共有フォルダへアクセスでき、WorkgroupとWS-Discoveryを設定できると説明。WS-DiscoveryはWindows Explorerの「ネットワーク」にNASを表示/発見させる機能。
+- Explorerの「ネットワーク」にNASが表示されないことと、SMB共有への接続自体が失敗することを分ける。WS-Discovery/名前解決が原因でも、NASのIPアドレスやサーバー名を直接指定したUNCパスで接続できる場合がある。IP接続も失敗するならSMBサービス、共有名、権限、ネットワーク、ファイアウォールを別に確認。
+- ADM共有フォルダの「ネットワーク/マイネットワークに表示しない」設定は自動表示を抑制するだけで、NASへの接続そのものには影響しない。共有フォルダACLはユーザー/グループ単位で設定する。
+- 公式出典：
+  - https://www.asustor.com/online/online_help?id=17&lan=jpn
+  - https://www.asustor.com/online/online_help?id=39&lan=jpn
+  - https://www.asustor.com/ja/online/College_topic?topic=106
+
+### 4. Windows 11 24H2以降：SMB署名・ゲスト認証の互換性
+- Microsoft Learn公式資料では、Windows 11 24H2 Enterprise/Pro/Educationは送受信両方向のSMB署名を既定で要求。Windows 11 24H2 Homeは既定で要求しない。Windows Server 2025も既定動作が異なるため、Windowsエディションとバージョンを記録する。
+- 署名を要求するWindowsとSMB署名をサポート/許可しないNASとの接続では 0xc000a000 / STATUS_INVALID_SIGNATURE / The cryptographic signature is invalid. が出ることがある。
+- ゲスト認証を使うNASでは You can't access this shared folder because your organization's security policies block unauthenticated guest access.、0x80070035、System error 3227320323 が現れる場合がある。単純なネットワーク断とは限らず、ゲスト認証/署名要件の不一致が候補。
+- MicrosoftはSMB署名を無効にする回避策やゲストアクセスを推奨していない。NAS側で署名を有効にする、ファームウェア更新、個別ユーザー認証へ移行することを優先。SMB1やゲストアクセスを安易に許可しない。
+- 公式出典：
+  - https://learn.microsoft.com/ja-jp/windows-server/storage/file-server/smb-signing?tabs=group-policy
+  - https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/access-denied-access-smb-file-share
+  - https://learn.microsoft.com/en-us/windows-server/storage/file-server/enable-insecure-guest-logons-smb2-and-smb3
+
+### 5. Windows側エラー/NTSTATUSの切り分け
+| 表示/コード | 意味・主な候補 | 最初に確認 |
+|---|---|---|
+| 0x80070035 / Network path not found | ネットワーク経路/名前解決、またはゲスト認証/署名ポリシー | IP直指定、DNS/WS-Discovery、TCP 445、Windows版 |
+| 0xc000a000 / STATUS_INVALID_SIGNATURE | SMB署名不一致 | NAS firmware/署名対応、Windows 11エディション |
+| STATUS_BAD_NETWORK_NAME (0xC00000CC) | 共有名/パスが無効、共有が存在しない | 共有名の綴り、NAS側共有の存在 |
+| STATUS_ACCESS_DENIED (0xC0000022) | ユーザーが共有リソースへアクセスする権限を持たない、ACL/暗号化要件 | NAS共有ACL、ユーザー/グループ、SMB暗号化条件 |
+| STATUS_LOGON_FAILURE (0xC000006D) | サーバーがログオンを拒否、資格情報不一致 | Windows Credential Manager、NASユーザー名/パスワード |
+| NTLMv1 not permitted | DSM 7以降で旧NTLMv1認証が拒否 | クライアントNTLMv2対応、端末更新 |
+| A specified logon session does not exist | Windows Hello/保存資格情報形式の問題の可能性 | Credential Manager、NASアカウント資格情報 |
+| Explorerの「ネットワーク」にNASが出ない | WS-Discovery/名前解決/表示設定 | SMBを有効にしIP/サーバー名で直接接続 |
+
+### 6. 安全な共通診断フロー
+1. NASのIP疎通とTCP 445、NAS/Windowsが同一LAN/VLANか、ファイアウォール/QuFirewall/Auto Blockを確認。
+2. IP直指定とNAS名指定を比較し、名前だけ失敗ならDNS/NetBIOS/WS-Discovery側を調べる。
+3. NAS側でSMBサービス有効、共有フォルダ存在/マウント、Volume正常、ユーザー/グループACL、SMBアプリ権限を確認。
+4. Windows資格情報マネージャーの保存情報と既存SMBセッションの別ユーザー接続を確認。対象NASの資格情報のみを慎重に再登録。
+5. エラー文とWindows版/エディションを確認。24H2以降なら署名必須/ゲスト禁止の可能性を評価。NASログのNTLMv1拒否、QNAPのバックグラウンドlogin failureも区別。
+6. SMB1、NTLMv1、ゲスト認証、SMB署名無効化、インターネット向け445ポート公開を安易な解決策として案内しない。更新・個別認証・署名対応・VPNを優先。
+7. net use * /delete /y は全ネットワークドライブを切断するため、実行前に接続先と影響を明示。資格情報削除も対象NAS以外への影響を確認。
+
+### 今回の監査結論
+- NASメーカー固有の新規数値コード候補0件。Windows側のエラー文字列/NTSTATUS、SynologyのNTLMv1拒否ログ、QNAPのバックグラウンドSMBログイン失敗とWindows資格情報キャッシュ、ASUSTORのWS-Discovery/共有表示設定を検索可能な診断候補として整理。
+- Windows 11 24H2の署名必須化・ゲスト制限はメーカー共通の重要な互換性条件。SMB1/ゲスト/署名無効化を安易に勧めない安全ルールを追加。
+- 正式NASデータ560件・下書き56件は未変更。調査結果は本台帳にのみ保存。
