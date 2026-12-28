@@ -356,3 +356,56 @@
 ### 次の調査開始点
 - Synologyの互換性リスト、ドライブファームウェア、モデル別対応条件と交換前チェックを調べる。
 - QNAPはTR USB/SATAとTL SAS/PCIeの機種別LED・ブザー・ケーブル仕様の違いを調査する。
+
+
+## 追加調査：Synologyドライブ互換性・交換条件・DB/ファームウェア（2026-12-28）
+
+### 1. 互換性はNASモデル・ドライブ型番・ファームウェアの組み合わせで確認
+- 公式互換性リスト: https://www.synology.com/en-global/compatibility?category=hdds
+- リストはSynology製品モデルを選択して検索する。メーカー、ドライブクラス、型番、ファームウェア、容量、機能/注記を確認する。
+- 互換性リスト掲載品でも、ファームウェア/ハードウェア変更で互換性・安定性が変わり得る。非掲載品ではサポートが限定され、ドライブ本体/ファームウェア起因の問題はサポート対象外となる場合がある。
+- 4Knドライブは別管理が必要。FS/HD/SA/UC/XS+/XSシリーズではエンタープライズクラスのドライブ利用を推奨/要求する注記がある。モデル固有のリストと注記を優先。
+- 公式互換性リストの掲載だけを恒久的な保証とみなさない。現行モデル・DSM版・最新リストを照合する。
+
+### 2. DSM 7.3以降、2025年発売モデルのポリシー差
+- 公式FAQ（最終更新 2026-05-27）: https://kb.synology.com/en-global/DSM/tutorial/Drive_compatibility_policies
+- 2025年以降モデル向けポリシーであり、旧モデル全体に一律適用しない。
+- FS/HD/SA/UC/XS+/XS/DP/DVA/NVRシリーズでは、HDD非掲載品は既存Synologyからの移行用途に限り扱いが認められるケースがあるが、新規ストレージプール作成/キャッシュ用途は不可。非互換リスト品は新規作成・キャッシュ・移行が不可。
+- 2025 DiskStation PlusシリーズはDSM 7.3で第三者製HDDおよび2.5インチSATA SSDの柔軟性を拡大し、非掲載ドライブでも新規プール作成等を許容する範囲がある。互換性リスト掲載品を推奨する。
+- RS Plus等は別表・別条件。ドライブ種類とシリーズごとにポリシーが違うので「Synologyは非純正HDDを一律拒否」と説明しない。
+
+### 3. Incompatible / Unverified / Unrecognizedの違いと初期対応
+- 公式FAQ（最終更新 2026-09-30）: https://kb.synology.com/en-global/DSM/tutorial/Replace_incompatible_unverified_drives_v7
+- Incompatible: Synologyのストレージシステムに非互換と試験確認されたドライブ。
+- Unverified: 互換性が検証されていないドライブ。
+- Unrecognized: システムがドライブを認識/使用できない状態。単なる互換性警告と同義にしない。
+- 非掲載ドライブでこれらの状態が表示される場合、安定性・データ損失リスク、サポート範囲の制限があり得る。
+- 最初にDrive Databaseを更新し、互換性リスト掲載品が認識されない場合もデータベース更新を確認する。次に対象ドライブとAllocation Roleを特定し、該当ストレージをバックアップしてから交換を検討する。
+- Drive Databaseは互換性リスト、Synologyドライブのファームウェア情報、温度/S.M.A.R.T.属性等を含む。自動定期更新のほか、Storage ManagerからUpdate Now、またはDownload CenterのOffline Update PackでManual Updateが可能。
+- 公式ヘルプ: https://kb.synology.com/en-us/DSM/help/DSM/StorageManager/disk?version=6
+- DB更新はディスク性能を変える操作ではない。非掲載品の物理故障を直す操作でもない。
+
+### 4. ドライブ交換・Repairの条件
+- Replace Drive公式ヘルプ: https://kb.synology.com/en-global/DSM/help/DSM/StorageManager/storage_pool_expand_replace_disk
+- Replace Drive機能は、未使用ドライブがあり、SHR/SHR-2/RAID 1/5/6/10/RAID F1等の対応プールで、少なくとも2台構成など条件を満たす場合に限られる。全モデル対応ではない。
+- 交換対象と同じ種類が必要（SATA→SATA、SAS→SAS、HDD→HDD、SSD→SSD、4Kn→4Kn等）。同時に複数台交換せず、一台ずつ。
+- 容量条件はRAID/SHR構成で異なる。Repairでは通常、RAID 1/5/6/10/RAID F1はプール内最小ドライブ以上、SHR-1は構成に応じた条件。単純に「元と同容量以上」だけで説明しない。
+- Repair公式: https://kb.synology.com/index.php/en-us/DSM/help/DSM/StorageManager/storage_pool_repair
+- 非ホットスワップ対応モデルは、ドライブの抜き差し前にNASの電源を切る。交換用ドライブ上の既存データは消去される。データ保護のないBasic/JBOD/RAID0/単一ドライブSHRを冗長RAIDと同じ手順で扱わない。
+- M.2 NVMe SSDの追加/取り外しはNASを完全にシャットダウンするよう公式注記あり。モデルの製品マニュアルも確認。
+
+### 5. 大容量化の誤解防止
+- 公式FAQ: https://kb.synology.com/en-ca/DSM/tutorial/Why_doesnt_available_capacity_increase_replace_drives
+- 同容量構成のSHRでは容量拡張に少なくとも2台の交換が必要となるケースがある。RAID 5等は全ドライブ交換が必要な場合がある。
+- 異容量構成では最小容量ドライブから交換するなど、RAID方式別の順序条件がある。交換後すぐ容量が増えないのは故障とは限らない。
+
+### 既存NASデータ照合
+- GitHub正式データ件数: 560。
+- キーワード文字列一致件数: {"Synology":0,"Incompatible":0,"Unverified":0,"Unrecognized":0,"Drive Database":0,"SHR-2":0,"RAID F1":0}。
+- 既存560件のメーカー内訳はBUFFALO 61 / I-O DATA 499（既存ベースライン）。Synology関連の型番別互換性・DB状態・Replace Drive条件を扱うデータは、単純な文字列一致では見つからない。
+- 文字列一致0は意味的な重複がないことの証明ではない。候補化時には既存の一般的なHDD交換・RAID修復記録と照合する。
+- 正式データ560件・下書き56件は変更していない。調査台帳のみ更新。
+
+### 次の調査開始点
+- Synologyの拡張ユニット/拡張ポートの切断・接続異常と、DSMログ上の表示・復旧手順を調べる。
+- QNAPのTR（USB/SATA）とTL（SAS/PCIe）シリーズの仕様差は、型番別公式マニュアルを用いて補足する。
