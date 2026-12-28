@@ -464,3 +464,50 @@
 ### 次の調査開始点
 - QNAPのTR USB/SATAとTL SAS/PCIeシリーズの機種別仕様、LED/ビープ、ケーブル/電源診断の違いを公式資料で調べる。
 - Synologyは、拡張ユニット上の複数ドライブ同時I/Oエラー時に、DSM通知/ログ/Expansion Topologyをどう相関させるか、モデル別に追加調査する。
+
+
+## 追加調査：QNAP TR USB外部RAID / TL SATA JBOD・PCIe JBODの違い（2026-12-28）
+
+### 1. TR-002 / TR-004：USB接続の外部RAID筐体
+- 日本語公式ユーザーガイド: https://download.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TR%20Series/tr-00x-ug-ja-jp.pdf
+- TR-002はUSB 3.1 Gen 2 Type-C、TR-004はUSB 3.0 Type-C。外観が似ていてもケーブル/速度仕様を同一扱いしない。
+- 前面LEDはSTATUS、USB、各ドライブ。EjectボタンとUSBワンタッチコピー機能を備える。
+- EjectボタンはQTS 4.3.6以降のQNAP NASまたはQNAP External RAID Managerを使用するWindows PCから外部RAID筐体/パーティションを切断する機能。macOSではボリュームのアンマウントにとどまり、筐体自体は切断されない。
+- STATUS LED（TR-002/TR-004ガイド記載）: 緑=準備完了、緑点滅=スタンバイ、緑/赤交互点滅=RAID再構築中、赤=ドライブ無効/ファン故障/RAID degraded等、2秒ごとの赤点滅=スタンバイ中だが異常、消灯=電源OFF。条件はドライブ正常装着かつ筐体接続中。LEDだけで故障部品を断定しない。
+- USB LED/各ドライブLEDも独立して確認する。USB LEDの状態とドライブLEDを同時に記録し、ホスト側認識と個別ドライブ状態を分ける。
+- TR-002/004は筐体自身が外部RAID機能を持つ。TL SATA JBODのようにQXP PCIeカードでホストへ接続する製品と混同しない。
+
+### 2. TL-D400S / TL-D800S / TL-D1600S：SATA JBOD＋QXP PCIeカード
+- TL-D800S公式: https://www.qnap.com/en/product/tl-d800s
+- QXPカード公式: https://www.qnap.com/en/product/qxp-1600es
+- SFF-8088/SFF-8644ケーブルでQXP PCIeカードと接続。TL-D800S製品説明ではケーブル1本あたり4 SATA 6Gb/sチャネル、最大24Gb/sと説明。
+- TL-D800Sの互換性注記: TL SATA JBODは1台のNASにのみ接続。TL SATA JBODとQXP SATA拡張カードの接続では、指定ケーブル長上限1m。旧NASモデルではBIOS最小要件に達しないと起動問題の可能性がある。
+- TL-D1600S公式: https://www.qnap.com/tr-tr/product/tl-d1600s
+- TL-D1600SはQXPカードとSFF-8088/SFF-8644接続。製品ページにはNAS上で個別ストレージプール/ボリュームとして使い、ホストNASのプールと結合できない旨の制約がある。TL-Dシリーズ全モデルへ無条件に一般化せず、個別製品ページを確認する。
+
+### 3. TL-R1200PES-RP / R1600PES-RP / R2400PES-RP：PCIe JBOD
+- 日本語公式ユーザーガイド: https://eu1.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/tl-rxx00pes-rp-ug-ja-jp.pdf
+- 製品公式: https://www.qnap.com/ja-jp/product/tl-r1600pes-rp
+- 各モデルは12/16/24ベイのラック型SATA JBOD。2 x SFF-8644 1x2ポート。QXP-3X8PES / QXP-3X4PESカードとモデル指定の専用CAB-PCIE10M-8644-8X / -4Xケーブルを使う。
+- TL-R1600PES-RPのホストNASはQuTS hero h5.1.2 / QTS 5.1.2以降と、NASモデルごとの指定BIOSが必要。接続カード/ケーブルも対応表で照合する。
+- 電源状態はホストNASと連動。R1600PES-RPは550W電源2基、前面にPower/Status/Link/Fan errorとHDD LED、背面にSAS connector/Enclosure ID表示、システム警告ブザーを備える。
+- TL-Rx00PES-RPガイドはQNAP NAS上でのJBODホットプラグをサポートと記載。ただし対応NAS/OSと接続手順が条件。ホットプラグ対応を理由に、ケーブル・電源・接続カードの変更を無条件で実施しない。
+- TL-R1600PES-RPのPCIe拡張カードに接続する特定ケーブルは専用品であり、TL-D SATA JBODの一般的なSFF-8088ケーブルと互換と決めつけない。
+
+### 4. LED/ビープと故障箇所の切り分け
+- TR系: STATUS/USB/個別ドライブLEDの組み合わせで、RAID筐体の状態、USB接続、各ドライブを分けて記録。
+- TL-Rx00PES-RP系: Power/Status/Link/Fan error、個別HDD LED、背面コネクタリンク/アクセスLED、Enclosure ID、ブザーを確認。複数ベイ同時異常なら個々のHDDだけでなく共通リンク/電源/ファン/筐体側も調べる。
+- 同じ「TL」でもTL-D SATA JBODとTL-R PCIe JBODでLED/ポート構成が異なる。今回確認した情報は特定モデルの仕様であり、他シリーズのLED色やビープパターンへ流用しない。
+- 物理配線の差し替え/電源操作は、該当モデルのマニュアルとQTS/QuTS heroの安全な切断手順に従う。RAID/ストレージプールが稼働中に推測で抜き差ししない。
+
+### 既存NASデータ照合
+- 正式NASデータ件数: 560。
+- 文字列一致: {"TR-002":0,"TR-004":0,"TL-D800S":0,"TL-R1600PES-RP":0,"SFF-8644":0,"SFF-8088":0,"QXP-3X8PES":0,"USB Type-C":0}。
+- TR/TLの型番別接続方式、STATUS/USB/Link LED、QXPカード、SFFケーブル、ホストBIOS条件は既存正式データで文字列一致なし。
+- 文字列一致なしは意味的な重複なしの証明ではない。既存の一般的なRAID/ドライブ異常レコードと、適用モデル・接続方式を比較してから候補化する。
+- 正式データ560件・下書き56件は変更なし。調査台帳のみ追記。
+
+### 次の調査開始点
+- QNAPのTR-004/TR-002で、STATUS/USB/各HDD LEDの状態表を公式PDFの表に沿って詳細化し、赤点灯・赤点滅の違いを確認。
+- TL-Rx00PES-RPでLink/Fan error/Enclosure ID/ブザーの意味と、電源ユニット片系異常時の表示を機種別マニュアルから調べる。
+- 同時にSynology/QNAPで、複数ドライブの同時切断と電源/共通接続経路の切り分け条件を比較する。
