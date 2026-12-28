@@ -253,6 +253,7 @@ jobs:
 
           report = {
               "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "sourceQueueUpdatedAt": source.get("updatedAt", ""),
               "total": len(results),
               "issueCandidates": sum(
                   1 for x in results
@@ -318,23 +319,57 @@ jobs:
           print("保存先:", OUTPUT)
           PY
 
-      - name: Commit review report
+      - name: Commit review report without stale overwrite or rebase conflict
         run: |
+          set -e
+          cp data/review-report.json /tmp/review-report-generated.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/review-report.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Preserve detailed source metadata in review report"
-            for attempt in 1 2 3; do
-              git fetch origin main
-              git rebase origin/main
-              if git push origin HEAD:main; then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                echo "Push failed after 3 attempts."
-                exit 1
-              fi
-              sleep 2
-            done
-          fi
+
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+
+            python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("/tmp/review-report-generated.json").read_text(encoding="utf-8"))
+          queue = json.loads(Path("data/review-queue.json").read_text(encoding="utf-8"))
+          report_queue_time = report.get("sourceQueueUpdatedAt", "")
+          current_queue_time = queue.get("updatedAt", "")
+
+          if report_queue_time != current_queue_time:
+              print("新しい取得キューが存在するため、古い監査レポートの保存をスキップします。")
+              print("レポート対象:", report_queue_time)
+              print("現在のキュー:", current_queue_time)
+              raise SystemExit(3)
+
+          Path("data/review-report.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          print("最新キューに対応する監査レポートを反映します。")
+          PY
+            status=$?
+            if [ "$status" -eq 3 ]; then
+              exit 0
+            fi
+
+            git add data/review-report.json
+            if git diff --cached --quiet; then
+              echo "Review report is already current."
+              exit 0
+            fi
+
+            git commit -m "Update Windows issue review report"
+            if git push origin HEAD:main; then
+              echo "Review report committed successfully."
+              exit 0
+            fi
+            echo "Push raced with another writer; refreshing main and retrying (attempt $attempt)."
+            sleep 2
+          done
+
+          echo "Review report push failed after 5 attempts."
+          exit 1
