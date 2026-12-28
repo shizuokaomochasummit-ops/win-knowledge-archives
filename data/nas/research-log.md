@@ -1642,3 +1642,67 @@
 - 新規正式コード候補0件（3社の正式登録が現在0件のため、今回は状態名/診断フロー候補）。
 - 重要な不足は、SynologyのシステムパーティションとデータVolumeの状態分離、QNAPの一時切断と故障ディスクの区別、ASUSTORのHealth Recordを用いたイベント/Kernelログ相関。
 - 正式NASデータ560件・下書き56件は未変更。調査結果は台帳にのみ保存。
+
+
+## 3社の具体的なログ文字列・ディスク異常通知の追加調査（2026-12-28）
+
+### 既存データ照合
+- 調査開始時点でNAS正式データ560件、下書き56件。Synology/QNAP/ASUSTORの正式登録はmanufacturer完全一致で各0件。今回もコードを創作せず、公式資料に記載された画面表示・ログ表現・診断条件を候補として整理する。
+- 正式NASデータ560件・下書き56件は変更しない。新規正式コード候補0件。
+
+### 1. Synology：I/Oエラー・抜き差しログはドライブ本体かスロットかを示す手掛かり
+- Synology公式Knowledge Center「Drive errors occurred, but I am not sure if they resulted from the drives or the drive slots. How do I check?」（2026-09-30更新、DSM 7/旧DSM対象）は、次の症状を明示する。
+  - Drive status: 'Drive slot disabled' / 'Cannot be detected by controller'
+  - Logs: 手動操作なしに繰り返す 'I/O errors'、'drive plugged in'、'drive plugged out'
+  - Notifications: 'I/O command timeouts'、ドライブ再接続、ドライブアクセスエラー
+- これらはドライブ本体とドライブスロットの双方で起こり得る不安定接続の兆候であり、単独でHDD故障確定とはしない。
+- DSM 7.2以上はLog Center > Logs > Drives、DSM 7.1以下はStorage Manager > HDD/SSD > Logsでドライブログを確認する。
+- 複数ベイ機でドライブとスロットの切り分けを行う公式手順は、すべてのStorage Pool/VolumeがHealthyであることが前提。電源を切り、疑わしいドライブを空きスロットへ移すか、正常ドライブと交換し、問題がドライブについて移動するかスロットに残るかを見る。Pool/VolumeがHealthyでない場合、このクロステストを実施せず画面の指示・サポートへ進む。RAID Degraded/Rebuilding中のドライブ移動を一般手順として案内しない。
+- 具体的な検索キーワード候補：'Drive slot disabled'、'Cannot be detected by controller'、'I/O errors'、'drive plugged in'、'drive plugged out'、'I/O command timeouts'。これらはログ表現であり、独立したSynology共通エラーコードではない。
+- 公式出典：https://kb.synology.com/en-global/DSM/tutorial/How_do_I_know_whether_the_problem_is_with_my_Synology_NAS_or_drive_when_drive_errors_occur
+
+### 2. QNAP：SMART WarningとDisk Access History (I/O) Errorは別の診断軸
+- QTS 5.2公式ガイドでは、ディスクの「正常性状態」と「状態（動作状態）」を別に表示する。
+  - 正常性状態 '良好'：ディスク正常。
+  - '警告'：SMARTエラーを検出。完全なSMARTテストとディスクスキャンを実施するよう説明。
+  - 'エラー'：I/Oエラーを検出。公式ガイドはディスク交換を指示。
+  - 動作状態 '準備完了'、'移行中'、'再構築中'、'削除中'、'不良ブロックスキャン中'、'安全消去'、'非アクティブ'は、正常性状態とは別の進行/接続状態。
+- 'Disk Access History (I/O)'も別項目で、'Good'はQTSがI/Oエラーを検出していない、'Error'は1件以上のI/Oエラーを検出した状態。SMART WarningとI/O Errorを同じ「ディスク故障コード」にまとめない。
+- Disk Informationにはディスク温度（SMARTから取得）、現在/最大接続速度、モデル、シリアル等も含まれる。複合診断ではディスクベイ、型番、シリアル、温度、接続速度、SMART、I/O履歴、RAID状態を同じ時刻軸で記録する。
+- 公式QTS 5.2日本語資料に基づく検索用語：'SMARTエラー'、'I/Oエラー'、'Disk Access History (I/O)'、'再構築中'、'非アクティブ'、'不良ブロックスキャン中'。これらは状態名/表示名であり、固有の通知番号とは区別する。
+- 公式出典：
+  - ディスク状態（QTS 5.2日本語）: https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AF%E3%81%AE%E7%8A%B6%E6%85%8B-A5ED039.html
+  - Disk information (QTS 5.2): https://docs.qnap.com/operating-system/qts/5.2.x/en-us/disk-information-F42ACC3D.html
+
+### 3. ASUSTOR：赤色LEDは単一のディスク故障通知ではない
+- ASUSTOR公式FAQ「Why is there a red light on my NAS unit?」（2025-12-08）は、赤色LEDのシナリオを少なくとも次のように分ける。
+  1. HDDエラーでVolume RAIDがDegraded：システム状態LED（円柱アイコン）が赤/緑点滅し、通常は該当ディスクトレイLEDも赤。ADM > Storage Manager > Volumeで状態を確認。
+  2. NASハードウェアエラー：電源ボタンLEDまたはシステム状態LEDが赤。ADM > System Information > Logでイベントを確認。
+  3. S3スリープ/LED Night Mode：橙色表示であり、赤色エラーと取り違えない。
+- よって「NASの赤ランプ」だけでHDD交換を案内しない。LEDの位置・点灯/点滅色、該当トレイLED、Volume状態、System Information > Logを一緒に確認する。
+- 公式出典：https://www.asustor.com/en-gb/knowledge/detail/?group_id=1502&id=
+
+### 4. ASUSTOR：ファイルアクセスログは初期状態で無効
+- ASUSTOR公式FAQ「How to know if the file has been accessed」（2025-10-15）は、File Access Logが既定で無効であると明記。ADM > System Information > Log > Preferenceで有効化し、Archiveタブで保存先を指定し、監視対象プロトコルを選ぶ。
+- 従って、ログが見つからない場合、ログ機能が事前に有効だったか、対象プロトコルが選択されていたか、保存先/保存期間が適切かを確認する。無効だった期間のアクセス履歴を後から完全に復元できるとは扱わない。
+- System Log / Connection Log / File Access Logは目的が異なる。ログ保存前に発生したアクセスをFile Access Logが記録していたと仮定しない。必要なら今後の監査目的で設定するが、設定変更は保存先容量とプライバシー/保持方針を確認してから行う。
+- 公式出典：https://www.asustor.com/en-gb/knowledge/detail?group_id=512&id=
+
+### 5. ASUSTOR：ログの実例とHealth Recordの扱い
+- ADM公式ユーザーガイドのログ例には、'[System] "ADM" login failure from IP "..." detected.'、'[Internal Backup] Task "..." is finished/has started'、'[EZ-Connect] Service started'等が示される。これらはログ本文の例であり、全モデル/ADMバージョンで固定されたエラーコードではない。
+- System Logはシステムイベント、Connection Logは接続イベント、File Access Logはファイルアクセスを記録する。Syslogサーバーへの転送機能も記載される。
+- Health RecordはSystem events、NAS kernel messages、Basic settingsを含む暗号化レポート。展開パスワードはNASシリアル番号末尾6桁と公式FAQに記載されるため、レポートは機密情報として扱い、一般公開や不特定第三者への共有を避ける。ここではパスワード規則をユーザー向け操作手順としてむやみに露出させない。
+- 公式出典：
+  - ADM 5.0日本語ユーザーガイド（ログ）: https://downloadgb.asustor.com/download/docs/User_Guide/ADM50/ASUSTOR_NAS_USER_GUIDE_JPN_5.0.0.0920.pdf
+  - ADM Health Record: https://hesk.asustor.com/knowledgebase.php?article=21
+
+### 6. 3社共通のログ診断に必要な記録項目
+- 発生日時とタイムゾーン、NAS型番/OS・ファームウェア、ログ種別、イベント本文の原文、対象ドライブ番号/ベイ/シリアル、RAID/Pool/Volume状態、SMART、I/O履歴、温度、接続速度、直前の停電/再起動/更新/交換/拡張操作を一組で記録する。
+- ログ文字列があるだけで原因を確定せず、ドライブ本体・ベイ/バックプレーン・SAS/SATA/USBケーブル・拡張筐体・電源経路・ファームウェアを候補として分離する。
+- Pool/VolumeがDegraded/Inactive/Crashed、Read-Only、Rebuilding中、複数ドライブ異常、データ復旧が必要な状態では、Synology公式のHealthy前提クロステストを含め、ドライブ移動・交換・抜き差しを一般案内しない。
+- メーカー間で同じ「I/O error」表記があっても、イベントIDや原因コードが共通とは限らない。ログ原文・OSバージョン・機種を保持し、共通コードへ正規化しない。
+
+### 今回の監査結論
+- 新規正式コード候補0件。検索用の具体的な文字列・状態表示は得られたが、現段階では独立したエラー番号ではない。
+- 追加候補として有用なのは、Synologyのドライブ/スロット切り分けログ、QNAPのSMARTとI/O履歴の分離、ASUSTORのLED状態とFile Access Log初期無効の注意。
+- 正式NASデータ560件・下書き56件は未変更。調査結果は本台帳にのみ保存。
