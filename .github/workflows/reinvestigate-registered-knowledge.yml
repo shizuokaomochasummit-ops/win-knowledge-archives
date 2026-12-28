@@ -11,6 +11,11 @@ on:
         required: false
         type: string
         default: ""
+      test_draft_id:
+        description: "試験対象の下書きID（指定時は下書き1件のみを試験）"
+        required: false
+        type: string
+        default: ""
       force_recovery_search:
         description: "代替URL検索キャッシュを無視して再検索する"
         required: false
@@ -50,6 +55,7 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
           TEST_RECORD_ID: ${{ github.event.inputs.test_record_id || '' }}
+          TEST_DRAFT_ID: ${{ github.event.inputs.test_draft_id || '' }}
           FORCE_RECOVERY_SEARCH: ${{ github.event.inputs.force_recovery_search || 'false' }}
         run: |
           python -m pip install --quiet pypdf
@@ -501,13 +507,22 @@ jobs:
 
           # Test mode targets exactly one record and does not consume the normal rotation cycle.
           test_record_id = os.environ.get("TEST_RECORD_ID", "").strip()
-          test_mode = bool(test_record_id)
+          test_draft_id = os.environ.get("TEST_DRAFT_ID", "").strip()
+          if test_record_id and test_draft_id:
+              raise SystemExit("正式ナレッジIDと下書きIDは同時に指定できません")
+          test_mode = bool(test_record_id or test_draft_id)
           force_recovery_search = os.environ.get("FORCE_RECOVERY_SEARCH", "false").lower() == "true"
           if test_mode:
-              batch = [x for x in records if str(x["id"]) == test_record_id]
-              if not batch:
-                  raise SystemExit(f"試験対象IDが正式ナレッジにありません: {test_record_id}")
-              print(f"試験モード: {test_record_id} のみを再調査。通常巡回の進捗は変更しません。")
+              if test_draft_id:
+                  batch = [x for x in draft_records if str(x["id"]) == test_draft_id]
+                  if not batch:
+                      raise SystemExit(f"試験対象IDが手動監査未完の下書きにありません: {test_draft_id}")
+                  print(f"下書き試験モード: {test_draft_id} のみを再調査。通常巡回・下書き・正式ナレッジは変更しません。")
+              else:
+                  batch = [x for x in records if str(x["id"]) == test_record_id]
+                  if not batch:
+                      raise SystemExit(f"試験対象IDが正式ナレッジにありません: {test_record_id}")
+                  print(f"正式ナレッジ試験モード: {test_record_id} のみを再調査。通常巡回の進捗は変更しません。")
           else:
               # Unresolved source issues are revisited ahead of the normal rotation,
               # even when the record was already checked in the current cycle.
@@ -599,7 +614,7 @@ jobs:
 
           for record in batch:
               rid = str(record["id"])
-              is_draft = rid in draft_ids and not test_mode
+              is_draft = rid in draft_ids
               entry = state["records"].setdefault(rid, {})
               urls = []
               for url in [record.get("sourceUrl", "")] + (record.get("sourceUrls") or []):
@@ -706,12 +721,13 @@ jobs:
                           record_changed += 1
                           changed += 1
 
-                      state["sourceSnapshots"][snapshot_key] = {
-                          "contentHash": digest,
-                          "lastFetchedAt": NOW,
-                          "lastModified": last_modified,
-                          "finalUrl": final_url
-                      }
+                      if not test_mode:
+                          state["sourceSnapshots"][snapshot_key] = {
+                              "contentHash": digest,
+                              "lastFetchedAt": NOW,
+                              "lastModified": last_modified,
+                              "finalUrl": final_url
+                          }
                   except VerificationUnavailable as exc:
                       unverifiable += 1
                       record_errors.append({"url": url, "category": "verification_unavailable", "reasonCode": "body_unverifiable", "error": str(exc)[:500]})
@@ -891,6 +907,7 @@ jobs:
               "updatedAt": NOW,
               "testMode": test_mode,
               "testRecordId": test_record_id if test_mode else "",
+              "testDraftId": test_draft_id if test_mode else "",
               "forceRecoverySearch": force_recovery_search if test_mode else False,
               "cycleNumber": cycle,
               "cycleAttemptComplete": cycle_complete,
@@ -937,8 +954,9 @@ jobs:
               "policy": "公式出典の本文変更を検知して監査候補に保存する。HTTP 404等の未確認事項は未解決台帳に残して定期再調査し、正式ナレッジは自動上書きしない。"
           }
 
-          STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          CANDIDATES.write_text(json.dumps(update_candidates, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          if not test_mode:
+              STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+              CANDIDATES.write_text(json.dumps(update_candidates, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(json.dumps({
               "cycle": cycle, "checked": checked, "total": len(ids),
