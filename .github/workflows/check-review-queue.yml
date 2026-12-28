@@ -3,6 +3,9 @@ name: Check Review Queue
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/check-review-queue.yml"
   workflow_run:
     workflows:
       - Fetch Windows Issue Details
@@ -343,7 +346,8 @@ jobs:
               print("新しい取得キューが存在するため、古い監査レポートの保存をスキップします。")
               print("レポート対象:", report_queue_time)
               print("現在のキュー:", current_queue_time)
-              raise SystemExit(3)
+              Path("/tmp/skip-review-report").write_text("stale", encoding="utf-8")
+              raise SystemExit(0)
 
           Path("data/review-report.json").write_text(
               json.dumps(report, ensure_ascii=False, indent=2) + "\n",
@@ -351,7 +355,8 @@ jobs:
           )
           print("最新キューに対応する監査レポートを反映します。")
           PY
-            if [ "$?" -eq 3 ]; then
+            if [ -f /tmp/skip-review-report ]; then
+              echo "Skipped stale report safely."
               exit 0
             fi
 
