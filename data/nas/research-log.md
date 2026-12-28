@@ -212,3 +212,59 @@
 ### 次の調査開始点
 - QNAPのディスク切断・I/Oエラーを、HDD本体・ベイ・拡張筐体/ケーブル・電源/接続経路の観点で公式資料と照合する。
 - Synologyの公式互換性リスト、ドライブファームウェア、モデル別対応条件を補足し、交換判断の前提条件を明確にする。
+
+
+## 追加調査：QNAP ディスク切断・I/Oエラーの切り分け（2026-12-28）
+
+### 公式資料
+- QNAP「How do I perform initial troubleshooting when a disk drops from a NAS?」最終更新 2026-10-02。
+  URL: https://www.qnap.com/en/how-to/faq/article/how-do-i-perform-initial-troubleshooting-when-a-disk-drops-from-a-nas
+- QNAP「How do I perform advanced analysis of disk drop issues?」
+  URL: https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-perform-advanced-analysis-of-disk-drop-issues
+- 対象はQNAP NASおよび必要に応じてQNAP拡張筐体。HDD/SSDが突然未検出、切断、Disk I/O Error、Disk Plugged Out、RAID Degradedとなる症状。
+
+### 重要な診断原則
+- Disk dropはHDD/SSD自体の故障を意味しない。トレイ、ベイ、バックプレーン、SATA/SAS/NVMe接続、コントローラー/HBA、拡張筐体、電源、ドライブ互換性/ファームウェアも原因候補。
+- 既にRAIDがDegradedで、同一RAIDグループの別メンバーも異常、複数ディスクが異常、プール非アクティブ、データアクセス不能の場合は、ディスク交換・RAID再構築・高負荷テストを止め、データ保護とQNAP Supportへの相談を優先。
+- ドライブファームウェア更新をDisk dropの単独対処として実行しない。
+- 公式初期調査資料: 上記initial troubleshooting URL。
+
+### 症状パターンと調査方向（断定ではない）
+- 同じディスクが複数ベイで問題を再現、メーカー診断/SMART/Bad Block Testも異常: ディスク本体を優先調査。
+- 異なるディスクが同じベイで同様に発生: トレイ/ベイ/バックプレーン/I/O経路を優先調査。
+- トレイ交換後に再発しない: トレイの可能性。
+- ディスクが一度切断後に復帰しSMART正常: トレイ/接続/I/O経路も調査。
+- 複数ベイで時間をずらして発生: 複数HDD同時故障と決めつけず共有ハードウェア経路を調査。
+- 複数ディスクが同時に切断: バックプレーン/コントローラー/電源/拡張経路を優先調査。
+- 拡張筐体の複数ディスクが同時消失: 拡張筐体/接続/電源/共有経路を調査。
+- Disk dropとシステムクラッシュが同時: システム/Kernel/ハードウェアの追加解析をサポートへ依頼。
+
+### ログキーワードの読み方
+- Link failed: `Failed to access the installed drive` / `reset failed, giving up`。SATAリンクのリセット/回復に失敗した可能性。ディスク/リンク/コントローラー/接続経路を調査。
+- Unrecoverable read: `Medium error` / `Unrecovered read error` / `UNC`。ディスク媒体・不良セクタ・読み取りエラーを優先調査。ただし単独ログだけで故障確定しない。
+- Command timeout: コマンド応答が所定時間内に戻らない。ディスク/接続/SATAコントローラー/ソフトウェアを調査。複数ディスクが同時刻に起きるなら共有経路/コントローラー/システム要因。
+- Hardware/ATA path: `Host: Disk X: Disconnected` と `ATA bus error`。ATA通信経路の異常を示すが、ディスク、コネクタ/トレイ、ベイ、SATA経路、バックプレーン、コントローラーのいずれかは単独では決められない。
+- 同一ディスクでベイを変えても再現する場合はディスク側の可能性が上がる。異なるディスクが同じベイで繰り返す場合はベイ/バックプレーン/経路側の可能性が上がる。
+- Event LogだけのDisk disconnectedでは観測された切断しか分からない。同時刻のKernel Logに `ataX: ATA bus error`、`hard resetting link` 等があれば通信経路の調査に進む。時刻・ATAデバイス番号・ベイを照合。
+- QNAP公式はこれらをPossible Cause / Investigation Directionと位置づけ、確定故障部品としない。最終判断は完全な診断ログ、システム状態、分離試験を用いたQNAP Supportの解析に委ねる。
+- 公式詳細資料: 上記advanced analysis URL。
+
+### 調査時に記録すべき情報
+- NASモデル、QTS/QuTS heroのバージョン/ビルド、RAID方式/RAIDグループ状態、対象ベイ、ディスク型番/容量/ファームウェア/シリアル、発生時刻、自然復帰の有無、他ディスク同時発生の有無、発生時の処理。
+- QuLog Center > System Event LogでDisk disconnected、Disk I/O error、RAID degraded、SMART warning、Expansion enclosure disconnectedを確認。
+- Storage & Snapshots > Disks/VJBODでSMART、温度、Reallocated/Pending/Uncorrectable Sector値を確認。
+- 再起動前にHelpdesk > Diagnostic Tool > Download Logsで診断ZIPを取得。イベント時刻を正確に記録。
+- SMART完全テスト/Bad Block ScanはRAIDが安定し、他メンバー異常がなく、重要データのバックアップがある場合に限る。Degradedや別メンバー異常時に長時間テストをしない。
+- ディスク/ベイ分離試験は安全に実施できる場合のみ。移動前にシリアル、元のベイ/スロット、RAIDグループを記録。RAIDメンバーを無作為に交換しない。安全性に確信がなければ停止してサポートへ。
+- すぐに再起動しない、同じディスクを何度も抜き差ししない、複数変数（ディスク/トレイ/ファームウェア）を同時変更しない。
+
+### 既存NASデータとの照合（GitHubから再取得）
+- 正式NASデータ: 560件。
+- 文字列一致件数: {"QNAP":0,"Host: Disk":0,"reset failed, giving up":0,"Medium Error":0,"Unrecovered read error":0,"ATA bus error":0,"Command timeout":0,"Disk Plugged Out":0,"Expansion enclosure disconnected":0}。
+- QNAPメーカー名および今回の主要な英語ログ語句は既存正式データに一致なし。今回の調査は、既存BUFFALO/I-O DATA 560件と異なるメーカーの診断手順を補うもの。
+- 文字列一致0は意味的な同一情報がないことの証明ではない。日本語表現・別フィールド・類似説明も個別照合する。
+- 今回も調査台帳のみ更新。正式データ560件、下書き56件には追加していない。
+
+### 次の調査開始点
+- QNAPの拡張筐体接続・電源・互換性/ファームウェアの公式情報を追加確認し、複数ディスク同時消失パターンを深掘りする。
+- その後、Synologyの互換性リスト/ドライブファームウェアとモデル固有の注意を補足する。
