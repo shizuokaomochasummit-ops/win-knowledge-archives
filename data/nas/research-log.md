@@ -760,3 +760,39 @@
 ### 既存データとの関係
 - 正式NASデータ560件、下書き56件は変更していない。
 - 今回の内容は拡張筐体の接続・LED・診断手順であり、ドライブ故障コードとは別種。登録する場合は型番別の手順ナレッジとして管理する。
+
+
+## ASUSTOR ADMログ・ディスク異常の具体的な判定情報（2026-12-28）
+
+### 公式に確認できたコード/状態
+- Seagate IronWolf Health Management (IHM) の出力コード101: ASUSTOR NASとHDDインターフェースの接続問題。HDDの筐体/トレイへの装着状態を確認し、改善しなければASUSTORサポートへ。これは対応するSeagate IronWolf系HDDのIHMコードであり、ADM共通エラーコードではない。
+- IHM 100: 高温。背面通気、室温、ファン設定を確認。
+- IHM 102: 過度な物理衝撃。
+- IHM 105: 過度な振動。
+- IHM 106: 過度なホストリセット。HDD/トレイの装着状態と電源サイクルを確認し、改善しなければサポートへ。
+- IHM 200以上: IHMがエラーを検出しSMART全体スキャンを自動開始する警告。結果に応じSeagateサポートへ。
+- ADM volume status Degradedの公式列挙原因: HDD故障、ドライブ切断/ベイへの装着不良、不良セクタまたは読み書きエラー、RAID再構築の中断/失敗。
+- NAS状態が再起動後にUninitializedとなる場合、システムパーティションを認識できない可能性。初期化画面で1-Click Setup/Custom Setupへ進むと既存HDDのデータを消去・フォーマットする危険があるため、既存データがある場合は続行しない。メーカーサポートへ。
+
+### ログ/診断データ
+- ADM System Information > Logからシステムイベントを確認。
+- Dr. ASUSTOR > Support Tools > Export Health Record（ADM 4.1以降）。レポートにはSystem events、NAS kernel messages、Basic settingsが含まれ暗号化される。ZIPのパスワードはNASシリアル番号末尾6桁という仕様のため、公開共有しない。
+- Storage Manager > DriveでSMART情報とDisk Doctorを確認できる。IronWolf対応ドライブはIHMの詳細診断結果を確認。
+- 公式Online Helpに、ドライブアクセスエラー時はトレイLEDが赤点灯する旨の記載。
+
+### 登録分類上の注意
+- IHMコード101/106はドライブインターフェース・接続経路を調べる診断候補として価値がある。ただしSeagate IHM固有であり、ASUSTOR全機種・全メーカー共通コードとして扱わない。
+- ADMのDegraded、Uninitialized、Abnormal、Failed等は状態名。固有の数値エラーコードと区別。
+- 初期化ウィザードの表示は、データを保持したまま進めてよい根拠にならない。データ消去の可能性を明示。
+
+### 公式出典
+- ASUSTOR Drive Online Help / IHM codes 100,101,102,105,106,>=200: https://www.asustor.com/en/online/online_help?id=30
+- ASUSTOR Volume Degraded原因（2025-12-08）: https://www.asustor.com/en-gb/knowledge/detail/?group_id=1503&id=
+- ASUSTOR赤色LEDとSystem Log（2025-12-08）: https://www.asustor.com/en-gb/knowledge/detail/?group_id=1502&id=
+- ASUSTOR再起動後Uninitialized時の注意（2025-12-19）: https://www.asustor.com/en-gb/knowledge/detail?group_id=1513&id=15
+- ASUSTOR Health Record: https://support.asustor.com/knowledgebase.php?article=21
+- ASUSTOR ADM 4.2.1日本語ガイド（IHMコード表）: https://downloadgb.asustor.com/download/docs/User_Guide/ADM42/ASUSTOR_NAS_USER_GUIDE_JPN_4.2.1.0519.pdf
+
+### 既存データとの関係
+- 正式NASデータ560件、下書き56件は変更していない。
+- 今回はIHM固有の診断コードとADM状態・ログの調査。登録候補にする場合はメーカー=ASUSTOR、診断機能=Seagate IronWolf Health Management、適用条件=対応IronWolfモデルを明記し、既存のBUFFALO/I-O DATA RAIDコードとは重複扱いしない。
