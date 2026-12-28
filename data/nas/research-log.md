@@ -1706,3 +1706,64 @@
 - 新規正式コード候補0件。検索用の具体的な文字列・状態表示は得られたが、現段階では独立したエラー番号ではない。
 - 追加候補として有用なのは、Synologyのドライブ/スロット切り分けログ、QNAPのSMARTとI/O履歴の分離、ASUSTORのLED状態とFile Access Log初期無効の注意。
 - 正式NASデータ560件・下書き56件は未変更。調査結果は本台帳にのみ保存。
+
+
+## Synology・QNAP・ASUSTORの具体的な障害事例と復旧判断（2026-12-28）
+
+### 既存データとの照合
+- NAS正式データ560件、下書き56件。Synology/QNAP/ASUSTORの正式登録は各0件。既存のBUFFALO/I-O DATA情報と混同しないよう、メーカー固有の症状・復旧条件として整理。
+- 今回も正式データ・下書きは変更しない。新規正式コード候補0件。FAQで得られたのは主に障害事例と復旧判断であり、固有の数値コードではない。
+
+### 1. Synology：Volume Read-onlyは機能互換性とハードウェア障害を分ける
+- DSM 7系/Enterprise (PAS)公式記事（2026-09-30更新）は、Read-onlyの原因を少なくとも2系統に分ける。
+  - 機能互換性：他のSynology機から移行したVolumeにWriteOnceやimmutable snapshots等、現在のOS/機種で未対応の機能がある場合。データ破損を意味するとは限らず、OS更新や互換機への移行を検討。
+  - ハードウェア異常：ドライブまたはファイルシステム障害。Volume crashを伴う場合があり、早急なデータ保護が必要。
+- ハードウェア起因の場合、公式手順はFile Stationで別Volumeまたは外部ストレージへデータを退避してからRead-only Volumeを削除・再作成する流れ。削除/再作成はデータを失う操作なので、バックアップ確認前に実行させない。
+- Volume crash公式記事（2026-09-29更新）は、データが読める場合はシステムを不用意に停止せず、クライアントPC等へバックアップ後にStorage Pool/Volumeを再作成し復元する流れ。データが読めない場合はデータ復旧業者への相談を案内。Crash状態を通常のRepair操作で直せると誤案内しない。
+- Volume crash原因公式記事は、RAID許容数を超えたドライブの脱落/誤抜去、SSD read-write cacheのCrash/不適切なUnmount、非互換ドライブ、停電等による過剰なファイルシステムエラー、非Synology/故障メモリ、非対応Btrfs移行を列挙。ドライブだけに原因を決めつけない。
+- 検索候補：Volume Read-only、Volume crashed、WriteOnce、immutable snapshots、SSD read-write cache、Btrfs。状態名/機能名であり、共通エラーコードではない。
+- 公式出典：
+  - Read-only: https://kb.synology.com/en-sg/DSM/tutorial/What_to_do_when_volume_is_read_only
+  - Volume crashed: https://kb.synology.com/en-uk/DSM/tutorial/What_do_I_do_when_a_volume_crashes
+  - Crash causes: https://kb.synology.com/en-ph/DSM/tutorial/What_are_the_reasons_of_volume_crash
+
+### 2. QNAP：Disk Dropはディスク本体故障とは限らない
+- QNAP公式FAQ（2026-10-02更新）は、Disk I/O Error / Disk Plugged Out / RAID Degraded / Disk disconnectedの発生原因候補として、HDD/SSD本体だけでなく、トレイ、ベイ、バックプレーン、SATA/SAS/NVMe接続、Controller/HBA、拡張筐体、電源、互換性/ファームウェアを挙げる。
+- QuLog Center > System Event LogでDisk disconnected、Disk I/O error、RAID degraded、SMART warning、Expansion enclosure disconnected等の同時刻イベントを確認。Storage & Snapshots > Disks/VJBODではSMART、温度、Reallocated/Pending/Uncorrectable Sectorを照合する。
+- GUIにアクセスできる場合は再起動前にHelpdesk > Diagnostic Tool > Download Logsで診断ZIPを保存。時刻を正確に記録し、kernel/storageログと突合する。
+- RAIDが安定し、他のメンバーに異常がなく、バックアップ済みの場合に限りComplete SMART Test/Bad Block Scanを検討。Degraded中や別メンバー異常時は長時間テストを行わない。
+- ベイ切り分けは安全に取り外せる場合だけ。元ベイ・シリアル・RAID Groupを記録し、既知正常ベイへ移した際に症状がディスクについて移るか、同じベイで別ディスクにも再現するかを比較する。RAIDメンバーをランダムに交換しない。
+- 複数ディスク異常、Pool Inactive、データアクセス不可、複数台同時Drop/I/O error、Rebuild反復失敗、再接続反復、NASクラッシュ、バックアップ未確認は自己診断停止・QNAPサポート相談条件。
+- 公式出典：https://www.qnap.com/en-us/how-to/faq/article/how-do-i-perform-initial-troubleshooting-when-a-disk-drops-from-a-nas
+
+### 3. QNAP：Degraded Read-OnlyはRAID許容障害数超過の重大状態
+- QNAP公式FAQ（2026-10-17更新）は、Degraded Read-Onlyを、RAIDが許容する台数を超えてディスクが故障し、故障ディスク交換だけでは再構築できない状態と説明する。システムは追加のデータ破損を防ぐためPool/VolumeをRead-onlyにする。
+- FAQ記載の許容故障台数はRAID5=1、RAID6=2、RAID10=2。ただしRAID10は構成/故障位置による制約もあるため、この単純表だけで個別ボリュームの生存を断定しない。
+- 最優先は別媒体へのデータコピー。バックアップ完了後に限ってPool/Volume削除・再作成・ディスク交換・復元へ進む。Pool/Volume削除はデータを消去するため、コピー完了確認前に実施しない。
+- 公式出典：https://www.qnap.com/en/how-to/faq/article/my-raid-is-in-degraded-read-only-mode-what-should-i-do
+
+### 4. QNAP：RAID 0/Singleはディスク故障時に冗長性がない
+- QNAP公式FAQ（2026-10-29更新）は、SingleとRAID 0にディスク故障への冗長性がないと説明。RAID 0は複数ディスクへデータを分散するため、1台故障でVolumeが利用不能になり、アプリも消える場合がある。故障ディスクを交換するだけではRAID 0のVolume/ファイルは復元しない。
+- RAIDレベルだけでなく、実際の構成、故障台数、バックアップの有無を確認する。RAIDはバックアップの代替ではない。
+- 公式出典：https://www.qnap.com/en-us/how-to/faq/article/what-happens-when-a-disk-fails-in-different-raid-configurations
+
+### 5. ASUSTOR：Volume Degradedの原因は4系統
+- ASUSTOR公式FAQ（2025-12-08）は、Volume Degradedの原因として、HDD故障、ドライブ切断/ベイへの不完全挿入、不良セクタや読み書きエラー、RAID再構築の中断/失敗を列挙。ADM > Storage Manager > Volumeで状態を確認する。
+- Degradedという表示だけで故障ディスクを断定しない。トレイLED、ADMログ、SMART、直近の物理移動/電源断/再構築履歴と合わせる。
+- 公式出典：https://www.asustor.com/en-gb/knowledge/detail/?group_id=1503&id=
+
+### 6. ASUSTOR：HDD故障後の交換は機種のHot-swap対応を確認
+- ASUSTOR公式FAQ（2026-11-03）は、データアクセス可否がRAID構成と故障台数に依存すると説明。Degradedで再構築可能な構成では、互換ドライブへ交換し、Rebuild進捗を監視する。
+- 電源ON状態での交換前に、NAS機種がHot-swap対応か確認する。全機種/全ベイでホットスワップ可能とは扱わない。RAID冗長性はバックアップの代替ではない。
+- 公式出典：https://www.asustor.com/en/knowledge/detail/?group_id=684&id=
+
+### 横断的な安全判断ルール
+1. Degraded：まずRAID構成・故障台数・他メンバー状態・バックアップを確認。交換/再構築は当該機種の公式手順と許容範囲に従う。
+2. Degraded Read-Only / Pool Inactive / Volume Crashed：追加の試験や再構築より、読み出し可能なデータの別媒体退避を優先。データが読めない場合はサポート/復旧専門業者へ。
+3. Disk Drop / Plugged Out / I/O Error：ディスク本体だけでなく、ベイ/トレイ/バックプレーン/ケーブル/コントローラー/拡張筐体/電源を候補に残す。複数ディスク同時発生なら共通経路を疑う。
+4. RAID 0 / Single / JBOD等はRAID1/5/6/10と同じ復旧期待を持たせない。構成と故障位置を確認し、単純なディスク交換で復旧すると案内しない。
+5. 初期化・Volume削除・Pool再作成・フォーマット・強制RAID復旧は破壊的操作になり得る。バックアップとデータ救出方針が確定するまで案内しない。
+
+### 今回の監査結論
+- 新規正式コード候補0件。Synology/QNAP/ASUSTORのメーカー固有障害事例・復旧条件・危険操作の区別を追加。
+- 正式NASデータ560件・下書き56件は未変更。調査結果は本台帳にのみ保存。
