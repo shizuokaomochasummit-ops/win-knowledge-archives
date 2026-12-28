@@ -70,6 +70,7 @@ jobs:
           import xml.etree.ElementTree as ET
 
           MAIN = Path("data/windows/knowledge.json")
+          DRAFTS = Path("data/windows/knowledge-drafts.json")
           STATE = Path("data/windows/reinvestigation-state.json")
           CANDIDATES = Path("data/windows/knowledge-update-candidates.json")
           REPORT = Path("data/windows/reinvestigation-report.json")
@@ -492,6 +493,11 @@ jobs:
                   snapshot.pop("textSample", None)
           cycle = int(state.get("cycleNumber", 1))
           ids = [str(x["id"]) for x in records]
+          drafts_doc = read_json(DRAFTS, {"knowledge": []})
+          draft_records = [x for x in drafts_doc.get("knowledge", [])
+                           if isinstance(x, dict) and x.get("id")
+                           and x.get("manualAuditStatus") == "手動監査未完"]
+          draft_ids = {str(x["id"]) for x in draft_records}
 
           # Test mode targets exactly one record and does not consume the normal rotation cycle.
           test_record_id = os.environ.get("TEST_RECORD_ID", "").strip()
@@ -557,6 +563,19 @@ jobs:
               # Keep at least 10 slots for forward progress through the normal cycle.
               normal_slots = BATCH_SIZE - len(recovery_batch)
               batch = recovery_batch + pending[:normal_slots]
+          # Recheck up to 20 manually unaudited drafts before formal-record rotation.
+          # This verifies source freshness only; it never marks a draft manually audited
+          # and never promotes or overwrites formal knowledge.
+          if not test_mode:
+              draft_records.sort(key=lambda x: (
+                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
+                  str(x["id"])
+              ))
+              draft_batch = draft_records[:20]
+              batch = draft_batch + batch
+          else:
+              draft_batch = []
+
           update_candidates = read_json(CANDIDATES, {
               "schemaVersion": 1, "updatedAt": NOW, "candidates": []
           })
@@ -575,9 +594,11 @@ jobs:
           replacement_search_count = 0
           replacement_urls_found = 0
           batch_results = []
+          drafts_checked = 0
 
           for record in batch:
               rid = str(record["id"])
+              is_draft = rid in draft_ids and not test_mode
               entry = state["records"].setdefault(rid, {})
               urls = []
               for url in [record.get("sourceUrl", "")] + (record.get("sourceUrls") or []):
@@ -832,8 +853,10 @@ jobs:
                       "errors": record_errors
                   })
               checked += 1
+              if is_draft:
+                  drafts_checked += 1
               batch_results.append({
-                  "id": rid, "type": record.get("type", ""), "status": status,
+                  "id": rid, "recordClass": "draft" if is_draft else "formal", "type": record.get("type", ""), "status": status,
                   "checkedSources": record_checked_sources, "changedSources": record_changed,
                   "errors": len(record_errors),
                   "errorDetails": record_errors[:10] if test_mode else []
@@ -873,6 +896,12 @@ jobs:
               "cycleProgress": {"attempted": cycle_attempted, "total": len(ids)},
               "batchSize": BATCH_SIZE,
               "checkedThisRun": checked,
+              "draftSourcesRecheckedThisRun": drafts_checked,
+              "draftsPendingFirstSourceCheck": sum(
+                  1 for x in draft_records
+                  if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt")
+              ),
+              "draftManualAuditStatusUnchanged": True,
               "sourceChangesDetectedThisRun": changed,
               "recordsWithFetchErrorsThisRun": failures,
               "sourcesUnverifiableThisRun": unverifiable,
