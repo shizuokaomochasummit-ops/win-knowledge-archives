@@ -103,3 +103,65 @@
 
 ## 次回の作業開始点
 次はSynology DSMのストレージ状態の公式定義を調べ直す。状態表示を「ドライブ」「ストレージプール」「ボリューム」「システムパーティション」の4階層に分類し、既存データ560件との重複を確認する。各レコードに公式URLを再確認してから調査台帳へ追記する。
+
+
+## 追加調査：Synology DSMストレージ状態の階層別整理（2026-12-28）
+
+### 既存データとの照合
+- GitHubから `data/nas/knowledge.json` を再取得。正式データは560件。
+- Synology、Degraded、Crashed、System Partition Failed、Access Error、Warning、Critical、Failing、Healthy、Storage Pool の各文字列は全て0件（レコード全体を対象とした大文字小文字を無視する部分一致）。
+- よってSynology固有状態を体系的に扱う正式データは未確認。文字列一致なので概念的な同義記載まで否定するものではない。
+
+### 公式資料で確認した状態の分類
+
+#### A. ドライブ健康状態（Drive health status）
+- Healthy: ドライブが良好、または警告が抑制/無効化されている。
+- Warning: 問題または不良セクタ増加を検出。動作中でも健康状態・不良セクタ数を継続監視。
+- Critical: 1つ以上の重大問題を検出。交換とストレージプール修復を検討。
+- Failing: 深刻な問題。ドライブ完全性が保証できない。
+- Access Error: 通信異常で切断された、または深刻な読み書き障害が発生した可能性。
+- 公式出典: https://kb.synology.com/en-us/DSM/tutorial/Drive_in_abnormal_statuses
+- 補足公式資料: https://kb.synology.com/en-us/DSM/help/DSM/StorageManager/disk?version=6
+
+#### B. ドライブ割り当て状態（Allocation status）
+- Not Initialized: DSM未インストール。
+- Initialized: DSMインストール済み、ストレージプール未割当。
+- Normal: DSMインストール済みでストレージプールに割当済み。
+- Hot Spare: ホットスペアとして割当。
+- Detected: DSM 7以降で、ストレージプール情報を検出したが未割当。
+- System Partition Failed: 当該ドライブのシステムパーティションにアクセスできない。
+- Crashed: 当該ドライブがストレージプールから除外された状態。
+- Deactivated: ドライブが無効化された状態。
+- 注意: ここでの `Crashed` はドライブの割り当て状態の語であり、ストレージプール全体の `Crashed` と混同しない。
+- 公式出典: https://kb.synology.com/en-us/DSM/tutorial/Drive_in_abnormal_statuses
+
+#### C. ストレージプール/ストレージ空間の状態
+- Degraded: 1台以上のドライブが故障したが、データ損失が発生しておらずプールにはアクセス可能な状態。故障ドライブを正常なものに交換した後、Repairで修復する。
+- Crashed: ストレージプールがクラッシュした状態。Degradedの通常修復手順と混同しない。
+- DSM 6のStorage Health概要では、Healthy=全ストレージ空間正常、Attention=ストレージ空間Degraded/SSD Cache crashed/System partition failed、Danger=ストレージ空間Crashedという総合表示。DSMバージョンでUI差があるためバージョンを記録する。
+- 公式出典: https://kb.synology.com/index.php/en-us/DSM/help/DSM/StorageManager/storage_pool_repair
+- 旧DSM概要の公式資料: https://kb.synology.com/en-br/DSM/help/DSM/StorageManager/overview?version=6
+
+#### D. システムパーティション状態
+- System partition degraded: 一部ドライブ上のシステムパーティションにアクセスできないが、少なくとも1台は正常。システムパーティションはRAID 1ミラーで保護される。NASは継続利用可能な場合があるが、早期修復を推奨。
+- System partition crashed: 全ドライブ上のシステムパーティションにアクセスできず修復不能。DSMへアクセスできなくなる可能性。
+- degraded時はStorage ManagerのRepairを実行し、残存するSystem Partition Failedドライブを一台ずつ調査・交換する手順。
+- crashed時のDSM再インストール/reset手順はデータバックアップが先。初期化・再インストールを軽々しく案内しない。
+- 公式出典（最終更新 2026-09-18）: https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed
+
+#### E. ボリュームがRead-onlyになった状態
+- 原因候補に、移行元NAS由来の非対応機能（WriteOnce/immutable snapshots等）とハードウェア障害がある。
+- ハードウェア障害ではドライブ/ファイルシステム異常やボリュームクラッシュを伴う場合がある。
+- 公式はデータを別ボリュームまたは外部ストレージへバックアップすることを先に推奨。ボリューム削除・再作成はバックアップ後の解決手順であり、最初の対処として提示しない。
+- 公式出典（最終更新 2026-09-30）: https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_volume_is_read-only
+
+### 登録・分類上の判断
+- 上記はDSMの状態表示・診断カテゴリであり、単独でメーカーのエラーコードとして扱わない。
+- 同じ `Crashed` でも「ドライブ割り当て状態」と「ストレージプール状態」で意味が異なるため、データ項目では必ず画面階層・対象オブジェクトを保持する。
+- `Warning/Critical/Failing/Access Error` はドライブ健康状態。ストレージプール状態やボリューム状態と混在させない。
+- DSMバージョン、NASモデル、RAID/SHR構成、ドライブベイ、表示画面、発生ログを記録し、状態名だけでディスク故障と断定しない。
+- この時点では調査台帳のみ更新。正式データ560件・下書き56件には追加していない。
+
+### 次の調査開始点
+- Synology公式の「ドライブ/スロットどちらが原因か」切り分け手順を確認。通信・バックプレーン・ベイ・ドライブを区別する。
+- QNAPのログ診断語句も既存照合済み候補を機種/ログ層別に整理する。
