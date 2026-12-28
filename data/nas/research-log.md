@@ -796,3 +796,40 @@
 ### 既存データとの関係
 - 正式NASデータ560件、下書き56件は変更していない。
 - 今回はIHM固有の診断コードとADM状態・ログの調査。登録候補にする場合はメーカー=ASUSTOR、診断機能=Seagate IronWolf Health Management、適用条件=対応IronWolfモデルを明記し、既存のBUFFALO/I-O DATA RAIDコードとは重複扱いしない。
+
+
+## ASUSTOR RAID劣化・再構築中断・交換条件（2026-12-28）
+
+### 公式に示されたDegradedの原因
+- HDD故障/正常動作しない
+- ドライブ切断、ベイへの装着不良
+- 不良セクタ、読み書きエラー
+- RAID再構築の中断または失敗
+- 確認場所: ADM > Storage Manager > Volume。LEDだけで原因を決めず、ボリューム状態と対象ドライブを照合。
+
+### 交換・再構築の条件
+- 対応するホットスワップベイでは、故障ドライブを交換するとADMが自動同期/再構築を開始する。ドライブ未装着・未認識中は一時的にDegradedになることがある。
+- ホットスワップ非対応のHDD/M.2 SSDはNASをシャットダウンしてから交換。
+- ドライブは1台ずつ交換し、同期/再構築中に別ドライブを交換しない。複数同時交換や同期中の交換はデータ損失につながると公式が警告。
+- SSDキャッシュは交換前にアンマウント。
+- RAID1/5/6/10は構成と残存ドライブ状態に応じて交換後の再構築が可能。RAID0、JBOD、単一ドライブは冗長性がなく、交換前にデータを退避。
+- RAID5は1台、RAID6は2台の故障許容という一般条件も、残存メンバーが正常である場合に限る。RAID10は故障位置の組み合わせによる。
+- 再構築中は高負荷I/Oを避ける。複数台異常、ボリュームアクセス不能、再構築が開始できない場合は、追加交換や強制操作をせずASUSTORサポートへ。
+
+### 危険な操作と注意
+- VolumeをRemove/Createするとデータが消去され、HDDがフォーマットされる。ファイルシステムエラーの修復不能やRAIDレベル変更等の特定用途として案内される機能で、通常のDegraded復旧策ではない。
+- RAID再構築中の中断/失敗は再びDegradedになる要因。電源断やドライブ抜去を意図的に行わない。
+- Spare Driveは対応ボリュームに事前割り当てできるが、容量はアレイ内最小ドライブ以上。これにより故障時の同期を自動化できる場合がある。モデル/RAID対応条件を確認。
+
+### 公式出典
+- Why is the volume status degraded? (2025-12-08): https://www.asustor.com/en-gb/knowledge/detail/?group_id=1503&id=
+- What happens if my NAS hard drive fails? (2026-11-03): https://www.asustor.com/en/knowledge/detail/?group_id=684&id=
+- ASUSTOR College RAID Level Migration and Capacity Expansion (Japanese): https://www.asustor.com/ja/online/College_topic?topic=352
+- ASUSTOR College RAID Level Migration and Capacity Expansion (English): https://www.asustor.com/online/College_topic?lan=en&topic=352
+- Introduction to RAID / Spare Drive: https://www.asustor.com/online/College_topic?topic=251
+- Remove/Create Volume1 data erasure warning (2025-12-08): https://www.asustor.com/en-gb/knowledge/detail/?group_id=1512&id=
+- Volume online help: https://www.asustor.com/online/online_help?id=29&lan=jpn
+
+### 既存データとの関係
+- NAS正式データ560件、下書き56件は変更していない。
+- 今回の主題はRAID状態/復旧手順であり、単独のエラーコードではない。Degraded/Failed/Inactiveは状態名として管理し、HDD故障コードに水増ししない。
