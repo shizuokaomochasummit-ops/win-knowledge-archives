@@ -502,23 +502,41 @@ jobs:
                   raise SystemExit(f"試験対象IDが正式ナレッジにありません: {test_record_id}")
               print(f"試験モード: {test_record_id} のみを再調査。通常巡回の進捗は変更しません。")
           else:
+              # Unresolved source issues are revisited ahead of the normal rotation,
+              # even when the record was already checked in the current cycle.
+              unresolved_record_ids = {
+                  str(issue.get("recordId", ""))
+                  for issue in state["unresolvedSourceIssues"].values()
+                  if isinstance(issue, dict) and issue.get("recordId")
+              }
+              recovery_pending = [x for x in records if str(x["id"]) in unresolved_record_ids]
+              recovery_pending.sort(key=lambda x: (
+                  0 if state["records"].get(str(x["id"]), {}).get("lastStatus") in ("fetch_error", "verification_unavailable") else 1,
+                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
+                  str(x["id"])
+              ))
+
               # A cycle means every registered record has been attempted once.
               pending = [x for x in records
-                         if state["records"].get(str(x["id"]), {}).get("checkedCycle") != cycle]
+                         if state["records"].get(str(x["id"]), {}).get("checkedCycle") != cycle
+                         and str(x["id"]) not in unresolved_record_ids]
               if not pending:
                   cycle += 1
                   state["cycleNumber"] = cycle
                   state["cycleStartedAt"] = NOW
-                  pending = records[:]
+                  pending = [x for x in records if str(x["id"]) not in unresolved_record_ids]
                   print(f"一巡完了。次のサイクル {cycle} を開始します。")
 
-              # Retry previously failed records first in the next cycle; then oldest checked records.
               pending.sort(key=lambda x: (
                   0 if state["records"].get(str(x["id"]), {}).get("lastStatus") == "fetch_error" else 1,
                   state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
                   str(x["id"])
               ))
-              batch = pending[:BATCH_SIZE]
+              # Reserve up to 20 of 30 slots for unresolved sources; keep at least
+              # 10 slots for forward progress through records not yet checked this cycle.
+              recovery_batch = recovery_pending[:min(20, BATCH_SIZE)]
+              normal_slots = BATCH_SIZE - len(recovery_batch)
+              batch = recovery_batch + pending[:normal_slots]
           update_candidates = read_json(CANDIDATES, {
               "schemaVersion": 1, "updatedAt": NOW, "candidates": []
           })
