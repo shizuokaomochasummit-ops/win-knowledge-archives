@@ -1899,3 +1899,83 @@
 - NASメーカー固有の新規数値コード候補0件。Windows側のエラー文字列/NTSTATUS、SynologyのNTLMv1拒否ログ、QNAPのバックグラウンドSMBログイン失敗とWindows資格情報キャッシュ、ASUSTORのWS-Discovery/共有表示設定を検索可能な診断候補として整理。
 - Windows 11 24H2の署名必須化・ゲスト制限はメーカー共通の重要な互換性条件。SMB1/ゲスト/署名無効化を安易に勧めない安全ルールを追加。
 - 正式NASデータ560件・下書き56件は未変更。調査結果は本台帳にのみ保存。
+
+
+## NASバックアップ・同期・レプリケーション障害（Synology/QNAP/ASUSTOR）（2026-12-28）
+
+### 既存データ照合と今回の範囲
+- 調査開始時点のNAS正式データ560件、下書き56件。Synology/QNAP/ASUSTORの正式登録は各0件。今回も正式データ・下書きは変更しない。
+- 新規メーカー固有の数値エラーコード候補0件。実際のエラーメッセージ、ジョブ状態、同期ポリシー、バックアップ破損状態を区別して整理。
+- バックアップ（世代/復元を目的とする保護コピー）と同期（ソース/宛先の一致または更新反映）は別機能。同期のMirror/Moveは削除・移動を伝播する可能性があるため、バックアップと同等の保護と説明しない。
+
+### 1. Synology Hyper Backup：整合性チェック失敗とRestore Only
+- 公式FAQ（2026-04-27更新）はBackup Integrity Checkを、バックアップデータの整合性確認とインデックス構造確認の2段階と説明。データチェックはソースとバックアップの一貫性、変更、ドライブ不良セクタを確認し、インデックスチェックはバックアップ/復元に必要なデータベース構造を確認する。チェック中はバックアップ関連処理が停止する。
+- 正常完了ログ例：Backup integrity check is finished. No error was found.
+- 異常ログ例：Backup integrity check is finished. The backup target is found broken. (The data stored in backup destination [BACKUP_DESTINATION] was corrupted. Please contact Synology Technical Support.)
+- 整合性チェックで破損が検出されると、タスク状態がRestore Onlyへ変更される。以後、新規バックアップは停止され、既存のバックアップバージョンは削除から保護される。原因はバックアップ先の破損で、ハードウェア問題/ドライブ故障等が候補。原因を直さず同じ保存先へ書き込みを再開しない。
+- Restore Onlyの公式FAQ（2026-09-18更新）は、原因究明のためソース側とリモート宛先側（該当する場合）のメモリテストを含む診断を案内し、原因修正後にバックアップタスクを再作成するよう案内。
+- 公式出典：
+  - https://kb.synology.com/en-ro/DSM/tutorial/What_is_backup_integrity_check_for_Hyper_Backup_tasks
+  - https://kb.synology.com/en-id/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only
+
+### 2. Synology Hyper Backup：整合性チェック待ちタイムアウト
+- 公式FAQ（2026-08-10更新）の正確なログ：Failed to start backup task. (Scheduled backup has been skipped because of timeout waiting for integrity check.)
+- Hyper Backupは同一タスクで同時に1処理のみ実行。Integrity Check中に次の定期バックアップが来るとキューに入り、最大3時間待機する。チェックが3時間以内に完了しなければスケジュール実行がスキップされる。
+- 対処はバックアップと整合性チェックの時間帯をずらすこと。3時間を超える場合は、チェックが進行中か、保存先ストレージの健全性/読み書き性能に問題がないか確認。単純なネットワーク断やバックアップ破損と断定しない。
+- 公式出典：https://kb.synology.com/en-nz/DSM/tutorial/Hyper_Backup_task_fails_with_integrity_check
+
+### 3. Synology Hyper Backup：保存先リネーム・再リンクの失敗
+- 公式ヘルプは、バックアップ保存先のフォルダー名や.hbkファイル名を直接変更すると、バックアップやRelinkに問題が生じると警告。保存先の.hbkデータを直接編集/削除することも破損につながる。
+- 既存バックアップを別NASへ引き継ぐ場合は、単にフォルダーを移動/改名せずHyper BackupのRelink to existing taskを使用する。元のタスクが停止中の場合、未完了のバックアップバージョンはRelink後に破棄される場合がある。.hbkの所有者アカウント、タスクのバージョン数、Hyper Backupバージョン互換性も確認する。
+- 公式出典：
+  - https://kb.synology.com/en-global/DSM/help/HyperBackup/data_backup?version=7
+  - https://kb.synology.com/en-sg/DSM/tutorial/How_to_relink_to_existing_backup_tasks_of_Hyper_Backup
+
+### 4. QNAP HBS 3：受信バックアップジョブが途中で停止する
+- QNAP公式FAQ（2026-11-06更新）は、送信元でジョブがFailedになった一方、宛先のIncoming Backup Jobが特定割合（例：69%/97%）でRunningのまま停止し、Stopボタンがグレーアウト、宛先NAS再起動やHBSアプリ再起動でも解消しない事例を記録。
+- 宛先HBS 3のIncoming Jobで該当ジョブを確認し、公式手順に従ってClear Recordsを実行。その後、送信元でRun Nowし、送信元のステータスがSuccessfulになること、宛先の受信ジョブが正常終了すること、次回スケジュールも動くことを確認する。
+- Clear Recordsは選択した受信ジョブの設定・記録・バックグラウンドタスクを削除する操作で、公式FAQでは既に宛先へ届いたバックアップデータのサイズ/ファイル数は変わらないと説明。ただし実行対象を正確に特定し、別ジョブの記録を消さない。
+- 公式出典：https://www.qnap.com/ja-jp/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job
+
+### 5. QNAP HBS 3：BackupとSyncの削除動作の違い
+- QNAP公式FAQ（2023-12-07更新）は、通常のBackup Jobはソースで削除されたファイルも宛先に保持するのが既定と説明。これは誤削除から復旧するための動作。
+- Remove additional files in destination folderを有効にすると、次回バックアップでソースに存在しない宛先ファイルを削除する。Sync JobのMirrorもソース/宛先を同一にするため、宛先にだけあるファイルは削除される。Copyは新規/更新ファイルをコピーし、ソース削除を宛先へ反映しない。Moveはコピー後にソースファイルを削除する。
+- したがって、Mirror/MoveやBackup Jobの「宛先の余分なファイルを削除」は、方向・対象フォルダー・削除伝播を確認せず有効化しない。重要データは別の世代管理バックアップを保持する。
+- 公式出典：
+  - https://www.qnap.com/en/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs
+  - https://www.qnap.com/en-us/how-to/tutorial/article/scenarios-for-using-active-sync-in-hbs-3
+
+### 6. QNAP HBS 3：同期比較設定で毎回全量転送に見える
+- QNAP公式FAQ（2026-12-15更新、HBS 3 v24以前）は、Check file contentsの比較方式がRTRRとRsyncで異なると説明。
+  - RTRRで有効：バイト単位比較。より厳密だが、毎回全ファイルを読み比較するため時間が長くなる。
+  - RTRRで無効：更新日時とサイズで比較。どちらかが違えばファイル全体を転送。
+  - Rsyncで有効：ブロック単位比較で変更ブロックだけ転送。
+  - Rsyncで無効：更新日時/サイズで比較し、違いがあればファイル全体を転送。
+- 設定変更後に転送量が増えたように見える場合、故障と決めつけず、ジョブ種別・設定・ファイル更新日時/サイズ・実転送量を照合する。
+- 公式出典：https://www.qnap.com/en-us/how-to/faq/article/how-does-the-check-file-contents-setting-affect-hbs-3-sync-jobs
+
+### 7. QNAP HBS 3：外付けドライブのFolder pairs invalid/inaccessible
+- QNAP公式FAQ（2023-01-10更新）は、ジョブ作成後に外付けドライブの名前を変更すると、HBSジョブ内の保存済みドライブ名/パスは変わらず、実行時にFolder pairs are invalid or inaccessibleが発生する事例を説明。
+- ジョブが参照している旧ドライブ名と現在のラベルを確認。公式FAQの選択肢は、旧名へ戻すか、現在名を使う新規ジョブを作成すること。既存ジョブでソース/宛先デバイスを直接変更できない場合がある。
+- 公式出典：https://www.qnap.com/en-us/how-to/faq/article/why-did-my-hbs-job-fail-with-a-folder-pairs-are-invalid-or-inaccessible-error-when-backing-up-or-syncing-to-an-external-device
+
+### 8. ASUSTOR：Remote Sync (Rsync) の接続条件
+- ASUSTOR公式ADMヘルプは、Remote SyncでNASをバックアップ元または宛先として利用でき、リモートASUSTOR NASまたはRsync互換サーバーと転送できると説明。宛先NAS側のServices > Rsync Serverを有効化する必要がある。
+- 暗号化転送を選ぶ場合、Rsyncアカウント情報に加えて相手ホストのSSH接続情報も必要。
+- Back up multiple items to a singular locationは選択した複数ソースフォルダーを宛先フォルダーへ順にコピー。One on one folder backupは指定宛先フォルダーの内容をソースと同期するため、後者は宛先側の既存データに影響する可能性を確認する。
+- 今回確認できた公式ヘルプ範囲では、メーカー共通の数値エラーコードや一律の再試行/削除動作までは確認できず、未確認として扱う。
+- 公式出典：https://www.asustor.com/ja/online/online_help?id=44
+
+### 9. 事故防止の共通診断フロー
+1. ジョブの種類を確定：世代管理バックアップ、単方向同期、双方向同期、ミラー、移動、Rsync/RTRRのいずれか。
+2. ソース/宛先NAS、共有フォルダー、外付けドライブ名、ジョブID、最終成功時刻、失敗開始時刻、失敗時の割合/状態を記録。
+3. 宛先容量・Volume状態・接続状態・認証・Rsync/RTRRサービス・時刻・ネットワークを確認。ジョブがRunningのままなら、送信元と受信先双方の表示/ログを比較。
+4. データ整合性エラー/Restore Only/バックアップ破損では、原因が分からないまま再実行や保存先への追加書き込みをしない。まず既存世代の保全と復元可能性を確認。
+5. Mirror/Move/宛先余分ファイル削除を実行する前に、同期方向と削除対象を確認。誤削除が疑われる場合は、同期を停止して宛先側の残存データ/スナップショットを保全。
+6. 保存先フォルダー名、.hbk、外付けドライブ名を直接変更しない。タスク引継ぎはメーカーのRelink機能を使う。
+7. 完了表示だけで成功と判断せず、ジョブ状態Successful、宛先ファイル/バージョンの存在、復元テストまで確認する。
+
+### 今回の監査結論
+- 新規NASメーカー固有数値コード候補0件。SynologyのIntegrity Check/Restore Only/3時間待機タイムアウト、QNAPのHBS受信ジョブ停止・Folder pairsエラー・Check file contents挙動、ASUSTORのRsync接続条件を検索可能な状態/ログ/設定候補として追加。
+- 同期とバックアップの削除動作の違い、破損時の書き込み停止、保存先直接変更禁止、復元確認を横断的な安全ルールとして記録。
+- 正式NASデータ560件・下書き56件は未変更。調査結果は本台帳にのみ保存。
