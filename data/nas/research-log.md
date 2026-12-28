@@ -600,3 +600,58 @@
 ### 次の調査開始点
 - QNAP複数筐体/カスケード接続の切断時のLEDと再接続手順を型番別に追加確認。
 - Synology拡張ユニットとQNAP TL系で、複数ドライブ同時異常が起きた際の「共通経路の異常」と「同時に複数ドライブ故障」の見分け方をメーカー公式情報で比較。
+
+
+## 追加調査：QNAP複数JBOD・カスケード接続の切断と復旧（2026-12-28）
+
+### 1. 複数拡張筐体の適用範囲
+- QNAP公式FAQ（最終更新2025-10-01）:
+  https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-use-multiple-qnap-expansion-enclosures-with-my-nas
+- 複数筐体管理の説明はSAS/PCIe拡張筐体 TL-RXXXXSep-RP / TL-RXXXXPES-RPシリーズ向け。USB/SATA拡張筐体には適用しない。
+- 複数筐体のドライブを単一RAIDグループにまとめることは非対応。ストレージプールを筐体間にまたがせる構成は可能な場合があるが、一筐体の切断でプールと全ボリュームが利用不能となる単一障害点を生む。
+- QNAP推奨は各筐体を独立ストレージプールとして管理すること。
+- デュアルパスはTL-RXXXXSep-RPシリーズ限定。NAS-JBOD間を2経路に配線し、ケーブル/ポート片系障害時に他方の経路でオンラインを維持する。TL-RXXXXPES-RPやUSB/SATAモデルへ一般化しない。
+
+### 2. 切断を検知したときの復旧UI
+- QTS 4.2公式Disks/VJBODヘルプ:
+  https://docs.qnap.com/operating-system/qts/4.2.x/cat2/en-us/disks.htm
+- 物理拡張筐体が予期せず切断（予定外停止、SASケーブル抜去など）されると、Chassis Viewにbroken chainアイコンが表示され、対象ストレージプールは `Error`、RAIDグループは `Not active` となる。
+- Recover > Recover Enclosureは、誤って切断された筐体上のボリュームを復旧する機能。Recoverは、切断筐体にボリュームが存在する場合にのみ表示される。
+- Reinitialize enclosure IDは筐体IDの番号順再配置であり、ストレージプール復旧操作ではない。
+- Scan All Free DrivesはNAS本体/接続済み筐体のFree状態ディスクを走査し、既存ボリューム/プールを検出する機能。Recover Enclosureとは目的が異なる。
+- OS世代によってメニュー名称/配置が変わるため、古いQTS 4.2 UIを現行OSの画面として案内しない。現行QTS/QuTS heroのバージョン別手順を優先する。
+
+### 3. JBOD Managerによる確認
+- QNAP JBOD Enclosure Software User Guide:
+  https://eu1.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/JBOD%20Enclosure%20Software-UG-01-en.pdf
+- JBOD ManagerのSATA JBOD Mapping Tableは、どのQXPカードにどのSATA JBODが接続されているかを示し、各JBODポートが4台のJBODドライブをホストへ接続する対応を表示する。
+- Enclosure Infoでは筐体のモデル、シリアル、バス種別、温度、PSU/ファン状態を確認できる。
+- Action > Scanは既存RAIDグループ、プール、ボリューム、iSCSI LUNを走査。Action > Safely Detachは全処理を停止してホストNASから筐体を安全にアンマウントする。Action > LocateはLED点滅/ビープで筐体位置を確認する。
+- USB TL-R1200C-RPは別製品。USB 3.2 Gen1以上対応ホストが必要で、筐体内プール/ボリュームをNAS内プールへ結合できない。TL-RXXXXSep-RPのSASデュアルパス手順を転用しない。
+  URL: https://www.qnap.com/en/product/tl-r1200c-rp
+
+### 4. Link LED/ビープによるカスケード切断の補助診断
+- TL-D800C公式ガイド:
+  https://download.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/tl-d800c-ug-04-en-us.pdf
+- System Status赤: ファン故障または温度65°C超過。Link緑: ホスト接続。Link消灯: ホスト未接続。Fan赤: ファン故障。Drive赤: ドライブ読み書きエラー。
+- 短いビープ1回はJBODリンクが上がった/下がった両方で発生するため、音だけで切断か再接続かを判断できない。時刻とLink LED/ホストログを照合する。
+- TL-R1220Sep-RP/R1620Sep-RP公式ガイド:
+  https://eu1.qnap.com/Storage/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/tl-r1220sep-r1620sep-rp-ug-01-en-us.pdf
+- Drive LED赤は読み書きエラー、SAS connector link橙は不完全接続、消灯は未接続/ケーブルなし、Fan Error赤はファン故障。短音1回はトレイリンクの接続/切断の両方で発生する。
+- LED/音は機種固有。TL-D800CのLink LEDやTL-R1220SepのSAS connector LEDを他機種に一般化しない。
+
+### 5. 安全な取り外しと復旧の区別
+- QNAP JBOD Software GuideのSafely Detachは、処理を停止し、ホストNASから安全にアンマウントする操作。
+- 複数筐体/カスケードのケーブル変更は、対象シリーズのマニュアルとStorage UIのSafe Detach/取り外し手順を優先。短いビープやLED消灯を見て物理的に抜いてよいと判断しない。
+- 予期しない切断後は、全筐体/ケーブルの接続順、Link状態、Enclosure ID、プール/RAID状態を記録してからOSのRecover操作を検討。Reinitialize Enclosure IDsをデータ復旧目的で不用意に実行しない。
+
+### 既存NASデータ照合
+- 正式NASデータ件数: 560。
+- 文字列一致: {"Recover Enclosure":0,"broken chain":0,"TL-RXXXXSep-RP":0,"Reinitialize enclosure ID":0,"JBOD Manager":0,"Safely Detach":0,"TL-R1200C-RP":0}。
+- カスケード切断後のbroken chain / Recover Enclosure / Enclosure ID / JBOD Manager mapping / Safely Detachの固有手順は既存正式データで文字列一致なし。
+- 文字列一致なしは意味的重複なしの証明ではない。既存のRAID劣化・プールErrorの説明と比較してから候補化する。
+- 正式データ560件・下書き56件は変更なし。調査台帳のみ追記。
+
+### 次の調査開始点
+- Synology/QNAPの複数ドライブ同時切断を、ログ時刻・共通接続経路・電源・個別ドライブSMARTで比較する。
+- QNAPのEnclosure ID再初期化が必要なケース（HA構成/接続順差）と、データ復旧操作ではないことを別記録として整理する。
