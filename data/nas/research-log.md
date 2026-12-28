@@ -723,3 +723,40 @@
 ### 既存データとの関係
 - NAS正式データ560件、下書き56件は変更していない。
 - 今回のメーカー横断診断は障害コードそのものではなく、切り分け手順/診断ナレッジ候補。将来登録する場合はメーカー共通の一般手順とQNAP/Synology固有手順を別項目にし、型番・OS条件を必須化する。
+
+
+## ASUSTOR USB拡張ユニット（AS6004U / AS5004U）接続・電源・LED調査（2026-12-28）
+
+### 接続方式とモデル差
+- AS6004U: USB 3.2 Gen 1 Type-B（旧資料ではUSB 3.0/USB 3.1 Gen 1表記）。NAS側の指定USB 3.2 Gen 1ポートとASUSTOR付属ケーブルを使う。ケーブル固定ブラケットあり。
+- AS5004U: USB 3.2 Gen 2 10Gbps Type-C。90Wアダプター。対応NASモデルとADM 4.2.4以降など、製品仕様上の条件を確認。
+- AS6004Uは機種により最大接続台数が異なる。現行製品ページでは一部70シリーズは最大3台とし、接続ポート/USBデバイス数の制限も注記。古いQIGでは対応シリーズごとに1台/2台の表記があるため、購入・障害診断時はNAS本体モデルの現行互換表を優先し、旧QIG台数を全機種に一般化しない。
+- AS5004Uの拡張ユニット内ドライブはNAS内部ドライブと同じRAIDアレイに組み込めない。拡張側は独立したストレージ領域として扱う。
+- AS6004UはNASのスリープ/電源状態と連動してスタンバイ・再マウントする電源同期機能を持つ。復帰直後の未マウントを即時故障と断定せず、NAS状態・USB接続LED・電源LED・ADM認識状態を照合。
+
+### AS6004U LEDの型番限定解釈
+- Power青点灯: 電源ON。オレンジ点灯: スリープ。消灯: 電源OFF。
+- Status緑点灯: RAIDモード。赤点灯: RAIDボリューム損傷。黄点灯: RAIDレベル低下。消灯: RAID未使用。
+- USB青点灯: NASとUSB接続。消灯: USB未接続。
+- Alert赤点灯: ファン異常。
+- HDD緑点灯: HDD準備完了。緑点滅: アクセス中。赤点灯: HDD異常。消灯: HDD未検出。
+- これらはAS6004U QIGに記載の表示であり、AS5004UやNAS本体のLED表示に流用しない。
+
+### 同時ドライブ消失時の切り分け
+- AS6004UでUSB LED消灯と複数HDD未検出が同時発生: USBケーブル、NAS側指定USBポート、ケーブル固定、筐体電源/電源同期状態を先に確認。
+- USB LED点灯のまま一部HDDのみ異常: 個別ドライブ/トレイ/ベイ、RAID状態を調査。
+- Alert赤点灯: ファン異常として扱い、HDD故障と混同しない。温度・冷却も確認。
+- これらは調査優先順位であり、LEDだけで故障部品を確定しない。RAID劣化時は不用意な抜き差し・再構築を避ける。
+- ASUSTORの公式資料で今回確認できたAS6004U接続/LEDの範囲では、QNAP SAS JBODのようなデュアルパス機能を示す根拠は確認できず、USB単一路として扱う。別型番に一般化しない。
+
+### 公式出典
+- AS6004U 日本語製品ページ: https://www.asustor.com/ja/product/AS6004U
+- AS6004U 日本語仕様: https://www.asustor.com/ja/product/AS6004U_belonging?tab=3
+- AS6004U 日本語クイックインストールガイド（LED/台数）: https://downloadgb.asustor.com/download/docs/QIG/AS6004U/ASUSTOR_AS6004U_QIG_JPN_3.00413.pdf
+- AS5004U 日本語仕様: https://www.asustor.com/ja/product/AS5004U_belonging?tab=3
+- AS5004U クイックインストールガイド: https://downloadgb.asustor.com/download/docs/QIG/AS5004U/ASUSTOR_AS5004U_QIG_ENU_4.20607.pdf
+- AS6004U USBケーブル/電源同期/固定機構: https://www.asustor.com/product/AS6004U
+
+### 既存データとの関係
+- 正式NASデータ560件、下書き56件は変更していない。
+- 今回の内容は拡張筐体の接続・LED・診断手順であり、ドライブ故障コードとは別種。登録する場合は型番別の手順ナレッジとして管理する。
