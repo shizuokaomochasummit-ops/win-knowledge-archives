@@ -694,21 +694,27 @@ jobs:
                       unverifiable += 1
                       record_errors.append({"url": url, "category": "verification_unavailable", "reasonCode": "body_unverifiable", "error": str(exc)[:500]})
                   except HTTPError as exc:
-                      if exc.code in (401, 403):
+                      if exc.code == 401:
                           unverifiable += 1
                           record_errors.append({
                               "url": url,
                               "category": "verification_unavailable",
                               "reasonCode": "access_blocked",
-                              "error": f"公式サイトがHTTP {exc.code}で取得を拒否したため、本文比較はできません"
+                              "error": "公式サイトがHTTP 401で取得を拒否したため、本文比較はできません"
                           })
-                      elif exc.code == 404:
+                      elif exc.code in (403, 404):
                           unverifiable += 1
+                          reason_code = "access_blocked" if exc.code == 403 else "http_404_unconfirmed"
+                          reason_text = (
+                              "公式サイトがHTTP 403で取得を拒否しました。資料の公開継続を確認できる場合があるため、代替URL・公式検索結果からの再取得を試みます"
+                              if exc.code == 403 else
+                              "公式資料の登録URLがHTTP 404を返しました。資料の廃止は未確認のため、代替資料の検索と再確認を継続します"
+                          )
                           record_errors.append({
                               "url": url,
                               "category": "verification_unavailable",
-                              "reasonCode": "http_404_unconfirmed",
-                              "error": "公式資料の登録URLがHTTP 404を返しました。資料の廃止は未確認のため、代替資料の検索と再確認を継続します"
+                              "reasonCode": reason_code,
+                              "error": reason_text
                           })
                           if not recovery_search_done:
                               recovery_search_done = True
