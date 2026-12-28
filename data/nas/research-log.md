@@ -165,3 +165,50 @@
 ### 次の調査開始点
 - Synology公式の「ドライブ/スロットどちらが原因か」切り分け手順を確認。通信・バックプレーン・ベイ・ドライブを区別する。
 - QNAPのログ診断語句も既存照合済み候補を機種/ログ層別に整理する。
+
+
+## 追加調査：Synology HDD本体とドライブスロットの切り分け（2026-12-28）
+
+### 公式資料・症状
+- Synology公式FAQ「Drive errors occurred, but I am not sure if they resulted from the drives or the drive slots. How do I check?」は2026-09-30更新。
+- 症状例: ドライブ状態が `Drive slot disabled` / `Cannot be detected by controller`、ユーザー操作なしにI/O error・drive plugged in/outが頻発、I/O command timeout・drive reconnection・drive access error通知。
+- 原因はドライブ本体かスロットのどちらか、または接続経路の不安定さ。エラー表示だけでHDD故障と断定しない。
+- 公式出典: https://kb.synology.com/en-global/DSM/tutorial/How_do_I_know_whether_the_problem_is_with_my_Synology_NAS_or_drive_when_drive_errors_occur
+
+### 切り分けの考え方
+- 拡張ユニットの場合、NAS/拡張ユニットの互換性と拡張ケーブルの確実な接続を確認。
+- マルチベイモデルでは、疑わしいドライブを正常な空きスロットへ移し、正常なドライブを疑わしいスロットへ入れることで、問題がドライブについて移動するか、スロットに残るかを観察する。
+- エラーが疑わしいドライブについて移動する場合はドライブ本体の異常が疑われる。
+- 正常なドライブでも同じスロットでエラーになる場合はスロット/NAS側の異常が疑われる。バックアップしSynologyサポートへ相談し、システム修理/交換を検討。
+- 作業条件: ストレージプール・ボリュームなど全ストレージ項目がHealthyであることを先に確認し、NASをシャットダウンしてからドライブ移動/交換する。空きスロットがない場合は同一筐体内の正常ドライブと交換して比較する公式手順がある。
+- HAクラスタ、1ベイモデル、複数ベイモデル、DSM Enterprise GS/PASでは手順が異なる。特にクラスタ構成ではノード間でドライブを移動しないなどの制約がある。
+- 1ベイモデル向け手順にはバックアップ後のOS再インストール・ストレージプール再作成が含まれるため、一般的な簡易テストとして案内しない。
+- 公式出典: https://kb.synology.com/en-global/DSM/tutorial/How_do_I_know_whether_the_problem_is_with_my_Synology_NAS_or_drive_when_drive_errors_occur
+
+### Drive slot disabled
+- コントローラーが3回接続できないとドライブスロットを無効化し、反復エラーや追加問題を防ぐ場合がある。
+- DSM Enterprise PAS公式資料では、正常ドライブと疑わしいドライブを入れ替え、Enable Drive Slot後にエラーがドライブに追従するかスロットに残るかで判断する方法を記載。
+- 公式出典: https://kb.synology.com/index.php/en-eu/PAS/help/PAS/StorageManager/drive_enable_slot?version=1_0
+- この資料はPAS向けのUI/機能説明であり、一般DSMの全機種で同じボタン/画面があると断定しない。
+
+### ログ確認場所
+- DSM 7.2以降: Log Center > Logs、ログタイプ Drives。
+- DSM 7.1以前: Storage Manager > HDD/SSD > Logs。
+- I/O errors、drive plugged in/out、I/O command timeout、reconnectionの時刻と対象ドライブ/スロットを対応づける。
+- 公式出典: https://kb.synology.com/en-global/DSM/tutorial/How_do_I_know_whether_the_problem_is_with_my_Synology_NAS_or_drive_when_drive_errors_occur
+
+### 不良セクタの扱い
+- 不良セクタ数が0でないことだけで即故障とはしない。増加が急激か、Warning/Critical等の状態か、履歴推移を合わせて確認する。
+- SMART/Health Infoの履歴グラフを確認し、増加が安定している場合は監視、急増やCriticalでは交換を検討。
+- RAID保護がない構成ではバックアップ後に電源を切って交換し、ストレージプール再作成・データ復元が必要になる場合がある。保護あり構成でも一台ずつ交換し、交換ごとに修復完了を確認する。
+- 公式出典: https://kb.synology.com/en-af/DSM/tutorial/How_to_diagnose_drives_health_status_when_receiving_bad_sector_warning
+
+### 既存データとの関係・登録判断
+- 既存NAS正式データ560件にSynologyレコードはなく、Synology固有の「ドライブ対スロット」切り分け手順も確認できなかった（過去の文字列照合と今回の資料確認）。
+- これは単純なエラーコードではなく、複数のエラー通知を診断するメーカー固有トラブルシューティング情報として候補化する価値がある。
+- 安全上、ユーザー向け手順ではRAID/プール状態がHealthyでない場合のドライブ移動を勧めない。縮退/再構築中は操作を止め、先にバックアップと画面指示・サポート確認を優先。
+- 正式NASデータ560件・下書き56件への追加は行っていない。調査台帳のみ更新。
+
+### 次の調査開始点
+- QNAPのディスク切断・I/Oエラーを、HDD本体・ベイ・拡張筐体/ケーブル・電源/接続経路の観点で公式資料と照合する。
+- Synologyの公式互換性リスト、ドライブファームウェア、モデル別対応条件を補足し、交換判断の前提条件を明確にする。
