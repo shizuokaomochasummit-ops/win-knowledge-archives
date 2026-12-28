@@ -833,3 +833,32 @@
 ### 既存データとの関係
 - NAS正式データ560件、下書き56件は変更していない。
 - 今回の主題はRAID状態/復旧手順であり、単独のエラーコードではない。Degraded/Failed/Inactiveは状態名として管理し、HDD故障コードに水増ししない。
+
+
+## 既存560件・下書き56件と公式コード表の初回実照合（2026-12-28）
+
+### 現在の実ファイル集計（GitHub mainから再取得）
+- data/nas/knowledge.json: 560件（BUFFALO 61、I-O DATA 499）。
+- data/nas/knowledge-drafts.json: 56件（全件BUFFALO TS3030由来）。
+- 正式データと下書きのBUFFALO同一メーカー・同一codeを照合した結果、56下書き中45件は既存正式データに同一コードが存在。コードだけでなく説明/モデル適用範囲を比較してから扱う必要があり、単純に新規候補として数えない。
+- 残る11コードは正式BUFFALOデータに同一codeが見つからず、追加監査対象: E42, I20, I65, I66, I72, I73, I74, I75, I78-1, I78-2, I78-3。いずれもTS3030モデル範囲・sourceUrlは公式FAQ https://www.buffalo.jp/support/faq/detail/124161806.html として下書きに記録されているが、まだreviewStatus=未確認。正式登録可とは判定しない。
+- I-O DATAのLAN DISK Lシリーズ拡張USBボリュームコード2108-0210〜0219、0220〜0229、0250〜0259、0260〜0269および2108-0160〜0166は、既存正式データに同一コードが存在。今回の検索で見つけた同系列コードは新規として重複計上しない。
+- 正式データのtypeは従来windows_issue、下書きはnas_issueの分類差が残る。今回も修正していない。
+
+### 公式出典との照合結果
+- BUFFALO公式「TeraStationでメール通知（エラー/警告/情報）されるコード」ページは2026-12-01更新。E10/E11/E12/E14/E16/E22/E30/E32/E41、I10/I11/I12/I33/I34/I44/I45/I49/I54/I55/I60/I62/I64/I70/I78等と通知有無を掲載。既存データの公式照合・通知属性補完に利用可能。
+- BUFFALO公式TS3030 FAQはE11/E12/E14等の対処を掲載。TS3030固有のコード説明として適用範囲を保持する。
+- I-O DATA公式LAN DISK Lシリーズログ一覧にUSBボリューム別のコード群を掲載。USB1/2/5/6ごとのRAID degraded/崩壊/HDD未検出/HDDエラー/温度/ファン等をモデルシリーズ別に記載。既存499件のうち該当するコード群は正式登録済み。
+- I-O DATA公式FAQは「RAID構成異常」と「RAID崩壊」を明確に区別。構成異常は故障HDDの特定・交換、RAID崩壊は共有フォルダにアクセスできずデータの一部/全部が失われている可能性。強制復帰はデータ復旧を保証せず、バックアップなしでデータ救出が必要なら復旧サービス検討。
+
+### 重要な保留事項
+- 11件のBUFFALO新コード候補は、TS3030 FAQ原文と各メッセージの適用範囲、既存の別モデル同種コードとの意味重複、Severity/通知有無を個別確認するまで保留。
+- 45件の同一コード重複は、TS3030専用のより詳細な文言/対処/通知差がある可能性があるため、ただちに削除・統合しない。差分監査を行う。
+- 正式データ・下書きのどちらもこの照合では変更していない。
+
+### 公式出典
+- BUFFALO TeraStation email notification code list (updated 2026-12-01): https://www.buffalo.jp/support/faq/detail/124165788.html
+- BUFFALO TS3030 INFO/ERROR troubleshooting: https://www.buffalo.jp/support/faq/detail/124161806.html
+- I-O DATA LAN DISK L series log list: https://www.iodata.jp/lib/manual/hdl_log_l/?lsrc=emanu_hdl-lh
+- I-O DATA RAID configuration abnormal: https://www.iodata.jp/support/qanda/answer/s34236.htm
+- I-O DATA RAID collapse response: https://www.iodata.jp/support/qanda/answer/s30562.htm
