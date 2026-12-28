@@ -655,3 +655,31 @@
 ### 次の調査開始点
 - Synology/QNAPの複数ドライブ同時切断を、ログ時刻・共通接続経路・電源・個別ドライブSMARTで比較する。
 - QNAPのEnclosure ID再初期化が必要なケース（HA構成/接続順差）と、データ復旧操作ではないことを別記録として整理する。
+
+
+## QNAP複数拡張筐体・カスケード接続と切断後の復旧（2026-12-28）
+
+### カスケード構成・障害影響
+- QNAP公式FAQは、複数拡張筐体を使う場合、各筐体に独立したストレージプールを作ることを推奨。筐体をまたぐプールでは、1台の筐体切断でプール全体・全ボリュームが利用不能になる単一障害点が生じ得る。RAIDグループは単一筐体内に収めることを推奨。
+- デュアルパスはSAS拡張筐体のうちTL-RXXXXSep-RPシリーズ等、対応機種に限定。片方のケーブルまたはポートが故障しても別経路で接続を維持できる設計。全TLシリーズに一般化しない。
+- TL-R1200PES-RP / R1600PES-RP / R2400PES-RPのガイドでは、QXP-3X4PESとCAB-PCIE10M-8644-4X、またはQXP-3X8PESとCAB-PCIE10M-8644-8X等、PCIeスロット・HBA・ケーブルの組合せ条件が指定されている。付属8Xケーブルを3X4PESに使用できない等の制約あり。対応NAS、QTS/QuTS hero最低バージョン、BIOS条件も型番別に確認する。
+- 旧TL-DX00S系ガイドでは最大2台、QXP HBA必須、複数ホストへの同時接続不可などの制限がある。新しいシリーズの仕様と混同しない。
+
+### 切断時の状態・復旧
+- QTS 6.1: 拡張筐体内のストレージプールは Error、RAIDグループは Not Active。再接続後、QTSの案内に従って復旧。手動操作は Storage & Snapshots > Storage > Disks/VJBOD > Recover の案内を確認。
+- QuTS hero 6.0: プールは Error、RAIDグループは Failed。再接続後、OSの案内に従う。QTSのNot ActiveとheroのFailedを同一表示として扱わない。
+- Reinitialize Enclosure IDsは筐体IDの並び順が異常な場合のID再初期化。Attach and Recover Storage Poolは既存プール等の検出・復旧用。原因未確認のまま機械的に実行しない。
+- TL-R系ガイドは、ストレージプール/RAIDグループがある筐体のホット切断を禁止。事前にSafely Detachを実行し、複数台を外す場合は末端のJBODから順に、電源と指定ケーブルを外す手順を示す。
+- 非検出時の一般確認: 電源・データケーブル・LED確認。電源を切り、電源線と全データ線を外して10秒待ち、再接続する手順をQNAP FAQが案内。ただし、稼働中プールの筐体を不用意に電源断・ケーブル抜去する指示として転用しない。まず安全な切り離し可否とデータ状態を確認する。
+
+### 既存NASデータとの関係
+- 正式NASデータ560件、下書き56件は変更していない。
+- 今回の概念は筐体構成・接続・復旧手順であり、単一のドライブ故障コードとして登録可能と判断しない。正式データ化する場合は機種/OS/接続方式別の記録に分け、既存のBUFFALO/I-O DATAコードとの重複判定も別途行う。
+
+### 公式出典
+- QNAP複数拡張筐体FAQ（日本語）: https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-use-multiple-qnap-expansion-enclosures-with-my-nas
+- QTS 6.1 Expansion unit recovery: https://docs.qnap.com/operating-system/qts/6.1.x/en-us/expansion-unit-recovery-1A08D640.html
+- QuTS hero 6.0 Expansion unit recovery: https://docs.qnap.com/operating-system/quts-hero/6.0.x/en-us/expansion-unit-recovery-B5046343.html
+- TL-R PES-RP user guide: https://download.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/tl-rxx00pes-rp-ug-en-us.pdf
+- QNAP expansion enclosure non-detection FAQ: https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-a-nas-or-computer-does-not-detect-a-connected-raid-or-jbod-expansion-enclosure
+- Older TL-DX00S user guide: https://download.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/tl-dx00s-ug-04-en.pdf
