@@ -683,3 +683,43 @@
 - TL-R PES-RP user guide: https://download.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/tl-rxx00pes-rp-ug-en-us.pdf
 - QNAP expansion enclosure non-detection FAQ: https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-a-nas-or-computer-does-not-detect-a-connected-raid-or-jbod-expansion-enclosure
 - Older TL-DX00S user guide: https://download.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/tl-dx00s-ug-04-en.pdf
+
+
+## メーカー横断：Synology / QNAP 共通経路障害の診断比較（2026-12-28）
+
+### 共通の観察パターン（原因確定ではなく調査優先度）
+- 複数ドライブが同時に切断/消失: 個別HDDより先に、共通経路（拡張筐体、電源、ケーブル、バックプレーン、HBA/コントローラ）を調査。
+- 同じドライブが別ベイでも異常: ドライブ側を疑う方向。
+- 異なるドライブが同じベイで異常: ベイ/トレイ/バックプレーン/接続経路を疑う方向。
+- 拡張筐体内の複数台が同時消失: 拡張筐体の電源・ケーブル・接続ポート・共有経路を優先確認。
+- これらは診断優先順位であり、単一ログやLEDだけで故障部品を確定しない。
+
+### 共通の初動で記録する情報
+1. 発生日時（タイムゾーン付き）、NAS/拡張筐体の正確な型番、OS/ファームウェア。
+2. RAID方式・プール/ボリューム状態、影響ドライブのシリアル番号・元のベイ・RAIDグループ。
+3. 同時に消えたドライブ数、筐体/ベイ位置、イベントログとカーネルログの前後メッセージ。
+4. SMART/温度/不良セクタ等の既存情報、ケーブル/HBA/電源の構成。
+5. 再起動やケーブル変更の前に診断ログを保存（NAS UIが利用可能な場合）。
+
+### メーカー固有の確認画面・制約
+- QNAP: QuLog Center > System Event Log、Storage & Snapshots > Disks/VJBOD、Helpdesk > Diagnostic Tool > Download Logs。Disk disconnected、Disk I/O error、Disk Plugged Out、RAID degraded、Expansion enclosure disconnectedを発生時刻と照合。RAID劣化中に他メンバーも異常、または同一RAIDグループ複数台異常なら、ディスク交換・再構築・高負荷テストを停止してデータ保護とQNAP Supportを優先。
+- Synology: Storage Managerのドライブ状態/ログとExpansion Topology（マルチパス対応モデルのみ）を確認。拡張ケーブル変更前に必ずシステムをシャットダウン。互換性とケーブル固定を確認し、モデルのマニュアルに従う。Synology公式のベイ切り分け手順はHA/一ベイ等の条件があり、全機種共通のホットスワップ手順に転用しない。
+- QNAPのKernel Log文字列 UNC、reset failed, giving up、Command timeout、ATA bus errorは原因を単独確定しない。前後ログ、イベント時刻、ドライブ/ベイ、SMART、隔離テストと相関させる。
+
+### 安全上の共通原則
+- 複数メンバー異常/RAID劣化中に、無計画なディスク入れ替え、強制再構築、長時間SMART/Bad Block試験を行わない。
+- 拡張筐体の電源・ケーブルを稼働中に抜かない。Synologyは配線変更前のシャットダウン、QNAP SAS JBODはプール/RAIDがある場合にSafely Detachが必要。
+- 原因不明のままファームウェア更新を診断目的だけで実施しない。
+- 重要データのバックアップ状況を先に確認し、同時切断やシステムクラッシュを伴う場合はメーカーサポートへ。
+
+### 公式出典
+- QNAP 初期ディスク切断診断（2026-10-02更新）: https://www.qnap.com/en-ca/how-to/faq/article/how-do-i-perform-initial-troubleshooting-when-a-disk-drops-from-a-nas
+- QNAP 高度なディスク切断ログ分析: https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-perform-advanced-analysis-of-disk-drop-issues
+- Synology ドライブ/スロットの切り分け（2026-09-30更新）: https://kb.synology.com/en-global/DSM/tutorial/How_do_I_know_whether_the_problem_is_with_my_Synology_NAS_or_drive_when_drive_errors_occur
+- Synology Expansion Topology: https://kb.synology.com/index.php/en-us/DSM/help/DSM/StorageManager/expansion_topology?version=7
+- Synology 拡張ユニット認識不良（RS826+マニュアル）: https://kb.synology.com/en-us/HIGs/RS826p_HIG/5
+- QNAP JBOD安全な取り外し: https://download.qnap.com/TechnicalDocument/Storage/Expansion%20Unit/TL%20Series/tl-rxx00pes-rp-ug-en-us.pdf
+
+### 既存データとの関係
+- NAS正式データ560件、下書き56件は変更していない。
+- 今回のメーカー横断診断は障害コードそのものではなく、切り分け手順/診断ナレッジ候補。将来登録する場合はメーカー共通の一般手順とQNAP/Synology固有手順を別項目にし、型番・OS条件を必須化する。
