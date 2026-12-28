@@ -1584,3 +1584,61 @@
   - TS3030マニュアル（容量警告/LVM）: https://www.buffalo.jp/s3/guide/ts3030/jp/99/ja/index.html?Chapter4=
   - BUFFALO I54バックアップ失敗 FAQ: https://www.buffalo.jp/support/faq/detail/8423.html
   - BUFFALOフェイルオーバー説明: https://www.buffalo.jp/s3/guide/ts/02/ja/mobile_main.html?Chapter5=
+
+
+## Synology・QNAP・ASUSTORの複合状態診断（2026-12-28）
+
+### 既存データとの照合
+- 最新の `data/nas/knowledge.json` は全560件。manufacturer完全一致でSynology 0件、QNAP 0件、ASUSTOR 0件を確認。既存NAS正式データはBUFFALO 61件、I-O DATA 499件で構成される。
+- `data/nas/knowledge-drafts.json` は56件で、今回確認した下書きはBUFFALO TS3030由来。Synology/QNAP/ASUSTORの正式レコード・下書きに重複するコードは今回の対象範囲にはない。
+- 今回はコード表の新規採番ではなく、各社公式管理画面の状態名・ログ・ディスク診断を組み合わせる複合診断フローを調査。正式NASデータ560件・下書き56件は変更しない。
+
+### 1. Synology：System Partition Failed と Storage Pool/Volume 状態の優先順位
+- Synology公式Knowledge Center「The system partition has degraded or crashed」（最終更新2026-12-09）では、System partition degradedは一部ドライブのシステムパーティションにアクセスできないが、少なくとも1台は正常で、システムパーティションのRAID1ミラーは縮退状態。System partition crashedは全ドライブのシステムパーティションがアクセス不能で、DSMへアクセスできない場合がある。
+- Storage Managerの全体Health表示は、複数異常がある場合、Storage space（volume/storage pool）→SSD Cache→system partitionの順で優先表示される。従って、画面上の単一の総合ステータスだけで他の異常がないと判断せず、Storage Manager Overview、Storage Pool、Volume、HDD/SSD、SSD Cacheを個別に確認する。
+- HDD/SSDのAllocation status「System Partition Failed」はディスクのシステムパーティションにアクセスできない状態、「Crashed」はストレージプールからドライブが除外された状態、「Deactivated」はドライブが無効化された状態。Drive Health status（Healthy/Warning/Critical/Failing/Access Error）とは別軸で記録する。
+- System partition degradedで修復を行う場合も、他の緊急問題があれば画面上のより優先度の高い指示を先に確認する。複数の故障ドライブは一台ずつ修復完了を待って処理する。System partition crashedはバックアップ後のDSM再インストール手順が示されるが、データ保全・プール状態を確認せず初期化/再インストールを案内しない。
+- Volume read-onlyは、機能互換性（WriteOnce/immutable snapshot等）とハードウェア/ドライブ/ファイルシステム異常の双方が原因候補。read-onlyだけでディスク故障と断定せず、DSM/モデル間の機能互換性、Drive health、Pool/Volume状態、異常終了履歴を分けて確認する。Synologyはvolume crashが未修正のデータ破損を伴う場合、データが読める場合は先に別媒体へバックアップし、読めない場合はデータ復旧相談を案内している。
+- 公式資料：
+  - System partition degraded/crashed（更新2026-12-09）: https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed
+  - Drive abnormal statuses: https://kb.synology.com/en-global/DSM/tutorial/Drive_in_abnormal_statuses
+  - Volume read-only: https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_volume_is_read_only
+  - Volume crashed: https://kb.synology.com/en-af/DSM/tutorial/What_do_I_do_when_a_volume_crashes
+  - Storage Manager overview/status priority: https://kb.synology.com/en-br/DSM/help/DSM/StorageManager/overview?version=6
+
+### 2. QNAP：RAID group Error/Inactive と物理切断・故障を区別
+- QTS 6.1公式ガイドでは、複数ディスクがRAID groupから取り外された/切断された場合、RAID groupはError、関連Volume/Storage PoolはInactiveとなり、Volume/LUNのデータへアクセスできなくなる。
+- QNAPの「Recover RAID」は一時的な切断後に元のディスクを再接続した場合の回復機能であり、ディスク自体の故障には使えない。再接続する場合は必ず元のドライブベイへ戻す。従ってRAID group Error/Pool Inactiveの組み合わせでは、まず物理切断・エンクロージャ接続・元ベイ情報・ディスクの認識状態を調べ、ディスク故障と一時切断を区別する。故障ディスクへRecover RAIDを適用しない。
+- RAID group Degradedは、故障台数がRAID方式の許容範囲内でデータアクセス可能な状態。Rebuildingは再構築中。Read-OnlyはRAID groupがNot Activeとなった状態で、Volume/LUNから一部データを救出できる可能性がある。これらは同じ「警告」ではなく、アクセス可能性・操作可否が異なる。
+- Storage PoolのWarning (Space Low)/(Threshold Reached)はディスク故障ではなく容量警告。空き容量不足はデータ保存、Snapshot、アプリケーションサービスに影響するため、Pool容量とVolume/LUNの使用量、Snapshot、アプリ領域を確認する。容量警告とRAID Degradedが同時なら両方を別々に扱い、容量を空けるための一括削除を先に案内しない。
+- Disk HealthのSMART WarningとDisk Access History (I/O) Errorは別情報。SMARTがWarningでも直ちに物理故障を確定せず、I/O ErrorやRAID状態、Bad Block、温度、ディスクモデル/ファームウェアを合わせる。QTSのTLER/ERC設定は、ドライブの読み書きエラー回復待ちをQTSが故障と誤認しRAID rebuildを始める可能性に関係するが、一般ユーザーに無条件変更させず、対応ディスク・QNAPサポートと照合する。
+- 公式資料：
+  - QTS 6.1 RAID group Error recovery: https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-an-error-status-7E19C750.html
+  - QTS 6.1 RAID group Degraded recovery: https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-a-degraded-status-BCD7BE1D.html
+  - QTS 6.1 Storage Pool status: https://docs.qnap.com/operating-system/qts/6.1.x/en-us/storage-pool-status-4469DFB5.html
+  - QTS 6.1 Disk health: https://docs.qnap.com/operating-system/qts/6.1.x/en-us/disk-health-63ACC54A.html
+  - QTS 6.1 Disk/device settings (TLER/ERC): https://docs.qnap.com/operating-system/qts/6.1.x/en-us/disk-and-device-global-settings-E1C221D2.html
+
+### 3. ASUSTOR：Volume Degraded と Dr. ASUSTOR Health Record を組み合わせる
+- ASUSTOR公式Knowledge Base（2025-12-08）はVolume Degradedの原因として、HDD故障、ドライブ切断/装着不良、不良セクター・読み書きエラー、RAID再構築の中断/失敗を挙げる。従ってDegraded表示だけでディスク単体故障と断定せず、Storage Manager > Volumeの状態とDriveの個別状態、イベント発生時刻、直前の再構築/交換履歴を照合する。
+- Dr. ASUSTORのHealth RecordはSystem Informationから出力し、System events、NAS kernel messages、Basic settingsを含む暗号化レポート。ディスク異常・Volume Degraded・再構築中断が重なった場合、ADM画面の状態だけで判断せず、Health RecordのSystem eventsとKernel messagesを時刻で照合する。
+- Health Recordの展開パスワードはNASシリアル番号末尾6桁と公式FAQに記載される。レポートには機器設定情報が含まれるため、公開掲示板や第三者へ無加工で共有せず、正規サポート窓口に限って安全に扱う。
+- ASUSTOR公式資料は、Degraded要因を列挙するが、各要因を単一コードに一意対応させる診断表までは示していない。したがって、HDD故障・接触・セクターエラー・再構築中断のいずれかを確定するには、Drive状態/SMART/ログ/実際のRAID状態が必要。
+- 公式資料：
+  - Why is the volume status degraded?（2025-12-08）: https://www.asustor.com/en-gb/knowledge/detail/?group_id=1503&id=
+  - Where is the ADM Health Record?: https://support.asustor.com/knowledgebase.php?article=21
+
+### 4. 3社共通の複合診断パターンと安全停止条件
+1. **Pool/Volume Degraded + Disk Warning/Critical/Abnormal**：RAIDの冗長性低下とディスクの個別状態を別々に記録し、対象ベイ/シリアル/RAID groupを特定する。再構築中の追加交換を避け、SMART・I/O・イベントログを同時刻で照合する。
+2. **Pool/RAID Error or Inactive + 複数Disk Missing/Disconnected**：一時切断か物理故障かを先に分ける。QNAPのRecover RAIDは一時切断後の元ベイ再接続に限定され、故障ディスクには適用しない。Synology/ASUSTORにも同じ手順を流用しない。
+3. **Volume Read-Only/Crashed + Drive status apparently Healthy**：ディスクSMARTが正常でもファイルシステム、メタデータ、機能互換性、異常終了、メモリ等の問題を除外できない。読み取り可能なら書き込み・修復・再作成より先に別媒体へバックアップ。読み取り不能/Pool Crashedはサポート・復旧相談を優先。
+4. **Pool Space Low + Snapshot/LUN/App service errors**：物理ディスク交換ではなく容量/割当/スナップショット/シンプロビジョニング側を調べる。容量不足とディスク故障が併発していないか別軸で確認する。
+5. **System Partition Failed + Pool/Volume Degraded**：システムパーティション状態をデータVolume状態と混同しない。SynologyではStorage Managerの優先表示順も確認し、全体Healthだけで他の異常を見落とさない。
+6. **Degraded + Rebuilding interrupted/failed**：最後に正常だった時刻、停電/強制終了、接続抜け、再構築の進捗・失敗ログを記録する。繰り返し再構築、初期化、フォーマット、別ドライブ抜去を自己判断で重ねない。
+- どのメーカーでも、Pool/Volume Crashed、Read-Only、複数ドライブ異常、データが読めない、再構築中に追加異常、バックアップなしでデータが必要、ディスクの元ベイ/順番が不明な場合は、初期化・再作成・フォーマット・強制修復・ドライブ順変更を停止する。
+- メーカー共通の「コード番号」を創作しない。Synology/QNAP/ASUSTORは管理画面の状態名やイベント/Kernelログが中心であり、状態名をBUFFALOのE/Iコード体系へ変換しない。
+
+### 今回の監査結論
+- 新規正式コード候補0件（3社の正式登録が現在0件のため、今回は状態名/診断フロー候補）。
+- 重要な不足は、SynologyのシステムパーティションとデータVolumeの状態分離、QNAPの一時切断と故障ディスクの区別、ASUSTORのHealth Recordを用いたイベント/Kernelログ相関。
+- 正式NASデータ560件・下書き56件は未変更。調査結果は台帳にのみ保存。
