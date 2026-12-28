@@ -1404,3 +1404,12 @@
 - したがってI46の案内では、電源を切らないことに加え、対象機種、対象アレイ、現在のRAID状態、通常ドライブの有無、追加/保持するドライブ、バックアップを確認する。I46コードのみから操作対象・進捗・保持対象を推測しない。
 - 公式原文: TS3030マニュアル「ドライブのモードと管理」 https://www.buffalo.jp/s3/guide/ts3030/jp/99/ja/index.html?Chapter4=
 - 公式原文: TS3030 FAQ「INFO・ERRORランプ点灯時」 https://www.buffalo.jp/support/faq/detail/124161806.html
+
+
+### 2026-12-28 公式配布ページ・RAID Mode Manager原文の追加確認
+- BUFFALO公式Windows版・Mac版ファームウェア配布ページで、TS5020/TS3030向けVer.3.16、公開/更新日2026-10-14を確認。TS3030の対象型番はTS3230DN/TS3430DN/TS3430RN。
+- Ver.2.98未満の場合は先にVer.2.98へ更新してからVer.3.16へ進む。Ver.3.16はVer.2.98未満を直接飛び越える更新ではない。更新前の現在バージョンをNAS Navigator2で確認し、必ずWindows/Macの該当配布物と型番を一致させる。
+- 配布ページは、更新完了メッセージが表示されるまで待つこと、Ver.1.63以前でiSCSIボリューム接続中ならiSCSIイニシエーターで切断してから更新することを記載。オンライン更新の2GB空き容量条件とは別の注意事項として扱う。
+- ファームウェア更新でデータは削除されないとするBUFFALO FAQ ID 2576も確認。ただしバックアップ推奨。更新でデータ消去されないことと、更新中の電源断が安全であることは別。
+- RMM公式マニュアルの追加確認: 通常ドライブからRAID1を作る場合「データを残すドライブ」を指定し、選択しなかったドライブのデータは削除される。RAID1/RAID5にドライブを追加する場合も1回1台。I46中に別ドライブを抜いたり、追加操作を重ねない。
+- 公式URL: Windows firmware https://www.buffalo.jp/support/download/detail/?dl_contents_id=62358 ; Mac firmware https://www.buffalo.jp/support/download/detail/?dl_contents_id=62359 ; manual https://www.buffalo.jp/s3/guide/ts3030/jp/99/ja/index.html?Chapter4= ; manual update FAQ https://www.buffalo.jp/support/faq/detail/2576.html
