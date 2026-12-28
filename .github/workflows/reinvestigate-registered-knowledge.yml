@@ -532,9 +532,28 @@ jobs:
                   state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
                   str(x["id"])
               ))
-              # Reserve up to 20 of 30 slots for unresolved sources; keep at least
-              # 10 slots for forward progress through records not yet checked this cycle.
-              recovery_batch = recovery_pending[:min(20, BATCH_SIZE)]
+              # Several records can cite the same blocked or obsolete URL.
+              # Recheck one representative per distinct unresolved URL in each run
+              # to avoid repeatedly downloading identical pages for many records.
+              unresolved_urls_by_record = {}
+              for issue in state["unresolvedSourceIssues"].values():
+                  if isinstance(issue, dict) and issue.get("recordId") and issue.get("sourceUrl"):
+                      unresolved_urls_by_record.setdefault(str(issue["recordId"]), set()).add(
+                          canonical_source_url(issue["sourceUrl"])
+                      )
+              recovery_batch = []
+              covered_unresolved_urls = set()
+              for record in recovery_pending:
+                  record_id = str(record["id"])
+                  record_urls = unresolved_urls_by_record.get(record_id, set())
+                  if not (record_urls - covered_unresolved_urls):
+                      continue
+                  recovery_batch.append(record)
+                  covered_unresolved_urls.update(record_urls)
+                  if len(recovery_batch) >= min(20, BATCH_SIZE):
+                      break
+
+              # Keep at least 10 slots for forward progress through the normal cycle.
               normal_slots = BATCH_SIZE - len(recovery_batch)
               batch = recovery_batch + pending[:normal_slots]
           update_candidates = read_json(CANDIDATES, {
