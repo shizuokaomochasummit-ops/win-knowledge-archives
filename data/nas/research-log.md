@@ -409,3 +409,58 @@
 ### 次の調査開始点
 - Synologyの拡張ユニット/拡張ポートの切断・接続異常と、DSMログ上の表示・復旧手順を調べる。
 - QNAPのTR（USB/SATA）とTL（SAS/PCIe）シリーズの仕様差は、型番別公式マニュアルを用いて補足する。
+
+
+## 追加調査：Synology拡張ユニット切断・接続異常・DSM診断（2026-12-28）
+
+### 1. DSMのExpansion Topologyで接続状態を確認
+- DSM公式ヘルプ: https://kb.synology.com/index.php/en-us/DSM/help/DSM/StorageManager/expansion_topology?version=7
+- Expansion Topology画面はホストNASと接続拡張ユニットの図、接続状態、接続異常メッセージを表示する。画面はマルチパス接続モード対応機種のみ。
+- 接続異常が表示された場合、画面上の指示と機種別製品マニュアルに従う。
+- 拡張ケーブル接続を変更する前に、必ずシステムをシャットダウンする。
+- 接続モードを変更する場合も、画面のShutdown指示後に電源を切り、製品マニュアルどおりにケーブルを変更してから起動する。HAクラスタでは両方のサーバーが同時に停止し、両側の配線を同一にする必要がある。
+- Multipath modeは対応機種で接続冗長性と転送速度を向上させる推奨モード。すべての拡張ユニット/NASに存在する機能ではない。
+
+### 2. 拡張ユニットが認識されない場合の公式確認順
+- RS826+公式マニュアル: https://kb.synology.com/en-us/HIGs/RS826p_HIG/5
+- RS6426xs+公式マニュアル: https://kb.synology.com/en-global/HIGs/RS6426xsp_HIG/5
+- NAS本体と拡張ユニットの互換性、拡張ポートの腐食/異物/破損、拡張ケーブルの接続位置と確実な装着、拡張ユニット電源の供給を確認する。
+- 既知正常と確認済みのケーブルで交換テストし、改善しなければSynologyサポートへ。
+- 物理的なケーブル/ポート点検は、対象機種の電源停止・安全手順に従う。一般的な稼働中抜き差しとして案内しない。
+
+### 3. ドライブI/O異常と拡張ユニット経路の切り分け
+- Synology公式FAQ（最終更新 2026-09-30）: https://kb.synology.com/en-global/DSM/tutorial/How_do_I_know_whether_the_problem_is_with_my_Synology_NAS_or_drive_when_drive_errors_occur
+- 症状: Drive slot disabled / Cannot be detected by controller、I/O error、drive plugged in/outの頻発、I/O command timeout、再接続/アクセスエラー。
+- 原因候補はドライブ本体またはドライブスロット/接続経路。拡張ユニット内のドライブなら、NASとの互換性と拡張ケーブルの接続状態も確認する。
+- 同一スロットに別の正常ドライブを入れても異常が再現するならスロット/筐体側の疑い。異常がドライブに追従するならドライブ側の疑い。ただしRAID再構築中・プール劣化中に安易な入替テストをしない。HA/1ベイモデルなどで公式手順が異なるため、モデル別手順を優先。
+- 1ベイ機の切り分け手順はバックアップ後の電源停止・OS再インストール・プール再作成を含むため、通常の多ベイNASへ転用しない。
+
+### 4. 電源系と外部機器の切り分け
+- Synology公式FAQ（2025-12-09）: https://kb.synology.com/en-ca/DSM/tutorial/Why_am_I_unable_to_install_my_Synology_NAS_and_why_is_my_power_LED_is_flashing_constantly
+- 起動不能/Power LED点滅の切り分けで、外部機器（拡張ユニット含む）を取り外し、NAS本体・ドライブ・外部機器を個別に調べる手順を示す。
+- 複数ドライブ装着時のみ起動不能なら電源アダプタ/PSUの供給電流不足も候補。電源LEDの状態を確認し、正常な電源供給を確認する。
+- これはNAS起動不能時の診断であり、稼働中プールの拡張ユニットを突然切り離す指示ではない。
+
+### 5. DX517固有の接続上の注意（機種限定）
+- 日本語公式ハードウェア設置ガイド: https://global.download.synology.com/download/Document/Hardware/HIG/ExpansionUnit/17-year/DX517/jpn/Syno_HIG_DX517_jpn.pdf
+- DX517はDiskStationの電源オン/オフに連動する。ホストの電源が入っている間に拡張ケーブルを外すとデータ損失の可能性がある。
+- ボリューム作成済みの場合、DX517の前面電源ボタンは誤操作防止のため電源OFF機能が働かない場合がある。
+- ALERT LEDのファン故障表示はDX517固有の記載であり、他モデルのLED意味に流用しない。
+- Synology純正拡張ケーブルを推奨し、他社ケーブルは推奨しない旨のSHAガイド記載あり。
+
+### 6. Safe Ejectの適用範囲に注意
+- DSM Enterprise公式ヘルプ: https://kb.synology.com/index.php/en-global/PAS/help/PAS/StorageManager/storage_pool_safe_eject?version=1_0
+- Safe Ejectは健全状態の拡張ユニット上のストレージをアンマウントする機能で、単一ボリュームではなくストレージ全体の全ボリュームが対象。パッケージ/SSD cacheなどの条件もある。
+- DSM Enterprise/PAS向け機能であり、一般のDiskStation全モデルにある標準機能として案内しない。主機側のドライブを取り外す場合はシャットダウンが必要。
+- 取り外し後はDSM Storage Managerから消え、一時的にアクセス不能になる。再利用時は元の全ドライブを装着し、ストレージを再構成する。
+
+### 既存NASデータ照合
+- 正式NASデータ件数: 560。
+- 文字列一致: {"Synology":0,"Expansion Topology":0,"DX517":0,"expansion unit":0,"eSATA":0,"multipath":0,"I/O errors":0}。
+- Synologyの拡張Topology、DX517、マルチパス、拡張ケーブル切断/認識不良の固有手順は既存正式データで文字列一致なし。
+- 文字列一致なしは意味的な重複なしの証明ではない。候補化時は既存のRAID/ドライブ障害説明と重複確認が必要。
+- 正式データ560件・下書き56件は変更なし。調査台帳のみ追記。
+
+### 次の調査開始点
+- QNAPのTR USB/SATAとTL SAS/PCIeシリーズの機種別仕様、LED/ビープ、ケーブル/電源診断の違いを公式資料で調べる。
+- Synologyは、拡張ユニット上の複数ドライブ同時I/Oエラー時に、DSM通知/ログ/Expansion Topologyをどう相関させるか、モデル別に追加調査する。
