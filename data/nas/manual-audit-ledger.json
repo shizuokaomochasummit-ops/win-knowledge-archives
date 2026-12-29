@@ -3706,7 +3706,10 @@
         "https://www.qnap.com/ja-jp/how-to/faq/article/hbs-%E3%81%A7%E3%81%AE%E3%82%B9%E3%83%9E%E3%83%BC%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3%E7%AE%A1%E7%90%86%E3%81%AE%E5%8B%95%E4%BD%9C",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-global-settings-832D81FF.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/increasing-free-space-in-a-storage-pool-6A58D0C1.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-0EC5078D.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-0EC5078D.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/taking-a-snapshot-3EC5878F.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-B3B887DD.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-using-a-remote-snapshot-5E6B826E.html"
       ],
       "findings": [
         "HBS 3.21.x Simple Versioningは保持バージョン数または日数を指定し、上限超過時に古い版を削除。",
@@ -3722,7 +3725,14 @@
         "自動削除方針は全Snapshot削除または最新以外削除から選択し、後者はSmart Versioning時に各期間の最新Snapshotを保持。",
         "Permanent SnapshotはSmart Snapshot Space Managementの自動削除対象外。",
         "Thin Volumeの削除済みデータによる空き容量はSpace ReclaimでStorage Poolへ返す別工程がある。",
-        "HBS Backup Jobの宛先削除について、確認した公式資料ではNetwork Recycle Binへの移動・完全削除の挙動を明記していない。"
+        "HBS Backup Jobの宛先削除について、確認した公式資料ではNetwork Recycle Binへの移動・完全削除の挙動を明記していない。",
+        "QTS 5.2.x Smart Snapshot Space Managementは32GB未満で自動削除し40GB以上へ回復。最新Snapshot以外削除を選択可能で、Smart Versioningでは各期間の最新Snapshotを保持。",
+        "QTS 5.2.x公式ガイドはPermanent SnapshotをSmart Snapshot Space Managementで削除しないと明記。",
+        "QTS 5.2.xのSnapshot Retention PolicyはPermanent Snapshotを対象外とし、保持数にも含めない。",
+        "Snapshot作成時にPermanentを指定すると無期限保持。",
+        "Snapshotを用いたボリュームRevertはSnapshot以降の変更を削除する。Revert前に追加Snapshotを取得する選択肢がある。",
+        "Storage Pool空き容量回復にはThin Volume Space Reclaim、古いSnapshotの手動削除、保証済みSnapshot領域の縮小など別々の手段がある。",
+        "旧QNAP白書のRecycle permanent snapshot記載は旧版資料であり、QTS 5.2.x現行ガイドの説明と区別する。"
       ],
       "unresolvedIssues": [
         "Backup Jobの削除ポリシーで削除された宛先データがNetwork Recycle Binに入るか未確認。",
@@ -3733,7 +3743,10 @@
         "Permanent Snapshotの容量解放手順とHBS削除との関係は未確認。",
         "Backup Jobの宛先削除とNetwork Recycle Binの関係は未確認。",
         "HBS Version Management削除とQTS Snapshot自動整理の直接的な相互作用は未確認。",
-        "Thin VolumeでのRecycle Bin/HBS/Snapshot各削除後の容量解放順序は未確認。"
+        "Thin VolumeでのRecycle Bin/HBS/Snapshot各削除後の容量解放順序は未確認。",
+        "自動削除されたSnapshotを別NASのSnapshot Replicaから復元できる条件は未確認。",
+        "Permanent Snapshotの手動削除時の依存関係・構成別制約は未確認。",
+        "HBS世代削除・Recycle Bin・Snapshot自動整理の実行順序と容量計上は未確認。"
       ],
       "auditHistory": [
         {
@@ -3811,6 +3824,38 @@
             "Backup Job削除のRecycle Bin動作は未確認。",
             "HBS世代削除とSnapshot自動整理の直接相互作用は未確認。",
             "Thin Volumeでの削除・Space Reclaim・ごみ箱・Snapshotの容量解放順序は未確認。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-SNAPSHOT-04",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_recheck",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-global-settings-832D81FF.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-a-snapshot-retention-policy-E1DDBD3C.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/taking-a-snapshot-3EC5878F.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshots-6BCA4F60.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/increasing-free-space-in-a-storage-pool-6A58D0C1.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-B3B887DD.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-using-a-remote-snapshot-5E6B826E.html"
+          ],
+          "findings": [
+            "QTS 5.2.x Smart Snapshot Space Managementは32GB未満でSnapshotを自動削除し40GB以上へ回復。Permanent Snapshotは対象外。",
+            "Snapshot Retention PolicyもPermanent Snapshotには適用されず、保持数に数えない。",
+            "Snapshot作成時にPermanentを選ぶと無期限保持。",
+            "ボリュームRevertはSnapshot以降の変更を削除し、実行前に新Snapshotを取る選択肢がある。",
+            "容量回復にはThin Volume Space Reclaim、古いSnapshot削除、保証済みSnapshot領域縮小が別々に存在。",
+            "旧QNAP資料にはPermanent Snapshotを自動削除できる記載があるが、QTS 5.2.xガイドとは異なるため現行説明に採用しない。"
+          ],
+          "corrections": [
+            "QTS 5.2.x現行ガイドを優先し、旧QTSのPermanent Snapshot削除オプションを現行版へ転用しない。",
+            "Snapshot自動削除後の復元と、残存Snapshotを使うRevertを区別。"
+          ],
+          "unresolvedIssues": [
+            "自動削除SnapshotのReplica先からの復元条件は未確認。",
+            "Permanent Snapshotの手動削除の依存関係・制約は未確認。",
+            "HBS・ごみ箱・Snapshotの容量回復順序は未確認。"
           ]
         }
       ]
