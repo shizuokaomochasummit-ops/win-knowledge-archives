@@ -1768,7 +1768,11 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ad%E3%81%A8ldap%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E3%81%AE%E7%AE%A1%E7%90%86-1E7BB230.html",
         "https://learn.microsoft.com/en-us/windows/win32/SecAuthZ/access-tokens",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-client/group-policy/group-membership-changes-not-updating-over-some-vpn-connections",
-        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/54d570b1-fc54-4c54-8218-f770440ec334"
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/54d570b1-fc54-4c54-8218-f770440ec334",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ad-authentication-manually-B297A192.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-samba-microsoft-networking-settings-7447174D.html",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/how-the-windows-time-service-works"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2301,7 +2305,15 @@
         "QTS 5.2のAD/LDAPドメイングループ画面では更新操作により、AD/LDAPサーバー上で新規作成されたグループを一覧へ表示できる。これは管理画面の一覧更新として記録し、既存SMBセッションの認証トークン更新と同一視しない。",
         "QTS 5.2のドメイングループ詳細画面はグループ名と所属ユーザーを表示し、共有フォルダー権限設定はドメインコントローラーと自動同期すると説明される。ただし、同期対象・遅延・失敗時の再試行・NAS内キャッシュの有効期間は公開資料から特定できない。",
         "WindowsのログオンアクセストークンにはユーザーSIDとログオン時点のグループSIDが含まれる。AD側でグループ所属を変更しても、既存のログオン/リソースセッションに直ちに反映されないケースがMicrosoft公式資料で説明されている。",
-        "KerberosのPACはDC由来のグループ等の認可情報をチケットに運ぶ。したがって、Windows側のトークン/TGT・サービスチケットの更新と、QTS側のドメイン一覧更新・SMB接続再確立は別々の確認項目とする。"
+        "KerberosのPACはDC由来のグループ等の認可情報をチケットに運ぶ。したがって、Windows側のトークン/TGT・サービスチケットの更新と、QTS側のドメイン一覧更新・SMB接続再確立は別々の確認項目とする。",
+        "QTS 5.2のAD認証手動設定要件として、NASとADサーバーの時刻差は最大5分、ADサーバーをプライマリDNSに設定することが示されている。外部DNSをプライマリにするとドメイン参加できないと明記される。",
+        "QTS 5.2のSMB設定では認証方式をStandalone server（ローカルアカウント）、AD domain member（Active Directory）、LDAP domain authenticationから選択する。",
+        "QTS 5.2には「Allow only NTLMv2 authentication」設定があり、有効時はNTLMv2のみ、無効時はQTSがNTLMを使用すると説明される。これはKerberosを強制する設定ではなく、NTLM系認証の許容範囲に関する設定である。",
+        "QTS 5.2は名前解決にDNS onlyを既定とし、WINS指定時にはTry WINS then DNSを選択できる。NASのDNS自動登録はAD認証有効時に利用できる。",
+        "Microsoft公式Kerberosトラブルシューティングは、クライアントとターゲットサービスの双方が認証・認可・委任のためDCを必要とすると説明し、DC Locator、DNS、Kerberos、LDAP、SMB、RPC、時刻同期の経路を確認するよう案内する。",
+        "Microsoft公式はKerberosでDCとクライアント/ターゲットサーバーの時刻差を5分未満にすること、チケットにTTLがあること、DNS/SPN/暗号方式/ポート不通が認証失敗要因になり得ることを説明する。",
+        "Microsoftの手順ではDC探索にnltest /dsgetdc:<DomainName> /force /kdc、名前解決にnslookup、チケット調査にklist tickets、キャッシュ消去を含む再試験にklist purge等を使う。これらはWindows側の診断であり、QNAP内部状態の直接証明ではない。",
+        "QTS 5.2のドメインメンバーとしての認証方式が存在することは確認できるが、DC停止時にQNAPが既存SMBセッションを維持する時間、認証済み接続の再接続可否、キャッシュ認証の有無/TTLは公式資料で確認できない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2538,7 +2550,10 @@
         "信頼ドメインユーザーのアクセスは、AD側の信頼関係に加えてQTSのEnable trusted domains設定が必要である。設定初期値は無効。",
         "未解決SID表示だけでACLが無効・消失したと判断しない。ACL中のSID、認証トークン中のSID、名前解決結果、アクセス結果を分けて記録する。",
         "QTSの「更新」操作を、SMB接続中のユーザー権限を即時再評価する機能として説明しない。公式資料が明示するのは新規作成されたAD/LDAPユーザー・グループを一覧に表示する操作。",
-        "ADグループ所属変更後のアクセス確認では、Windowsの既存ログオンセッション/チケットとNASの既存SMBセッションを分ける。必要に応じてWindowsからサインアウトし、ネットワークリソースセッションを閉じて新規認証した条件で比較する。"
+        "ADグループ所属変更後のアクセス確認では、Windowsの既存ログオンセッション/チケットとNASの既存SMBセッションを分ける。必要に応じてWindowsからサインアウトし、ネットワークリソースセッションを閉じて新規認証した条件で比較する。",
+        "QNAPの「Allow only NTLMv2 authentication」をKerberos有効化/強制設定と誤説明しない。NTLMv2の制限設定であり、Kerberos利用の有無は別途Windows側チケット/通信で確認する。",
+        "QTSのAD参加要件に関しては、NAS時刻とAD時刻の差5分以内、AD DNSをプライマリDNSとする条件を優先して確認する。DNS解決不良を単純なパスワード誤りとして扱わない。",
+        "DC障害時のSMBアクセスは「既存セッション」「新規SMB接続」「新規Kerberosチケット取得」「NTLMフォールバック」を分けて検証し、公式仕様がないQNAP側のキャッシュ継続を推測で保証しない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2926,7 +2941,14 @@
         "ドメインコントローラー停止・DNS障害・ネットワーク分断中のQTS側IDキャッシュ利用、キャッシュ有効期限、認証失敗/アクセス許可の挙動が未確認。",
         "グループ所属変更後、QTSのドメインユーザー/グループ画面の更新操作だけで新規アクセスに反映されるか、サービス再起動が必要となる条件が未確認。",
         "ネストされたADグループの変更がQTSの共有フォルダー権限判定に反映される範囲と遅延が未確認。",
-        "同一ユーザーで既存SMB接続を維持したまま、Windows側のklist purge・サインアウト・SMB接続解除を個別に行った場合のQTS 5.2アクセス結果の差が未検証。"
+        "同一ユーザーで既存SMB接続を維持したまま、Windows側のklist purge・サインアウト・SMB接続解除を個別に行った場合のQTS 5.2アクセス結果の差が未検証。",
+        "TS-3030/QTS 5.2でSMBアクセス時にKerberosとNTLM/NTLMv2のどちらが選択されたかをNAS側で確認する公式手順、ログ項目、GUI表示が未確認。",
+        "QTS 5.2のNTLMv2限定設定がADドメインメンバー認証時の各クライアント条件にどう作用するか、Kerberos失敗時のNTLMフォールバック条件が未確認。",
+        "DC全停止・単一DC停止・DNSのみ停止・WAN/サイト間回線断の各条件で、既存SMBセッション、新規接続、再接続、資格情報キャッシュがどう振る舞うか未確認。",
+        "QNAPのドメインメンバー認証がDC停止中に既存Kerberosサービスチケットを受け入れるか、チケット期限切れ後にどう失敗するか未確認。",
+        "QTS 5.2がDC Locator/SRVレコード探索に必要とするDNSレコードの具体的な検証方法と、複数DCの優先/フェイルオーバー順序が未確認。",
+        "NAS時刻ずれが既存SMB接続中のI/Oにも影響するか、新規Kerberos認証だけに影響するか、QTS側の挙動は未確認。",
+        "QTS 5.2でNTLMv1を許可する設定の既定値・バージョン差・セキュリティ影響をTS-3030実機で未検証。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4377,6 +4399,28 @@
             "権限変更の受け入れ試験では、変更前から接続中のクライアントと、サインアウト/SMB接続解除後に新規認証したクライアントを分け、許可/拒否を比較する。",
             "ドメイン障害時の挙動はキャッシュTTLを推測せず、DC到達可否・DNS・時刻・QTS一覧更新・Windowsトークン・SMBセッションを個別に記録する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-AD-KERBEROS-NTLM-DNS-TIME-50",
+          "date": "2026-12-29",
+          "auditType": "QNAP QTS 5.2 AD認証のDNS・時刻・Kerberos/NTLM・DC障害監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ad-authentication-manually-B297A192.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-samba-microsoft-networking-settings-7447174D.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/domain-security-5933D0DB.html",
+            "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
+            "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/how-the-windows-time-service-works"
+          ],
+          "findings": 8,
+          "corrections": 3,
+          "unresolvedIssues": 7,
+          "recommendations": [
+            "ADドメイン参加前後はNASとADの時刻差、NASのプライマリDNS、SRV/DNS解決、DC到達性を確認する。",
+            "認証障害の切り分けではWindows側でnltest /dsgetdc:<DomainName> /force /kdc、nslookup、klist ticketsを取得し、NAS側のログと時刻を合わせて保存する。",
+            "NTLMv2限定設定を変更する場合はKerberos利用の有無と分けて扱い、変更前後のクライアント互換性を検証する。",
+            "DC障害試験では本番データを使わず、既存SMB接続中の読み書き、新規接続、接続切断後の再接続、チケット期限後の接続を段階的に確認する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4537,7 +4581,11 @@
         "孤立SID ACEは正体を特定するまで一括削除しない。旧SIDHistoryの有無、旧ドメインの復旧可能性、アクセス監査を確認してから置換方針を決める。",
         "ADグループ変更後は、QTSのドメイングループ一覧を更新し、対象グループの所属ユーザーと共有フォルダー権限を確認する。ただし既存SMBセッションの再評価を保証する操作とは扱わない。",
         "権限変更の受け入れ試験では、変更前から接続中のクライアントと、サインアウト/SMB接続解除後に新規認証したクライアントを分け、許可/拒否を比較する。",
-        "ドメイン障害時の挙動はキャッシュTTLを推測せず、DC到達可否・DNS・時刻・QTS一覧更新・Windowsトークン・SMBセッションを個別に記録する。"
+        "ドメイン障害時の挙動はキャッシュTTLを推測せず、DC到達可否・DNS・時刻・QTS一覧更新・Windowsトークン・SMBセッションを個別に記録する。",
+        "ADドメイン参加前後はNASとADの時刻差、NASのプライマリDNS、SRV/DNS解決、DC到達性を確認する。",
+        "認証障害の切り分けではWindows側でnltest /dsgetdc:<DomainName> /force /kdc、nslookup、klist ticketsを取得し、NAS側のログと時刻を合わせて保存する。",
+        "NTLMv2限定設定を変更する場合はKerberos利用の有無と分けて扱い、変更前後のクライアント互換性を検証する。",
+        "DC障害試験では本番データを使わず、既存SMB接続中の読み書き、新規接続、接続切断後の再接続、チケット期限後の接続を段階的に確認する。"
       ]
     }
   ],
