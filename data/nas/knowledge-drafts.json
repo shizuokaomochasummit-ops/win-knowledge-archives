@@ -1543,7 +1543,12 @@
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy",
         "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-acl",
-        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/icacls"
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/icacls",
+        "https://www.qnap.com/en/how-to/faq/article/how-do-i-check-if-my-filesfolders-have-been-accessed",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-access-log-settings-189F8A00.html",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-file-system",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/advanced-security-auditing-faq",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -1631,7 +1636,17 @@
         "Robocopyのテストは、同じテストツリーを複製して条件ごとに宛先を分離し、/COPY:DAT、/COPY:DATS、/COPYALLを比較する。先行テストのACL変更が後続条件に混入しないよう、各試験前に宛先を初期化または新規作成する。",
         "試験用ツリーには、通常許可ACE、明示的拒否ACE、継承ACE、継承を無効にしたフォルダー、所有者がコピー実行ユーザーと異なるファイルを含める。SACLはWindows側で監査ポリシーと取得権限を確認できる場合にのみ試験し、NAS側未対応なら未検証と記録する。",
         "比較項目はファイル内容/ハッシュ、属性と時刻、所有者SID、DACLのACE・継承フラグ、SACLの監査ACEに分ける。ユーザー名表示だけでなくSIDも比較し、名前解決不能なACEを消失と誤判定しない。",
-        "QNAP公式資料でRobocopyの所有者・SACL保持互換性が確認できない間は、/COPYALLを本番移行の標準指定として推奨しない。まず/COPY:DATでデータ移行の基礎を試し、ACLは/COPY:DATSの別試験、所有者/SACLは独立した未確定試験として扱う。"
+        "QNAP公式資料でRobocopyの所有者・SACL保持互換性が確認できない間は、/COPYALLを本番移行の標準指定として推奨しない。まず/COPY:DATでデータ移行の基礎を試し、ACLは/COPY:DATSの別試験、所有者/SACLは独立した未確定試験として扱う。",
+        "MicrosoftではDACLはアクセス許可/拒否を制御し、SACLはアクセス試行の監査対象を定義する。両者は同じACLでも役割が異なり、DACLを保持できてもSACL保持や監査ログ生成を意味しない。",
+        "Windowsのファイルシステム監査イベントは、対象オブジェクトに一致するSACLが設定され、かつ対象コンピューターでAudit File Systemポリシーが有効な場合に生成される。SACLだけ、または監査ポリシーだけでは完全な監査構成にならない。",
+        "QNAP公式FAQはQuLog CenterのAccess Log Settingsで監視する接続タイプを選択し、SMB等の接続経由でファイル/フォルダーにアクセスした際のログを記録できると説明する。これはQNAP側のアクセスログ機能であり、Windows SACLをNASへ移行・保存する機能と同一ではない。",
+        "QTS 5.2.x QuLog Centerのアクセスログ設定では、ログ保存先、最大エントリー数、保持期間、記録対象の接続タイプを指定する。ログ保存先の構成が必要で、暗号化ボリュームや空き容量10%未満のボリュームは保存先に選択できない。",
+        "QNAPのアクセスログはQuLog CenterのAccess Logで確認できる。アクセスされたファイル/フォルダー名をAccessed Resources欄で検索できる。ログの保持期間・最大件数・接続タイプに依存するため、監査証跡の保存要件ではログ設定も移行計画に含める。",
+        "QNAP公式FAQによるとWindows ACLはWindows File Explorerからファイル/サブフォルダー権限を設定する機能であり、Windows ACLを有効にする場合、対象ユーザー/グループに共有レベルのフルコントロール権限が必要。共有権限とファイル/フォルダーACLを分けて評価する。",
+        "QNAPのWindows ACL設定が有効で、拡張フォルダー権限が無効の場合、サブフォルダー/ファイル権限の効果はWindows File Explorer経由に限定され、FTP/AFP/File Stationでは共有レベル権限のみが適用される。Windows ACLが有効で拡張フォルダー権限も有効な場合は、他プロトコル側の権限動作もWindows ACL設定に連動する。",
+        "MicrosoftのFile Share監査はファイルシステムSACL監査とは別の監査カテゴリである。Microsoft資料では共有SACLは存在せず、File Share監査を有効にすると共有へのアクセスを監査する。ファイル/フォルダー単位のアクセス内容はAudit File SystemとSACLの組み合わせで扱う。",
+        "QNAP QuLog CenterのSMBアクセスログとWindows ServerのSecurityイベントログは、記録場所・監査条件・イベント体系が異なる。NAS移行後にWindows Server側のイベントIDやSACL監査と同じ証跡が得られると仮定しない。",
+        "QNAP公式資料から確認できるのはQuLog CenterによるNAS側アクセスログ設定・閲覧であり、Windows SACLのACEをRobocopyでNASへ書き込み、そのSACLに従ってWindows Securityログ相当を生成する互換性までは確認できない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -1661,7 +1676,13 @@
         "Get-Aclの通常表示はDACL中心であり、SACLを確認する場合は-Auditを使う。監査情報が取得できない場合は未検証とする。",
         "icacls /save・/verifyはDACLの保存/検証用として使用し、所有者・SACLの完全な検証手段と説明しない。",
         "テストは条件ごとに宛先を分離し、試験ごとに元のACL状態から開始する。前の試験結果を次の試験へ持ち越さない。",
-        "Windows側で表示されたユーザー名だけでSID一致を判断しない。所有者SIDとACEのSIDを別途比較し、解決不能SIDは保留にする。"
+        "Windows側で表示されたユーザー名だけでSID一致を判断しない。所有者SIDとACEのSIDを別途比較し、解決不能SIDは保留にする。",
+        "Windows ACL対応をSACL監査対応と同義にしない。DACL（許可/拒否）とSACL（監査条件）は別々に検証する。",
+        "Windows ServerのAudit File Systemポリシーが有効でも、QNAP NAS上のファイルアクセスがWindows Serverのローカルファイルシステム監査イベントとして自動記録されるとは説明しない。",
+        "QuLog CenterのアクセスログをWindows SACLの移行結果として扱わない。QNAP独自のNASアクセスログ機能として区別し、記録項目・保持期間・保存先を別途確認する。",
+        "QNAPのアクセスログ機能があるためSACL移行は不要、と一律に判断しない。要件がファイル操作履歴なのか、Windows SACL/監査ポリシー互換なのかを分ける。",
+        "Windows ACL利用時は共有レベルのフルコントロール権限要件を確認する。ファイル/フォルダーACLだけ設定しても共有権限が不足すれば期待したアクセスにならない。",
+        "FTP/AFP/File Stationを含む複数プロトコル利用時は、Windows ACL/拡張フォルダー権限の設定によるプロトコル差を検証し、SMBでの権限確認だけで全経路を保証しない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -1678,7 +1699,13 @@
         "Robocopy /COPYALLがNASの宛先ディレクトリACLまでどの範囲で設定・変更するか、QNAP公式の保証は未確認。",
         "QTS Windows ACLモードで、Robocopyによる明示ACE・継承ACE・継承無効状態の再現性は未確認。",
         "Robocopyの終了コードとログの組み合わせで、SMB側の一部セキュリティ情報だけ拒否されたケースを確実に識別できるかは実機検証が必要。",
-        "QNAP側でSACLが保存されない/公開されない場合、Windows監査要件をNAS側で代替する正式な機能・運用方法は別途確認が必要。"
+        "QNAP側でSACLが保存されない/公開されない場合、Windows監査要件をNAS側で代替する正式な機能・運用方法は別途確認が必要。",
+        "QTS 5.2.x QuLog CenterのSMBアクセスログが記録する操作の完全な一覧（read/write/rename/delete等）、成功/失敗の区別、ユーザーSID/アカウント情報の粒度は公式資料だけでは未確定。",
+        "QNAP QuLog CenterのアクセスログはWindows SACL ACEを評価して生成されるのか、QNAP側で独立してイベント生成するのか、製品内部実装の詳細は未確認。現時点では独立したNAS側ログ機能として扱う。",
+        "QNAP SMB共有でSACLを読み書きできる範囲、Robocopy /COPY:Uの実際の挙動、SACLを保存できるファームウェア/モデル/ドメイン条件は未確認。",
+        "QuLog CenterアクセスログとWindows Server Securityログのイベント内容・時刻精度・ユーザー識別子・保存期間を同等に扱えるかは未確認。",
+        "NAS移行要件がWindows SACL互換でなく操作履歴保存であれば、QuLog Centerのログ保持・エクスポート・Syslog転送を含む要件定義と実機確認が必要。",
+        "QuLog Centerの保存先が暗号化ボリュームまたは空き容量10%未満の場合に設定できない制約があるため、長期監査ログの容量設計と保存先の冗長化は別途検討が必要。"
       ],
       "auditedAt": "2026-12-29"
     }
