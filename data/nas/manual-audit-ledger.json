@@ -4511,7 +4511,12 @@
         "https://docs.rsyslog.com/doc/configuration/rsyslog_statistic_counter.html",
         "https://docs.rsyslog.com/doc/troubleshooting/queue_full.html",
         "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html",
-        "https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html"
+        "https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html",
+        "https://docs.rsyslog.com/doc/rainerscript/queue_parameters.html",
+        "https://docs.rsyslog.com/doc/tutorials/reliable_forwarding.html",
+        "https://restic.readthedocs.io/en/stable/045_working_with_repos.html",
+        "https://restic.readthedocs.io/en/stable/050_restore.html",
+        "https://borgbackup.readthedocs.io/en/stable/usage/check.html"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4618,7 +4623,13 @@
         "systemd serviceのRestart=on-failureは異常終了・シグナル・タイムアウト等からの自動復旧に利用できる。ただしsystemctl上でactiveのままアプリケーションが受信/保存できていない状態は、プロセス再起動だけでは検出できないため、外部からのTCP接続確認とテストメッセージの保存確認を組み合わせる。",
         "systemd timerのPersistent=trueは、停止中に少なくとも1回逃したOnCalendarジョブを起動時に追いつき実行する。複数回逃したジョブを全回数分実行する機能ではないため、バックアップ/ハッシュ処理の実行時刻・最終成功時刻・連続失敗回数を別途記録する。",
         "受信監視ではNASごとにlast-seen時刻を記録し、想定される稼働時間内に受信がない場合に警告する方法がある。ただし普段ログが発生しないNASでは誤警報になるため、定期heartbeatがNASから送信できるかを確認し、未対応なら管理対象の定期テストイベントまたはネットワーク死活監視と区別する。",
-        "バックアップ監視はジョブ終了コードだけでなく、対象ログ件数/ファイル数、転送後サイズ、SHA-256照合、保存先の最終成功時刻、定期的な復元試験を確認する。バックアップ完了表示だけでは、保存内容が読めることや復元可能性は保証されない。"
+        "バックアップ監視はジョブ終了コードだけでなく、対象ログ件数/ファイル数、転送後サイズ、SHA-256照合、保存先の最終成功時刻、定期的な復元試験を確認する。バックアップ完了表示だけでは、保存内容が読めることや復元可能性は保証されない。",
+        "rsyslogの純粋なDisk queue（queue.type=\"Disk\"）はメッセージを常時ディスクへ書く方式で、LinkedList等のdisk-assisted queueとは異なる。disk-assistedは通常メモリに保持し、高水位到達時にディスクへ退避するため、平常時のメモリ内メッセージは突然の電源断・カーネル停止・強制終了で失われ得る。queue.saveOnShutdownは正常なシャットダウン時にメモリ部分を保存する設定であり、突然の電源断には実行されない。",
+        "rsyslogのDisk queueは既定では書込みごとに管理情報を更新しない。queue.checkpointIntervalを小さくすると障害後の再処理範囲を減らせるが性能低下があり、値1は非常に遅い。queue.syncQueueFiles=onは書込みごとにfsyncを行い耐障害性を高める一方、性能コストがある。従って電源断耐性はキュー方式・チェックポイント・fsync・ストレージ装置の書込み保証を合わせて設計し、無条件のゼロ損失とは表現しない。",
+        "rsyslogのDisk queueはチャンク単位のファイルで保存され、queue.spoolDirectoryで専用ディスク等へ配置できる。queue.maxDiskSpaceを使う場合、チャンクサイズと上限の関係に注意が必要で、公式資料は少なくとも2チャンク分を確保するよう注意している。ディスク容量枯渇・キューファイル破損・スプール媒体故障は別途監視/復旧設計が必要。",
+        "rsyslogはクラシックDisk queueの破損を起動時に検出し得る。キューファイルの一部破損時に必ず全件復旧できる保証はなく、segmentedDiskのsafeモードにも破損レコードをスキップする挙動がある。キュー復旧後は受信件数・処理件数・破損/再生カウンターを照合し、欠損の可能性を記録する必要がある。",
+        "バックアップ検証ツールの例としてresticはcheckでリポジトリ構造を検査し、--read-dataで保存データ全体を読み出して検証できる。Borgもcheck --verify-dataでアーカイブデータを暗号学的に検証できるが、全データ読み込みのため時間がかかる。検査成功は実際の復元手順が成立することと同義ではないため、別の復元先へのrestore/extract試験を定期実施する。",
+        "バックアップ先が受信サーバーと同じ物理ディスク・同じ筐体だけの場合、そのディスク/筐体の故障やファイルシステム破損で本体ログとバックアップが同時に失われる。世代バックアップは別の物理媒体または別ホストに置き、少なくとも一世代は通常運用時に常時書換え可能な同一障害領域から分離する。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -4677,7 +4688,10 @@
         "ハッシュ照合は、ハッシュ一覧自体が同じ管理領域にある場合、管理者によるログとハッシュの同時改変を防げない。ハッシュ一覧を別管理主体・別媒体へ保管する。",
         "rsyslog impstatsのaction processedカウンターは、実際の出力処理が失敗したメッセージも含む。成功した保存/転送件数として単独利用せず、failed、suspended、queue size等と組み合わせる。",
         "systemd Restart=on-failureを、rsyslogが受信/保存機能を正常に提供していることの監視と同一視しない。TCP待受け・受信テスト・保存確認の外形監視が別途必要。",
-        "systemd timer Persistent=trueは停止中の全実行回数を再生する機能ではなく、逃したOnCalendarジョブが少なくとも1回あった場合に起動時に実行する機能である。"
+        "systemd timer Persistent=trueは停止中の全実行回数を再生する機能ではなく、逃したOnCalendarジョブが少なくとも1回あった場合に起動時に実行する機能である。",
+        "queue.saveOnShutdownを設定したdisk-assisted queueは、突然の電源断・カーネルクラッシュ・SIGKILLでもメモリ内メッセージが保存される、という説明は誤り。これは正常終了時の保存であり、突然停止対策には純粋なDisk queueや同期/チェックポイント設定を別途検討する。",
+        "rsyslogのDisk queueを「電源断でも絶対にログを失わない」と断定しない。checkpointIntervalとsyncQueueFilesは耐障害性と性能のトレードオフであり、ストレージ装置・ファイルシステム・媒体故障に対する独立バックアップの代替ではない。",
+        "restic/Borg等のリポジトリ整合性検査が成功しても、復元先容量・権限・文字コード・ログ検索手順まで含む運用復旧が確認されたわけではない。実際の別環境復元試験を別項目として扱う。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -4740,7 +4754,14 @@
         "受信サーバーでファイルシステム使用率・inode使用率・rsyslog queue disk usage・ログアーカイブ先使用率を監視する具体的な閾値（例: warning 75%、critical 90%）は、ログ量と保存日数の実測前には確定できない。",
         "rsyslogがactiveのまま受信不能/保存不能となるケースを外部監視で検出するためのprobe送信元、テストメッセージ識別子、保存確認方法、通知経路は未実装。",
         "バックアップジョブの通知先（メール等）、失敗時の再試行、連続失敗時のエスカレーション、復元試験の頻度は運用環境決定後に設計が必要。",
-        "QNAPからのSyslog転送停止時に、NAS側で発生したログが保持・再送されるかは未確認のまま。Linux受信側監視だけでは送信元から届かなかったイベントを復元できない。"
+        "QNAPからのSyslog転送停止時に、NAS側で発生したログが保持・再送されるかは未確認のまま。Linux受信側監視だけでは送信元から届かなかったイベントを復元できない。",
+        "QNAP QTS 5.2.xのSyslog送信元が、受信サーバー停止中に送信待ちログをローカル保持し、復旧後に再送するかは未確認。rsyslog受信側のDisk queue設定ではこの送信元側欠損を補えない。",
+        "採用するrsyslogの正確なバージョン・キュー型・queue.checkpointInterval・queue.syncQueueFiles・スプール先ファイルシステム・ストレージのキャッシュ保護条件が未決定。これらを固定した電源断/強制停止試験が必要。",
+        "キューファイル/スプール媒体の破損時に、採用バージョンでどのレコードが回収・スキップされるか、復旧後に欠損件数をどこまで定量化できるか未検証。",
+        "別媒体/別ホストのバックアップ先、保持世代数、日次/週次/月次の保持期間、暗号鍵の保管場所、バックアップ管理者と受信サーバー管理者の権限分離は未決定。",
+        "resticまたはBorgを実運用に採用するか未決定。ログ保存要件（追記性、検索速度、個別ファイル復元、Windows側閲覧、暗号鍵管理）に照らした比較と小規模復元試験が必要。",
+        "復元試験の頻度・対象世代・別ホストへの完全復元手順・件数/サイズ/SHA-256照合基準・復元所要時間の合格値が未決定。",
+        "RAID・SMART監視・ファイルシステムscrubの具体的な構成/機種は未指定。RAID冗長性をバックアップや過去世代保護と同一視しない設計が必要。"
       ],
       "auditHistory": [
         {
@@ -5389,6 +5410,57 @@
             "送信先停止でaction queueを増加させ、impstatsのsize/full/discarded/failed/suspended等の変化と通知を確認する。",
             "バックアップ先を一時的に書き込み不可にして失敗通知を確認し、復旧後にチェックサム一致と実際の復元を検証する。",
             "heartbeat未受信・NAS停止・ログ発生なしの3状態を分けて誤警報の有無を確認する。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-RECEIVER-DISK-QUEUE-AND-RESTORE-14",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.rsyslog.com/doc/concepts/queues.html",
+            "https://docs.rsyslog.com/doc/rainerscript/queue_parameters.html",
+            "https://docs.rsyslog.com/doc/tutorials/reliable_forwarding.html",
+            "https://restic.readthedocs.io/en/stable/045_working_with_repos.html",
+            "https://restic.readthedocs.io/en/stable/050_restore.html",
+            "https://borgbackup.readthedocs.io/en/stable/usage/check.html"
+          ],
+          "findings": [
+            "rsyslogの純粋なDisk queue（queue.type=\"Disk\"）はメッセージを常時ディスクへ書く方式で、LinkedList等のdisk-assisted queueとは異なる。disk-assistedは通常メモリに保持し、高水位到達時にディスクへ退避するため、平常時のメモリ内メッセージは突然の電源断・カーネル停止・強制終了で失われ得る。queue.saveOnShutdownは正常なシャットダウン時にメモリ部分を保存する設定であり、突然の電源断には実行されない。",
+            "rsyslogのDisk queueは既定では書込みごとに管理情報を更新しない。queue.checkpointIntervalを小さくすると障害後の再処理範囲を減らせるが性能低下があり、値1は非常に遅い。queue.syncQueueFiles=onは書込みごとにfsyncを行い耐障害性を高める一方、性能コストがある。従って電源断耐性はキュー方式・チェックポイント・fsync・ストレージ装置の書込み保証を合わせて設計し、無条件のゼロ損失とは表現しない。",
+            "rsyslogのDisk queueはチャンク単位のファイルで保存され、queue.spoolDirectoryで専用ディスク等へ配置できる。queue.maxDiskSpaceを使う場合、チャンクサイズと上限の関係に注意が必要で、公式資料は少なくとも2チャンク分を確保するよう注意している。ディスク容量枯渇・キューファイル破損・スプール媒体故障は別途監視/復旧設計が必要。",
+            "rsyslogはクラシックDisk queueの破損を起動時に検出し得る。キューファイルの一部破損時に必ず全件復旧できる保証はなく、segmentedDiskのsafeモードにも破損レコードをスキップする挙動がある。キュー復旧後は受信件数・処理件数・破損/再生カウンターを照合し、欠損の可能性を記録する必要がある。",
+            "バックアップ検証ツールの例としてresticはcheckでリポジトリ構造を検査し、--read-dataで保存データ全体を読み出して検証できる。Borgもcheck --verify-dataでアーカイブデータを暗号学的に検証できるが、全データ読み込みのため時間がかかる。検査成功は実際の復元手順が成立することと同義ではないため、別の復元先へのrestore/extract試験を定期実施する。",
+            "バックアップ先が受信サーバーと同じ物理ディスク・同じ筐体だけの場合、そのディスク/筐体の故障やファイルシステム破損で本体ログとバックアップが同時に失われる。世代バックアップは別の物理媒体または別ホストに置き、少なくとも一世代は通常運用時に常時書換え可能な同一障害領域から分離する。"
+          ],
+          "corrections": [
+            "queue.saveOnShutdownを設定したdisk-assisted queueは、突然の電源断・カーネルクラッシュ・SIGKILLでもメモリ内メッセージが保存される、という説明は誤り。これは正常終了時の保存であり、突然停止対策には純粋なDisk queueや同期/チェックポイント設定を別途検討する。",
+            "rsyslogのDisk queueを「電源断でも絶対にログを失わない」と断定しない。checkpointIntervalとsyncQueueFilesは耐障害性と性能のトレードオフであり、ストレージ装置・ファイルシステム・媒体故障に対する独立バックアップの代替ではない。",
+            "restic/Borg等のリポジトリ整合性検査が成功しても、復元先容量・権限・文字コード・ログ検索手順まで含む運用復旧が確認されたわけではない。実際の別環境復元試験を別項目として扱う。"
+          ],
+          "unresolvedIssues": [
+            "QNAP QTS 5.2.xのSyslog送信元が、受信サーバー停止中に送信待ちログをローカル保持し、復旧後に再送するかは未確認。rsyslog受信側のDisk queue設定ではこの送信元側欠損を補えない。",
+            "採用するrsyslogの正確なバージョン・キュー型・queue.checkpointInterval・queue.syncQueueFiles・スプール先ファイルシステム・ストレージのキャッシュ保護条件が未決定。これらを固定した電源断/強制停止試験が必要。",
+            "キューファイル/スプール媒体の破損時に、採用バージョンでどのレコードが回収・スキップされるか、復旧後に欠損件数をどこまで定量化できるか未検証。",
+            "別媒体/別ホストのバックアップ先、保持世代数、日次/週次/月次の保持期間、暗号鍵の保管場所、バックアップ管理者と受信サーバー管理者の権限分離は未決定。",
+            "resticまたはBorgを実運用に採用するか未決定。ログ保存要件（追記性、検索速度、個別ファイル復元、Windows側閲覧、暗号鍵管理）に照らした比較と小規模復元試験が必要。",
+            "復元試験の頻度・対象世代・別ホストへの完全復元手順・件数/サイズ/SHA-256照合基準・復元所要時間の合格値が未決定。",
+            "RAID・SMART監視・ファイルシステムscrubの具体的な構成/機種は未指定。RAID冗長性をバックアップや過去世代保護と同一視しない設計が必要。"
+          ],
+          "recommendations": [
+            "突然停止耐性が必要な受信キューはdisk-assistedのsaveOnShutdownだけに依存せず、純粋なDisk queue、checkpointInterval、syncQueueFilesを性能試験とセットで評価する。",
+            "rsyslogスプールをOS/ログ本体と異なる専用ボリュームへ分離し、容量・inode・I/Oエラー・キュー破損を監視する。ただし同一筐体の別ボリュームだけでは筐体故障対策にならない。",
+            "ログ本体とは別の物理媒体/別ホストへ日次バックアップし、複数世代を保持する。暗号鍵・復旧手順もバックアップ本体とは別の安全な場所で保管する。",
+            "restic check --read-dataまたはBorg check --verify-data等の全データ検査を定期実行し、別ホストへの実復元・件数・サイズ・SHA-256照合を別途行う。",
+            "停電・rsyslog強制終了・受信先満杯・スプールディスク故障・バックアップ先停止を故障注入テストし、欠損/重複/再送の実測値を監査台帳へ記録する。"
+          ],
+          "testPlan": [
+            "disk-assisted queueとpure Disk queueで同一負荷を流し、rsyslog正常停止、SIGKILL、OS強制再起動、電源断相当の各条件で再起動後の受信ID集合を比較する。",
+            "checkpointIntervalとsyncQueueFilesの組合せを変え、欠損/重複/再生件数とスループット・ディスクI/Oを測定する。",
+            "スプール領域の容量枯渇、権限拒否、読み書きI/Oエラーを模擬し、キュー停止・警告・復旧後の挙動を確認する。",
+            "別媒体のバックアップから過去世代を選び、空の別ホストへ復元し、ファイル数・総サイズ・SHA-256・ログ検索可能性を照合する。",
+            "restic check --read-dataまたはBorg check --verify-dataを実行し、検査時間・結果・失敗時の通知を記録する。修復コマンドはバックアップ取得と影響評価なしに自動実行しない。",
+            "受信サーバー本体/筐体を利用できない想定で、別ホストからログ閲覧を再開できるまでの所要時間を測定する。"
           ]
         }
       ]
