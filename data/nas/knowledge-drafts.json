@@ -1690,7 +1690,16 @@
         "https://www.qnap.com/en/how-to/faq/article/what-to-do-if-rebuilding-does-not-start-when-new-drive-plugged-in-degraded-mode",
         "https://www.qnap.com/en/how-to/faq/article/how-do-i-replace-a-faulty-disk-in-a-raid-group",
         "https://www.qnap.com/en/how-to/faq/article/preventive-disk-replacement-guide",
-        "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/storage-pool-status-4469DFB5.html"
+        "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/storage-pool-status-4469DFB5.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/disk-health-63ACC54A.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/disk-actions-3898CB6A.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/disk-statuses-A5ED039.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-en-us.pdf",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ボリュームファイルシステムのチェック-6FFF0524.html",
+        "https://www.qnap.com/en-uk/how-to/faq/article/what-does-this-log-mismatched-blocks-detected-and-fixed-imply-while-performing-raid-scrubbing",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/raid-scrubbing-0BE980D3.html",
+        "https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-AB743D00-C7FB-4C08-840F-EC583B8B0024.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-schedule-raid-scrubbing-and-avoid-conflicts-with-nas-reboots-in-the-nas"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2055,7 +2064,20 @@
         "QNAPのStorage Pool状態Warning (Degraded)は少なくとも一つのRAID groupがDegradedでスペア不足、Warning (Rebuilding)はDegraded (Rebuilding)中を示す。Storage Poolの状態と個別RAID group・個別ディスク状態を併せて確認する。",
         "停電後に複数ディスクが一時切断された場合は、実ディスク故障と区別する。ログ、ディスク認識状態、元のベイ配置、SATA接続状態を確認し、元ディスクを元の位置に戻してからRAID recoveryの適用可否を判断する。",
         "RAIDのリビルドはディスク障害に対する冗長性を回復する処理であり、ファイルシステム検査やバックアップ復元とは異なる。リビルド完了とデータ・ファイルシステムの正常性確認を別の完了条件とする。",
-        "RAID 0はディスク故障に対する冗長性を持たない。RAID 1/5/6等の許容故障数はRAIDレベルと構成によって異なり、RAID 5の1台・RAID 6の2台という例を全構成へ一般化しない。"
+        "RAID 0はディスク故障に対する冗長性を持たない。RAID 1/5/6等の許容故障数はRAIDレベルと構成によって異なり、RAID 5の1台・RAID 6の2台という例を全構成へ一般化しない。",
+        "QTS 5.2 SMART Rapid Testは電気・機械特性とディスク表面の一部を検査し約1分。Complete Testはディスク表面全体を検査し、所要時間はストレージ環境により変動する。",
+        "QTS 5.2ではSMARTのWarningはSMARTエラー検出を示し、完全SMARTテストとディスクスキャンを実施するよう案内される。Health Status ErrorはI/Oエラー検出であり、ディスクを直ちに交換するよう案内される。",
+        "QTS 5.2のScan for Bad Blocksは個別ディスクに対して実行し、WarningまたはErrorへ変化した場合の実行が推奨される。QTSが不良ブロックを検出しなければディスク状態がReadyへ戻る場合がある。不良ブロック数はDisk Health Summaryで確認する。",
+        "QTS 5.2のRAID ScrubbingはRAID 5/6のセクターをスキャンし、検出エラーの自動修復を試みる。実行可能なRAID groupの状態はReadyであり、Scrubbing中は読み書き速度が低下する。",
+        "QNAPはRAID Scrubbingを少なくとも月1回実行することを推奨している。低利用時間帯にスケジュールすることが望ましい。",
+        "QNAPのRAID Resync PriorityはRebuild、Migration、Scrubbing、Syncの処理速度に影響する。Service FirstはNAS性能優先で処理を低速化し、Resync Firstは処理速度を上げる一方、NAS利用時の性能低下が大きくなる。",
+        "QNAPの「mismatched blocks detected and fixed」はRAID 5/6スクラブでパリティ計算と一致しないデータブロックを検出し、自動修復したログである。原因候補には予期しない電源断、書き込み未完了、強制再起動、キャッシュ、ディスク劣化がある。",
+        "QNAPはmismatched blocks detected and fixedのログが出た場合、対象RAID groupの全ディスクのSMART状態を確認し、全ディスクでComplete SMART Testを実施し、今後のスクラブで再発するか監視し、重要データをバックアップするよう推奨する。",
+        "QNAP公式資料は、スクラブ中の読み書き性能低下を警告している。QuTS heroのPool Scrubbingでは大規模プールで長時間化し、予定された再起動/シャットダウンにより中断すると最初から再実行が必要になると説明される。この中断動作をQTS RAID Scrubbingへそのまま一般化しない。",
+        "QTSのディスク状態にはRebuilding、Bad blocks scanning等があり、処理中状態を区別して表示する。再構築と不良ブロックスキャンを同時に走らせてよいという保証は今回確認できていない。",
+        "RAID ScrubbingはRAID 5/6向けのパリティ整合性検査であり、SMART Complete Testや個別ディスクBad Block Scan、ボリュームFile System Checkとは検査対象が異なる。",
+        "QTS File System Checkはボリュームをアンマウントし、検査中はアクセス不能となる。ボリューム容量によっては長時間を要するため、業務停止時間を確保して実施する。",
+        "QNAPの資料ではRAID再構築直後にSMART Complete Test、Bad Block Scan、RAID Scrubbing、File System Checkを必ずこの順で連続実行するという一律手順は確認できない。状態・ログ・検査目的に応じて順序と実施対象を決める必要がある。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2210,7 +2232,15 @@
         "Rebuilding中に別ディスクを取り外す、NASを再起動する、電源を切る操作を通常のトラブルシューティング手順に含めない。",
         "交換ディスクは容量だけでなくNAS互換性・インターフェース・SMART・異常ブロック状態も確認する。新しいディスクを認識しただけで再構築開始と判断しない。",
         "RAID再構築完了をファイルシステム正常・バックアップ正常の証明として扱わず、各レイヤーを別々に確認する。",
-        "Not active/Inactiveでデータアクセス不能の場合、Degraded向けの通常交換手順をそのまま適用しない。バックアップ・QNAPサポート・データ復旧の判断を先行する。"
+        "Not active/Inactiveでデータアクセス不能の場合、Degraded向けの通常交換手順をそのまま適用しない。バックアップ・QNAPサポート・データ復旧の判断を先行する。",
+        "SMART Rapid Test、SMART Complete Test、Bad Block Scan、RAID Scrubbing、File System Checkを同じ「ディスク検査」とまとめない。検査対象と対象範囲を分けて記録する。",
+        "SMART WarningではComplete Testとディスクスキャンを実施し、I/O Errorを示すHealth Status Errorは直ちに交換判断とする。WarningとErrorを同じ扱いにしない。",
+        "Bad Block ScanはQNAPがWarning/Error時に推奨する個別ディスク検査として扱い、全ディスクへの無条件一斉実行を標準手順にしない。",
+        "RAID ScrubbingはRAID 5/6でRAID groupがReadyのときに行う。Rebuilding中に実行可能と推定しない。",
+        "RAID Scrubbingの月1回推奨は定期保守の目安であり、再構築直後に即時実行するようQNAPが必須指定した手順ではない。",
+        "mismatched blocks detected and fixedは自動修復ログとして記録するが、原因解消・全ディスク健全性の保証として扱わない。SMART Complete Test、再発監視、バックアップを追加する。",
+        "QuTS hero Pool Scrubbingの中断・再起動挙動を、QTS RAID Scrubbingの仕様として転用しない。",
+        "File System Checkはボリュームをアンマウントするため、RAIDスクラブやSMART検査と同時実行を前提にせず、業務停止とバックアップを確保する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2450,7 +2480,17 @@
         "交換ディスクをSpareとして割り当てる操作がQTS 5.2と対象TS-3030モデルで同じメニュー・条件で利用できるか確認する。",
         "RAID再構築中のSMB/iSCSI/バックアップジョブの継続可否と性能低下、タイムアウト、アプリケーション整合性への影響を確認する。",
         "リビルド完了後のRAID scrub、SMART extended test、bad block scanの実行順・推奨時期・業務負荷への影響を対象モデルで確認する。",
-        "RAIDの状態がReadyへ戻った後、ボリューム・ファイルシステム・スナップショット・共有フォルダー・LUNの正常性を自動判定する監視方法を確定する。"
+        "RAIDの状態がReadyへ戻った後、ボリューム・ファイルシステム・スナップショット・共有フォルダー・LUNの正常性を自動判定する監視方法を確定する。",
+        "対象TS-3030の正確な型番・QTS版・RAIDレベルでSMART Complete TestとBad Block Scanの同時実行制限、RAID rebuildとの競合を確認する。",
+        "QTS 5.2のRAID Scrubbingが再構築完了直後に実行可能となる厳密な状態遷移と、Ready判定の対象範囲を実機で確認する。",
+        "QTS 5.2のRAID Scrubbingが停電・NAS再起動で中断した場合の再開位置、最初からの再実行、ログ・通知の挙動を確認する。",
+        "QTS 5.2でmismatched blocks detected and fixedが連続発生した場合の閾値、イベント重大度、通知先、サポートへ連絡する基準を確認する。",
+        "Bad Block Scanで不良ブロックが検出された場合のSMART属性・再配置セクター・保留セクターとの対応、および交換判断基準をディスクメーカー別に確認する。",
+        "RAID Scrubbingで修復されたデータブロックがどのコピー/パリティから復元されたか、修復前後のファイル単位整合性を検証できるか確認する。",
+        "QTSのRAID Resync Priorityの設定場所とQTS 5.2での具体的な性能影響・既定値を対象モデルで確認する。",
+        "File System CheckとRAID Scrubbingの推奨実施順序、同時実行の可否、スナップショットや共有アクセスへの影響を対象QTS版で確認する。",
+        "RAID scrub、SMART Complete Test、Bad Block Scanの結果をQuLog CenterやNotification Centerから外部Syslogへ送れるイベント名・ログ項目を確認する。",
+        "RAID再構築完了後に全ディスクの健全性、RAID group Ready、ボリューム、ファイルシステム、バックアップを一連の復旧判定として自動監視する方法を確定する。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -3541,6 +3581,35 @@
             "Not active/Read-Onlyの場合は通常のDegraded手順を適用せず、書き込みを避け、バックアップとサポート対応を優先する。",
             "RAID Ready復帰後にファイルシステム、ボリューム、共有、iSCSI、スナップショット、バックアップを別々に検証する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-POST-REBUILD-DISK-HEALTH-36",
+          "date": "2026-12-29",
+          "auditType": "RAID再構築後のSMART・不良ブロック・RAIDスクラブ・FS検査監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/disk-health-63ACC54A.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/disk-actions-3898CB6A.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/disk-statuses-A5ED039.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-en-us.pdf",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ボリュームファイルシステムのチェック-6FFF0524.html",
+            "https://www.qnap.com/en-uk/how-to/faq/article/what-does-this-log-mismatched-blocks-detected-and-fixed-imply-while-performing-raid-scrubbing",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/raid-scrubbing-0BE980D3.html",
+            "https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-AB743D00-C7FB-4C08-840F-EC583B8B0024.html",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-schedule-raid-scrubbing-and-avoid-conflicts-with-nas-reboots-in-the-nas"
+          ],
+          "findings": 13,
+          "corrections": 8,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "再構築完了後はRAID group Ready、各ディスクGood、Storage Pool/Volume正常を確認し、まずバックアップ状態を確認する。",
+            "各ディスクのSMART Summaryと属性を確認し、WarningがあるディスクはComplete SMART TestとBad Block Scanを実施する。I/O Errorは交換判断を優先する。",
+            "Bad Block Scanは対象ディスクのWarning/Errorに対して実行し、結果と不良ブロック数を記録する。",
+            "RAID 5/6のRAID ScrubbingはReady状態で実施し、月1回程度を基本に低利用時間帯へスケジュールする。",
+            "Scrubbingでmismatched blocks detected and fixedが出た場合は、全メンバーディスクのSMART Complete Test、再発監視、バックアップを行う。",
+            "File System Checkは必要性を確認して保守時間に実施する。ボリュームがアンマウントされるため、共有・iSCSI・アプリケーションの停止を計画する。",
+            "再構築、SMART、Bad Block Scan、Scrubbing、File System Checkを重ねず、状態・負荷・目的に応じて一つずつ実施し、開始/終了時刻と結果を監査ログに残す。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -3621,7 +3690,14 @@
         "Rebuilding中は他ディスクを抜かず、NASを再起動・電源断せず、進捗・温度・SMART・I/Oエラーを監視する。",
         "Error/Inactiveでは元のディスクを元のベイへ戻す必要があるかを確認し、実ディスク故障と一時接続断を区別する。",
         "Not active/Read-Onlyの場合は通常のDegraded手順を適用せず、書き込みを避け、バックアップとサポート対応を優先する。",
-        "RAID Ready復帰後にファイルシステム、ボリューム、共有、iSCSI、スナップショット、バックアップを別々に検証する。"
+        "RAID Ready復帰後にファイルシステム、ボリューム、共有、iSCSI、スナップショット、バックアップを別々に検証する。",
+        "再構築完了後はRAID group Ready、各ディスクGood、Storage Pool/Volume正常を確認し、まずバックアップ状態を確認する。",
+        "各ディスクのSMART Summaryと属性を確認し、WarningがあるディスクはComplete SMART TestとBad Block Scanを実施する。I/O Errorは交換判断を優先する。",
+        "Bad Block Scanは対象ディスクのWarning/Errorに対して実行し、結果と不良ブロック数を記録する。",
+        "RAID 5/6のRAID ScrubbingはReady状態で実施し、月1回程度を基本に低利用時間帯へスケジュールする。",
+        "Scrubbingでmismatched blocks detected and fixedが出た場合は、全メンバーディスクのSMART Complete Test、再発監視、バックアップを行う。",
+        "File System Checkは必要性を確認して保守時間に実施する。ボリュームがアンマウントされるため、共有・iSCSI・アプリケーションの停止を計画する。",
+        "再構築、SMART、Bad Block Scan、Scrubbing、File System Checkを重ねず、状態・負荷・目的に応じて一つずつ実施し、開始/終了時刻と結果を監査ログに残す。"
       ]
     }
   ],
