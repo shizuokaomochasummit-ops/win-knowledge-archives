@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 15,
+  "ledgerVersion": 16,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4776,7 +4776,10 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-users-6EF4B88D.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/delegated-administration-87EDB7A6.html",
         "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service",
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-domain-join-troubleshooting-guidance"
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-domain-join-troubleshooting-guidance",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job",
+        "https://www.qnap.com/en/how-to/faq/article/what-does-it-mean-when-an-hbs-job-is-completed-with-warning",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/data-integrity-check-71CA59DE.html"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5432,7 +5435,18 @@
         "QTS 5.2のBackup Management役割はHBS/Hyper Data Protectorを使用でき、Shared Folder Management権限も含む。Backup Operation役割はバックアップタスクの監視・管理・実行を支援するが、既存バックアップデータの上書き・削除はできず、同じく共有フォルダー管理権限を含む。",
         "QNAPは非管理者の委任役割について、割り当てられた権限の範囲内でのみ権限付与・変更が可能で、管理者グループ管理や自身のアカウント設定変更などに制限があると説明する。",
         "MicrosoftはWindows Time ServiceがAD DS認証、特にKerberos V5認証に重要であると説明する。QNAPの時刻差条件と合わせ、復元後の時刻同期をドメイン認証確認の前提に含める。",
-        "Microsoftのドメイン参加トラブルシューティングも、DNS設定・DNSレコード・ドメインコントローラーの名前解決を主要な確認項目としている。"
+        "Microsoftのドメイン参加トラブルシューティングも、DNS設定・DNSレコード・ドメインコントローラーの名前解決を主要な確認項目としている。",
+        "HBS 3のジョブオプションには接続タイムアウト、再試行回数、再試行間隔、スキップファイル上限、同時処理数、ジョブ実行タイムアウトがあり、転送障害時の挙動に影響する。",
+        "「Restart after abnormal termination」は実行中に異常終了したジョブを再起動する設定。ただし、転送バイト位置からの完全な再開を保証する説明ではない。",
+        "QNAP公式FAQ（2026-11-06更新）は、送信元が失敗表示なのに再実行できず、宛先の受信ジョブが停止状態のまま残り、後続スケジュールを妨げる障害を説明している。",
+        "同FAQでは宛先HBS 3の受信ジョブで「Clear Records」を実行し、送信元NASから「Run Now」で再実行する。Clear Recordsは受信済みバックアップデータを削除しない。",
+        "FAQは次回バックアップがジョブ設定に従って「resume or compare changes」と説明するが、どの条件で再開/変更比較になるかは公開資料から確定できない。",
+        "復元ジョブの競合方針はRename local files、Replace local files、Skip files。再実行時の重複・上書きリスクは選択方針に左右される。",
+        "スキップファイル上限超過ではリアルタイムジョブが警告状態、スケジュールジョブが停止/一時停止となる設定がある。警告付き完了では一部ファイルが未転送・不完全な可能性がある。",
+        "QNAPはJob HistoryのFile HistoryをCSV出力し、ファイル名・サイズ・状態・理由・日時を確認する手順を示す。履歴保持設定によっては転送済みファイル記録を保存しない。",
+        "HBS 3のData Integrity CheckにはQuick CheckとContent Checkがあり、存在・サイズ・更新時刻・ハッシュ値等を比較する。Content Checkはジョブ設定で有効化が必要で、時間とシステム資源を要する。",
+        "バックアップ版管理を有効にしている場合、復元ジョブで過去のバックアップバージョンを選択できる。版管理が無効なら過去版選択はできない。",
+        "バックアップジョブ再リンクは、移動したバックアップデータや削除されたジョブを再接続する機能であり、通常の障害後再実行とは別の復旧操作である。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5743,7 +5757,11 @@
         "「NAS復元後はADユーザーが自動的に使える」とする説明は不正確。NASが正しいADドメインへ参加し、DNS・時刻・DC接続が成立し、ドメインユーザー/グループが認識されていることを確認する。",
         "「LDAPの接続先IPだけ戻せば認証が復旧する」とする説明は不正確。Base DN、Users/Group Base DN、通信保護方式、認証許可設定なども照合対象となる。",
         "「Backup Operationはバックアップ管理者と同じ権限」とする説明は不正確。既存バックアップデータの上書き・削除が制限される。Backup Managementと役割を区別する。",
-        "「HBSジョブの接続資格情報とQTS委任役割は同一の権限設定」とする説明は不正確。委任役割はQTSの管理操作範囲を定義する。個別ジョブの保存資格情報・接続先アクセス権との対応は別途確認が必要。"
+        "「HBSジョブの接続資格情報とQTS委任役割は同一の権限設定」とする説明は不正確。委任役割はQTSの管理操作範囲を定義する。個別ジョブの保存資格情報・接続先アクセス権との対応は別途確認が必要。",
+        "異常終了後の再起動を、転送バイト位置からの完全な再開保証と説明しない。公式資料が明示するのはジョブ再起動である。",
+        "Clear Recordsは受信ジョブの設定・記録・バックグラウンドタスクを消すが、受信済みバックアップデータは削除しない。",
+        "警告付き完了を無条件に成功扱いしない。File History CSVでスキップ/未完了ファイルと理由を確認する。",
+        "再実行時に重複ファイルが自動的に安全処理されると断定しない。復元先とRename/Replace/Skipの方針を確認する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -6255,7 +6273,17 @@
         "HBS 3ジョブに保存された接続先資格情報の暗号化・バックアップ/復元後の保持・資格情報変更後の再入力要否は対象版で未確認。",
         "HBSの実行ユーザーに必要な共有フォルダー権限、ACL変更権限、リモートNAS側権限がジョブ種別ごとにどう異なるか未確認。",
         "QTSの委任役割CSVをNAS設定復旧の一部として安全に戻せる条件、復元先ユーザー/グループIDの差異がある場合の挙動は実機検証が必要。",
-        "AD参加前の時刻差5分条件はQNAP公式に明記されるが、復元後の運用中に許容される継続的な時刻ずれの上限は今回の資料から確定できない。"
+        "AD参加前の時刻差5分条件はQNAP公式に明記されるが、復元後の運用中に許容される継続的な時刻ずれの上限は今回の資料から確定できない。",
+        "TS-3030/QTS 5.2で異常終了後の自動再起動がどの状態・エラーで発動するか未検証。",
+        "大容量ファイル、小ファイル群、ACL/メタデータ転送中の切断時に、再開単位がファイル/チャンクのどちらか未確認。",
+        "NAS再起動、HBSアプリ再起動、WAN断、容量不足、資格情報失効時の再試行・タイムアウトの相互作用が未検証。",
+        "Clear Records後にresumeとcompare changesのどちらになる条件、および既受信データの整合性確認範囲は未確認。",
+        "部分転送ファイルや一時ファイルの扱い、再実行時の再利用/上書き/削除の挙動は不明。",
+        "復元のRename/Replace/Skip各方針でACL・拡張属性・既存ファイルに生じる差異はTS-3030実機未検証。",
+        "File Historyの保存期間・最大実行回数・転送済み記録を無効にする設定が障害解析証跡に与える影響は運用未確定。",
+        "Quick Check/Content Checkが対象NASバックアップ形式・QuDedup条件で復元後の完全性をどこまで保証するか未確認。",
+        "スキップ上限超過後のスケジュールジョブが自動再開するか手動介入を要するか対象版で未確認。",
+        "Run Nowとスケジュール実行が重なった場合の排他制御・二重実行防止は公開資料から確定できない。"
       ],
       "auditHistory": [
         {
@@ -8578,6 +8606,33 @@
             "HBSジョブごとに接続先資格情報の有効性、読み取り/書き込み/削除権限、ジョブ実行・復元操作の可否を隔離先で試験する。",
             "ドメイン再接続後にSMBで読み取り・作成・更新・名前変更・削除を試し、ACLのSID解決と実効権限を確認してから本番共有を再開する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS-RETRY-PARTIAL-TRANSFER-66",
+          "date": "2026-12-29",
+          "auditType": "HBS 3ジョブ失敗後の再試行・異常終了後の再起動・部分転送・重複処理",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job",
+            "https://www.qnap.com/en/how-to/faq/article/what-does-it-mean-when-an-hbs-job-is-completed-with-warning",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-destination-CFAEE27B.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-backup-job-23764430.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/data-integrity-check-71CA59DE.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/relinking-a-backup-job-AE21317B.html"
+          ],
+          "findings": 11,
+          "corrections": 4,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "Retries、Retry intervals、Connection timeout、Job execution timeout、Restart after abnormal termination、Skipped file limitをジョブごとに記録する。",
+            "NAS間転送停止時は送信元だけでなく宛先Incoming Jobの残留状態も確認する。",
+            "公式FAQの条件に該当する場合は、宛先のClear Records前にログ・データを保全し、受信済みデータが残ることを確認して送信元からRun Nowする。",
+            "警告付き完了・スキップ発生時はFile History CSVを保存し、ファイル名・サイズ・状態・理由・日時を確認する。",
+            "復元再実行前にRename/Replace/Skipの競合方針と復元先を確認し、重要データは隔離先へ復元して差分比較する。",
+            "ネットワーク断・宛先再起動・容量不足・資格情報失効を個別に試験し、ジョブ状態・再試行回数・再開結果・ファイル数を記録する。",
+            "Quick Checkを定期実行し、必要なジョブではContent Checkを有効化する。負荷と所要時間を考慮する。",
+            "File Historyの保存期間・最大実行回数・転送済みファイル記録の有無を設定し、障害時にCSV証跡を取得できるようにする。"
+          ]
         }
       ],
       "recommendations": [
@@ -8826,7 +8881,15 @@
         "QTS委任役割はPermission Viewerで棚卸しし、設定をCSVエクスポートして保管する。Backup OperationとBackup Managementを用途に応じて分ける。",
         "バックアップ運用アカウントには必要最小限の役割を付与し、既存バックアップの上書き・削除を許さない運用ではBackup Operationの制限を考慮する。",
         "HBSジョブごとに接続先資格情報の有効性、読み取り/書き込み/削除権限、ジョブ実行・復元操作の可否を隔離先で試験する。",
-        "ドメイン再接続後にSMBで読み取り・作成・更新・名前変更・削除を試し、ACLのSID解決と実効権限を確認してから本番共有を再開する。"
+        "ドメイン再接続後にSMBで読み取り・作成・更新・名前変更・削除を試し、ACLのSID解決と実効権限を確認してから本番共有を再開する。",
+        "Retries、Retry intervals、Connection timeout、Job execution timeout、Restart after abnormal termination、Skipped file limitをジョブごとに記録する。",
+        "NAS間転送停止時は送信元だけでなく宛先Incoming Jobの残留状態も確認する。",
+        "公式FAQの条件に該当する場合は、宛先のClear Records前にログ・データを保全し、受信済みデータが残ることを確認して送信元からRun Nowする。",
+        "警告付き完了・スキップ発生時はFile History CSVを保存し、ファイル名・サイズ・状態・理由・日時を確認する。",
+        "復元再実行前にRename/Replace/Skipの競合方針と復元先を確認し、重要データは隔離先へ復元して差分比較する。",
+        "ネットワーク断・宛先再起動・容量不足・資格情報失効を個別に試験し、ジョブ状態・再試行回数・再開結果・ファイル数を記録する。",
+        "Quick Checkを定期実行し、必要なジョブではContent Checkを有効化する。負荷と所要時間を考慮する。",
+        "File Historyの保存期間・最大実行回数・転送済みファイル記録の有無を設定し、障害時にCSV証跡を取得できるようにする。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
