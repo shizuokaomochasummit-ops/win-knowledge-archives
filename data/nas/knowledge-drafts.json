@@ -1539,7 +1539,9 @@
         "https://www.qnap.com/en/how-to/faq/article/how-do-i-set-up-shared-folders-and-the-permission-on-the-nas-running-qts",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/permissions-on-copying-moving-files",
         "https://learn.microsoft.com/en-us/windows/desktop/FileIO/file-security-and-access-rights",
-        "https://learn.microsoft.com/en-us/windows/win32/api/bits2_0/nf-bits2_0-ibackgroundcopyjob3-setfileaclflags"
+        "https://learn.microsoft.com/en-us/windows/win32/api/bits2_0/nf-bits2_0-ibackgroundcopyjob3-setfileaclflags",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy",
+        "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -1606,7 +1608,16 @@
         "QNAPの説明ではWindows ACLのみ有効で拡張フォルダー権限が無効の場合、Windows Explorer経由のアクセスではファイル/サブフォルダーACLが作用する一方、FTP/AFP/File Stationでは共有レベル権限のみが適用される構成がある。",
         "Windows ACLと拡張フォルダー権限を両方有効にした場合、NAS UIから拡張フォルダー権限を設定できず、AFP/File Station/FTPの権限表示・動作もWindows ACL設定に追従する。",
         "QNAP File Stationの「SMBファイル属性を常に保持」は、SMB属性の保持設定として案内されている。Windows ACLの保持・SIDの解決・UID/GIDの一致を保証する機能として扱わない。",
-        "Microsoft BITSのSMB転送APIには、所有者・グループ・DACL・SACLを保持する個別フラグがある。これはBITSアプリケーションが明示的に指定するAPI機能であり、通常のExplorerコピーや一般的なSMBコピーが同じ保持動作をする証拠ではない。"
+        "Microsoft BITSのSMB転送APIには、所有者・グループ・DACL・SACLを保持する個別フラグがある。これはBITSアプリケーションが明示的に指定するAPI機能であり、通常のExplorerコピーや一般的なSMBコピーが同じ保持動作をする証拠ではない。",
+        "Microsoft公式Robocopy仕様では/COPYの既定値はDATであり、ファイルデータ・属性・タイムスタンプをコピーする。既定のままではNTFS ACL・所有者情報・監査情報はコピー対象に含まれない。",
+        "Robocopyの/COPY:SはファイルACL（DACL）を対象とし、/COPY:Oは所有者情報、/COPY:Uは監査情報（SACL）を対象とする。/COPYALLはDATSOUであり、データ・属性・時刻・ACL・所有者・監査情報の全項目を要求する。",
+        "Robocopyの/SECは/COPY:DATS相当であり、ACLは含むが所有者(O)と監査情報(U)は含まない。/COPYALLと同等ではない。",
+        "Robocopyの/SECFIXは、コピーをスキップしたファイルを含めてセキュリティ情報を修正する指定。Microsoftは/SECFIXと併用するセキュリティ種別として/COPYALL、/COPY:O、/COPY:S、/COPY:U、/SECを列挙している。",
+        "Robocopyの/Bはバックアップモードで、通常のACLによって拒否されるアクセスを迂回してファイルを読み取るためのモード。/ZBは再開可能モードで開始し、アクセス拒否時にバックアップモードへ切り替える。これらはコピー先NASに所有者・SACLを書き込めることを保証するものではない。",
+        "Robocopyの/DCOPYはディレクトリ側の属性を指定し、既定値はDA。/COPYはファイル側のメタデータ指定であり、ファイルの/COPYALLだけでディレクトリ拡張属性(EA)まで含むとは限らない。Microsoftは/DCOPY:Eを別指定として説明し、/COPYALLには含まれないと明記する。",
+        "QTS 5.2.xのWindows ACLサポートは、Windowsエクスプローラーからフォルダー/サブフォルダー権限を設定する機能として説明される。QNAP公式資料はRobocopyの/COPYALLやSACL/所有者情報のNAS SMB宛て保持を保証していない。",
+        "QTS 5.2.xでは拡張フォルダー権限とWindows ACLが別設定として存在する。Robocopy移行前に宛先共有のACL方式を確認し、共有レベル権限とファイル/フォルダーACLを分けてテストする必要がある。",
+        "Microsoft日本語版Robocopyページの/SEC説明は英語版のDATS相当という記述と食い違い、DAT相当と記載されている。監査では英語版Microsoft Learnの明示的なDATS定義を採用し、日本語ページの記述不整合として記録する。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -1624,14 +1635,24 @@
         "Windows ExplorerでコピーすればNAS ACLが必ず保持される、または必ず宛先ACLへ置き換わる、と一律に断定しない。NASのSMB実装、QTS ACLモード、コピー元/先、同一/別ボリューム条件を明記する。",
         "Windows ACLを使用する共有では共有レベル権限とファイル/フォルダーACLを別々に監査する。",
         "Windows ACLのみの構成では、SMB以外のFile Station/FTP/AFPアクセスで同じ細粒度ACLが効くと想定しない。QTS設定に応じたプロトコル別テストを行う。",
-        "BITSのACL保持API仕様を一般的なSMBクライアントの挙動に拡張解釈しない。"
+        "BITSのACL保持API仕様を一般的なSMBクライアントの挙動に拡張解釈しない。",
+        "Robocopyの既定値を/COPYALLと誤記しない。既定値は/COPY:DATであり、ACL・所有者・監査情報を含まない。",
+        "/SECを所有者・監査情報まで含む指定として扱わない。/SECはDATS相当、/COPYALLはDATSOU相当として区別する。",
+        "/Bまたは/ZBを使えばコピー先のACL・所有者・SACLも保持できる、と説明しない。これらは主に読み取り側のバックアップモード/再開動作であり、宛先NASのセキュリティ記述子受け入れ能力とは別問題。",
+        "/SECFIXは単独で万能な修復指定ではない。Microsoftが指定する/COPY系セキュリティフラグと併用し、対象情報を明示する。",
+        "Robocopy /COPYALLをQNAP SMB宛てに使う場合、Windows ACLモード、接続ユーザー権限、所有者/SACL設定権限、SID/ドメイン整合、NAS側サポートを事前確認し、試験共有で結果を検証する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
         "同じNAS内の共有間移動と異なるNASへのコピーで、SMBサーバーが保持するACL・所有者・拡張属性の動作差をQTSバージョン別に確認する必要がある。",
         "ローカルNASアカウントSIDとADドメインSIDが移行先で変わる場合、既存ACLのSID解決・表示・再マッピングをどのQNAPツールで安全に行うか未確認。",
         "QNAP File Stationの「SMBファイル属性を常に保持」が保持する属性の完全な内訳と、ACL/所有者/代替データストリーム/拡張属性との関係は追加確認が必要。",
-        "Robocopy等のWindowsコピー手段をNAS間移行に使用する場合、/COPY、/SEC、/SECFIX、/B、/ZB等の指定とQTSのACLモード・必要権限の互換性を実機検証する必要がある。"
+        "Robocopy等のWindowsコピー手段をNAS間移行に使用する場合、/COPY、/SEC、/SECFIX、/B、/ZB等の指定とQTSのACLモード・必要権限の互換性を実機検証する必要がある。",
+        "Robocopy /COPY:S/O/Uおよび/COPYALLをQTS 5.2.x SMB共有へ実行した場合、DACL・所有者SID・SACLがそれぞれ成功/拒否/変換される条件を示すQNAP公式互換表は未確認。",
+        "QTS Windows ACLの有効/無効、拡張フォルダー権限との組み合わせ、ローカルユーザー/ADユーザーの各条件で、Robocopyの所有者・監査情報書き込みに必要なNAS側権限は未確認。",
+        "Robocopy /Bおよび/ZBのバックアップモードがQNAP SMBサーバーに対してどの認証・特権として扱われるか、QTSバージョン別の公式説明は未確認。",
+        "Windows SIDとQNAPローカルユーザー/AD SIDの対応が異なる場合、Robocopyでコピーされた所有者・ACEがQTS上でどのように表示/解決されるか未確認。",
+        "QNAP NASを宛先にしたRobocopyの実機検証（/COPY:DAT、/COPY:DATS、/COPYALL、/SECFIX、/B、/ZB）を、明示ACE・継承ACE・所有者・SACLのテストファイルで実施する必要がある。"
       ],
       "auditedAt": "2026-12-29"
     }
