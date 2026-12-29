@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-29",
-  "count": 24,
+  "count": 25,
   "notice": "自動生成された確認用下書きです。正式ナレッジには自動登録されません。全件、内容・出典・機種範囲・重複を手動監査してから正式登録してください。",
   "excluded": {
     "excluded_classification": 0,
@@ -368,37 +368,39 @@
     {
       "id": "NAS-RESEARCH-20261228-ASU-001",
       "type": "nas_issue",
-      "title": "ASUSTOR：Volume Degraded と Dr. ASUSTOR Health Record の診断",
+      "title": "ASUSTOR：Volume Degraded の原因切り分けとRAID再構築",
       "code": "Volume Degraded",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "Volume DegradedはHDD故障、ドライブ切断/装着不良、不良セクター・I/Oエラー、RAID再構築の中断/失敗など複数要因で発生する。",
-      "cause": "ディスク単体の故障に限らず、接続・セクター/I/O・再構築中断などが候補。Health RecordにはSystem events、Kernel messages、Basic settingsが含まれる。",
-      "solution": "Storage ManagerのVolumeと各Drive状態、発生時刻、交換/再構築履歴を照合し、Health RecordのSystem eventsとKernel messagesを時刻で確認する。Degraded表示だけでディスク交換を確定しない。",
+      "description": "ASUSTOR NASのVolumeがDegradedとなる状態。公式FAQはHDD故障、ドライブ切断・装着不良、不良セクター/読み書きエラー、RAID再構築の中断・失敗を原因候補として挙げる。",
+      "cause": "単一のHDD故障だけでなく、ドライブの接続不良、セクター/読み書きエラー、RAID再構築の中断または失敗でも発生する。Volume Degraded表示だけで故障ドライブを断定しない。",
+      "solution": "ADM > Storage Manager > VolumeでVolume状態と各ドライブを確認し、イベント・SMART・再構築履歴を照合する。交換が必要な場合は機種のホットスワップ対応を確認し、一度に1台だけ交換する。対応するRAID構成であれば新しいドライブ検出後に同期/再構築が開始される。",
       "steps": [
-        "ADMのVolume状態と各ドライブ状態を確認する。",
-        "イベント発生時刻、再構築履歴、SMART/I/O情報を記録する。",
-        "Health Recordを取得し、System eventsとKernel messagesを時刻で照合する。",
-        "複数ドライブ異常やデータ読取不能時は交換・再構築を自己判断で繰り返さずサポートへ相談する。"
+        "ADM版、NAS型番、RAIDレベル、Volume状態、発生時刻を記録する。",
+        "ADM > Storage Manager > VolumeでDegraded表示と各ドライブの状態を確認する。",
+        "ドライブの切断/装着状態、SMART、セクター/読み書きエラー、RAID再構築の中断履歴を照合する。",
+        "Volumeがまだアクセス可能なら、交換や再構築の前に重要データをバックアップする。",
+        "交換する場合は対象NAS型番のホットスワップ対応を確認し、非対応機種は電源を切ってから作業する。",
+        "ドライブは一度に1台だけ交換し、同期/再構築完了後に次の作業を行う。",
+        "複数ドライブ異常、Volumeアクセス不能、再構築が開始しない場合は追加操作を止め、ASUSTORサポートへ相談する。"
       ],
-      "status": "未確認",
-      "resolution": "",
+      "status": "監査合格・正式登録候補",
+      "resolution": "ASUSTOR公式FAQの原因候補と公式Collegeのドライブ交換手順を確認。個別機器での原因確定はStorage Manager・ログ・SMART診断が必要。",
       "resolutionCodes": [],
       "windows": [],
       "server": [],
       "manufacturer": "ASUSTOR",
       "sourceType": "manufacturer_official",
-      "sourceLabel": "メーカー公式（Microsoft含む）",
+      "sourceLabel": "ASUSTOR公式FAQ / ASUSTOR College",
       "sourceUrl": "https://www.asustor.com/en-gb/knowledge/detail/?group_id=1503&id=",
       "sourceUrls": [
-        "https://www.asustor.com/en-gb/knowledge/detail?group_id=1503&id=",
-        "https://www.asustor.com/en/knowledge/detail?group_id=619&id=6",
-        "https://support.asustor.com/knowledgebase.php?article=21"
+        "https://www.asustor.com/en-gb/knowledge/detail/?group_id=1503&id=",
+        "https://www.asustor.com/en/online/college_topic?topic=352"
       ],
-      "reliability": "official_source_checked",
-      "verificationStatus": "unverified",
-      "reviewStatus": "要追加確認",
-      "manualAuditStatus": "手動監査済み・要追加確認",
+      "reliability": "official_vendor_document",
+      "verificationStatus": "verified_by_official_document",
+      "reviewStatus": "正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "NAS",
         "調査済み",
@@ -408,35 +410,44 @@
       "candidateCategory": "nas",
       "category": "nas",
       "modelScope": [
-        "ASUSTOR ADM対応機種"
+        "ASUSTOR NAS（ADM対応機種。交換・再構築操作は対象機種のホットスワップ対応とADM版を確認）"
       ],
-      "statusClass": "diagnostic_state",
-      "statusClassLabel": "状態・診断候補",
+      "statusClass": "degraded_state",
+      "statusClassLabel": "RAID縮退状態",
       "sameCodeRelatedRecords": [],
-      "duplicateStatus": "未確認",
+      "duplicateStatus": "distinct_diagnostic_record",
       "eventIds": [],
       "eventProviders": [],
       "eventLevels": [],
       "executionEnvironment": [],
       "serverRole": [],
       "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
-      "auditResult": "needs_more_evidence",
+      "auditResult": "pass",
       "auditFindings": [
-        "ASUSTOR公式FAQはVolume Degradedの原因候補としてHDD故障、ドライブ切断/装着不良、セクター/読み書きエラー、RAID再構築の中断/失敗を列挙。",
-        "原因はADM > Storage Manager > Volumeで確認するよう案内。表示だけで故障ドライブを断定できない。",
-        "Dr. ASUSTORのHealth RecordはSystem events、NAS kernel messages、Basic settingsを含む診断資料で、Volume Degradedという状態そのものや修復コードではない。",
-        "Health Recordは暗号化され、展開パスワードはNASシリアル番号末尾6桁と公式説明されるため、共有時の情報管理が必要。"
+        "ASUSTOR公式FAQ（2025-12-08）はVolume Degradedの原因候補としてHDD故障、ドライブ切断/装着不良、セクターまたは読み書きエラー、RAID再構築の中断/失敗を列挙している。",
+        "公式FAQは原因確認場所としてADM > Storage Manager > Volumeを案内している。",
+        "ASUSTOR College公式手順は、交換対象のHDD/M.2 SSDや機種によってホットスワップ非対応があるため、対応を確認するよう注意している。",
+        "公式手順はドライブを一度に1台だけ交換し、複数同時交換や同期中の交換はデータ損失につながると警告している。",
+        "対応RAID Volumeで新しいドライブを検出すると同期が始まり、完了後Volume状態が正常へ戻ると説明している。"
       ],
       "auditCorrections": [
-        "Volume Degradedの状態ナレッジとDr. ASUSTOR Health Recordの診断補助ナレッジを分離する。",
-        "Health Recordを独立したエラーコードとして扱わない。",
-        "元のVolume Degraded記事URLに空のidパラメータが含まれるため、正式登録前に安定した記事URLを確定する。"
+        "Volume DegradedとDr. ASUSTOR Health Recordを別のナレッジに分割した。",
+        "Volume Degradedの表示だけでHDD故障を確定しないよう、接続不良・セクター/I/O・再構築中断も原因候補として明記した。",
+        "交換操作は型番のホットスワップ対応確認と一台ずつの交換に限定した。"
       ],
       "unresolvedIssues": [
-        "Volume Degraded公式FAQの安定した個別記事URLと、対象ADM/モデル範囲を追加確認する。",
-        "Health Recordの画面遷移がADMバージョンで異なるため、現行ADMの手順を再確認する。"
+        "対象NAS型番・ADM版・RAIDレベルが指定されていないため、個別の交換可能ドライブ・ホットスワップ可否・再構築条件は機種ごとに確認が必要。",
+        "複数ドライブ故障やRAID許容範囲超過時の復旧可否は個別診断が必要。",
+        "実機でのDegraded再現、ドライブ交換、同期完了、データ整合性確認は未実施。"
       ],
-      "auditedAt": "2026-12-29"
+      "auditedAt": "2026-12-29",
+      "recommendations": [
+        "Volumeが読める場合は、復旧操作より先に重要データのバックアップを確認する。",
+        "交換前に対象モデルのHot Swap対応表と互換ドライブを確認する。",
+        "ドライブ交換は一度に1台だけ行い、同期完了まで次のドライブに触れない。",
+        "複数ドライブ異常やVolumeアクセス不能時は自己判断で交換・初期化を続けず、ASUSTORサポートへ相談する。",
+        "実機検証は未実施。"
+      ]
     },
     {
       "id": "NAS-RESEARCH-20261228-SMB-001",
@@ -9299,6 +9310,79 @@
         "RAID方式の許容範囲を超える故障や複数ディスク異常時は、再構築操作を進めずサポートへ相談する。",
         "再構築中は状態を監視し、追加のディスク異常を確認する。",
         "実機検証は未実施。QTS 6.1.x公式手順に限定して利用する。"
+      ]
+    },
+    {
+      "type": "nas_issue",
+      "manufacturer": "ASUSTOR",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "ASUSTOR公式FAQ / ASUSTOR College",
+      "reliability": "official_vendor_document",
+      "verificationStatus": "verified_by_official_document",
+      "reviewStatus": "正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "auditResult": "pass",
+      "auditedAt": "2026-12-29",
+      "modelScope": [
+        "ASUSTOR NAS（ADM対応機種。交換・再構築操作は対象機種のホットスワップ対応とADM版を確認）"
+      ],
+      "deviceCategory": "nas",
+      "candidateCategory": "nas",
+      "category": "nas",
+      "codeType": "DIAGNOSTIC_ARTIFACT",
+      "occurrenceCodes": [],
+      "windows": [],
+      "server": [],
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "executionEnvironment": [],
+      "serverRole": [],
+      "status": "監査合格・正式登録候補",
+      "duplicateStatus": "distinct_diagnostic_record",
+      "sameCodeRelatedRecords": [],
+      "id": "NAS-RESEARCH-20261229-ASU-HEALTH-001",
+      "title": "ASUSTOR：Dr. ASUSTOR Health Record の取得・共有時の注意",
+      "code": "Dr. ASUSTOR Health Record",
+      "sourceUrl": "https://support.asustor.com/knowledgebase.php?article=21",
+      "sourceUrls": [
+        "https://support.asustor.com/knowledgebase.php?article=21"
+      ],
+      "description": "Dr. ASUSTORが生成する暗号化されたNAS診断レポート。公式資料ではSystem events、NAS kernel messages、Basic settingsを含むと説明されている。",
+      "cause": "Volume DegradedなどNASの問題を調査する際、イベントやカーネルメッセージ、基本設定をサポートへ提供するための診断資料。エラーコードやVolume状態そのものではない。",
+      "solution": "ADMのDr. ASUSTOR > Support ToolsからExport Health Recordを実行する。ADM 4.1以前はADM > System Information > Dr. ASUSTORにある場合がある。出力ファイルは暗号化され、展開パスワードはNASシリアル番号末尾6桁とされるため、ファイルとパスワードを公開場所へ同時に置かない。",
+      "steps": [
+        "ADM版を確認する。",
+        "ADM 4.1より新しい画面ではDr. ASUSTOR > Support Toolsを開く。ADM 4.1以前はSystem Information > Dr. ASUSTORを確認する。",
+        "Export Health Recordを実行し、診断ファイルを安全な場所へ保存する。",
+        "公式説明上、レポートにはSystem events、NAS kernel messages、Basic settingsが含まれる。",
+        "展開パスワードはNASシリアル番号末尾6桁とされるため、ファイルとパスワードの共有先・送信経路を分ける。",
+        "サポートへ送る場合はASUSTOR公式サポート窓口を利用し、公開掲示板や第三者へ未加工の診断ファイルを投稿しない。"
+      ],
+      "statusClass": "diagnostic_artifact",
+      "statusClassLabel": "診断レポート",
+      "resolution": "Health Recordの取得場所・含まれる情報・暗号化と展開パスワードの扱いをASUSTOR公式資料で確認。",
+      "auditFindings": [
+        "ASUSTOR公式Knowledge Baseは、Dr. ASUSTOR > Support ToolsからExport Health Recordを実行する手順を案内している。",
+        "ADM 4.1以前はSystem Information > Dr. ASUSTORから取得する案内がある。",
+        "Health RecordにはSystem events、NAS kernel messages、Basic settingsが含まれる。",
+        "エクスポートされたHealth Recordは暗号化され、展開パスワードはNASシリアル番号末尾6桁と公式FAQに記載されている。"
+      ],
+      "auditCorrections": [
+        "Health RecordはVolume Degradedの原因コードではなく、サポート調査用の診断資料として分離した。",
+        "レポートに含まれる情報と、ファイルの暗号化・パスワードの取扱いを明記した。"
+      ],
+      "unresolvedIssues": [
+        "ADMの将来版で画面位置やレポート内容が変更される可能性がある。",
+        "診断レポートに含まれる個別情報はNAS構成に依存し、本監査では実ファイルの内容を確認していない。",
+        "実機でのエクスポート・展開試験は未実施。"
+      ],
+      "recommendations": [
+        "診断レポートは公式サポートへの提出用途を基本とする。",
+        "ファイルとシリアル番号由来のパスワードを同じ公開場所へ置かない。",
+        "診断レポートには構成情報が含まれるため、第三者へ共有する前に宛先と必要性を確認する。",
+        "実機検証は未実施。"
       ]
     }
   ],
