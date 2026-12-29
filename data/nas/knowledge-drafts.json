@@ -2031,7 +2031,10 @@
         "https://docs.qnap.com/operating-system/qts/5.1.x/en-us/removing-a-missing-ssd-cache-461E07E7.html",
         "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/removing-the-ssd-cache-qts-58996A49.html",
         "https://docs.qnap.com/operating-system/quts-hero/5.1.x/en-us/removing-the-ssd-cache-3B6D5E66.html",
-        "https://www.qnap.com/en/solution/qtier"
+        "https://www.qnap.com/en/solution/qtier",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-troubleshoot-it-if-my-nas-transfer-speeds-dropped-dramatically",
+        "https://www.qnap.com/ja-jp/solution/smb-multichannel",
+        "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/lan-switching-configuration-29A9410.html"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -4032,7 +4035,14 @@
         "キャッシュSSDの故障時にwrite-throughやwrite-backがどのように動作するかはキャッシュモード・ファームウェア別に追加確認が必要。",
         "Missing SSD cache削除後のファイルシステムチェックで異常が残った場合の機種別復旧手順は未確認。",
         "低ヒット率を改善するBypass Block Sizeの最適値はワークロード測定なしに決められない。",
-        "実機ベンチマーク、SSD寿命への影響、Qtier移動中の性能影響は未検証。"
+        "実機ベンチマーク、SSD寿命への影響、Qtier移動中の性能影響は未検証。",
+        "全QNAP機種・NIC・スイッチでのSMB Multichannel対応組合せは型番・ドライバー・ファームウェアごとの確認が必要。",
+        "SMB Multichannelと特定の仮想スイッチ・VLAN・複数サブネット構成の組み合わせ制約はモデル別確認が必要。",
+        "Port Trunkingの全モードと各スイッチベンダーの相互運用性は機器・スイッチOS別に確認が必要。",
+        "MTU/Jumbo Frameの最適値とエンドツーエンド整合条件は環境別であり一律推奨値を確定できない。",
+        "iperf3の導入方法・利用可能なパッケージはQTS/QuTS heroのバージョンと機種により異なる。",
+        "複数ストリームiperf3で正常でも実SMB性能が低い場合の全原因を単一FAQだけで網羅できない。",
+        "実機による速度測定、フェイルオーバー試験、LACP切替試験は未実施。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -6818,6 +6828,31 @@
             "QtierとSSD Cacheのどちらが適切かは、容量統合の必要性・I/Oの予測可能性・ランダムアクセス頻度・メモリ上限で判断する。",
             "性能低下時はSSD故障と決めつけず、NAS負荷、HDD RAID、ネットワーク、階層化処理、キャッシュヒット率を分けて確認する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-NETWORK-THROUGHPUT-MULTIGIG-LACP-97",
+          "date": "2026-12-29",
+          "auditType": "QNAP network throughput / multigigabit / SMB Multichannel / Port Trunking / LACP",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-troubleshoot-it-if-my-nas-transfer-speeds-dropped-dramatically",
+            "https://www.qnap.com/ja-jp/solution/smb-multichannel",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/configuring-network-binding-and-smb-multichannel-settings-3562FFE2.html",
+            "https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-D625EBB7-9F01-41D7-8665-BCCA5840C526.html",
+            "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/lan-switching-configuration-29A9410.html"
+          ],
+          "findings": 25,
+          "corrections": 8,
+          "unresolvedIssues": 7,
+          "recommendations": [
+            "最初にiperf3単一ストリームと複数ストリームを測定し、ネットワーク層の実効速度を把握する。",
+            "iperf3が低い場合はbondingを外してNIC・ケーブル・スイッチポートを1経路ずつ切り分ける。",
+            "iperf3が正常ならSMB Multichannel/Binding、CPU、ディスク、SMART、ファイルサイズ・同時アクセス条件を調べる。",
+            "個人ユーザーの単一転送性能向上にはSMB Multichannel、複数ユーザーの負荷分散・冗長化にはPort Trunkingを候補とし、要件を分けて選択する。",
+            "LACP利用時はNASとスイッチ双方の対応モード・設定を照合する。",
+            "変更前にネットワーク設定を記録し、一度に一項目だけ変更して再測定する。",
+            "リンク速度・iperf3・SMB実測・CPU/ディスク負荷を別々に記録し、どの層がボトルネックか判断する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -7316,7 +7351,14 @@
         "SSDキャッシュ拡張・削除前に最新バックアップとキャッシュ状態を確認し、キャッシュデータ消去と長時間処理を利用者へ説明する。",
         "Missing cacheの削除は復旧不能と判断した場合に限定し、未フラッシュ書き込みの消失リスクを明示する。",
         "QtierとSSD Cacheのどちらが適切かは、容量統合の必要性・I/Oの予測可能性・ランダムアクセス頻度・メモリ上限で判断する。",
-        "性能低下時はSSD故障と決めつけず、NAS負荷、HDD RAID、ネットワーク、階層化処理、キャッシュヒット率を分けて確認する。"
+        "性能低下時はSSD故障と決めつけず、NAS負荷、HDD RAID、ネットワーク、階層化処理、キャッシュヒット率を分けて確認する。",
+        "最初にiperf3単一ストリームと複数ストリームを測定し、ネットワーク層の実効速度を把握する。",
+        "iperf3が低い場合はbondingを外してNIC・ケーブル・スイッチポートを1経路ずつ切り分ける。",
+        "iperf3が正常ならSMB Multichannel/Binding、CPU、ディスク、SMART、ファイルサイズ・同時アクセス条件を調べる。",
+        "個人ユーザーの単一転送性能向上にはSMB Multichannel、複数ユーザーの負荷分散・冗長化にはPort Trunkingを候補とし、要件を分けて選択する。",
+        "LACP利用時はNASとスイッチ双方の対応モード・設定を照合する。",
+        "変更前にネットワーク設定を記録し、一度に一項目だけ変更して再測定する。",
+        "リンク速度・iperf3・SMB実測・CPU/ディスク負荷を別々に記録し、どの層がボトルネックか判断する。"
       ],
       "findings": [
         "第76回監査：QNAP公式FAQは、メモリ増設・交換後に起動不能または再起動ループが起きる事例を明示し、機種別互換性とQNAP認定メモリの確認を案内している。",
@@ -7874,7 +7916,32 @@
         "Qtierのデータ階層化はバックグラウンド負荷となり得るため、性能変化をSSDキャッシュヒット率だけで説明しない。",
         "SSDキャッシュのヒット率が低いことだけでSSD故障とは判断できない。",
         "SSDキャッシュを拡張するとキャッシュデータがクリアされるため、拡張作業を単なる容量追加として案内しない。",
-        "QTSとQuTS heroではSSDキャッシュ削除画面にRead CacheやZIL Synchronous I/O Write Logなどの差があり、UIと機能を混同しない。"
+        "QTSとQuTS heroではSSDキャッシュ削除画面にRead CacheやZIL Synchronous I/O Write Logなどの差があり、UIと機能を混同しない。",
+        "QNAPの2026-03-31更新FAQは、転送速度急低下の初動としてiperf3でファイルプロトコルから独立したネットワークスループット測定を推奨する。",
+        "同FAQの目安は1GbEで約940Mbps、10GbEで約9.4Gbps、25GbEで約23.5Gbps。実測は構成・プロトコル・機器性能で変わる。",
+        "iperf3が低速ならネットワーク経路を疑い、iperf3が正常ならSMB等のファイルサービス層へ切り分ける。",
+        "ネットワーク切り分けではリンクアグリゲーションやマルチパスを一時的に外し、NIC・ケーブル・スイッチポートを1本ずつ試すようQNAPは案内している。",
+        "QTS/QuTS heroのNetwork & Virtual Switchで各物理NICのSpeed/Duplexを確認し、期待値より低いリンクネゴシエーションを確認する。",
+        "10GbE NICが1GbEへネゴシエートされると、転送速度は概ね1GbE相当の約117MB/sに制限される。",
+        "QNAP FAQはケーブル・スイッチポート変更、NICエラーカウンター、MTU、CPU負荷、ディスク性能、SMB設定を段階的に調べるよう案内する。",
+        "QNAPは複数のネットワーク設定を同時に変更せず、元設定を記録し、一度に一つの変数だけ変更して再測定するよう警告している。",
+        "SMB MultichannelはQTS 5.1.0以降およびQuTS hero h5.1.0以降で対応する。",
+        "SMB MultichannelはNASとクライアントの複数ネットワーク接続を同時利用し、個々のクライアントの帯域幅と耐障害性を向上させる。",
+        "SMB Multichannelはデバイスごとに同じ速度・タイプのEthernetポートを組み合わせ、両端で同じ数のポートを使用する。",
+        "NASとクライアントのポート速度が異なる場合、低い側の速度がボトルネックとなる。",
+        "QNAPの例では2本の2.5GbE接続で最大5Gbpsの理論上の合計帯域幅を提供し得るが、実性能はCPU・RAM・ディスク・スイッチ等に依存する。",
+        "QNAP SMB Multichannelの現行説明ではRSS、RDMA、NIC Teamingはサポート対象外。",
+        "QTS 6.1ではSMB ServiceのNetwork Bindingにより、SMB通信で全NICまたは選択したNICのみを使用するよう制限できる。",
+        "QTS 6.1ではSMB ServiceのSMB Multichannel設定でAutomaticまたはManualを選び、Manualでは同じ速度の複数アダプターを選択する。",
+        "Port Trunking（リンクアグリゲーション）は複数NICをまとめ、負荷分散やフェイルオーバーを提供するが、通常は単一TCP通信の速度を単純に合算しない。",
+        "QNAPの比較ではSMB Multichannelは個々のユーザーの転送速度向上に、Port Trunkingは複数ユーザーの同時アクセスや負荷分散に適する。",
+        "IEEE 802.3ad/LACPを使う場合、スイッチ側も対応し、NASとスイッチの設定を一致させる必要がある。",
+        "QNAPのPort Trunkingガイドは、未対応のスイッチモード選択がネットワーク性能低下やNICフリーズを引き起こす可能性を警告している。",
+        "iperf3の複数ストリーム測定（-P 4）は集約帯域の確認に使えるが、単一ストリームの結果と区別して解釈する。",
+        "SMB転送速度だけを見てネットワーク障害と断定せず、iperf3・リンク速度・エラー・CPU・ディスク・SMB層を順に切り分ける。",
+        "QNAP FAQはファイルコピーが遅い場合にNAS側ディスクのSMART状態も確認するよう示している。",
+        "ネットワーク設定・MTU・bonding・スイッチ構成を変更する前に現在値を記録し、変更の影響を追跡可能にする。",
+        "SMB Multichannelの自動フェイルオーバーは一つの接続が失われても残りのネットワーク接続でI/O継続を可能にするが、実際の冗長性は経路・スイッチ・電源等の共通障害点に依存する。"
       ],
       "corrections": [
         "「再起動・ハング＝ディスク故障」という短絡を避け、メモリ・アプリ・システム全体の不安定性を独立した原因候補として扱う。",
@@ -8040,7 +8107,15 @@
         "Missing cacheの削除を通常のキャッシュ削除と同じ安全性で扱わない。",
         "SSDキャッシュ拡張で既存キャッシュデータが保持されるという誤解を修正する。",
         "RAID 10推奨はQNAPガイド上の性能ヒントとして扱い、モデル・SSD・負荷条件を無視した断定にしない。",
-        "Qtierの階層化とSSDキャッシュのヒット率・キャッシュモードを同じ指標として比較しない。"
+        "Qtierの階層化とSSDキャッシュのヒット率・キャッシュモードを同じ指標として比較しない。",
+        "リンクアグリゲーションを単一クライアントの単一ファイル転送速度を必ず倍増させる機能と説明しない。",
+        "SMB MultichannelとPort Trunking/LACPを同じ仕組みとして扱わない。",
+        "iperf3の理論目安と実際のSMBファイル転送速度を同一視しない。",
+        "速度低下をSMB設定だけで調べず、ネットワーク層とファイルサービス層を分離して診断する。",
+        "複数NICの速度・種類が異なる場合に帯域幅を単純合算できるという誤解を修正する。",
+        "スイッチ非対応のLACP/Port Trunkingモードを設定しても安全という案内を修正する。",
+        "複数のネットワーク設定を同時に変更する診断手順を避ける。",
+        "SMB Multichannelの対応OSバージョンをQTS/QuTS hero 5.1.0以降という条件付きで記載する。"
       ]
     }
   ],
