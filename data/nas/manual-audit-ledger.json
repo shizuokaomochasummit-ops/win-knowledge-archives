@@ -4441,6 +4441,106 @@
           ]
         }
       ]
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-SHARE-PERMISSIONS-UID-ACL-MIGRATION-20261229",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS",
+      "modelScope": "QTS 5.2.xおよびQTS/QuTS hero。移行方式・OS組み合わせ・HBS3バージョンの個別確認が必要。",
+      "code": "QNAP-NAS-PERMISSION-UID-ACL-MIGRATION",
+      "status": "要追加確認",
+      "manualAuditStatus": "手動監査済み・要追加確認",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "unverified",
+      "registrationStatus": "保留",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-can-i-keep-user-uids-consistent-during-nas-migration",
+        "https://www.qnap.com/en-us/how-to/tutorial/article/how-to-migrate-data-folder-permissions-between-qts-and-quts-hero-with-hbs3",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-advanced-folder-permissions-16E9201B.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/shared-folder-permissions-52AE082A.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/modifying-file-or-folder-permissions-A7B9832A.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%81%AE%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%9D%E3%83%BC%E3%83%88-B6359CCC.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-user-groups-1E7BB230.html"
+      ],
+      "findings": [
+        "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
+        "QNAP公式FAQはQTS 4.2.6以前のローカルユーザーUIDは通常500開始、QTS 4.3.6以降とQuTS heroは通常1000開始と説明。ただし既存ユーザーはアップグレード後も旧UIDを保持することがあり、開始値だけで一致を判断できない。",
+        "ローカルユーザーは両NASのUIDを個別比較し、必要に応じてGID・グループ所属も照合する。予約・システムアカウントとの衝突を避ける。",
+        "QNAP公式FAQはSSHでcat /etc/passwdまたはid <username>を使ったUID確認を案内し、UID変更が必要な場合はusermodを使用し、/etc/passwdを直接編集しないよう注意している。",
+        "UID変更は高度な操作であり、事前バックアップ、非本番データでの検証、メンテナンス時間と復旧手段を確保する。ファイル所有権やACLの一括整合性が自動的に解決するとは断定しない。",
+        "AD/LDAPアカウントは両NASを同じADドメインまたは同じLDAPディレクトリに接続し、UID/GIDマッピングを一貫させる方法が推奨される。既存ローカルユーザーとそのファイルが自動的にドメインユーザーへ変換されるわけではない。",
+        "QNAP公式HBS3移行手順は、QTS間のフォルダー権限移行で両NASのユーザーを同じ順序で用意し、UIDを確認し、共有フォルダーと権限を準備してから移行するよう案内している。",
+        "QTSの拡張フォルダー権限はNAS UIでユーザー/グループごとにフォルダー・サブフォルダー権限を設定する方式。Windows ACLはWindowsエクスプローラーからフォルダー・サブフォルダー権限を編集する方式。",
+        "Windows ACL有効時はWindows File ExplorerでNTFS系のアクセス許可を設定する。Windows ACLと拡張フォルダー権限を両方有効にすると、NAS UIから拡張フォルダー権限を編集できず、File Station/FTP/AFP側の権限もWindows ACLに追従する。",
+        "QTS共有フォルダー権限の競合では、アクセスなし/拒否が最優先、次に読み書き、読み取り専用の順で実効権限が決まる。ユーザー単体の許可だけでアクセスできると判断しない。",
+        "QTS 5.2.xではFile Stationから所有者・グループ・その他の基本権限、および詳細権限を確認・変更でき、所有者指定やサブフォルダーへの適用、既存権限の置換オプションがある。",
+        "QTSはユーザーとユーザーグループ設定をBIN形式でエクスポートし、別のQTS NASへインポートできる。ただしこの機能だけでデータ側の所有者UID/ACLが一致するとは判断せず、UID/GIDと実アクセスを別途検証する。",
+        "物理ディスク移行・システム設定復元・HBS3データコピーは異なる移行経路である。HBS3でのデータ/権限移行手順を物理移行や設定復元にもそのまま適用できると一般化しない。"
+      ],
+      "corrections": [
+        "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
+        "UID開始値（500/1000）は参考値にとどめ、実機のUIDをユーザーごとに照合する。",
+        "UID変更コマンドは本番環境で安易に実行させない。バックアップ・テスト・保守時間・復旧策を必須注意として表示する。",
+        "AD/LDAPユーザーとローカルユーザーを同一視しない。ローカルアカウントの自動ドメイン変換を前提にしない。",
+        "Windows ACLと拡張フォルダー権限を同じ機能として説明しない。設定場所・アクセスプロトコル・競合時の実効権限を区別する。",
+        "HBS3移行の手順は公式ガイドの対象OS/移行方法に限定し、物理移行やシステム設定復元に拡張解釈しない。"
+      ],
+      "unresolvedIssues": [
+        "QNAPの新しいUID整合FAQはQTS→QuTS heroのHBS3移行を主なシナリオとしている。QTS 5.2.x同士、QuTS hero同士、異なる世代間の全組み合わせについて、UID/GIDとACLの細部を追加確認する必要がある。",
+        "QTS 5.2.xのNAS Migration（ディスク移設）で、ローカルUID/GIDおよびWindows ACLがどの範囲で保持されるかを、機種別の公式資料で完全に確認できていない。",
+        "HBS3の各転送方式・バージョン・宛先ファイルシステムごとに、所有者、POSIXモード、Windows ACL、継承ACE、拡張属性が保持される条件を追加検証する必要がある。",
+        "QNAP公式UID FAQのusermod例はアカウントデータベースの変更例であり、既存ファイル所有者・ACLの再割当てまで保証するものではない。ファイル所有権修復の安全な公式手順は未確認。",
+        "ユーザーBINエクスポート/インポートがUID/GIDをどこまで保持するか、同じ順序でユーザーを作成する手順との優先関係を追加確認する必要がある。",
+        "Windows ACLのSIDマッピング、ローカルNASアカウントSIDとAD SIDの差異、ドメイン再参加時のACL再マッピングについて、今回の資料だけでは完全に確定できない。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-SHARE-PERMISSIONS-UID-ACL-01",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-can-i-keep-user-uids-consistent-during-nas-migration",
+            "https://www.qnap.com/en-us/how-to/tutorial/article/how-to-migrate-data-folder-permissions-between-qts-and-quts-hero-with-hbs3",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-advanced-folder-permissions-16E9201B.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/shared-folder-permissions-52AE082A.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/modifying-file-or-folder-permissions-A7B9832A.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%81%AE%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%9D%E3%83%BC%E3%83%88-B6359CCC.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-user-groups-1E7BB230.html"
+          ],
+          "findings": [
+            "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
+            "QNAP公式FAQはQTS 4.2.6以前のローカルユーザーUIDは通常500開始、QTS 4.3.6以降とQuTS heroは通常1000開始と説明。ただし既存ユーザーはアップグレード後も旧UIDを保持することがあり、開始値だけで一致を判断できない。",
+            "ローカルユーザーは両NASのUIDを個別比較し、必要に応じてGID・グループ所属も照合する。予約・システムアカウントとの衝突を避ける。",
+            "QNAP公式FAQはSSHでcat /etc/passwdまたはid <username>を使ったUID確認を案内し、UID変更が必要な場合はusermodを使用し、/etc/passwdを直接編集しないよう注意している。",
+            "UID変更は高度な操作であり、事前バックアップ、非本番データでの検証、メンテナンス時間と復旧手段を確保する。ファイル所有権やACLの一括整合性が自動的に解決するとは断定しない。",
+            "AD/LDAPアカウントは両NASを同じADドメインまたは同じLDAPディレクトリに接続し、UID/GIDマッピングを一貫させる方法が推奨される。既存ローカルユーザーとそのファイルが自動的にドメインユーザーへ変換されるわけではない。",
+            "QNAP公式HBS3移行手順は、QTS間のフォルダー権限移行で両NASのユーザーを同じ順序で用意し、UIDを確認し、共有フォルダーと権限を準備してから移行するよう案内している。",
+            "QTSの拡張フォルダー権限はNAS UIでユーザー/グループごとにフォルダー・サブフォルダー権限を設定する方式。Windows ACLはWindowsエクスプローラーからフォルダー・サブフォルダー権限を編集する方式。",
+            "Windows ACL有効時はWindows File ExplorerでNTFS系のアクセス許可を設定する。Windows ACLと拡張フォルダー権限を両方有効にすると、NAS UIから拡張フォルダー権限を編集できず、File Station/FTP/AFP側の権限もWindows ACLに追従する。",
+            "QTS共有フォルダー権限の競合では、アクセスなし/拒否が最優先、次に読み書き、読み取り専用の順で実効権限が決まる。ユーザー単体の許可だけでアクセスできると判断しない。",
+            "QTS 5.2.xではFile Stationから所有者・グループ・その他の基本権限、および詳細権限を確認・変更でき、所有者指定やサブフォルダーへの適用、既存権限の置換オプションがある。",
+            "QTSはユーザーとユーザーグループ設定をBIN形式でエクスポートし、別のQTS NASへインポートできる。ただしこの機能だけでデータ側の所有者UID/ACLが一致するとは判断せず、UID/GIDと実アクセスを別途検証する。",
+            "物理ディスク移行・システム設定復元・HBS3データコピーは異なる移行経路である。HBS3でのデータ/権限移行手順を物理移行や設定復元にもそのまま適用できると一般化しない。"
+          ],
+          "corrections": [
+            "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
+            "UID開始値（500/1000）は参考値にとどめ、実機のUIDをユーザーごとに照合する。",
+            "UID変更コマンドは本番環境で安易に実行させない。バックアップ・テスト・保守時間・復旧策を必須注意として表示する。",
+            "AD/LDAPユーザーとローカルユーザーを同一視しない。ローカルアカウントの自動ドメイン変換を前提にしない。",
+            "Windows ACLと拡張フォルダー権限を同じ機能として説明しない。設定場所・アクセスプロトコル・競合時の実効権限を区別する。",
+            "HBS3移行の手順は公式ガイドの対象OS/移行方法に限定し、物理移行やシステム設定復元に拡張解釈しない。"
+          ],
+          "unresolvedIssues": [
+            "QNAPの新しいUID整合FAQはQTS→QuTS heroのHBS3移行を主なシナリオとしている。QTS 5.2.x同士、QuTS hero同士、異なる世代間の全組み合わせについて、UID/GIDとACLの細部を追加確認する必要がある。",
+            "QTS 5.2.xのNAS Migration（ディスク移設）で、ローカルUID/GIDおよびWindows ACLがどの範囲で保持されるかを、機種別の公式資料で完全に確認できていない。",
+            "HBS3の各転送方式・バージョン・宛先ファイルシステムごとに、所有者、POSIXモード、Windows ACL、継承ACE、拡張属性が保持される条件を追加検証する必要がある。",
+            "QNAP公式UID FAQのusermod例はアカウントデータベースの変更例であり、既存ファイル所有者・ACLの再割当てまで保証するものではない。ファイル所有権修復の安全な公式手順は未確認。",
+            "ユーザーBINエクスポート/インポートがUID/GIDをどこまで保持するか、同じ順序でユーザーを作成する手順との優先関係を追加確認する必要がある。",
+            "Windows ACLのSIDマッピング、ローカルNASアカウントSIDとAD SIDの差異、ドメイン再参加時のACL再マッピングについて、今回の資料だけでは完全に確定できない。"
+          ]
+        }
+      ]
     }
   ]
 }
