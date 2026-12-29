@@ -525,6 +525,8 @@ jobs:
           test_mode = bool(test_record_id or test_draft_id)
           force_recovery_search = os.environ.get("FORCE_RECOVERY_SEARCH", "false").lower() == "true"
           if test_mode:
+              draft_batch = []
+              rejected_batch = []
               if test_draft_id:
                   batch = [x for x in draft_records if str(x["id"]) == test_draft_id]
                   if not batch:
@@ -616,10 +618,6 @@ jobs:
               rejected_batch = rejected_records[:REJECTED_BATCH_SIZE]
               batch = rejected_batch + formal_batch
               draft_batch = []
-          else:
-              draft_batch = []
-              rejected_batch = []
-
           update_candidates = read_json(CANDIDATES, {
               "schemaVersion": 1, "updatedAt": NOW, "candidates": []
           })
