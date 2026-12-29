@@ -1554,7 +1554,10 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-log-sender-settings-66DE0C94.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%AD%E3%82%B0%E9%80%81%E4%BF%A1%E5%81%B4%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%A7%8B%E6%88%90-66DE0C94.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%AD%E3%82%B0%E5%8F%97%E4%BF%A1%E5%81%B4%E3%81%AE%E4%B8%80%E8%88%AC%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%A7%8B%E6%88%90-B54DC21A.html",
-        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-detailed-file-share"
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-detailed-file-share",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-log-receiver-general-settings-B54DC21A.html",
+        "https://www.qnap.com/en/how-to/tutorial/article/qulog-center-quick-start-guide",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-access-logs-on-the-log-receiver-1E2D3852.html"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -1663,7 +1666,11 @@
         "MicrosoftのAudit File Systemは、SACLに一致する読み取り/書き込み/変更アクセス、オブジェクト削除、アクセス許可変更等を監査対象にできる。ファイルシステムSACL監査と共有監査を組み合わせる場合はログ量が増えるため、対象範囲を絞る設計が必要。",
         "QTS 5.2.xのQuLog Center公式資料で、アクセスログの検索・フィルター項目としてUser、Source IP、Accessed resources、Hostname、Connection type、Action等が確認できる。一方、公開資料のフィルター説明だけではActionの具体的な全値、操作成功/失敗の記録条件は確定できないため、操作ごとの実機試験が必要。",
         "QNAP公式手順ではアクセスログ機能を有効にするためログ保存先を設定し、記録対象のConnection Typesを選択する。したがって試験前にSMBが記録対象として選択されていること、保存先と保持条件が有効であることを確認しなければ、ログが見つからない結果を操作非対応と誤認する。",
-        "監査試験は同一テスト共有・専用ユーザー・固定クライアントIP・同期済み時刻を用い、操作ごとに一意なファイル名を使う。各操作の直前/直後時刻、実行ユーザー、対象パス、成功/拒否結果を記録し、QuLog CenterのUser/Source IP/Accessed resources/Connection type/Actionと照合する。"
+        "監査試験は同一テスト共有・専用ユーザー・固定クライアントIP・同期済み時刻を用い、操作ごとに一意なファイル名を使う。各操作の直前/直後時刻、実行ユーザー、対象パス、成功/拒否結果を記録し、QuLog CenterのUser/Source IP/Accessed resources/Connection type/Actionと照合する。",
+        "QNAP公式QuLog Centerクイックスタートは、受信側の転送プロトコルとしてTCPを「信頼性の高い順序付き配信」、UDPを「一部ログ損失を許容する高速配信」と説明する。監査ログ用途ではUDPを無条件に採用せず、TCPを優先候補として試験する。ただしTCPでもNAS送信側の永続キューや障害後の再送保証までは意味しない。",
+        "QTS 5.2.xのログ送信側は、宛先IP/ホスト名、ポート、転送プロトコル、ログ種別、フォーマットを指定してQuLog CenterまたはSyslogサーバーへイベントログ・アクセスログを送信できる。公式設定手順には送信先へのテストメッセージ機能があるが、これは接続確認であり、切断中のログ再送・欠損検知を保証する説明ではない。",
+        "QTS 5.2.xのログ受信側はTCP/UDPを受け付け、TLSを有効化できる。受信側のデータベース上限に達した後のログエントリーをスタンバイ保存先へアーカイブする設定もある。これは受信済みログのデータベース容量対策であり、ネットワーク切断中に送信側で滞留したログを回収する機能とは区別する。",
+        "QNAP公式資料で確認できるのは送信先・転送プロトコル・ログ種別/形式の設定、TCP/UDP受信、TLS設定、受信後の保管・アーカイブである。送信先停止中のローカル送信キュー容量、再試行間隔、再接続後の自動再送、重複排除、欠損検知、永続化保証は確認できない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -1705,7 +1712,9 @@
         "QuLog Centerのローカル保存だけを長期保管策として断定しない。最大500万件保存・1回最大10万件照会・1ファイル最大1万件エクスポートの制限を考慮し、Syslog等への外部転送を検討する。",
         "QNAPのログ送信先設定はイベントログとアクセスログを送信できるが、転送が設定されているだけで外部Syslog側の受信・保存・改ざん防止が保証されるとは説明しない。受信側で検証する。",
         "QNAP公式資料でActionフィルターが存在することだけを根拠に、read/write/create/delete/rename/move/ACL変更の全操作が記録されると説明しない。Action値と各操作の記録有無は実機で個別に確認する。",
-        "ログが見つからない場合、直ちに操作非対応と判定しない。SMB接続タイプ、ログ保存先、保持期間、フィルター条件、検索時間範囲、ユーザー/IP/対象パスの表記を先に確認する。"
+        "ログが見つからない場合、直ちに操作非対応と判定しない。SMB接続タイプ、ログ保存先、保持期間、フィルター条件、検索時間範囲、ユーザー/IP/対象パスの表記を先に確認する。",
+        "「TCPは信頼性の高い順序付き配信」というQNAPの説明を、送信側が長時間切断中の全ログを必ず保持・再送する保証に拡張しない。TCPの接続中の転送特性とアプリケーションの永続キュー/再送機構は別に検証する。",
+        "受信側の「overflow log entriesをstandby destinationへarchive」機能を、ネットワーク切断時の送信側バッファや再送機能として説明しない。これは受信データベース上限到達後の保存先切替である。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -1740,7 +1749,11 @@
         "各操作について成功と拒否を対にして試験し、失敗アクセス/アクセス拒否がログに残るか、結果・理由・対象パスがどこまで記録されるかを確認する必要がある。",
         "同一共有内の移動と異なる共有への移動、Explorerによる操作とFile Stationによる操作を区別し、Connection typeごとの差を検証する必要がある。",
         "ログ転送試験ではSyslog受信側で実際に受信したメッセージを保存し、User、Source IP、Accessed resources、Action、時刻、形式が保持されるかを確認する。転送停止・再開時の欠損/再送動作は未確認。",
-        "QNAP公式資料だけでは操作単位の網羅性や成功/失敗の監査保証を確定できない。実機試験結果が得られるまでは、QuLog CenterをWindows SACLと同等の監査機能、または完全な代替と認定しない。"
+        "QNAP公式資料だけでは操作単位の網羅性や成功/失敗の監査保証を確定できない。実機試験結果が得られるまでは、QuLog CenterをWindows SACLと同等の監査機能、または完全な代替と認定しない。",
+        "Syslog/QuLog送信先を停止した状態で発生したログがNASローカルに保持されるか、保持件数/容量/期間、上書き・破棄条件はQTS 5.2.x公式資料だけでは未確認。",
+        "送信先復旧後に停止中ログが自動再送されるか、再送順序・重複・再試行間隔・再送期限がどうなるか未確認。送信先を停止/復旧する実機試験が必要。",
+        "送信先が応答しない場合のQuLog Center通知・イベント表示・送信失敗カウンター・欠損検知の有無が未確認。接続テストメッセージだけでは継続監視にならない。",
+        "QuLog CenterのTLS設定がQTS 5.2.xのどの送受信経路・Syslog形式・プロトコル組み合わせで利用可能か、証明書検証・相互認証の条件は追加確認が必要。"
       ],
       "auditedAt": "2026-12-29"
     }
