@@ -1840,7 +1840,8 @@
         "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-recover-files-encrypted-by-ransomware-using-snapshots",
         "https://www.qnap.com/en/software/malware-remover",
         "https://blog.qnap.com/en/2026-nas-anti-ransomware-checklist-for-home-soho-and-enterprise-it-environments/",
-        "https://www.qnap.com/en/solution/secure-storage"
+        "https://www.qnap.com/en/solution/secure-storage",
+        "https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/security-identifiers"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2506,7 +2507,16 @@
         "【#63 クリーン端末での確認】復元したファイルを本番共有へ戻す前に、隔離されたクリーン端末・検査環境で最新のセキュリティ定義によるスキャン、拡張子・ファイルサイズ・更新日時・代表ファイルの内容確認を行う。QNAPの公開資料は、HBSの復元処理そのものが全ファイルのマルウェア検査を行うとは説明していない。",
         "【#63 管理者侵害時の追加対策】QNAPは、攻撃者がNAS管理者権限を取得すると通常のスナップショットを削除できる可能性を指摘し、別デバイスのオフラインまたは不変バックアップを推奨。NAS内Snapshotだけを唯一の復旧手段にしない。",
         "【#63 復旧後の接続再開】復旧後はファームウェア・アプリ更新、Malware Removerスキャン、管理者資格情報と公開設定の見直しを済ませてから、同期・クライアント接続を段階的に戻す。感染端末を未検査のまま再接続しない。",
-        "【#63 HBSの役割】HBS 3はバックアップデータの復元機能を提供するが、QNAPの公開資料で確認できるのは復元操作・保存先の選択等であり、復元前の全ファイルに対するウイルス検査や安全判定機能は確認できない。検査工程は別に設ける。"
+        "【#63 HBSの役割】HBS 3はバックアップデータの復元機能を提供するが、QNAPの公開資料で確認できるのは復元操作・保存先の選択等であり、復元前の全ファイルに対するウイルス検査や安全判定機能は確認できない。検査工程は別に設ける。",
+        "QNAP HBS 3の復元ジョブには「Replicate ACL and extended attributes」ポリシーがあり、復元時のACL・拡張属性の複製に関係する。設定の有無を復元前に確認する必要がある。",
+        "QNAPはQTSとQuTS heroでACL設定に互換性がないと明記し、両者間の競合時はWindows ACLが優先されるとしている。異なるOS系統への復元を同一条件とみなせない。",
+        "QNAPはNAS間で権限差を防ぐため、ユーザー名とユーザーIDを一致させるか、両アカウントを同一AD/LDAPサーバーで認証するよう案内している。名前だけの一致では十分と断定できない。",
+        "QTS 5.2の共有フォルダー権限はユーザー/グループに対する共有フォルダー単位のRO・RW・Deny設定として定義される。ファイル・サブフォルダー単位のACLとは別の確認層として扱う。",
+        "QTS 5.2では高度なフォルダー権限を有効にすると個別ユーザー・グループにフォルダー/サブフォルダー権限を割り当てられ、Windows ACLサポートを有効にするとWindowsエクスプローラーから設定する仕様となる。",
+        "QTS 5.2の共有フォルダー権限競合ではDeny/アクセスなしが優先され、ユーザーとグループの権限組み合わせにより実効権限が変わる。個別ユーザー設定だけを見て復元後のアクセス可否を判断できない。",
+        "QNAPのQTS 5.2ガイドでは、ファイル/フォルダーの権限画面で所有者を指定でき、変更を配下へ適用したり既存権限を置換したりする操作がある。復元後の所有者・継承・配下への適用状態は別途確認対象。",
+        "MicrosoftはSIDをユーザー/グループの一意な識別子と説明し、アカウント名ではなくSIDをACLのACEに格納すると説明する。同じ表示名で再作成したアカウントを元アカウントと同一視できない。",
+        "QNAPのAD/LDAPグループ管理では、ドメインコントローラー側で新規作成されたグループを表示し、権限設定をドメインコントローラーと同期する操作が示されている。復元後はドメイン接続とグループ解決も確認する。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2807,7 +2817,11 @@
         "ランサムウェア復旧手順を「HBSで直ちに元の場所へ復元」としない。初動隔離、同期停止、NAS健全化、隔離先への復元、クリーン環境での検査、段階的な本番復帰の順序を採用する。",
         "Malware Removerのスキャン結果をバックアップデータ全体の無感染保証と表現しない。復元ファイルの検査は別工程として明記する。",
         "感染時刻が不明な場合、最新世代を自動的に安全とみなさず、複数世代の検証を行う。",
-        "NAS管理者権限の侵害を想定し、同一NAS内の通常Snapshotのみで復旧可能と断定しない。別NAS・オフライン・不変コピーを優先する。"
+        "NAS管理者権限の侵害を想定し、同一NAS内の通常Snapshotのみで復旧可能と断定しない。別NAS・オフライン・不変コピーを優先する。",
+        "「バックアップ復元が成功すれば共有フォルダーのアクセス権も元どおり」とする説明は不正確。共有フォルダー権限とファイル/フォルダーACLを分け、復元先共有の設定を独立確認する。",
+        "「ユーザー名が同じならACLの主体も同じ」とする説明は不正確。QNAPはユーザー名とユーザーIDの一致、または同一AD/LDAP認証を条件として示し、Windows ACLではSIDが主体を識別する。",
+        "「ACL複製オプションを有効にすれば所有者・DACL・SACL・全拡張属性が必ず完全復元される」とは断定できない。公開手順が保証する範囲を超えるため、個々の属性の保持は実機検証項目に分離する。",
+        "「ユーザー個別のRWがあれば書き込める」とする説明は不正確。共有フォルダー側でグループDeny等があると実効権限が拒否になるため、ユーザー権限・所属グループ・共有権限・ファイルACLを合わせて評価する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -3296,7 +3310,15 @@
         "TS-3030のスナップショット対応状況、利用可能な復元操作、Restore Volumeの具体的な制約・ダウンタイム。",
         "感染NASを隔離した状態で管理画面へ安全にアクセスする方法と、ネットワーク遮断中の署名・定義ファイル更新手段。",
         "復元データのマルウェア検査に使うクリーン端末の具体的な構成、複数エンジン検査の要否、誤検知時の判定フロー。",
-        "感染前の復元点が複数ある場合の安全な選定基準と、データベース・アプリケーション整合性の確認手順。"
+        "感染前の復元点が複数ある場合の安全な選定基準と、データベース・アプリケーション整合性の確認手順。",
+        "TS-3030/QTS 5.2の実機でHBS 3の復元ポリシーが共有フォルダーACL・ファイルACL・拡張属性の各々にどう作用するか未検証。",
+        "復元先を別の共有フォルダー/別パスにした場合、既存親フォルダーのACL継承とバックアップ元ACLの適用優先順位は、対象機種・HBS版の公開記述だけでは確定できない。",
+        "共有フォルダーのRO/RW/Deny設定そのものがHBS復元データに含まれるか、復元先共有の設定として別途再作成が必要かを、対象バージョンで再確認する必要がある。",
+        "同名ローカルユーザーを別NASに再作成した場合、UID/GIDが異なるときの所有者・ACL表示・SMB実効アクセスの具体的な変化は未検証。",
+        "AD参加NASで同じドメインアカウントを使用する場合、復元後のドメイン再参加・DNS/時刻同期・信頼関係の再確立が必要となる条件は未確定。",
+        "Windows ACLのSIDが解決不能なACEとして残った場合のQTS 5.2画面表示・SMBアクセス判定・再マッピング手順は未確認。",
+        "SACL/監査ACE、所有者SID、代替データストリーム(ADS)がHBS 3の当該復元ポリシーで保持されるかは、参照した公式手順から保証を確認できない。",
+        "TS-3030での共有フォルダー権限競合、親子ACL継承、明示Denyとグループ許可の組み合わせを含む一連の復元試験結果がない。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -5112,6 +5134,34 @@
             "クリーンな端末・検査環境で復元データをスキャンし、代表ファイルと業務アプリの整合性を確認してから本番共有へ戻す。",
             "NAS管理者権限の侵害に備え、別NAS・オフライン・不変バックアップを別系統で維持し、復元試験を定期実施する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-RESTORE-PERMISSION-CONSISTENCY-64",
+          "date": "2026-12-29",
+          "auditType": "QNAP NASのユーザー・グループ・共有フォルダー権限とバックアップ復元後のアクセス権限整合性",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-backup-job-23764430.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-destination-CFAEE27B.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/shared-folder-permissions-52AE082A.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/modifying-file-or-folder-permissions-A7B9832A.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-advanced-folder-permissions-16E9201B.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-user-groups-1E7BB230.html",
+            "https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/security-identifiers",
+            "https://learn.microsoft.com/en-us/windows/win32/ad/how-security-groups-are-used-in-access-control"
+          ],
+          "findings": 9,
+          "corrections": 4,
+          "unresolvedIssues": 8,
+          "recommendations": [
+            "復元前に元NASと復元先NASのQTS/QuTS hero種別、HBS 3版、ACL機能設定、高度なフォルダー権限、Windows ACLサポート設定を記録する。",
+            "ローカル認証ではユーザー名だけでなくUID/GIDを照合し、AD/LDAP認証では同一サーバー/ドメインでの認証状態とグループ所属を確認する。",
+            "復元先の共有フォルダーRO/RW/DenyとMicrosoftネットワークホストアクセス設定を、ファイルACLとは別に事前記録・再設定する。",
+            "復元後は代表フォルダーとファイルで所有者、ACL/SDDL、ACE主体のSID解決、継承フラグ、親子の実効権限を確認する。",
+            "Windowsクライアントから読み取り・新規作成・上書き・名前変更・削除を、許可ユーザー/拒否ユーザー/複数グループ所属ユーザーで試験する。",
+            "Get-Acl等の採取結果とQTS画面・SMB実アクセスを突合し、SACL/所有者/ADSは別項目として保持可否を確認する。",
+            "本番共有へ戻す前に隔離した復元先で検証し、未解決のSID・権限差異があれば正式登録・本番切替を保留する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -5346,7 +5396,14 @@
         "NASファームウェアとアプリを公式手順で更新し、Malware Removerのスキャンを完了してから復元を開始する。",
         "最初の復元先は別フォルダーまたは外付け媒体などの隔離先とし、最新世代を無条件に選ばない。",
         "クリーンな端末・検査環境で復元データをスキャンし、代表ファイルと業務アプリの整合性を確認してから本番共有へ戻す。",
-        "NAS管理者権限の侵害に備え、別NAS・オフライン・不変バックアップを別系統で維持し、復元試験を定期実施する。"
+        "NAS管理者権限の侵害に備え、別NAS・オフライン・不変バックアップを別系統で維持し、復元試験を定期実施する。",
+        "復元前に元NASと復元先NASのQTS/QuTS hero種別、HBS 3版、ACL機能設定、高度なフォルダー権限、Windows ACLサポート設定を記録する。",
+        "ローカル認証ではユーザー名だけでなくUID/GIDを照合し、AD/LDAP認証では同一サーバー/ドメインでの認証状態とグループ所属を確認する。",
+        "復元先の共有フォルダーRO/RW/DenyとMicrosoftネットワークホストアクセス設定を、ファイルACLとは別に事前記録・再設定する。",
+        "復元後は代表フォルダーとファイルで所有者、ACL/SDDL、ACE主体のSID解決、継承フラグ、親子の実効権限を確認する。",
+        "Windowsクライアントから読み取り・新規作成・上書き・名前変更・削除を、許可ユーザー/拒否ユーザー/複数グループ所属ユーザーで試験する。",
+        "Get-Acl等の採取結果とQTS画面・SMB実アクセスを突合し、SACL/所有者/ADSは別項目として保持可否を確認する。",
+        "本番共有へ戻す前に隔離した復元先で検証し、未解決のSID・権限差異があれば正式登録・本番切替を保留する。"
       ]
     }
   ],
