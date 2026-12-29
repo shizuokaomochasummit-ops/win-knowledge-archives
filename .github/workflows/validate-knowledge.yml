@@ -228,20 +228,22 @@ jobs:
       - name: Validate scheduled reinvestigation workflow Python syntax
         run: |
           python - <<'PY'
+          import re
+          import textwrap
           from pathlib import Path
 
           for workflow in (
               Path(".github/workflows/reinvestigate-registered-knowledge.yml"),
               Path(".github/workflows/reinvestigate-nas-knowledge.yml"),
           ):
-              lines = workflow.read_text(encoding="utf-8").splitlines()
-              starts = [i for i, line in enumerate(lines) if line.strip() == "python - <<'PY'"]
-              if not starts:
+              content = workflow.read_text(encoding="utf-8")
+              blocks = re.findall(
+                  r"(?ms)^ {10}python - <<'PY'\\s*\\n(.*?)^ {10}PY\\s*$",
+                  content
+              )
+              if not blocks:
                   raise SystemExit(f"再調査ワークフローにPython処理がありません: {workflow}")
-              start = starts[-1]
-              end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "PY")
-              code_lines = [line[10:] if line.startswith("          ") else line for line in lines[start + 1:end]]
-              compile("\n".join(code_lines), str(workflow), "exec")
+              compile(textwrap.dedent(blocks[-1]), str(workflow), "exec")
               print("Scheduled reinvestigation Python syntax OK:", workflow)
           PY
 
