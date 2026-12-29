@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 59,
+  "ledgerVersion": 60,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -12294,6 +12294,65 @@
           "findings": 7,
           "corrections": 4,
           "unresolvedIssues": 4,
+          "recommendations": 6
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-HBS3-INCOMING-JOB-20261229",
+      "manufacturer": "QNAP",
+      "product": "HBS 3",
+      "modelScope": "HBS 3を実行するQNAP NAS（公式FAQ 2026-11-06更新）",
+      "code": "Incoming Backup Job stuck / Clear Records",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "verified_by_official_document",
+      "registrationStatus": "正式登録候補",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job",
+        "https://www.qnap.com/en-as/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job"
+      ],
+      "findings": [
+        "QNAP公式FAQは2026-11-06更新で、適用対象をHBS 3を実行するQNAP NASとしている。",
+        "送信元NASのバックアップジョブが失敗扱いとなり再実行できず、宛先NASのIncoming Backup Jobが一定進捗でRunningのまま停止する事例が記載されている。",
+        "宛先HBS 3のStopボタンがグレーアウトし、宛先NAS再起動やHBS 3アプリの無効化/再有効化でも停止状態が解消しないケースが記載されている。",
+        "公式解決手順は宛先NASの受信ジョブ一覧で該当ジョブを選択してClear Recordsを実行し、その後送信元NASから失敗したバックアップをRun Nowで再実行する。",
+        "Clear Recordsは選択した受信ジョブのバックグラウンドタスク・設定・記録を削除するが、宛先NASに既に受信されたバックアップデータは削除せず、データサイズとファイル数も変化しないとFAQに明記されている。",
+        "再実行後は送信元ジョブのSuccessful、宛先の受信ジョブ完了、後続スケジュールが正常に実行できることを確認するよう公式手順が示している。"
+      ],
+      "corrections": [
+        "Clear Recordsをバックアップデータ削除操作と誤認させない。対象ジョブの設定・記録・バックグラウンドタスクのみが削除対象である。",
+        "送信元と宛先を区別し、Clear Recordsは宛先側、Run Nowは送信元側で実施する。",
+        "すべてのHBS 3失敗に適用せず、受信ジョブがRunningのまま残りStop不可など、公式FAQの症状に一致する場合に限定する。",
+        "再起動やHBS 3の再起動を第一手順として推奨しない。FAQではそれらで解消しない事例を扱っている。"
+      ],
+      "unresolvedIssues": [
+        "公式FAQの特定症状に対する手順であり、別のHBS 3エラー、破損データ、容量不足、ネットワーク障害へ一般化しない。",
+        "QNAP NASの型番別・HBS 3の全バージョンでのUI表示差は個別確認が必要。",
+        "実機での再現・復旧試験は未実施。"
+      ],
+      "recommendations": [
+        "操作前に送信元/宛先NAS、HBS 3版、ジョブ名、停止進捗、最終実行時刻を記録する。",
+        "宛先側で対象の受信ジョブを正確に特定し、別ジョブを誤ってClear Recordsしない。",
+        "公式FAQの症状に一致する場合に限り、宛先側で該当受信ジョブのClear Recordsを実行する。",
+        "送信元側から失敗したバックアップをRun Nowで再実行し、Successfulを確認する。",
+        "宛先の受信ジョブ完了と次回スケジュールの正常実行も確認する。",
+        "バックアップデータ自体は削除されない仕様だが、操作前に既存バックアップの状態と別途保護手段を確認する。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-INCOMING-JOB-109",
+          "date": "2026-12-29",
+          "auditType": "QNAP HBS 3 Incoming Backup Job停止の公式FAQ再照合",
+          "result": "pass",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job",
+            "https://www.qnap.com/en-as/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job"
+          ],
+          "findings": 6,
+          "corrections": 4,
+          "unresolvedIssues": 3,
           "recommendations": 6
         }
       ]
