@@ -1567,7 +1567,18 @@
         "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/creating-a-shared-folder-BD6E0DDB.html",
         "https://www.qnap.com/en-us/how-to/faq/article/what-is-the-difference-between-enterprise-and-compliance-worm",
         "https://www.qnap.com/ja-jp/how-to/faq/article/worm-共有フォルダーをまだ削除できるのはなぜですか",
-        "https://minio.community/community/minio-object-store/administration/object-management/object-retention.html"
+        "https://minio.community/community/minio-object-store/administration/object-management/object-retention.html",
+        "https://docs.rsyslog.com/doc/configuration/modules/imtcp.html",
+        "https://docs.rsyslog.com/doc/configuration/modules/omfile.html",
+        "https://docs.rsyslog.com/doc/concepts/queues.html",
+        "https://docs.rsyslog.com/doc/faq/blocking_actions.html",
+        "https://docs.rsyslog.com/doc/configuration/actions.html",
+        "https://docs.rsyslog.com/doc/faq/tls_anon_auth_mitm.html",
+        "https://docs.rsyslog.com/doc/tutorials/tls_cert_server.html",
+        "https://manpages.ubuntu.com/manpages/noble/man1/chattr.1.html",
+        "https://manpages.ubuntu.com/manpages/resolute/man8/logrotate.8.html",
+        "https://www.freedesktop.org/software/systemd/man/260/systemd.timer.html",
+        "https://docs.rsyslog.com/doc/reference/parameters/omfile-filecreatemode.html"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -1688,7 +1699,15 @@
         "QNAPのQuTS hero 5.2.xでは共有フォルダー作成時にWORMを設定でき、ファイル/フォルダーの変更・削除を防ぐ。Enterpriseモードでは共有フォルダー自体を削除できるが、Complianceモードではストレージプール削除が必要。WORMモード・ロック設定は作成後に変更できず、ログ保管専用フォルダーを新規作成する段階で設計する必要がある。",
         "QuTS heroのWORMはファイル追加直後から常時ロックされるとは限らない。自動ロックの遅延を設定でき、最大168時間59分のロック待ち期間があるため、その期間中は変更・削除リスクが残る。ログ受信側から書き込み完了後にロックする運用設計と、ロック前のアクセス制御が必要。",
         "RFC 5848はSyslogメッセージの送信元認証、完全性、リプレイ耐性、順序付け、欠損検出を可能にする署名方式を規定する。ただしQNAP QuLog Centerの対応は確認できず、QNAP標準で使える機能としては扱わない。",
-        "MinIO Communityの公開文書には、バージョニングと組み合わせるObject Lock/WORM、GOVERNANCE/COMPLIANCE保持モードが記載されている。これは外部Syslog受信後の保管候補になり得るが、Syslog受信ソフトから直接書き込める構成、現行Community版のサポート条件、更新・運用負担、実機での削除耐性は別途検証が必要。"
+        "MinIO Communityの公開文書には、バージョニングと組み合わせるObject Lock/WORM、GOVERNANCE/COMPLIANCE保持モードが記載されている。これは外部Syslog受信後の保管候補になり得るが、Syslog受信ソフトから直接書き込める構成、現行Community版のサポート条件、更新・運用負担、実機での削除耐性は別途検証が必要。",
+        "rsyslogはimtcpでTCP Syslogを受信し、TLS用ネットワークストリームドライバーも利用できる。受信メッセージは専用ruleset/queueへ分離し、ホスト識別情報をファイル名または本文に保持して保存先を分けられる。TLSは暗号化だけでなく証明書による相手認証を有効化する必要があり、匿名TLSは通信相手を認証しない。",
+        "rsyslogのomfileはローカルファイルへログを書き込み、ファイル作成権限(fileCreateMode)、所有者/グループ、ディレクトリ権限を指定できる。ログ保存ディレクトリを専用ユーザー/グループに限定し、一般ユーザーから読み書きできない権限にする設計が可能。",
+        "rsyslogのディスク補助キュー(disk-assisted queue)はメモリキューが高水位に達した場合やシャットダウン時にディスクへ退避し、ディスク空き容量の範囲でキューを保持できる。これはrsyslogから別の出力先へ転送する場合のキューであり、QNAPからrsyslog受信機までのネットワーク断中にQNAPが再送する保証とは別。",
+        "rsyslogのaction.resumeRetryCount=-1は出力アクションの再試行を無期限に継続する設定例として公式文書に示される。再試行を継続するだけで保存容量が無限になるわけではなく、キュー上限・ディスク容量・障害通知を設計しないと受信/転送停止やログ滞留が起こり得る。",
+        "Linuxのchattr +aはファイルを追記モードでのみ開けるようにする属性で、通常ユーザーによる既存内容の上書き・切り詰めを抑制できる。ただしrootまたはCAP_LINUX_IMMUTABLE権限を持つ主体は属性を解除できるため、同一ホストのroot管理者に対する耐改ざん保証ではない。",
+        "logrotateのcopytruncate方式はコピーと切り詰めの間に小さな時間差があり、その間のログが失われる可能性があるとマニュアルに明記されている。rsyslogのようなログ出力プロセスでは、copytruncateを安易に使わず、ログ再オープンを伴うローテーション方式を検証する。",
+        "systemd timerのPersistent=trueは、停止中に実行予定を逃したOnCalendarジョブをタイマー起動時に追いつき実行するための機能であり、定期ハッシュ照合・バックアップの実行漏れ対策に使える。ただし複数回の実行機会を全件分再生する保証ではなく、停止期間中に一度以上逃した場合の起動として扱う。",
+        "rsyslogの受信/保存に加え、ログローテーション後のSHA-256マニフェストを別ホストまたはオフライン媒体へ保存すれば、後日ファイルの改変・欠落を照合で検出できる。マニフェストを同じ管理者が変更できる同一ディスクだけに置く場合は、ログとマニフェストを同時に改ざんできるため独立保管が必要。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -1737,7 +1756,12 @@
         "QuLog Centerのログアーカイブ先を指定できることを、アーカイブ先の改ざん防止・WORM・暗号学的完全性が保証されるという意味にしない。別途、保存先側のアクセス制御と変更不可保管を設計する。",
         "QuTS hero/QESのWORM機能を、QTS 5.2.x搭載NASでも利用できると説明しない。OS系統とモデル対応を先に確認し、QTSとQuTS heroの機能差を維持する。",
         "QuTS hero WORMのロック遅延期間中はファイルが変更・削除可能な場合がある。WORM設定だけで受信直後から保護されると説明しない。",
-        "RFC 5848やMinIO Object Lockの存在を、QNAP QuLog Centerとの標準連携・互換性が確認済みであるかのように扱わない。"
+        "RFC 5848やMinIO Object Lockの存在を、QNAP QuLog Centerとの標準連携・互換性が確認済みであるかのように扱わない。",
+        "rsyslogのdisk-assisted queueを、QNAPの送信側キューやQNAP→rsyslog間の再送保証として説明しない。これはrsyslog内のメッセージ処理/出力アクション用キューである。",
+        "Linuxのchattr +aをWORMやroot管理者にも耐える不変保管と同一視しない。root/CAP_LINUX_IMMUTABLEを持つ管理主体は属性を解除できる。",
+        "rsyslog TLSで匿名認証を使う場合、通信は暗号化されても接続相手の身元は確認されない。QNAP側で証明書認証を構成できるか確認し、未対応ならVPN/閉域網等を別途検討する。",
+        "logrotateのcopytruncateはログ欠損の小さな窓を生じ得るため、完全性が重要な受信ログの標準ローテーション方式として無条件に採用しない。",
+        "ハッシュ照合は、ハッシュ一覧自体が同じ管理領域にある場合、管理者によるログとハッシュの同時改変を防げない。ハッシュ一覧を別管理主体・別媒体へ保管する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -1782,7 +1806,14 @@
         "QuLog Centerのローカル/受信側アーカイブ先共有フォルダーに対して、保存完了後に自動ロックする仕組みやWORM連携があるか未確認。通常のQTS 5.2.x共有フォルダーにWORMがあるとは確認できない。",
         "ログアーカイブ先の共有フォルダーが、管理者権限で削除・改変された場合の保護策はQTS標準のアーカイブ設定だけでは確認できない。外部受信サーバーまたは別管理主体の保管先が必要。",
         "QuTS hero WORMをログ保存先に使う場合、QuLog CenterのログDB/アーカイブ先としてWORM共有フォルダーを選択できるか、ファイル作成・追記・ローテーション動作がWORMのロック条件と両立するか実機確認が必要。",
-        "MinIO Communityを無料のWORM保管先として採用する場合、2026年時点のCommunity版の配布・保守・機能条件、Syslog receiverからの書き込み方式、Object Lock設定、復旧手順を検証する必要がある。"
+        "MinIO Communityを無料のWORM保管先として採用する場合、2026年時点のCommunity版の配布・保守・機能条件、Syslog receiverからの書き込み方式、Object Lock設定、復旧手順を検証する必要がある。",
+        "QNAP QTS 5.2.xのログ送信機能がrsyslogのTLS証明書検証/クライアント証明書認証と相互運用できるか、対応TLSバージョン・証明書形式・認証方式を実機確認する必要がある。",
+        "rsyslogの受信ログをNASごと・ログ種別ごとに分離するテンプレートと、QNAP QuLog Centerの実際のメッセージ形式/hostname値が適合するか未確認。",
+        "rsyslogの受信保存アクションがディスク満杯・inode枯渇・権限変更・ファイルシステム読取専用化に遭遇した際の停止挙動、通知方法、受信側TCPフロー制御とQNAP側の影響を実機試験する必要がある。",
+        "rsyslogのディスク補助キューのmaxDiskSpace、queue.saveOnShutdown、action.resumeRetryCount=-1を設定した場合の上限到達時挙動、ディスク障害時の欠損範囲、キュー統計の監視方法を確定する必要がある。",
+        "chattr +aはrootに対する改ざん防止ではないため、root権限を持つ管理者からも独立した保管先（別サーバー/オフライン媒体/WORM）を用意できるか未決定。",
+        "SHA-256マニフェストを生成・署名・別媒体へ転送する具体的なスクリプト、鍵保護、定期実行失敗時の通知、復元時の照合手順は実装・試験前である。",
+        "ログローテーションはcopytruncateを避ける方針だが、rsyslogのファイル再オープン手順、ローテーション時のメッセージ欠損/二重記録の有無は対象ディストリビューションで確認が必要。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -1872,6 +1903,65 @@
             "QuTS hero WORMを使用する場合は、ロック遅延中とロック完了後の双方で変更/削除を試験し、Enterprise/Complianceの削除制限を確認する。",
             "QuLogのログDB上限到達、アーカイブ先容量不足、外部受信サーバー容量不足を個別に発生させ、通知・保存継続・欠損状況を確認する。",
             "受信ログをハッシュ化し、別管理主体の保管先へ定期保存した後、元ログの改変・削除を行い、照合で検知できることを試験する。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-EXTERNAL-SYSLOG-ARCHIVE-12",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.rsyslog.com/doc/configuration/modules/imtcp.html",
+            "https://docs.rsyslog.com/doc/configuration/modules/omfile.html",
+            "https://docs.rsyslog.com/doc/concepts/queues.html",
+            "https://docs.rsyslog.com/doc/faq/blocking_actions.html",
+            "https://docs.rsyslog.com/doc/configuration/actions.html",
+            "https://docs.rsyslog.com/doc/faq/tls_anon_auth_mitm.html",
+            "https://docs.rsyslog.com/doc/tutorials/tls_cert_server.html",
+            "https://manpages.ubuntu.com/manpages/noble/man1/chattr.1.html",
+            "https://manpages.ubuntu.com/manpages/resolute/man8/logrotate.8.html",
+            "https://www.freedesktop.org/software/systemd/man/260/systemd.timer.html",
+            "https://docs.rsyslog.com/doc/reference/parameters/omfile-filecreatemode.html"
+          ],
+          "findings": [
+            "rsyslogはimtcpでTCP Syslogを受信し、TLS用ネットワークストリームドライバーも利用できる。受信メッセージは専用ruleset/queueへ分離し、ホスト識別情報をファイル名または本文に保持して保存先を分けられる。TLSは暗号化だけでなく証明書による相手認証を有効化する必要があり、匿名TLSは通信相手を認証しない。",
+            "rsyslogのomfileはローカルファイルへログを書き込み、ファイル作成権限(fileCreateMode)、所有者/グループ、ディレクトリ権限を指定できる。ログ保存ディレクトリを専用ユーザー/グループに限定し、一般ユーザーから読み書きできない権限にする設計が可能。",
+            "rsyslogのディスク補助キュー(disk-assisted queue)はメモリキューが高水位に達した場合やシャットダウン時にディスクへ退避し、ディスク空き容量の範囲でキューを保持できる。これはrsyslogから別の出力先へ転送する場合のキューであり、QNAPからrsyslog受信機までのネットワーク断中にQNAPが再送する保証とは別。",
+            "rsyslogのaction.resumeRetryCount=-1は出力アクションの再試行を無期限に継続する設定例として公式文書に示される。再試行を継続するだけで保存容量が無限になるわけではなく、キュー上限・ディスク容量・障害通知を設計しないと受信/転送停止やログ滞留が起こり得る。",
+            "Linuxのchattr +aはファイルを追記モードでのみ開けるようにする属性で、通常ユーザーによる既存内容の上書き・切り詰めを抑制できる。ただしrootまたはCAP_LINUX_IMMUTABLE権限を持つ主体は属性を解除できるため、同一ホストのroot管理者に対する耐改ざん保証ではない。",
+            "logrotateのcopytruncate方式はコピーと切り詰めの間に小さな時間差があり、その間のログが失われる可能性があるとマニュアルに明記されている。rsyslogのようなログ出力プロセスでは、copytruncateを安易に使わず、ログ再オープンを伴うローテーション方式を検証する。",
+            "systemd timerのPersistent=trueは、停止中に実行予定を逃したOnCalendarジョブをタイマー起動時に追いつき実行するための機能であり、定期ハッシュ照合・バックアップの実行漏れ対策に使える。ただし複数回の実行機会を全件分再生する保証ではなく、停止期間中に一度以上逃した場合の起動として扱う。",
+            "rsyslogの受信/保存に加え、ログローテーション後のSHA-256マニフェストを別ホストまたはオフライン媒体へ保存すれば、後日ファイルの改変・欠落を照合で検出できる。マニフェストを同じ管理者が変更できる同一ディスクだけに置く場合は、ログとマニフェストを同時に改ざんできるため独立保管が必要。"
+          ],
+          "corrections": [
+            "rsyslogのdisk-assisted queueを、QNAPの送信側キューやQNAP→rsyslog間の再送保証として説明しない。これはrsyslog内のメッセージ処理/出力アクション用キューである。",
+            "Linuxのchattr +aをWORMやroot管理者にも耐える不変保管と同一視しない。root/CAP_LINUX_IMMUTABLEを持つ管理主体は属性を解除できる。",
+            "rsyslog TLSで匿名認証を使う場合、通信は暗号化されても接続相手の身元は確認されない。QNAP側で証明書認証を構成できるか確認し、未対応ならVPN/閉域網等を別途検討する。",
+            "logrotateのcopytruncateはログ欠損の小さな窓を生じ得るため、完全性が重要な受信ログの標準ローテーション方式として無条件に採用しない。",
+            "ハッシュ照合は、ハッシュ一覧自体が同じ管理領域にある場合、管理者によるログとハッシュの同時改変を防げない。ハッシュ一覧を別管理主体・別媒体へ保管する。"
+          ],
+          "unresolvedIssues": [
+            "QNAP QTS 5.2.xのログ送信機能がrsyslogのTLS証明書検証/クライアント証明書認証と相互運用できるか、対応TLSバージョン・証明書形式・認証方式を実機確認する必要がある。",
+            "rsyslogの受信ログをNASごと・ログ種別ごとに分離するテンプレートと、QNAP QuLog Centerの実際のメッセージ形式/hostname値が適合するか未確認。",
+            "rsyslogの受信保存アクションがディスク満杯・inode枯渇・権限変更・ファイルシステム読取専用化に遭遇した際の停止挙動、通知方法、受信側TCPフロー制御とQNAP側の影響を実機試験する必要がある。",
+            "rsyslogのディスク補助キューのmaxDiskSpace、queue.saveOnShutdown、action.resumeRetryCount=-1を設定した場合の上限到達時挙動、ディスク障害時の欠損範囲、キュー統計の監視方法を確定する必要がある。",
+            "chattr +aはrootに対する改ざん防止ではないため、root権限を持つ管理者からも独立した保管先（別サーバー/オフライン媒体/WORM）を用意できるか未決定。",
+            "SHA-256マニフェストを生成・署名・別媒体へ転送する具体的なスクリプト、鍵保護、定期実行失敗時の通知、復元時の照合手順は実装・試験前である。",
+            "ログローテーションはcopytruncateを避ける方針だが、rsyslogのファイル再オープン手順、ローテーション時のメッセージ欠損/二重記録の有無は対象ディストリビューションで確認が必要。"
+          ],
+          "recommendations": [
+            "QNAPからの転送はTCPを基本とし、可能なら相互認証TLSを使う。相互認証が使えない場合は送信元IP制限とVPN/隔離ネットワークを併用する。",
+            "Linux受信機ではrsyslog imtcp→専用ruleset→omfileの経路を構成し、送信元NASごとにログを分離する。ログファイルは専用サービスアカウント所有、例として0640以下、ディレクトリは専用グループに限定する。",
+            "ログをローテーションした後にSHA-256マニフェストを生成し、マニフェストとログ本体を別ホストまたはオフライン媒体へ複製する。root管理者も独立している保管先が望ましい。",
+            "ログ保存と別のrsyslog出力アクションを使う場合はdisk-assisted queueと無期限再試行を検討し、キュー容量・ディスク容量・再試行状態を監視する。",
+            "copytruncateを避け、rsyslogの再オープンを使うローテーションを採用前に試験する。"
+          ],
+          "testPlan": [
+            "QNAPから正常/拒否操作ログを一定件数発生させ、rsyslog受信ファイルに送信元・時刻・メッセージ本文が保持されることを確認する。",
+            "受信サーバーのネットワーク遮断、ディスク満杯、inode枯渇、rsyslog停止/再起動を個別に試験し、QNAP側の再送/損失と受信側の通知を記録する。",
+            "一般ユーザーでログファイルの上書き・削除を試し、追記専用属性を設定した場合も検証する。その後root権限で属性解除できることを確認し、限界を明示する。",
+            "ローテーション直前/中/直後に高頻度ログを発生させ、件数・ハッシュ・時刻で欠損/重複を調べる。",
+            "ログ本体とハッシュマニフェストを別媒体に保存し、ログ改変・削除・マニフェスト改変を個別に実施して検知できることを確認する。"
           ]
         }
       ]
