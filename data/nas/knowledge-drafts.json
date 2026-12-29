@@ -1810,7 +1810,10 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/共有フォルダーを作成する-961E8DD8.html",
         "https://www.qnap.com/ja-jp/how-to/faq/article/what-folder-names-are-not-allowed-when-creating-a-shared-folder-or-lun",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash?view=powershell-7.5",
-        "https://learn.microsoft.com/en-us/windows/win32/fileio/file-integrity"
+        "https://learn.microsoft.com/en-us/windows/win32/fileio/file-integrity",
+        "https://www.qnap.com/en/how-to/tutorial/article/how-to-use-hybrid-backup-sync-to-back-up-data-to-another-nas",
+        "https://www.qnap.com/en/how-to/faq/article/how-to-replicate-acls-and-extended-attributes-using-hbs-3",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/acl-and-extended-attributes-8B4D2C21.html"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2409,7 +2412,17 @@
         "Robocopy /COPY:DATはデータ・属性・タイムスタンプをコピーする指定で、所有者・監査情報・DACLは含まない。/COPYALLはDATSOUを含むため、ACL/所有者/SACL移行時は宛先NASの対応を別途検証する。",
         "Robocopy /LOGと/LOG+はログファイルへ出力し、/TEEはコンソールとログへ同時出力する。/Vは詳細情報、/FPはファイルの完全パス、/BYTESはバイト単位サイズを記録するのに有用。",
         "RobocopyのログにあるFAILED、EXTRA、MISMATCH、Newer、Older等はそれぞれ意味が異なる。FAILED=0だけでなく、意図しないEXTRAやMISMATCHがないことを確認する必要がある。",
-        "コピー後の検証には、ファイル数・サイズ・更新時刻の比較に加え、SHA-256等のハッシュ照合を使える。ハッシュ一致は検査時点の内容一致を示すが、ACL・代替データストリーム・所有者・SACL・アプリケーション整合性を自動的に保証しない。"
+        "コピー後の検証には、ファイル数・サイズ・更新時刻の比較に加え、SHA-256等のハッシュ照合を使える。ハッシュ一致は検査時点の内容一致を示すが、ACL・代替データストリーム・所有者・SACL・アプリケーション整合性を自動的に保証しない。",
+        "Robocopy /COPY:DAT はデータ・属性・タイムスタンプをコピーする指定であり、DACL・所有者・SACLは含まない。/COPY:DATS はDACLを追加し、/COPYALL はDATSOU（データ、属性、時刻、DACL、所有者、監査情報）を指定する。実際の移行先SMBサーバーが各セキュリティ情報を受け入れ保持できるかは別問題。",
+        "Robocopy /SEC は /COPY:DATS 相当で、データ・属性・時刻・DACLをコピーする。/COPYALLは所有者と監査情報も含むため、権限不足やNAS側未対応により失敗する可能性がある。",
+        "Robocopy /DCOPY:E はディレクトリの拡張属性をコピーする指定で、通常の /COPY フラグによるファイルのデータ/属性/時刻/セキュリティ情報とは別である。代替データストリーム(ADS)や任意の拡張属性の完全移行を一括保証するものではない。",
+        "Robocopy /COPY:U は監査情報(SACL)をコピー対象に含める指定であり、実行アカウントに監査情報を読み書きする権限が必要になる。コピー先QNAPのSamba/ACL実装がSACLを保持・返却するかは個別確認が必要。",
+        "HBS 3にはACLと拡張属性を複製する設定がある。拡張属性は既定で複製されない設定があり、ACL/拡張属性の保持を必要とする場合はジョブ設定で明示する必要がある。",
+        "QNAP HBS 3のACL複製では、送信元と送信先が同じACL機能を有効にしていること、ドメインユーザー/グループを扱う場合は同じAD/LDAP認証基盤を使用すること、ローカルユーザーでは名前/UIDの整合を取ることが要件として説明されている。",
+        "HBS 3の共有フォルダー権限そのものは複製対象ではなく、宛先共有フォルダーの共有権限は宛先側で別途設定する必要がある。フォルダー内のACLと共有フォルダーアクセス権を混同しない。",
+        "QNAPのHBS 3 ACL複製は、送信元/送信先のQTS/QuTS heroのACL方式や共有フォルダー設定の違いによって互換性制約がある。Windows ACLと高度なフォルダー権限の優先順位や両方の有効化状態を確認する必要がある。",
+        "RobocopyとHBS 3のどちらも、移行後に所有者SID、DACL、SACL、継承フラグ、ADS、拡張属性が全て元通りであることをコマンド成功だけで証明できない。移行要件ごとに元/先のセキュリティ記述子・属性を比較する必要がある。",
+        "RobocopyはWindows側のファイルコピー制御・セキュリティコピー指定が詳細であり、HBS 3はQNAP側のバックアップ/同期ジョブとしてACL・拡張属性オプションを提供する。両者の差はNASとのプロトコルや権限変換、宛先側のACL方式によって左右され、単純に一方が常に完全とは言えない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2680,7 +2693,12 @@
         "/MIRは削除を伴うため、初回は/Lで予定差分を確認し、方向・コピー元/先を再確認してから実行する。",
         "/XO・/XN・/XC・/FFTをハッシュ比較と同じと説明しない。これらは主に属性/時刻等の比較に基づくコピー選択。",
         "/COPY:DATでACLや所有者、SACLまで移ると説明しない。必要なメタデータはコピー指定とNASの対応を個別検証する。",
-        "ログのFAILED=0のみで完了と判定しない。EXTRA/MISMATCHや未コピー・除外ファイルも検査対象にする。"
+        "ログのFAILED=0のみで完了と判定しない。EXTRA/MISMATCHや未コピー・除外ファイルも検査対象にする。",
+        "Robocopy /COPY:DATだけでACLが移行すると説明しない。DACLはSまたは/SEC、所有者はO、SACLはUが必要。",
+        "/COPYALLを指定すればQNAP側で所有者/SACLが必ず保持されるとは説明しない。宛先ACL方式・Samba対応・実行権限の検証を必須とする。",
+        "HBS 3でACL複製を有効にしただけで共有フォルダー権限や全ての拡張属性が自動移行すると説明しない。共有権限は宛先で別設定し、拡張属性オプションも確認する。",
+        "同名ローカルユーザーだけでSIDが同一になると扱わない。ドメインアカウントの同一性、ローカルUID/GIDの一致、SIDの保持を分けて検証する。",
+        "RobocopyとHBS 3を比較する際、コピー速度や操作性だけでなく、DACL/Owner/SACL/ADS/拡張属性/共有権限/ユーザー識別子の保持範囲を別々に評価する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -3116,7 +3134,13 @@
         "Robocopy /FFTとNASの時刻丸めが、実際の変更ファイル検出に与える影響をTS-3030で実測していない。",
         "ACL、代替データストリーム、拡張属性、ハードリンク、スパースファイル等の移行後比較方法をRobocopy標準ログだけで完全に検証できるか未確認。",
         "大量ファイル移行でRobocopyログが途中切断・ディスク満杯・文字コード問題になった場合の検出・保全手順をTS-3030環境で検証していない。",
-        "移行対象が稼働中に変更された場合、コピー時点の一貫性と差分再実行の競合をどう管理するか、アプリケーション別の静止点が必要。"
+        "移行対象が稼働中に変更された場合、コピー時点の一貫性と差分再実行の競合をどう管理するか、アプリケーション別の静止点が必要。",
+        "TS-3030/QTS 5.2のSMB共有がRobocopy /COPYALLのOwner/SACLをどの条件で受け入れ、保存し、再読込できるか。",
+        "TS-3030のHBS 3バージョン・QTSビルドでACL/拡張属性複製の具体的対応範囲、ACL方式の組み合わせ制限、エラー時のログを確認していない。",
+        "RobocopyとHBS 3の双方で、SID履歴、所有者SID、DACL ACE順序、継承状態、SACL監査ACEが移行前後で一致するか実測していない。",
+        "代替データストリーム(ADS)、拡張属性、ハードリンク、スパース属性、圧縮/暗号化属性などの保持範囲が、TS-3030/QTS 5.2との組み合わせで未確定。",
+        "QNAP共有フォルダー権限、Windows ACL、Linux POSIX ACLの変換/優先順位により、RobocopyとHBS 3の結果が異なる条件を網羅できていない。",
+        "HBS 3のバックアップ/同期モード別に、ACL/拡張属性を復元する際の既存宛先ACLの置換・マージ・継承の挙動が未検証。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4759,6 +4783,30 @@
             "移行完了時はファイル数・サイズ・SHA-256照合を行い、必要に応じてACL/所有者/SACL/代替データストリームを別の検査表で比較する。",
             "移行中はコピー元の更新を停止するか、アプリケーション対応の静止点を作り、最終差分同期後に利用開始する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-ROBOCOPY-HBS3-METADATA-58",
+          "date": "2026-12-29",
+          "auditType": "Robocopy/HBS 3 ACL・Owner・SACL・ADS・拡張属性移行比較",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy",
+            "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy",
+            "https://www.qnap.com/en/how-to/tutorial/article/how-to-use-hybrid-backup-sync-to-back-up-data-to-another-nas",
+            "https://www.qnap.com/en/how-to/faq/article/how-to-replicate-acls-and-extended-attributes-using-hbs-3",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/acl-and-extended-attributes-8B4D2C21.html"
+          ],
+          "findings": 10,
+          "corrections": 5,
+          "unresolvedIssues": 6,
+          "recommendations": [
+            "ACL移行の前に、送信元/送信先のACL方式を確認し、Windows ACLか高度なフォルダー権限かを揃える。共有フォルダー権限は別途設計・設定する。",
+            "Robocopyを使う場合、データのみなら/COPY:DAT、DACLも必要なら/COPY:DATSまたは/SEC、Owner/SACLまで必要なら/COPYALLを候補とし、NAS側の受け入れ可否を検証する。",
+            "HBS 3を使う場合、ジョブのACL/拡張属性複製設定を確認し、送受信側のACL機能、AD/LDAP環境、ローカルUID/GID整合性を先に確認する。",
+            "同一テストデータをRobocopyとHBS 3で別々に移行し、ファイル内容ハッシュ・Owner SID・DACL ACE・継承・SACL・ADS・拡張属性・共有権限を比較する。",
+            "実データ移行ではなくテスト共有で、許可/拒否ACE、継承無効、所有者変更、監査ACE、ドメインユーザー、ローカルユーザーを含むテストケースを使う。",
+            "正式な移行方式は、TS-3030/QTS 5.2で必要なメタデータが保持されることを実証した後に選択し、確認できない項目は移行対象外/手動再設定として明記する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4957,7 +5005,13 @@
         "終了コードはビット単位で評価し、8以上は失敗扱い。0～7でもログのFAILED、MISMATCH、EXTRAを個別確認する。",
         "再実行前後のログを分け、実行日時・コピー元/先・オプション・終了コードを記録して、差分の再収束を確認する。",
         "移行完了時はファイル数・サイズ・SHA-256照合を行い、必要に応じてACL/所有者/SACL/代替データストリームを別の検査表で比較する。",
-        "移行中はコピー元の更新を停止するか、アプリケーション対応の静止点を作り、最終差分同期後に利用開始する。"
+        "移行中はコピー元の更新を停止するか、アプリケーション対応の静止点を作り、最終差分同期後に利用開始する。",
+        "ACL移行の前に、送信元/送信先のACL方式を確認し、Windows ACLか高度なフォルダー権限かを揃える。共有フォルダー権限は別途設計・設定する。",
+        "Robocopyを使う場合、データのみなら/COPY:DAT、DACLも必要なら/COPY:DATSまたは/SEC、Owner/SACLまで必要なら/COPYALLを候補とし、NAS側の受け入れ可否を検証する。",
+        "HBS 3を使う場合、ジョブのACL/拡張属性複製設定を確認し、送受信側のACL機能、AD/LDAP環境、ローカルUID/GID整合性を先に確認する。",
+        "同一テストデータをRobocopyとHBS 3で別々に移行し、ファイル内容ハッシュ・Owner SID・DACL ACE・継承・SACL・ADS・拡張属性・共有権限を比較する。",
+        "実データ移行ではなくテスト共有で、許可/拒否ACE、継承無効、所有者変更、監査ACE、ドメインユーザー、ローカルユーザーを含むテストケースを使う。",
+        "正式な移行方式は、TS-3030/QTS 5.2で必要なメタデータが保持されることを実証した後に選択し、確認できない項目は移行対象外/手動再設定として明記する。"
       ]
     }
   ],
