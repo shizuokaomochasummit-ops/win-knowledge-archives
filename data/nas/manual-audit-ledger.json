@@ -4471,7 +4471,9 @@
         "https://learn.microsoft.com/en-us/windows/desktop/FileIO/file-security-and-access-rights",
         "https://learn.microsoft.com/en-us/windows/win32/api/bits2_0/nf-bits2_0-ibackgroundcopyjob3-setfileaclflags",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy",
-        "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy"
+        "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy",
+        "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-acl",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/icacls"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4515,7 +4517,19 @@
         "Robocopyの/DCOPYはディレクトリ側の属性を指定し、既定値はDA。/COPYはファイル側のメタデータ指定であり、ファイルの/COPYALLだけでディレクトリ拡張属性(EA)まで含むとは限らない。Microsoftは/DCOPY:Eを別指定として説明し、/COPYALLには含まれないと明記する。",
         "QTS 5.2.xのWindows ACLサポートは、Windowsエクスプローラーからフォルダー/サブフォルダー権限を設定する機能として説明される。QNAP公式資料はRobocopyの/COPYALLやSACL/所有者情報のNAS SMB宛て保持を保証していない。",
         "QTS 5.2.xでは拡張フォルダー権限とWindows ACLが別設定として存在する。Robocopy移行前に宛先共有のACL方式を確認し、共有レベル権限とファイル/フォルダーACLを分けてテストする必要がある。",
-        "Microsoft日本語版Robocopyページの/SEC説明は英語版のDATS相当という記述と食い違い、DAT相当と記載されている。監査では英語版Microsoft Learnの明示的なDATS定義を採用し、日本語ページの記述不整合として記録する。"
+        "Microsoft日本語版Robocopyページの/SEC説明は英語版のDATS相当という記述と食い違い、DAT相当と記載されている。監査では英語版Microsoft Learnの明示的なDATS定義を採用し、日本語ページの記述不整合として記録する。",
+        "Microsoft Robocopy仕様では/Lは一覧表示のみで、コピー・削除・タイムスタンプ変更を行わない。初回の対象確認では/Lとログ出力を使い、実コピー前に対象ファイルと差分を確認できる。",
+        "Robocopyの/MIRは/Eと/PURGE相当で、コピー元にない宛先ファイル・ディレクトリを削除する。Microsoftは/MIRが宛先ディレクトリのセキュリティ設定を上書きすると説明している。",
+        "Microsoftは/Eと/PURGEを併用した場合、宛先ディレクトリのセキュリティ設定を上書きしないと説明している。ただし/PURGE自体は宛先の余分なファイルを削除するため、初回の権限試験では使用しない。",
+        "Robocopyの終了コードはビット判定で、8以上は少なくとも1つのコピー失敗を示す。0～7はコピー・追加ファイル・不一致の組み合わせを含み、0以外を一律失敗と判定できない。終了コードだけではACL保持成功を証明しない。",
+        "PowerShell Get-Aclは所有者・DACLを表示し、Sddlプロパティでセキュリティ記述子を文字列化できる。-Auditを指定するとSACLの監査エントリーを取得できるため、コピー元/先の比較材料となる。",
+        "Get-Acl -AuditはSACLを取得するための機能であり、実行者の権限不足やNAS SMB側の非対応があれば監査情報の取得・比較が成立しない可能性がある。SACLの確認不能を「監査情報なし」と同一視しない。",
+        "icacls /saveは対象のDACLをACLファイルへ保存し、/verifyはACLの正規性・ACE数との整合性を検査する。icaclsはDACL中心のツールであり、これだけで所有者とSACLまで完全比較できるとは扱わない。",
+        "QTS 5.2.xではWindows ACLサポートを有効にするとWindows File Explorerからフォルダー/サブフォルダー権限を構成する。Robocopyの各セキュリティ情報がNAS側で受理されたかは、実際の共有上のセキュリティ記述子を再取得して確認する必要がある。",
+        "Robocopyのテストは、同じテストツリーを複製して条件ごとに宛先を分離し、/COPY:DAT、/COPY:DATS、/COPYALLを比較する。先行テストのACL変更が後続条件に混入しないよう、各試験前に宛先を初期化または新規作成する。",
+        "試験用ツリーには、通常許可ACE、明示的拒否ACE、継承ACE、継承を無効にしたフォルダー、所有者がコピー実行ユーザーと異なるファイルを含める。SACLはWindows側で監査ポリシーと取得権限を確認できる場合にのみ試験し、NAS側未対応なら未検証と記録する。",
+        "比較項目はファイル内容/ハッシュ、属性と時刻、所有者SID、DACLのACE・継承フラグ、SACLの監査ACEに分ける。ユーザー名表示だけでなくSIDも比較し、名前解決不能なACEを消失と誤判定しない。",
+        "QNAP公式資料でRobocopyの所有者・SACL保持互換性が確認できない間は、/COPYALLを本番移行の標準指定として推奨しない。まず/COPY:DATでデータ移行の基礎を試し、ACLは/COPY:DATSの別試験、所有者/SACLは独立した未確定試験として扱う。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -4538,7 +4552,14 @@
         "/SECを所有者・監査情報まで含む指定として扱わない。/SECはDATS相当、/COPYALLはDATSOU相当として区別する。",
         "/Bまたは/ZBを使えばコピー先のACL・所有者・SACLも保持できる、と説明しない。これらは主に読み取り側のバックアップモード/再開動作であり、宛先NASのセキュリティ記述子受け入れ能力とは別問題。",
         "/SECFIXは単独で万能な修復指定ではない。Microsoftが指定する/COPY系セキュリティフラグと併用し、対象情報を明示する。",
-        "Robocopy /COPYALLをQNAP SMB宛てに使う場合、Windows ACLモード、接続ユーザー権限、所有者/SACL設定権限、SID/ドメイン整合、NAS側サポートを事前確認し、試験共有で結果を検証する。"
+        "Robocopy /COPYALLをQNAP SMB宛てに使う場合、Windows ACLモード、接続ユーザー権限、所有者/SACL設定権限、SID/ドメイン整合、NAS側サポートを事前確認し、試験共有で結果を検証する。",
+        "初回テストや本番前のプレビューに/MIRを使わない。/MIRは宛先の余分なデータ削除に加え、宛先ディレクトリのセキュリティ設定を上書きし得る。",
+        "/E /PURGEも削除を伴うため、権限保持の初回検証では使用しない。削除挙動が必要な本番設計は別途レビューする。",
+        "Robocopy終了コード0以外をすべて失敗と扱わない。8以上はコピー失敗あり、0～7はログと差分を見て判定する。ただし終了コードだけでACL成功を認定しない。",
+        "Get-Aclの通常表示はDACL中心であり、SACLを確認する場合は-Auditを使う。監査情報が取得できない場合は未検証とする。",
+        "icacls /save・/verifyはDACLの保存/検証用として使用し、所有者・SACLの完全な検証手段と説明しない。",
+        "テストは条件ごとに宛先を分離し、試験ごとに元のACL状態から開始する。前の試験結果を次の試験へ持ち越さない。",
+        "Windows側で表示されたユーザー名だけでSID一致を判断しない。所有者SIDとACEのSIDを別途比較し、解決不能SIDは保留にする。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -4550,7 +4571,12 @@
         "QTS Windows ACLの有効/無効、拡張フォルダー権限との組み合わせ、ローカルユーザー/ADユーザーの各条件で、Robocopyの所有者・監査情報書き込みに必要なNAS側権限は未確認。",
         "Robocopy /Bおよび/ZBのバックアップモードがQNAP SMBサーバーに対してどの認証・特権として扱われるか、QTSバージョン別の公式説明は未確認。",
         "Windows SIDとQNAPローカルユーザー/AD SIDの対応が異なる場合、Robocopyでコピーされた所有者・ACEがQTS上でどのように表示/解決されるか未確認。",
-        "QNAP NASを宛先にしたRobocopyの実機検証（/COPY:DAT、/COPY:DATS、/COPYALL、/SECFIX、/B、/ZB）を、明示ACE・継承ACE・所有者・SACLのテストファイルで実施する必要がある。"
+        "QNAP NASを宛先にしたRobocopyの実機検証（/COPY:DAT、/COPY:DATS、/COPYALL、/SECFIX、/B、/ZB）を、明示ACE・継承ACE・所有者・SACLのテストファイルで実施する必要がある。",
+        "QTS 5.2.x SMB共有でGet-Acl -AuditがSACLを取得できる条件、NAS側のSACL保存対応範囲、必要な接続権限は未確認。",
+        "Robocopy /COPYALLがNASの宛先ディレクトリACLまでどの範囲で設定・変更するか、QNAP公式の保証は未確認。",
+        "QTS Windows ACLモードで、Robocopyによる明示ACE・継承ACE・継承無効状態の再現性は未確認。",
+        "Robocopyの終了コードとログの組み合わせで、SMB側の一部セキュリティ情報だけ拒否されたケースを確実に識別できるかは実機検証が必要。",
+        "QNAP側でSACLが保存されない/公開されない場合、Windows監査要件をNAS側で代替する正式な機能・運用方法は別途確認が必要。"
       ],
       "auditHistory": [
         {
@@ -4712,6 +4738,49 @@
             "Robocopy /Bおよび/ZBのバックアップモードがQNAP SMBサーバーに対してどの認証・特権として扱われるか、QTSバージョン別の公式説明は未確認。",
             "Windows SIDとQNAPローカルユーザー/AD SIDの対応が異なる場合、Robocopyでコピーされた所有者・ACEがQTS上でどのように表示/解決されるか未確認。",
             "QNAP NASを宛先にしたRobocopyの実機検証（/COPY:DAT、/COPY:DATS、/COPYALL、/SECFIX、/B、/ZB）を、明示ACE・継承ACE・所有者・SACLのテストファイルで実施する必要がある。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-ROBOCOPY-TESTPLAN-05",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy",
+            "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy",
+            "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-acl",
+            "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/icacls",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-advanced-folder-permissions-16E9201B.html"
+          ],
+          "findings": [
+            "Microsoft Robocopy仕様では/Lは一覧表示のみで、コピー・削除・タイムスタンプ変更を行わない。初回の対象確認では/Lとログ出力を使い、実コピー前に対象ファイルと差分を確認できる。",
+            "Robocopyの/MIRは/Eと/PURGE相当で、コピー元にない宛先ファイル・ディレクトリを削除する。Microsoftは/MIRが宛先ディレクトリのセキュリティ設定を上書きすると説明している。",
+            "Microsoftは/Eと/PURGEを併用した場合、宛先ディレクトリのセキュリティ設定を上書きしないと説明している。ただし/PURGE自体は宛先の余分なファイルを削除するため、初回の権限試験では使用しない。",
+            "Robocopyの終了コードはビット判定で、8以上は少なくとも1つのコピー失敗を示す。0～7はコピー・追加ファイル・不一致の組み合わせを含み、0以外を一律失敗と判定できない。終了コードだけではACL保持成功を証明しない。",
+            "PowerShell Get-Aclは所有者・DACLを表示し、Sddlプロパティでセキュリティ記述子を文字列化できる。-Auditを指定するとSACLの監査エントリーを取得できるため、コピー元/先の比較材料となる。",
+            "Get-Acl -AuditはSACLを取得するための機能であり、実行者の権限不足やNAS SMB側の非対応があれば監査情報の取得・比較が成立しない可能性がある。SACLの確認不能を「監査情報なし」と同一視しない。",
+            "icacls /saveは対象のDACLをACLファイルへ保存し、/verifyはACLの正規性・ACE数との整合性を検査する。icaclsはDACL中心のツールであり、これだけで所有者とSACLまで完全比較できるとは扱わない。",
+            "QTS 5.2.xではWindows ACLサポートを有効にするとWindows File Explorerからフォルダー/サブフォルダー権限を構成する。Robocopyの各セキュリティ情報がNAS側で受理されたかは、実際の共有上のセキュリティ記述子を再取得して確認する必要がある。",
+            "Robocopyのテストは、同じテストツリーを複製して条件ごとに宛先を分離し、/COPY:DAT、/COPY:DATS、/COPYALLを比較する。先行テストのACL変更が後続条件に混入しないよう、各試験前に宛先を初期化または新規作成する。",
+            "試験用ツリーには、通常許可ACE、明示的拒否ACE、継承ACE、継承を無効にしたフォルダー、所有者がコピー実行ユーザーと異なるファイルを含める。SACLはWindows側で監査ポリシーと取得権限を確認できる場合にのみ試験し、NAS側未対応なら未検証と記録する。",
+            "比較項目はファイル内容/ハッシュ、属性と時刻、所有者SID、DACLのACE・継承フラグ、SACLの監査ACEに分ける。ユーザー名表示だけでなくSIDも比較し、名前解決不能なACEを消失と誤判定しない。",
+            "QNAP公式資料でRobocopyの所有者・SACL保持互換性が確認できない間は、/COPYALLを本番移行の標準指定として推奨しない。まず/COPY:DATでデータ移行の基礎を試し、ACLは/COPY:DATSの別試験、所有者/SACLは独立した未確定試験として扱う。"
+          ],
+          "corrections": [
+            "初回テストや本番前のプレビューに/MIRを使わない。/MIRは宛先の余分なデータ削除に加え、宛先ディレクトリのセキュリティ設定を上書きし得る。",
+            "/E /PURGEも削除を伴うため、権限保持の初回検証では使用しない。削除挙動が必要な本番設計は別途レビューする。",
+            "Robocopy終了コード0以外をすべて失敗と扱わない。8以上はコピー失敗あり、0～7はログと差分を見て判定する。ただし終了コードだけでACL成功を認定しない。",
+            "Get-Aclの通常表示はDACL中心であり、SACLを確認する場合は-Auditを使う。監査情報が取得できない場合は未検証とする。",
+            "icacls /save・/verifyはDACLの保存/検証用として使用し、所有者・SACLの完全な検証手段と説明しない。",
+            "テストは条件ごとに宛先を分離し、試験ごとに元のACL状態から開始する。前の試験結果を次の試験へ持ち越さない。",
+            "Windows側で表示されたユーザー名だけでSID一致を判断しない。所有者SIDとACEのSIDを別途比較し、解決不能SIDは保留にする。"
+          ],
+          "unresolvedIssues": [
+            "QTS 5.2.x SMB共有でGet-Acl -AuditがSACLを取得できる条件、NAS側のSACL保存対応範囲、必要な接続権限は未確認。",
+            "Robocopy /COPYALLがNASの宛先ディレクトリACLまでどの範囲で設定・変更するか、QNAP公式の保証は未確認。",
+            "QTS Windows ACLモードで、Robocopyによる明示ACE・継承ACE・継承無効状態の再現性は未確認。",
+            "Robocopyの終了コードとログの組み合わせで、SMB側の一部セキュリティ情報だけ拒否されたケースを確実に識別できるかは実機検証が必要。",
+            "QNAP側でSACLが保存されない/公開されない場合、Windows監査要件をNAS側で代替する正式な機能・運用方法は別途確認が必要。"
           ]
         }
       ]
