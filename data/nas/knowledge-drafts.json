@@ -1534,7 +1534,12 @@
         "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbs3-%E3%82%92%E4%BD%BF%E3%81%A3%E3%81%A6-qts-%E3%81%A8-quts-hero-%E3%81%AE%E9%96%93%E3%81%A7%E3%83%87%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E8%A8%B1%E5%8F%AF%E3%82%92%E7%A7%BB%E8%A1%8C%E3%81%95%E3%81%9B%E3%82%8B%E6%96%B9%E6%B3%95",
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-one-way-sync-job-62AEE600.html",
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-an-active-sync-job-105A6E14.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=161"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=161",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E6%93%8D%E4%BD%9C%E3%81%AE%E8%A8%AD%E5%AE%9A%E3%82%92%E5%A4%89%E6%9B%B4%E3%81%99%E3%82%8B-E55F2D48.html",
+        "https://www.qnap.com/en/how-to/faq/article/how-do-i-set-up-shared-folders-and-the-permission-on-the-nas-running-qts",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/permissions-on-copying-moving-files",
+        "https://learn.microsoft.com/en-us/windows/desktop/FileIO/file-security-and-access-rights",
+        "https://learn.microsoft.com/en-us/windows/win32/api/bits2_0/nf-bits2_0-ibackgroundcopyjob3-setfileaclflags"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -1591,7 +1596,17 @@
         "AD/LDAP参加環境では、移行元と移行先の両NASを同じADまたはLDAPへ参加させ、共有フォルダーを作成して同じドメインユーザー権限を割り当てた後、ACL複製を有効にしてHBS3ジョブを構成する。",
         "QNAPのHBS3 ACL移行ガイドはRTRR/Rsyncの同期ジョブを明示する一方、クラウドジョブの同期によるACL移行はサポートしないと記載する。クラウドバックアップのACL対応は別条件として確認する。",
         "SMBはWindowsクライアントからNAS上のWindows ACLを操作・利用するアクセス経路であり、SMBでファイルを単純コピーしただけでHBS3のACL複製と同じ所有者・ACL・拡張属性保持が保証されるという根拠は確認できていない。",
-        "Rsyncサービスは共有アカウントまたはローカルNASアカウントで接続できる。接続認証用アカウントと、ファイルに記録された元のUID/GIDやACLの保持可否は別問題として評価する必要がある。"
+        "Rsyncサービスは共有アカウントまたはローカルNASアカウントで接続できる。接続認証用アカウントと、ファイルに記録された元のUID/GIDやACLの保持可否は別問題として評価する必要がある。",
+        "QTS 5.2.x File Stationには「SMBファイル属性を常に保持」設定がある。有効化するとSMBファイル属性を保持するが、QNAPはファイルアクセス速度に影響する可能性を注意している。この設定名だけからWindows ACL・所有者SID・POSIX UID/GIDまで保持すると解釈してはならない。",
+        "QTS 5.2.xのWindows ACLサポートを有効にすると、フォルダー/サブフォルダー権限はWindowsエクスプローラーから設定する。QNAPはWindows ACLの動作を標準NTFS権限に準じると説明している。",
+        "Windows Explorerのコピー/移動に関するMicrosoft文書では、NTFS上のオブジェクトは作成時または別の親へコピー/移動された際に親から権限を継承するのが基本。同一NTFSボリューム内で別フォルダーへ移動した場合は元の権限を保持する例外がある。",
+        "Microsoftの同文書は、別ボリュームへコピー/移動したオブジェクトは新しい親フォルダーの権限を継承すると説明する。ただしこれはWindows NTFSの説明であり、NASのSMBサーバー実装・QTSのACLモードを横断して保証するものではない。",
+        "MicrosoftのWindowsファイルセキュリティ資料では、新規作成時にセキュリティ記述子を指定しない場合、既定ACLは親フォルダーから継承される。作成後のファイル/フォルダーの権限は各オブジェクトのセキュリティ記述子で評価される。",
+        "QNAPはWindows ACLを使う場合、共有レベルでユーザー/グループにフルコントロールを付与したうえで、Windows ACLによりサブフォルダー/ファイルの権限を設定するよう説明している。共有権限とファイルACLの二段階確認が必要。",
+        "QNAPの説明ではWindows ACLのみ有効で拡張フォルダー権限が無効の場合、Windows Explorer経由のアクセスではファイル/サブフォルダーACLが作用する一方、FTP/AFP/File Stationでは共有レベル権限のみが適用される構成がある。",
+        "Windows ACLと拡張フォルダー権限を両方有効にした場合、NAS UIから拡張フォルダー権限を設定できず、AFP/File Station/FTPの権限表示・動作もWindows ACL設定に追従する。",
+        "QNAP File Stationの「SMBファイル属性を常に保持」は、SMB属性の保持設定として案内されている。Windows ACLの保持・SIDの解決・UID/GIDの一致を保証する機能として扱わない。",
+        "Microsoft BITSのSMB転送APIには、所有者・グループ・DACL・SACLを保持する個別フラグがある。これはBITSアプリケーションが明示的に指定するAPI機能であり、通常のExplorerコピーや一般的なSMBコピーが同じ保持動作をする証拠ではない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -1604,14 +1619,19 @@
         "QTS→QuTS heroではPOSIX ACLとNT ACLの競合時にWindows ACLが優先される場合があるため、移行元/先の設定マトリクスを確認してから実施する。",
         "QTS→QuTS heroの同期ACL移行はRTRR/Rsyncに限定される説明を付け、HBS3のすべてのバックアップ/同期先へ一般化しない。",
         "AD/LDAPを使用する場合は両NASの同一ディレクトリ参加を前提条件として明示する。",
-        "SMBのファイルコピーとHBS3のACL複製を同一視しない。SMB/Windows Explorer経由のコピーは別途実機検証する。"
+        "SMBのファイルコピーとHBS3のACL複製を同一視しない。SMB/Windows Explorer経由のコピーは別途実機検証する。",
+        "「SMBファイル属性を常に保持」を「ACL保持」と誤記しない。ファイル属性とセキュリティ記述子は別項目として扱う。",
+        "Windows ExplorerでコピーすればNAS ACLが必ず保持される、または必ず宛先ACLへ置き換わる、と一律に断定しない。NASのSMB実装、QTS ACLモード、コピー元/先、同一/別ボリューム条件を明記する。",
+        "Windows ACLを使用する共有では共有レベル権限とファイル/フォルダーACLを別々に監査する。",
+        "Windows ACLのみの構成では、SMB以外のFile Station/FTP/AFPアクセスで同じ細粒度ACLが効くと想定しない。QTS設定に応じたプロトコル別テストを行う。",
+        "BITSのACL保持API仕様を一般的なSMBクライアントの挙動に拡張解釈しない。"
       ],
       "unresolvedIssues": [
-        "SMBクライアントからのコピー/移動で、ローカルNASユーザーSID、AD SID、所有者、継承ACE、拡張属性がどこまで保存されるかをQNAP公式資料で確定できていない。",
-        "RsyncジョブでACL複製を使わない場合の所有者UID/GID・POSIXモード・ACLの保持条件、および接続アカウント権限による差を追加確認する必要がある。",
-        "クラウドバックアップでのACL/拡張属性の復元範囲は、同期ジョブと別条件であり、対象クラウドプロバイダー・ジョブ種別ごとの確認が必要。",
-        "QTS→QuTS heroの表は特定のHBS3 ACL同期設定を対象としている。QTS 5.2.x/QuTS heroの各マイナーバージョン・HBS3 3v21以降で全組み合わせが同じかは未確認。",
-        "POSIX ACLとNT ACLが同時に有効な場合の競合解決は移行方向・OSに依存する。すべてのACLエントリー、継承フラグ、所有者SIDが完全保持されるかは実機試験が必要。"
+        "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
+        "同じNAS内の共有間移動と異なるNASへのコピーで、SMBサーバーが保持するACL・所有者・拡張属性の動作差をQTSバージョン別に確認する必要がある。",
+        "ローカルNASアカウントSIDとADドメインSIDが移行先で変わる場合、既存ACLのSID解決・表示・再マッピングをどのQNAPツールで安全に行うか未確認。",
+        "QNAP File Stationの「SMBファイル属性を常に保持」が保持する属性の完全な内訳と、ACL/所有者/代替データストリーム/拡張属性との関係は追加確認が必要。",
+        "Robocopy等のWindowsコピー手段をNAS間移行に使用する場合、/COPY、/SEC、/SECFIX、/B、/ZB等の指定とQTSのACLモード・必要権限の互換性を実機検証する必要がある。"
       ],
       "auditedAt": "2026-12-29"
     }
