@@ -4584,7 +4584,11 @@
         "https://www.daitron.co.jp/eaton/techblog/00383.html",
         "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_RMCARD205_305-Firmware-v1.3.3.pdf",
         "https://media.province-electric.com/xml_apc/2025q4/documents/021f976e1c2808a1ca79dfd2c9d423ec418b53b4.pdf",
-        "https://www.daitron.co.jp/eaton/techblog/00395.html"
+        "https://www.daitron.co.jp/eaton/techblog/00395.html",
+        "https://docs.rsyslog.com/doc/reference/parameters/omfile-file.html",
+        "https://man.openbsd.org/scp",
+        "https://www.freedesktop.org/software/systemd/man/254/systemd.timer.html",
+        "https://github.com/restic/restic/blob/master/doc/man/restic-check.1"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4819,7 +4823,21 @@
         "Eaton Network-M2のアラームコード1302はアラーム数が5,000超となった際にExport/Clearを推奨する。1303の6,000超での2,000件バックアップと合わせ、アラーム件数の増加を監視し定期エクスポートする運用が必要。",
         "Eaton Network-M2の測定ログはFirmware 3.x向け手順でCSVとしてダウンロードでき、システムログ/アラームログ/測定ログを別々に取得する。測定時刻はUTCで記録されると案内されており、JST集計時は時差変換が必要。",
         "3社のログ機能は同一ではない。CyberPowerはFIFO上書き型のローカルメモリと手動テキスト保存、APCはイベント上限設定とData LogのFTP Rotation、EatonはアラームExport/Clearと測定ログ/システムログの個別ダウンロードが確認できた。",
-        "今回確認したメーカー資料だけでは、各カードの突然の電源断・強制再起動・ファームウェア更新中のログ書込み整合性や、停電後に必ず全記録が残る保証は確認できない。"
+        "今回確認したメーカー資料だけでは、各カードの突然の電源断・強制再起動・ファームウェア更新中のログ書込み整合性や、停電後に必ず全記録が残る保証は確認できない。",
+        "QNAP QTS 5.2のSyslog送信設定は送信先ホスト、ポート、転送プロトコル、ログ種別、形式を指定する。送信テストは疎通確認であり、送信元の永続キュー、通信断中の保存、復旧後の再送を証明しない。",
+        "rsyslog imtcpはTCP Syslogを受信でき、ネットワークストリームドライバーを選択すればTLS暗号化も可能。UPS管理カードやQNAP側がTCP/TLSをサポートするかは送信元機種・設定で別途確認が必要。",
+        "rsyslogは受信したログをomfileでローカルファイルへ追記保存できる。ファイルの作成権限fileCreateModeを設定できるため、NASごとのディレクトリを分け、専用ユーザー/グループと最小権限で保存する設計が可能。",
+        "rsyslogのDisk Queueはディスクを使ってキューを保持するが、標準のDisk Queueは通常用途では遅く、重要ログの一時保留用途向け。Disk-assisted LinkedList action queueはメモリ主体からディスクへ退避する構成として使える。",
+        "rsyslogのAction Queueにqueue.filename、queue.maxDiskSpace、queue.saveOnShutdown、action.resumeRetryCount=-1等を設定すると、転送先が停止した場合もキューに保持し、無期限再試行する設計例が公式文書にある。ただし上限容量・ディスク障害・突然の電源断に対する耐久性は別途設計が必要。",
+        "rsyslog queue.checkpointIntervalはディスクキューの管理情報を何件ごとにチェックポイントするかを制御し、1にすると損失可能性を下げる一方で非常に遅くなる。queue.syncQueueFilesは各書込み後のfsyncで耐久性を上げるが性能コストがある。",
+        "rsyslogのqueue.maxDiskSpace等で容量上限を設けても、キュー満杯時に受信側が無制限に保存できるわけではない。queue size/full/discarded.full/discarded.nfとディスク残量を監視し、満杯になる前に警報を出す必要がある。",
+        "rsyslog impstatsは既定5分間隔で内部カウンターを出力でき、size/enqueued/full/discarded.full/discarded.nf等のキュー状態を観測できる。action processedは実行失敗分を含むため、成功件数として単独使用してはならず、failed/suspended/resumedと合わせて評価する。",
+        "rsyslog omfileはファイルを開いたまま保持する。外部logrotateでローテーションする場合、移動後にrsyslogへHUPを送りファイルを再オープンさせる必要がある。copytruncateはコピーと切り詰めの間にログを失う可能性があるため、監査ログでは避ける。",
+        "OpenSSH scpはSSH接続上のSFTPプロトコルでファイルを転送する。管理カードがFTP/SCP/SFTPによる自動エクスポートをサポートするかは機種ごとに異なり、カードのWeb UIで手動ダウンロードできることだけでは定期自動取得可能とはいえない。",
+        "systemd timerのPersistent=trueはOnCalendar型タイマーが停止中に実行予定を逃した場合、復帰時に少なくとも1回サービスを起動する。停止中に複数回分を全て再実行する仕組みではない。",
+        "resticは暗号化リポジトリへ複数世代のバックアップを保存でき、restic check --read-dataで実データの読出し検証ができる。バックアップ検証と別途の実リストア試験は異なる目的として実施する。",
+        "推奨構成は、QNAP/UPS管理カードからTCP SyslogをNAS外のLinux rsyslogへ送信し、送信元IP別のローカルファイルへ保存、別のディスクキュー付き転送先またはバックアップ先へ複製し、restic等で世代管理する方式。",
+        "Syslog受信側のディスクキューは、送信元から受信する前にネットワーク上で失われたUDP/TCPデータを復元できない。送信元に再送キューがない場合、送信元・ネットワーク・受信側それぞれの欠落検知と定期ログ照合が必要。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -4933,7 +4951,14 @@
         "APC NMC 3のEvent Logは最大30,000件に設定できるが、容量変更で既存ログが全消去される。変更前のSCP/FTP退避を必須手順として扱う。",
         "APC NMC 3のData Log RotationはFTPへの追記転送であり、Event LogのSyslog転送と区別する。転送成功・失敗と外部側のバックアップ保全を別途確認する。",
         "Eaton Network-M2の6,000件超で2,000件をバックアップする仕様はNetwork Module alarm codeの説明であり、全UPSイベントログの普遍的な保存上限と断定しない。",
-        "Eatonの測定ログの60秒既定値と3600秒最大値はガイドのNetwork-M2対象仕様として扱い、Firmware 2.xや旧カード、異なるUPSとの組み合わせへ無条件に適用しない。"
+        "Eatonの測定ログの60秒既定値と3600秒最大値はガイドのNetwork-M2対象仕様として扱い、Firmware 2.xや旧カード、異なるUPSとの組み合わせへ無条件に適用しない。",
+        "rsyslogのaction queueによる無期限再試行は、受信側から別の転送先への送信を再試行する機能であり、QNAP/UPS管理カードからrsyslogへのSyslog送信を再送させる機能ではない。",
+        "TCP SyslogはUDPより通信中の到達確認・順序制御に適するが、接続断中の送信元ログを自動で永続保管・再送する保証ではない。送信元のキュー/再送機能を個別に確認する。",
+        "rsyslog action processedは実行失敗を含むため成功件数と同義ではない。failed、suspended/resumed、queue size、discarded counters、保存先ファイルの更新を組み合わせる。",
+        "queue.saveOnShutdownは通常の停止処理時の保存に関係する設定であり、突然の電源断・ストレージ障害時の完全な永続性を保証しない。checkpointIntervalとsyncQueueFilesにも性能/耐久性のトレードオフがある。",
+        "copytruncateはログ複製とtruncateの間に書込みがあると欠落し得る。rsyslogはHUPでファイルを再オープンできるため、create+postrotate HUP方式を優先する。",
+        "systemd Persistent=trueは停止中に逃したOnCalendar実行を復帰後に一度補う機能であり、停止期間中の全スケジュールを再実行する機能ではない。",
+        "restic check --read-dataはバックアップリポジトリ内データの読出し検証であり、実際のファイル復元が業務要件を満たすことの証明ではない。定期的な隔離先へのrestore試験が必要。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5098,7 +5123,19 @@
         "Eaton Network-M2のAlarm logの内部最大件数、6,000超時に作られるバックアップファイルの保存場所・保持数・自動削除条件、バックアップファイルの自動外部転送可否が未確認。",
         "Eaton Network-M2のData Logs/システムログ/アラームログの内部保持期間、満杯時の上書き/削除動作、カード再起動・停電時の記録保持が未確認。",
         "Eaton Network-M2のFirmware 2.x/3.xでログ仕様・時刻表現・エクスポート動作がどこまで同一か、実機のファームウェア版で照合が必要。",
-        "3社すべてで、ログ取得スケジュールを実行する外部サーバーがUPS停止時にも動作するか、また保存先がNASだけになっていないか、構成設計の確認が必要。"
+        "3社すべてで、ログ取得スケジュールを実行する外部サーバーがUPS停止時にも動作するか、また保存先がNASだけになっていないか、構成設計の確認が必要。",
+        "QNAP QTS 5.2のSyslog送信元に、通信断中の永続キュー、再送、再送回数、重複排除、シーケンス番号、欠落検出があるか未確認。",
+        "CyberPower RMCARD、APC NMC 3、Eaton Network-M2各型番のSyslog TCP/TLS対応可否、TLSバージョン/証明書検証/相互認証、送信元認証の詳細は型番・ファームウェア別確認が必要。",
+        "管理カードがSyslog以外にSFTP/SCP/FTP自動エクスポートやAPI/定期取得機能を持つか、機種ごとの自動化仕様が未確認。手動ダウンロードしかできない場合は運用自動化に制約がある。",
+        "rsyslogのディスクキュー設定値（容量、checkpointInterval、syncQueueFiles、saveOnShutdown）と実際のストレージ性能/突然の電源断時の損失範囲は、採用Linux版・rsyslog版で負荷試験が必要。",
+        "送信元別ログ分離で送信元IPやホスト名を信頼する場合、偽装SyslogやIP変更、DHCP、NAT、同一IP再利用への対策が必要。管理VLAN/ACL/TLS証明書で送信元を識別する設計は未検証。",
+        "rsyslogのファイルローテーション、圧縮、アクセス権、バックアップ処理が同時実行された場合の競合・保存漏れは実機構成で検証が必要。",
+        "impstatsのqueue countersを外部監視へ連携し、discarded.full/nf、failed、suspended、disk usageを閾値監視する具体的な無料監視構成は未選定。",
+        "resticのバックアップ先を同じLinuxサーバーの同じディスクに置いた場合、ディスク故障・侵害でログとバックアップが同時に失われる。別媒体/別ホスト/オフライン保管先の構成は未決定。",
+        "restic check --read-dataの頻度、全データ検証の所要時間、隔離復元試験の頻度はログ量と保存容量に合わせた運用設計が必要。",
+        "Syslog受信ログの時刻同期、UTC/JST、NTP逸脱、時計巻き戻り、同一秒の複数イベント順序、イベントID/メッセージIDを使った重複・欠落判定の具体的スキーマが未確定。",
+        "Syslogはイベントを送る方式で、UPS管理カードが送信を止めたこと自体を受信側が自動で検知できるとは限らない。定期heartbeatまたはSNMP pollingと最終受信時刻監視の実装可否が未確認。",
+        "Syslog TCP受信の成功応答とファイルへの永続書込み完了が同一ではない。rsyslog/OS/ストレージのsync条件、停電時のデータ保持を含むend-to-end保証は未確認。"
       ],
       "auditHistory": [
         {
@@ -6408,6 +6445,60 @@
             "UPS管理カードのログ保存先とは別の機器に、日付付きファイル名で保管し、ファイル件数・サイズ・SHA-256・最終取得時刻を記録する。ログ転送先がNAS単独にならないようにする。",
             "実機導入後、ログ容量上限に近づけた試験、エクスポート、転送先停止、カード再起動、UPS出力停止後の復旧を段階的に試験し、欠落/重複/時刻ずれを照合する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-EXTERNAL-LOG-COLLECTION-28",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.rsyslog.com/doc/configuration/modules/imtcp.html",
+            "https://docs.rsyslog.com/doc/concepts/queues.html",
+            "https://docs.rsyslog.com/doc/faq/blocking_actions.html",
+            "https://docs.rsyslog.com/doc/rainerscript/queue_parameters.html",
+            "https://docs.rsyslog.com/doc/configuration/modules/impstats.html",
+            "https://docs.rsyslog.com/doc/configuration/rsyslog_statistic_counter.html",
+            "https://docs.rsyslog.com/doc/reference/parameters/omfile-file.html",
+            "https://docs.rsyslog.com/doc/reference/parameters/omfile-filecreatemode.html",
+            "https://man.openbsd.org/scp",
+            "https://www.freedesktop.org/software/systemd/man/254/systemd.timer.html",
+            "https://restic.readthedocs.io/en/stable/050_restore.html",
+            "https://github.com/restic/restic/blob/master/doc/man/restic-check.1"
+          ],
+          "findings": [
+            "QNAP/UPS送信元からrsyslogへのTCP Syslog受信、TLS対応可能なrsyslog imtcp、送信元別ローカルファイル保存が構成候補。送信元がTLSをサポートするかは別途確認。",
+            "rsyslogのdisk-assisted Action Queueと無期限再試行は、rsyslogから下流保存先への転送障害を吸収できるが、送信元から受信する前に失われたSyslogを復元しない。",
+            "impstatsのsize/enqueued/full/discarded.full/discarded.nfとaction failed/suspended/resumedで受信/保存キューの健全性を監視できる。processedは失敗を含むため成功数扱いしない。",
+            "rsyslog omfileのローテーションはHUP再オープンが必要。copytruncateは複製/切詰めの間にログを失う可能性がある。",
+            "systemd timer Persistent=trueは停止中に逃したOnCalendarジョブを復帰後一度実行するが、停止中の全回数を再実行しない。restic check --read-dataと隔離restore試験を組み合わせる。"
+          ],
+          "corrections": [
+            "rsyslog下流Action QueueとQNAP/UPS送信元キューを混同しない。",
+            "TCP到達性を送信元側再送保証と混同しない。",
+            "processedを成功件数とみなさずfailed等と合わせて評価する。",
+            "copytruncateを監査ログの無損失ローテーション方式として採用しない。",
+            "systemd Persistentを全未実行分のcatch-upと説明しない。"
+          ],
+          "unresolvedIssues": [
+            "QNAP QTS 5.2のSyslog送信元に、通信断中の永続キュー、再送、再送回数、重複排除、シーケンス番号、欠落検出があるか未確認。",
+            "CyberPower RMCARD、APC NMC 3、Eaton Network-M2各型番のSyslog TCP/TLS対応可否、TLSバージョン/証明書検証/相互認証、送信元認証の詳細は型番・ファームウェア別確認が必要。",
+            "管理カードがSyslog以外にSFTP/SCP/FTP自動エクスポートやAPI/定期取得機能を持つか、機種ごとの自動化仕様が未確認。手動ダウンロードしかできない場合は運用自動化に制約がある。",
+            "rsyslogのディスクキュー設定値（容量、checkpointInterval、syncQueueFiles、saveOnShutdown）と実際のストレージ性能/突然の電源断時の損失範囲は、採用Linux版・rsyslog版で負荷試験が必要。",
+            "送信元別ログ分離で送信元IPやホスト名を信頼する場合、偽装SyslogやIP変更、DHCP、NAT、同一IP再利用への対策が必要。管理VLAN/ACL/TLS証明書で送信元を識別する設計は未検証。",
+            "rsyslogのファイルローテーション、圧縮、アクセス権、バックアップ処理が同時実行された場合の競合・保存漏れは実機構成で検証が必要。",
+            "impstatsのqueue countersを外部監視へ連携し、discarded.full/nf、failed、suspended、disk usageを閾値監視する具体的な無料監視構成は未選定。",
+            "resticのバックアップ先を同じLinuxサーバーの同じディスクに置いた場合、ディスク故障・侵害でログとバックアップが同時に失われる。別媒体/別ホスト/オフライン保管先の構成は未決定。",
+            "restic check --read-dataの頻度、全データ検証の所要時間、隔離復元試験の頻度はログ量と保存容量に合わせた運用設計が必要。"
+          ],
+          "recommendations": [
+            "初期構成はQNAP/UPSカード→rsyslog TCP受信→送信元ごとのローカルログファイル→別ディスク/別ホストへの世代バックアップとし、TLSは送信元が正式対応する場合に有効化する。",
+            "rsyslog受信ホストはNASと別のUPS給電機器に置き、送信元IP固定/管理VLAN/ファイアウォールACLを設定する。UDPしか使えない送信元は欠落検知と送信元ログの外部保存を追加する。",
+            "ログファイルは送信元ごとに分離し、専用ユーザー/グループ、fileCreateMode 0640等の最小権限で保存する。受信側のホスト名だけを信用せず、IP/VLAN/TLS証明書を併用する。",
+            "rsyslogから別の保存先へ転送する場合は専用Action QueueとDisk-assisted queueを設定し、queue.maxDiskSpace、action.resumeRetryCount=-1、queue.saveOnShutdown等を設計する。キュー容量とディスク残量を必ず監視する。",
+            "impstatsを有効化し、queue size/enqueued/full/discarded.full/discarded.nf、action failed/suspended/resumedを記録する。processed単独を成功数にしない。",
+            "ローテーションはrsyslogのHUP再オープンを使う通常のrename/create方式を優先し、copytruncateは監査ログで避ける。ローテーション後に新旧ファイルの件数/サイズを検証する。",
+            "定期取得ジョブはsystemd timer OnCalendarとPersistent=trueを使えるが、復帰時のcatch-upは逃した全回数ではなく一度の起動である。ジョブ実行履歴、終了コード、取得件数、最終成功時刻を記録する。"
+          ]
         }
       ],
       "recommendations": [
@@ -6442,7 +6533,16 @@
         "APC NMC 3ではEvent Logを必要に応じて上限拡大し、変更前に必ずSCP/FTP退避する。Event LogはSyslogへ、Data LogはFTP Rotationへ分けて外部保存し、転送失敗・受信側保存を監視する。",
         "Eaton Network-M2ではAlarm logを定期Exportし、5,000件超の警告と6,000件超のバックアップ動作を見逃さない。測定ログと4種のシステムログも別途ダウンロードして保管する。",
         "UPS管理カードのログ保存先とは別の機器に、日付付きファイル名で保管し、ファイル件数・サイズ・SHA-256・最終取得時刻を記録する。ログ転送先がNAS単独にならないようにする。",
-        "実機導入後、ログ容量上限に近づけた試験、エクスポート、転送先停止、カード再起動、UPS出力停止後の復旧を段階的に試験し、欠落/重複/時刻ずれを照合する。"
+        "実機導入後、ログ容量上限に近づけた試験、エクスポート、転送先停止、カード再起動、UPS出力停止後の復旧を段階的に試験し、欠落/重複/時刻ずれを照合する。",
+        "初期構成はQNAP/UPSカード→rsyslog TCP受信→送信元ごとのローカルログファイル→別ディスク/別ホストへの世代バックアップとし、TLSは送信元が正式対応する場合に有効化する。",
+        "rsyslog受信ホストはNASと別のUPS給電機器に置き、送信元IP固定/管理VLAN/ファイアウォールACLを設定する。UDPしか使えない送信元は欠落検知と送信元ログの外部保存を追加する。",
+        "ログファイルは送信元ごとに分離し、専用ユーザー/グループ、fileCreateMode 0640等の最小権限で保存する。受信側のホスト名だけを信用せず、IP/VLAN/TLS証明書を併用する。",
+        "rsyslogから別の保存先へ転送する場合は専用Action QueueとDisk-assisted queueを設定し、queue.maxDiskSpace、action.resumeRetryCount=-1、queue.saveOnShutdown等を設計する。キュー容量とディスク残量を必ず監視する。",
+        "impstatsを有効化し、queue size/enqueued/full/discarded.full/discarded.nf、action failed/suspended/resumedを記録する。processed単独を成功数にしない。",
+        "ローテーションはrsyslogのHUP再オープンを使う通常のrename/create方式を優先し、copytruncateは監査ログで避ける。ローテーション後に新旧ファイルの件数/サイズを検証する。",
+        "定期取得ジョブはsystemd timer OnCalendarとPersistent=trueを使えるが、復帰時のcatch-upは逃した全回数ではなく一度の起動である。ジョブ実行履歴、終了コード、取得件数、最終成功時刻を記録する。",
+        "restic等で暗号化世代バックアップを別媒体/別ホストへ保存し、定期的にcheck --read-dataと隔離先restore試験を実施する。バックアップ先を受信サーバーの単一ディスクに閉じない。",
+        "欠落検知には受信ログの最終受信時刻だけでなく、定期heartbeat、送信元のイベント件数/ログ件数、SNMP監視、定期エクスポートとの照合を組み合わせる。"
       ]
     }
   ]
