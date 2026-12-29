@@ -4706,7 +4706,15 @@
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cmdkey",
         "https://www.qnap.com/ja-jp/how-to/faq/article/smb-%E7%B5%8C%E7%94%B1%E3%81%A7-windows-%E3%81%8B%E3%82%89-nas-%E5%85%B1%E6%9C%89%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E3%81%AB%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%81%99%E3%82%8B%E3%81%A8windows-%E3%81%A8-qts-%E3%81%8C%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E5%A4%B1%E6%95%97%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E3%83%A1%E3%83%ッセージを表示するのはなぜですか",
         "https://www.qnap.com/en/how-to/faq/article/how-to-fix-the-enter-network-credentials-error-when-connecting-to-my-nas-on-windows-10-or-later",
-        "https://www.qnap.com/en/how-to/faq/article/what-cant-i-access-nas-shared-folders-with-windows-file-explorer-smb"
+        "https://www.qnap.com/en/how-to/faq/article/what-cant-i-access-nas-shared-folders-with-windows-file-explorer-smb",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-en-us.pdf#page=630",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=36",
+        "https://learn.microsoft.com/en-us/powershell/module/smbshare/get-smbopenfile",
+        "https://learn.microsoft.com/ja-jp/powershell/module/smbshare/close-smbsession?view=windowsserver2025-ps",
+        "https://learn.microsoft.com/ja-jp/powershell/module/smbshare/close-smbopenfile?view=windowsserver2025-ps",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/399b0664-de54-49cc-b505-d9539823c002",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/5e361a29-81a7-4774-861d-f290ea53a00e",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/a6d418a7-d2db-47c9-a1c7-5802222ad678"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5226,7 +5234,14 @@
         "QNAPのトラブルシューティングは、現在のネットワークドライブ接続を解除してから再マッピングする手順を案内し、Windows Credential Manager内のNAS資格情報の確認・削除も案内する。",
         "QNAPのFAQでは、WindowsがNAS共有を開いていないように見える場合でも、プリンター・ウイルス対策・同期等のバックグラウンド処理がSMB接続を試み、認証失敗ログが発生し得ると説明される。",
         "Microsoftのエラー1219回避策には、既存接続を切断する方法のほか、IPアドレスとDNSエイリアスを別のサーバー名として使う方法が記載される。ただしこれは接続先識別を分ける回避策であり、NAS側ACLの主体や権限を統合するものではない。",
-        "QTS 5.2公式資料はWindows側の保存資格情報や同一サーバー複数資格情報制限を解除するものではなく、Windowsクライアント側の接続状態と資格情報管理を別途確認する必要がある。"
+        "QTS 5.2公式資料はWindows側の保存資格情報や同一サーバー複数資格情報制限を解除するものではなく、Windowsクライアント側の接続状態と資格情報管理を別途確認する必要がある。",
+        "QTS 5.2.xのQuLog Center > Local Device > Online Usersでは、ログイン日時、ユーザー名、接続元IP、コンピューター名、接続方式、アクセス先リソース、接続時間などを確認できる。ダッシュボードのOnline Usersから同画面へ移動できる。",
+        "QTS 5.2.xのOnline Usersでは対象ユーザーを右クリックしてDisconnectを選択し、確認後に接続を切断できる。Disconnect and add to a block listも別操作として用意されている。",
+        "QTS 5.2.x公式ガイドのOnline Users説明はユーザーセッションとアクセス先リソースの一覧であり、個々のSMBファイルハンドル・開いているファイルの完全な一覧を提供するとは記載されていない。",
+        "Microsoft Windows ServerのSmbShareモジュールにはGet-SmbOpenFile/Get-SmbSessionとClose-SmbOpenFile/Close-SmbSessionがある。これらはSMBサーバー側管理コマンドであり、WindowsクライアントからQNAP NASに対してそのまま実行できると解釈してはならない。",
+        "MicrosoftのClose-SmbSession公式説明は、クライアントがファイル変更をサーバーへフラッシュする前にセッションを終了するとデータ損失が起こり得ると明記している。これはWindows SMB Serverの管理コマンド説明であり、QNAPのDisconnect操作の内部実装・損失条件を直接証明するものではない。",
+        "SMB2/3プロトコルにはdurable handleと再接続の仕組みが定義され、通信切断後にサーバーが一定期間ハンドルを保持し、クライアントが再確立を試みる場合がある。ただし、QNAP TS-3030/QTS 5.2の当該共有・SMBサービスでの対応、タイムアウト、強制切断後の再接続可否は未確認。",
+        "QTSのユーザー切断後にWindowsが保存済み資格情報や現在のログオン資格情報を用いて自動再接続するか、ユーザーに資格情報入力を求めるかはクライアント設定・接続元サービス・NAS認証方式に依存するため、固定動作として断定できない。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5473,7 +5488,10 @@
         "Credential Managerから資格情報を削除しても、確立中のSMB接続が必ず切断されるとは扱わない。保存資格情報の削除とnet use等による接続解除を別手順として記録する。",
         "WindowsがNASへ自動提示する現在のWindows資格情報と、ユーザーが意図して指定したNAS資格情報を区別する。バックグラウンド接続もログ原因になり得る。",
         "IPアドレスとホスト名を混ぜて接続するとWindows上で別サーバー扱いとなる場合があるため、NASへの接続名を統一し、意図しない複数セッションを作らない。",
-        "QNAPのSMB認証方式設定（Standalone/AD/LDAP）とWindows Credential Managerの保存内容は別の設定領域であり、片方の変更だけで他方が更新されると説明しない。"
+        "QNAPのSMB認証方式設定（Standalone/AD/LDAP）とWindows Credential Managerの保存内容は別の設定領域であり、片方の変更だけで他方が更新されると説明しない。",
+        "「オンラインユーザーに表示されるアクセス先リソース」と「個々の開いているファイル一覧」を区別する。現時点でQTS 5.2公式資料から後者の可視化は確認できていない。",
+        "Windows ServerのGet/Close-Smb*コマンドをQNAPの管理コマンドとして案内しない。QNAP公式UIのOnline Users > Disconnectと、Windows Server上のSMBサーバー管理操作を明確に分ける。",
+        "強制切断を通常のトラブルシューティング手順として安易に推奨しない。書き込み中の可能性がある場合はクライアントアプリを正常終了し、同期・バックアップ等の処理完了を確認してから切断する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5879,7 +5897,12 @@
         "同一NASに対するIPC$、管理共有、共有フォルダー、プリンター等の接続がエラー1219の競合対象になる範囲は、QTS/Windowsビルドごとに実機未検証。",
         "Windows Hello/Microsoftアカウント資格情報とNASローカルユーザーを併用した際の優先順位、Windows資格情報プロンプトの表示条件はクライアント構成別に未確認。",
         "QTS 5.2のSMBセッション管理画面から特定ユーザーのセッションを安全に切断する手順、切断時の開いているファイル/書き込みへの影響は未確認。",
-        "Windowsのnet use * /delete後も残る可能性のあるアプリケーション接続・サービス接続を、再起動せずに特定する公式の包括的手順は未確認。"
+        "Windowsのnet use * /delete後も残る可能性のあるアプリケーション接続・サービス接続を、再起動せずに特定する公式の包括的手順は未確認。",
+        "対象TS-3030の正確なQTSビルド/SMB Serviceバージョンで、Online UsersのDisconnectがSMBセッション全体・選択ユーザーの複数プロトコル接続・単一接続のどの範囲を切断するか。",
+        "QTS 5.2のGUIまたはResource Monitor/QuLog Centerに、SMB個別ファイルのopen handle一覧やファイル単位の強制クローズ機能が存在するか。公式ガイドの該当記載だけでは確認できない。",
+        "書き込み中のファイルをOnline Usersから切断した場合のクライアントエラー、未フラッシュデータ、ファイル破損・ロック残存、アプリケーション側リカバリーの実際の挙動。",
+        "通常のネットワーク瞬断・NAS側Disconnect・SMBサービス再起動・NAS再起動を分け、durable handleのネゴシエーション、保持時間、再接続成功条件、資格情報再要求の有無を実機で確認する。",
+        "切断後に既存のExplorer/アプリ/サービスが自動再接続する条件と、Windows側でセッション・保存資格情報を消去した場合との差を検証する。"
       ],
       "auditHistory": [
         {
@@ -7824,6 +7847,31 @@
             "NASへの接続では短縮名/FQDN/IPをむやみに混在させず、接続先表記を統一する。異なる資格情報を同一クライアントから並行使用する設計は避ける。",
             "QNAPログイン失敗が出たときは、WindowsのExplorerだけでなくプリンター・AV・バックアップ・同期サービス等のバックグラウンドSMBアクセスも調査する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SMB-SESSION-OPENFILES-52",
+          "date": "2026-12-29",
+          "auditType": "QNAP QTS 5.2 SMBオンラインユーザー・接続切断・open files・durable handle監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-en-us.pdf#page=630",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=36",
+            "https://learn.microsoft.com/en-us/powershell/module/smbshare/get-smbopenfile",
+            "https://learn.microsoft.com/ja-jp/powershell/module/smbshare/close-smbsession?view=windowsserver2025-ps",
+            "https://learn.microsoft.com/ja-jp/powershell/module/smbshare/close-smbopenfile?view=windowsserver2025-ps",
+            "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/399b0664-de54-49cc-b505-d9539823c002",
+            "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/5e361a29-81a7-4774-861d-f290ea53a00e",
+            "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/a6d418a7-d2db-47c9-a1c7-5802222ad678"
+          ],
+          "findings": 7,
+          "corrections": 3,
+          "unresolvedIssues": 5,
+          "recommendations": [
+            "切断前にQuLog Center > Online Usersでユーザー名・接続元IP・接続方式・アクセス先リソースを記録し、対象PC側でコピー/保存/同期/バックアップ処理が終了していることを確認する。",
+            "安全な検証用共有で小さなファイルの書き込み中・読み取り中・アイドル時を分け、QTSのDisconnect前後のクライアント表示、NASログ、ファイルハッシュを記録する。本番共有で破壊試験をしない。",
+            "Windows Server管理用のGet-SmbOpenFile等をQNAP対応と誤認しない。QNAPでファイル単位のopen handleが見えない場合は、その制約を運用記録に明記する。",
+            "切断後の再接続試験では保存資格情報あり/なし、同じ接続名/IP/FQDN、Explorerとバックグラウンドサービスを分け、認証プロンプト・自動再接続・エラーコードを採取する。"
+          ]
         }
       ],
       "recommendations": [
@@ -7991,7 +8039,11 @@
         "資格情報競合時は、まずnet useで接続一覧を確認し、対象NASへの不要な接続を切断してから正しい資格情報で再接続する。",
         "cmdkey /listでNAS名/IPに紐づく保存資格情報を確認し、必要な対象だけをcmdkey /delete:<targetname>で削除する。削除前に対象を確認し、無関係な資格情報を消さない。",
         "NASへの接続では短縮名/FQDN/IPをむやみに混在させず、接続先表記を統一する。異なる資格情報を同一クライアントから並行使用する設計は避ける。",
-        "QNAPログイン失敗が出たときは、WindowsのExplorerだけでなくプリンター・AV・バックアップ・同期サービス等のバックグラウンドSMBアクセスも調査する。"
+        "QNAPログイン失敗が出たときは、WindowsのExplorerだけでなくプリンター・AV・バックアップ・同期サービス等のバックグラウンドSMBアクセスも調査する。",
+        "切断前にQuLog Center > Online Usersでユーザー名・接続元IP・接続方式・アクセス先リソースを記録し、対象PC側でコピー/保存/同期/バックアップ処理が終了していることを確認する。",
+        "安全な検証用共有で小さなファイルの書き込み中・読み取り中・アイドル時を分け、QTSのDisconnect前後のクライアント表示、NASログ、ファイルハッシュを記録する。本番共有で破壊試験をしない。",
+        "Windows Server管理用のGet-SmbOpenFile等をQNAP対応と誤認しない。QNAPでファイル単位のopen handleが見えない場合は、その制約を運用記録に明記する。",
+        "切断後の再接続試験では保存資格情報あり/なし、同じ接続名/IP/FQDN、Explorerとバックグラウンドサービスを分け、認証プロンプト・自動再接続・エラーコードを採取する。"
       ]
     }
   ]
