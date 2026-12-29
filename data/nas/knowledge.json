@@ -25705,6 +25705,390 @@
       ],
       "auditedAt": "2026-12-29",
       "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-HBS3-INCOMING-JOB-STUCK-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS",
+      "code": "Incoming Backup Job stuck / Clear Records",
+      "title": "QNAP HBS 3：Incoming Backup Job が途中で停止する",
+      "description": "QNAP NAS間のHBS 3バックアップで、送信元ジョブは失敗扱いなのに宛先のIncoming Backup Jobが一定進捗でRunningのまま残り、停止ボタンも無効となる公式事例。",
+      "cause": "宛先HBS 3に受信ジョブのバックグラウンドタスク・設定・記録が停止状態で残り、後続スケジュールも実行できなくなる。",
+      "solution": "宛先NASのHBS 3で該当する受信ジョブだけを選択してClear Recordsを実行し、送信元NASから失敗したバックアップを再実行する。Clear Recordsは選択ジョブの設定・記録・バックグラウンドタスクを削除するが、宛先に受信済みのバックアップデータは削除しない。",
+      "steps": [
+        "送信元と宛先のNAS、HBS 3バージョン、ジョブ名、進捗、最終実行時刻を記録する。",
+        "宛先NASの受信ジョブ一覧で停止している対象ジョブを正確に特定する。",
+        "対象を誤らないことを確認してClear Recordsを実行する。",
+        "送信元NASで失敗したジョブをRun Nowし、送信元のSuccessfulと宛先の受信完了、次回スケジュールを確認する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "NAS",
+        "調査済み",
+        "公式資料",
+        "QNAP",
+        "Incoming Backup Job stuck / Clear Records"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式",
+      "sourceUrl": "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job",
+        "https://www.qnap.com/en-as/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "QNAP HBS 3"
+      ],
+      "statusClass": "diagnostic_state",
+      "statusClassLabel": "状態・診断候補",
+      "resolution": "",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "未確認",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "QNAP公式FAQ（2026-11-06更新）に記載されたHBS 3受信ジョブ停止の個別症状に限定。宛先側Clear Recordsと送信元側Run Nowを分離し、Clear Recordsが受信済みバックアップデータを削除しないことを明記。",
+      "caution": "このFAQは特定の停止状態の公式事例であり、他のHBS 3エラー全般にClear Recordsを適用しない。 / 公式FAQの特定症状に対する手順であり、別のHBS 3エラー、破損データ、容量不足、ネットワーク障害へ一般化しない。 / QNAP NASの型番別・HBS 3の全バージョンでのUI表示差は個別確認が必要。 / 実機での再現・復旧試験は未実施。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "QNAP公式FAQ（2026-11-06更新）はHBS 3を実行するQNAP NASを適用対象とし、送信元失敗・宛先受信ジョブ停止・Stop無効・再起動でも解消しない事例を掲載。",
+        "解決手順は宛先側で対象受信ジョブのClear Recordsを実行し、送信元からRun Nowする。",
+        "Clear Recordsで削除されるのは選択された受信ジョブの設定・記録・バックグラウンドタスクで、宛先に受信済みのバックアップデータのサイズ・ファイル数は変わらないと明記。",
+        "QNAP公式FAQは2026-11-06更新で、適用対象をHBS 3を実行するQNAP NASとしている。",
+        "送信元NASのバックアップジョブが失敗扱いとなり再実行できず、宛先NASのIncoming Backup Jobが一定進捗でRunningのまま停止する事例が記載されている。",
+        "宛先HBS 3のStopボタンがグレーアウトし、宛先NAS再起動やHBS 3アプリの無効化/再有効化でも停止状態が解消しないケースが記載されている。",
+        "公式解決手順は宛先NASの受信ジョブ一覧で該当ジョブを選択してClear Recordsを実行し、その後送信元NASから失敗したバックアップをRun Nowで再実行する。",
+        "Clear Recordsは選択した受信ジョブのバックグラウンドタスク・設定・記録を削除するが、宛先NASに既に受信されたバックアップデータは削除せず、データサイズとファイル数も変化しないとFAQに明記されている。",
+        "再実行後は送信元ジョブのSuccessful、宛先の受信ジョブ完了、後続スケジュールが正常に実行できることを確認するよう公式手順が示している。"
+      ],
+      "auditCorrections": [
+        "Clear Recordsはバックアップデータそのものを削除しない点を公式FAQに沿って明記。",
+        "再起動やHBS 3の無効化/有効化は公式事例で解決しなかったため、第一手順として案内しない。",
+        "Clear Recordsをバックアップデータ削除操作と誤認させない。対象ジョブの設定・記録・バックグラウンドタスクのみが削除対象である。",
+        "送信元と宛先を区別し、Clear Recordsは宛先側、Run Nowは送信元側で実施する。",
+        "すべてのHBS 3失敗に適用せず、受信ジョブがRunningのまま残りStop不可など、公式FAQの症状に一致する場合に限定する。",
+        "再起動やHBS 3の再起動を第一手順として推奨しない。FAQではそれらで解消しない事例を扱っている。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-SYN-HYPER-BACKUP-RESTORE-ONLY-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "Synology",
+      "product": "Synology NAS",
+      "code": "Restore Only / backup target found broken",
+      "title": "Synology Hyper Backup：整合性チェックでRestore Onlyになる",
+      "description": "Hyper Backupのバックアップ整合性チェックで保存先バックアップデータの破損が検出されると、タスク状態が「Restore Only」となり、追加のバックアップ書き込みが停止される。",
+      "cause": "保存先バックアップデータの破損。Synology公式はハードウェア問題・ドライブ故障等を原因候補としている。リモートNASが保存先の場合は送信元だけでなく保存先側も診断対象。",
+      "solution": "既存のバックアップデータを保全し、公式案内に従って原因を調査・修正する。.hbkファイルを直接編集・移動・削除しない。ファイルを変更してしまった場合は元の場所に戻してタスクを再リンクし、整合性チェックを行う。原因修正後、保存先の種類に応じて公式手順でバックアップタスクを再作成する。",
+      "steps": [
+        "タスク状態、整合性チェックのログ原文、保存先、Hyper Backup/Hyper Backup Vaultのバージョンを記録する。",
+        "送信元Synologyでメモリテスト（DSM/DSM Enterprise PASでは3回）、異常終了履歴、対象ストレージプールのデータスクラブを確認する。リモートNAS保存先の場合は保存先側でも診断する。",
+        "保存先の.hbkファイルが編集・移動・削除されていないか確認する。変更されていた場合は元の場所に戻し、タスクを再リンクしてから整合性チェックを実施する。",
+        "USB保存先の場合はSynology製品互換性リストへの掲載を確認する。",
+        "原因を修正した後、保存先の種類に対応する公式手順でタスクを再作成し、バックアップと復元可能性を確認する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "NAS",
+        "調査済み",
+        "公式資料",
+        "Synology",
+        "Restore Only / backup target found broken"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式（Microsoft含む）",
+      "sourceUrl": "https://kb.synology.com/en-sg/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only",
+      "sourceUrls": [
+        "https://kb.synology.com/en-sg/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only",
+        "https://kb.synology.com/en-in/DSM/tutorial/What_is_backup_integrity_check_for_Hyper_Backup_tasks"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "Synology Hyper Backup対応DSM"
+      ],
+      "statusClass": "diagnostic_state",
+      "statusClassLabel": "状態・診断候補",
+      "resolution": "",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "未確認",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "Synology Hyper Backupの整合性チェック後に表示される状態名と公式診断手順を対象とする。『The backup target is found broken』は公式ログ例の文言で、一般的な数値イベントコードではない。既存世代の削除停止は確認資料から断定できないため記載しない。実機検証は未実施。",
+      "caution": "個別環境で必要となる診断結果（メモリテスト、異常終了履歴、データスクラブ、.hbkファイルの変更有無）は実機・ログ依存であり、このナレッジでは特定しない。 / DSM Enterprise GSでのメモリテスト適用可否など、FAQが明記していない細部は機種・OS版ごとに確認が必要。 / 実機での再現・復旧・復元試験は未実施。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "Synology公式FAQ（2026-12-07更新）はDSM 7、旧DSM、DSM Enterprise PAS/GSを適用対象として、整合性チェック後にRestore Onlyとなる症状を説明している。",
+        "公式FAQは保存先バックアップデータの破損を原因とし、ハードウェア問題・ドライブ故障等を原因候補としている。",
+        "Restore Onlyではデータへの追加書き込みを防ぐため、Hyper Backupが以後のバックアップを停止する。既存世代の削除可否については今回確認した公式資料から断定しない。",
+        "公式FAQは送信元側のメモリテスト、異常終了履歴、データスクラブ等の診断を案内し、リモートNAS保存先では保存先側でも診断するよう示している。メモリテスト3回はDSM/DSM Enterprise PAS向けと明記されている。",
+        "保存先の.hbkファイルが編集・移動・削除されるとHyper Backupが読み取れなくなる場合があり、公式FAQは元の場所への復帰、タスク再リンク、整合性チェックを案内している。",
+        "USB保存先ではSynology製品互換性リストの確認を案内し、原因修正後は保存先種別に応じてバックアップタスクを再作成する。"
+      ],
+      "auditCorrections": [
+        "「既存世代の削除も停止される」という裏付けが不足する断定を削除し、公式に明記された追加バックアップ書き込み停止に限定した。",
+        "診断項目を公式FAQに合わせて具体化し、メモリテスト3回の適用範囲（DSM/DSM Enterprise PAS）を明記した。",
+        ".hbkファイルが変更されていた場合の復帰・再リンク・整合性チェック手順と、USB保存先の互換性確認を追加した。",
+        "Restore Onlyという状態と、ログ例「The backup target is found broken」を区別し、数値イベントコードとして扱わないことを明記した。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-ASU-REMOTE-SYNC-RSYNC-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "ASUSTOR",
+      "product": "ASUSTOR NAS",
+      "code": "Remote Sync / Rsync connection",
+      "title": "ASUSTOR Remote Sync：Rsync接続・SSH暗号化の設定要件",
+      "description": "ASUSTOR Remote Sync（Rsync）でASUSTOR NASをバックアップ元または保存先として利用する際の接続設定要件。ASUSTOR NASを保存先にする場合は保存先側のRsync Serverを有効にし、必要に応じてRsync専用アカウントとバックアップモジュールを設定する。暗号化転送ではSSH接続情報も必要となる。",
+      "cause": "接続先NASのRsync Server未有効、バックアップモジュール未作成、Rsync専用ユーザー/認証設定の不一致、または暗号化転送用SSHサービス・ポート・管理者接続情報の不足。ADMのシステムアカウントとRsyncアカウントは別である。",
+      "solution": "保存先ASUSTOR NASでServices > Rsync Serverを有効にし、バックアップモジュールと必要なRsync専用ユーザーを設定する。暗号化転送を使う場合はサーバー側でSSH経由の暗号化転送を許可し、クライアント側でSSH接続ポートと接続先管理者の認証情報を正しく指定する。",
+      "steps": [
+        "保存先NASのServices > Rsync ServerでRsync Serverが有効か確認する。",
+        "保存先にバックアップモジュールが作成されているか、モジュールの保存先パスと認証設定を確認する。",
+        "認証が必要な場合はRsync専用ユーザーを使用する。ADMの通常ユーザー名・パスワードをRsync認証に流用しない。",
+        "暗号化転送を使用する場合は、保存先側でSSH経由の暗号化転送を有効にし、SSHサービスが有効であることを確認する。接続元ではSSHポートとリモートRsyncサーバーの管理者認証情報を確認する。",
+        "接続先アドレス（LAN IP/WAN IP/DDNS）、ポート、モジュール名、認証方式を照合し、テスト用フォルダーで小規模な転送を確認する。",
+        "One on one folder backupは保存先フォルダー内容をソースと同期する別機能であり、接続設定の問題と混同しない。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "NAS",
+        "調査済み",
+        "公式資料",
+        "ASUSTOR",
+        "Remote Sync / Rsync connection"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式（Microsoft含む）",
+      "sourceUrl": "https://www.asustor.com/ja/online/online_help_V5?id=44",
+      "sourceUrls": [
+        "https://www.asustor.com/ja/online/online_help_V5?id=44",
+        "https://www.asustor.com/ja/online/online_help?id=25&lan=jpn",
+        "https://www.asustor.com/ja/online/College_topic?topic=259"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "ASUSTOR ADM 5 Remote Sync (Rsync)"
+      ],
+      "statusClass": "diagnostic_state",
+      "statusClassLabel": "状態・診断候補",
+      "resolution": "",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "未確認",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "ASUSTOR ADM 5のRemote Sync/Rsync接続要件に限定した設定トラブルシューティング項目。共通の数値エラーコードではなく、特定の接続失敗コードを示すものでもない。1対1フォルダー同期の削除・同期動作は別テーマとして分離。実機検証は未実施。",
+      "caution": "ADMのバージョン・NAS機種により画面表示や設定項目が異なる可能性があり、対象機種の実画面は未確認。 / ネットワーク経路、ファイアウォール、NAT、ポート転送、DNS/DDNSの個別障害は本項目の公式設定要件だけでは特定できない。 / 実機での接続・転送・復旧試験は未実施。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "ASUSTOR ADM 5公式ヘルプはRemote SyncをNASのバックアップ元/保存先として利用でき、ASUSTOR NAS同士ではリモート側のRsync Serverを有効にする必要があると説明。",
+        "公式Rsync ServerヘルプはRsyncサーバーを有効にすると他のASUSTOR NASまたはRsync互換サーバーからのバックアップ先になり、バックアップモジュールとRsyncユーザーを設定できると説明。",
+        "RsyncアカウントはADMシステムアカウントと独立している。Rsync認証が必要な場合は専用ユーザーを作成・割当てする。",
+        "暗号化転送はSSH経由で行い、サーバー側で暗号化転送を許可するとSSHサービスが自動的に有効になると公式ヘルプに記載。",
+        "ASUSTOR College日本語公式手順は暗号化転送時にSSH接続ポートとリモートRsyncサーバー管理者のユーザー名・パスワードを入力すること、接続先アドレスとしてLAN IP/WAN IP/DDNSが使えることを説明。",
+        "One on one folder backupは保存先フォルダーの内容をソースフォルダーと同期して両者を同一内容にする機能であり、通常の複数項目バックアップとは動作が異なる。"
+      ],
+      "auditCorrections": [
+        "ADM 5日本語公式ヘルプを主出典に更新し、古い一般ヘルプに依存しない構成にした。",
+        "RsyncアカウントとADMシステムアカウントが別である点、バックアップモジュールの設定を追加した。",
+        "暗号化転送時のSSHポート・リモート管理者認証情報、およびサーバー側のSSH暗号化許可を明記した。",
+        "One on one folder backupの同期動作は接続要件から分離し、誤操作防止の注意として残した。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-HBS3-ONE-WAY-SYNC-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS",
+      "code": "One-way Sync / Mirror / Copy / Move",
+      "title": "QNAP HBS 3：One-way Syncの同期ポリシーと宛先削除",
+      "description": "HBS 3のOne-way SyncはNASから宛先へデータを同期するジョブ。HBS 3 3.21.x公式ヘルプのMirror/Copy/Moveアクション選択はクラウドストレージ領域を使用する場合のみ利用可能。Mirrorは宛先をソースと同一にし宛先の余分なデータを削除、Copyは新規・更新データをコピーしソース削除を宛先に反映せず、Moveは同期完了後にソースファイルを削除する。",
+      "cause": "同期アクションの仕様と宛先フォルダーの追加ファイル削除設定によるソース・宛先の差分処理。Mirror/Copy/Moveの選択肢はクラウドストレージ領域利用時に限られる。",
+      "solution": "ジョブ作成時に同期方向、ストレージ領域、Actionポリシー、ソース/宛先フォルダーを確認する。Mirrorでは宛先の余分なファイルが削除され、Moveでは同期完了後にソースファイルが削除されるため、実行前に対象とバックアップを確認する。",
+      "steps": [
+        "HBS 3のSyncからOne-way Sync Jobを開き、同期方向がNASから宛先であることを確認する。",
+        "選択したストレージ領域がクラウドか確認する。公式ヘルプのMirror/Copy/Move Action選択はクラウドストレージ領域利用時のみ表示される。",
+        "Mirror/Copy/Moveが選択可能な場合は各動作を確認する。Mirrorは宛先の余分なデータを削除、Copyはソース削除を宛先に反映せず、Moveは同期完了後にソースファイルを削除する。",
+        "ソース・宛先フォルダーとペア設定を確認し、Mirror/Moveを実行する前に宛先データとソースデータの別バックアップを確保する。",
+        "HBS 3のOne-way Syncで同じリモート共有フォルダーを複数ジョブの宛先に使わない。HDP for PC/VMとの組み合わせでは後続ジョブが先行ジョブの転送ファイルを削除し、公式FAQ記載のエラー-964につながる場合がある。",
+        "本番データに対する初回実行前に、隔離したテスト用フォルダーで同期方向と削除動作を確認する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "NAS",
+        "調査済み",
+        "公式資料",
+        "QNAP",
+        "One-way Sync / Mirror / Copy / Move"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式（Microsoft含む）",
+      "sourceUrl": "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E4%B8%80%E6%96%B9%E5%90%91%E5%90%8C%E6%9C%9F%E3%82%B8%E3%83%A7%E3%83%96%E3%81%AE%E4%BD%9C%E6%88%90-62AEE600.html",
+      "sourceUrls": [
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E4%B8%80%E6%96%B9%E5%90%91%E5%90%8C%E6%9C%9F%E3%82%B8%E3%83%A7%E3%83%96%E3%81%AE%E4%BD%9C%E6%88%90-62AEE600.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E5%90%8C%E6%9C%9F%E3%82%B8%E3%83%A7%E3%83%96-AD4522F9.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-does-my-hyper-data-protector-show-unexpected-system-error-contact-the-qnap-support-team-if-the-issue-persists-error-code-964-if-i-create-and-run-two-hbs-3-one-way-sync-jobs-to-the-same-remote-shared-folder"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "QNAP HBS 3.21.x One-way Sync。Mirror/Copy/Moveアクション選択はクラウドストレージ領域利用時のみ。NAS/クラウド等の宛先種別とジョブオプションで表示・動作が異なる。"
+      ],
+      "statusClass": "diagnostic_state",
+      "statusClassLabel": "状態・診断候補",
+      "resolution": "",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "未確認",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "One-way Syncの同期方向と、クラウドストレージ領域で選択できるMirror/Copy/Moveの仕様を扱う。Mirror/Copy/Moveを全てのNAS宛先で選べると一般化しない。HDP for PC/VMのエラー-964は同じリモート共有フォルダーを複数One-way Syncジョブで宛先共有した場合の別条件であり、全ての同期エラーに一般化しない。",
+      "caution": "Mirror/Copy/MoveのAction選択はクラウドストレージ領域利用時のみとされる。個々のクラウドプロバイダー・HBS 3版による表示差は環境ごとに確認が必要。 / 同一宛先フォルダー共有によるエラー-964のFAQはHDP for PC/VMとの組み合わせを対象としている。HDPを使わない一般的なOne-way Sync環境での全影響範囲は別途確認が必要。 / 実機でのMirror/Copy/Move、削除、エラー再現試験は未実施。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "HBS 3.21.x日本語公式ヘルプはOne-way SyncをNASから宛先への同期と定義し、Mirror/Copy/MoveのActionポリシー選択はクラウドストレージ領域利用時のみと明記。",
+        "Mirrorはソースと宛先を同期後に同一にし、宛先にある追加データを削除する。",
+        "Copyは新規・更新データをコピーし、ソースファイルを削除しても宛先の対応ファイルは削除しない。",
+        "Moveは同期完了後にソースファイルを削除する。",
+        "QNAP公式FAQ（2026-01-19更新）は、HBS 3 One-way Syncの「宛先フォルダー内の追加ファイルを削除」設定が既定で有効かつ無効化できず、同じリモート共有フォルダーを複数ジョブの宛先にすると後続ジョブが先行ジョブのファイルを削除し、HDP for PC/VMでエラー-964を発生させる場合があると説明。",
+        "QNAP公式は同じリモート共有フォルダーを2つ以上のOne-way Syncジョブの宛先にしないよう案内している。このFAQはHDP for PC/VMの症状を対象としており、すべての同期ジョブ障害へ一般化しない。"
+      ],
+      "auditCorrections": [
+        "Mirror/Copy/MoveのAction選択がクラウドストレージ領域利用時のみである条件を明記し、NAS宛先を含む全ジョブに一般化しないよう修正。",
+        "Moveによるソースファイル削除のタイミングを「同期完了後」と明記。",
+        "同一リモート共有フォルダーを複数One-way Syncジョブで共有する問題を公式FAQで再確認し、エラー-964の条件と適用対象を限定して追記。",
+        "One-way Syncのジョブ種別説明とBackup Jobの削除オプションを混同しないよう整理。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-VIRTUALIZATION-VM-START-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS",
+      "code": "QNAP-VS-VM-START-ENCRYPTED-FOLDER-CACHE-NONE",
+      "title": "QNAP Virtualization Station：暗号化フォルダー内のVMが起動しない（ディスクキャッシュ「なし」）",
+      "description": "QNAP NASの暗号化フォルダー内に作成した仮想マシンが起動できず、場合によって「Exception Occurred」が表示される。QNAP公式FAQが示す対象環境では、VMディスクキャッシュモードが「None」の場合に発生することがある。",
+      "cause": "暗号化フォルダーと、VMディスクキャッシュモード「None」で使用されるディスクアクセス方式との非互換。",
+      "solution": "対象VMのすべての仮想ハードディスクについてキャッシュモードを変更し、適用する。公式FAQが挙げる選択肢はWriteback、Writethrough、Force Writeback。Force Writebackは電源障害時のデータ損失リスクが高くなるため、通常の第一候補として安易に選ばず、電源保護・バックアップ要件を確認する。",
+      "steps": [
+        "NASのQTS/QuTS hero版とVirtualization Station版を確認する。対象はQTS 5.x以降、QuTS hero h5.x以降、Virtualization Station 4.0.0.256以降。",
+        "VMの保存先がNASの暗号化フォルダーか確認する。",
+        "Virtualization StationのVirtual Machinesで対象VMを選択し、Action > Image > Edit > Storageを開く。",
+        "すべての仮想ハードディスクのキャッシュモードを確認する。Noneであれば、公式FAQに従いWritebackまたはWritethrough等へ変更する。",
+        "Force Writebackも公式FAQの選択肢だが、電源障害時のデータ損失リスクが高まるため、UPS・バックアップ・復旧要件を確認せずに選ばない。",
+        "設定をApplyし、VMの起動可否とゲストOSの正常性を確認する。改善しない場合はログを保存し、ディスクの初期化・再作成を安易に行わない。"
+      ],
+      "windows": [
+        "VM guest OS: Windows/Linux/UNIX（ホストOSの制限ではなくVMディスク設定の問題）"
+      ],
+      "server": [
+        "QTS 5.x",
+        "QuTS hero h5.x",
+        "Virtualization Station 4.0.0.256+"
+      ],
+      "keywords": [
+        "QNAP",
+        "Virtualization Station",
+        "VM",
+        "暗号化フォルダー",
+        "Encrypted Folder",
+        "Disk Cache Mode",
+        "None",
+        "Writeback",
+        "Writethrough",
+        "Exception Occurred",
+        "QNAP",
+        "QNAP-VS-VM-START-ENCRYPTED-FOLDER-CACHE-NONE"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式",
+      "sourceUrl": "https://www.qnap.com/ja-jp/how-to/faq/article/why-do-virtual-machines-fail-to-start-when-they-are-stored-in-an-encrypted-folder",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-do-virtual-machines-fail-to-start-when-they-are-stored-in-an-encrypted-folder",
+        "https://www.qnap.com/en/how-to/faq/article/why-do-virtual-machines-fail-to-start-when-they-are-stored-in-an-encrypted-folder"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "QTS 5.x以降",
+        "QuTS hero h5.x以降",
+        "Virtualization Station 4.0.0.256以降。個別モデルの対応状況は別途確認"
+      ],
+      "statusClass": "startup_failure",
+      "statusClassLabel": "起動失敗",
+      "resolution": "",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "未確認",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "QNAP公式FAQ（2026-01-26更新）の適用対象・条件・対処に限定した個別障害。暗号化フォルダー内VMすべての起動失敗ではなく、ディスクキャッシュモードNoneとの組み合わせが条件。Force Writebackは公式選択肢だが電源障害時のデータ損失リスクがある。実機検証は未実施。",
+      "caution": "実機での再現・解消試験は未実施。公式FAQに基づく文書監査である。 / WritebackとWritethroughの選択はワークロード・電源保護・整合性要件に依存し、個別環境の最適値は未確定。 / FAQは対象製品版を示すが、個別NASモデルの例外や将来版での修正状況は追加リリースノートで確認が必要。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "QNAP公式FAQ（2026-01-26最終更新）の適用対象はQTS 5.x以降、QuTS hero h5.x以降、Virtualization Station 4.0.0.256以降。",
+        "VMをQNAP NASの暗号化フォルダー内に作成し、VMディスクキャッシュモードがNoneの場合、VM起動に失敗することがある。場合によりException Occurredが表示される。",
+        "原因は暗号化フォルダーがキャッシュモードNoneで要求されるVMディスクアクセス方式をサポートしないこと。",
+        "公式FAQはVirtualization Stationの対象VM編集画面 > Storageで、すべての仮想ハードディスクのキャッシュモードを変更しApplyする手順を示している。",
+        "公式FAQの選択肢はWriteback、Writethrough、Force Writeback。Writebackは書き込みをディスク保存前にキャッシュ、Writethroughは書き込みを直接ディスクへ行いつつ読み取りにキャッシュを使い整合性を優先する。",
+        "Force Writebackは性能を最大化する一方、電源障害時のデータ損失リスクが高くなると公式FAQが明記。無条件の推奨設定にしない。"
+      ],
+      "auditCorrections": [
+        "公式FAQの更新日を確認し、英語版と日本語版で対象製品・原因・対処の内容が一致することを再確認。",
+        "キャッシュモードの対象をVMのすべての仮想ハードディスクと明確化。",
+        "Writeback/Writethrough/Force Writebackの公式説明を反映し、Force Writebackの電源障害時リスクを強調。",
+        "QTS/QuTS heroとVirtualization Stationの適用バージョンを保持し、全製品版へ一般化しない。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
     }
   ]
 }
