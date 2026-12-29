@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 14,
+  "ledgerVersion": 15,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4770,7 +4770,13 @@
         "https://www.qnap.com/en/software/malware-remover",
         "https://blog.qnap.com/en/2026-nas-anti-ransomware-checklist-for-home-soho-and-enterprise-it-environments/",
         "https://www.qnap.com/en/solution/secure-storage",
-        "https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/security-identifiers"
+        "https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/security-identifiers",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ad-authentication-using-the-quick-configuration-wizard-AE7AE9C8.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ldap-authentication-EBBEBD6A.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-users-6EF4B88D.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/delegated-administration-87EDB7A6.html",
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-domain-join-troubleshooting-guidance"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5416,7 +5422,17 @@
         "QTS 5.2の共有フォルダー権限競合ではDeny/アクセスなしが優先され、ユーザーとグループの権限組み合わせにより実効権限が変わる。個別ユーザー設定だけを見て復元後のアクセス可否を判断できない。",
         "QNAPのQTS 5.2ガイドでは、ファイル/フォルダーの権限画面で所有者を指定でき、変更を配下へ適用したり既存権限を置換したりする操作がある。復元後の所有者・継承・配下への適用状態は別途確認対象。",
         "MicrosoftはSIDをユーザー/グループの一意な識別子と説明し、アカウント名ではなくSIDをACLのACEに格納すると説明する。同じ表示名で再作成したアカウントを元アカウントと同一視できない。",
-        "QNAPのAD/LDAPグループ管理では、ドメインコントローラー側で新規作成されたグループを表示し、権限設定をドメインコントローラーと同期する操作が示されている。復元後はドメイン接続とグループ解決も確認する。"
+        "QNAPのAD/LDAPグループ管理では、ドメインコントローラー側で新規作成されたグループを表示し、権限設定をドメインコントローラーと同期する操作が示されている。復元後はドメイン接続とグループ解決も確認する。",
+        "QTS 5.2のAD手動参加手順では、NASとADサーバーの時刻差を最大5分以内とし、ADサーバーをプライマリDNSに設定することを事前条件としている。外部DNSを使用するとドメイン参加できないと記載される。",
+        "QTS 5.2のAD参加ウィザードではAD DNSのFQDN/IP、ドメインコントローラー、ドメイン管理者資格情報を指定して参加する。復元後はドメイン名だけでなくDNS解決とDC到達性も確認する必要がある。",
+        "QTS 5.2はローカル認証、ADドメインメンバー認証、LDAP認証を別方式として提供する。復元後に元の認証方式が維持されていると仮定せず、Domain Securityの設定を確認する。",
+        "QTS 5.2 LDAP認証ではLDAPサーバーのホスト名/IP、通信保護方式、Base DN、Root DN、Users Base DN、Group Base DN等を設定する。LDAP再接続の確認項目としてこれらを記録する。",
+        "QTS 5.2ではDomain Users/Domain Groups一覧でユーザー・グループを表示し、共有フォルダー権限やアプリケーション権限を管理できる。新規作成されたドメインユーザー/グループを表示する更新操作が用意される。",
+        "QTS 5.2のDelegated Administrationはローカル/ドメインユーザー・グループへ役割を割り当て、Permission Viewerで割当状況を確認し、CSVへエクスポート/インポートできる。",
+        "QTS 5.2のBackup Management役割はHBS/Hyper Data Protectorを使用でき、Shared Folder Management権限も含む。Backup Operation役割はバックアップタスクの監視・管理・実行を支援するが、既存バックアップデータの上書き・削除はできず、同じく共有フォルダー管理権限を含む。",
+        "QNAPは非管理者の委任役割について、割り当てられた権限の範囲内でのみ権限付与・変更が可能で、管理者グループ管理や自身のアカウント設定変更などに制限があると説明する。",
+        "MicrosoftはWindows Time ServiceがAD DS認証、特にKerberos V5認証に重要であると説明する。QNAPの時刻差条件と合わせ、復元後の時刻同期をドメイン認証確認の前提に含める。",
+        "Microsoftのドメイン参加トラブルシューティングも、DNS設定・DNSレコード・ドメインコントローラーの名前解決を主要な確認項目としている。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5723,7 +5739,11 @@
         "「バックアップ復元が成功すれば共有フォルダーのアクセス権も元どおり」とする説明は不正確。共有フォルダー権限とファイル/フォルダーACLを分け、復元先共有の設定を独立確認する。",
         "「ユーザー名が同じならACLの主体も同じ」とする説明は不正確。QNAPはユーザー名とユーザーIDの一致、または同一AD/LDAP認証を条件として示し、Windows ACLではSIDが主体を識別する。",
         "「ACL複製オプションを有効にすれば所有者・DACL・SACL・全拡張属性が必ず完全復元される」とは断定できない。公開手順が保証する範囲を超えるため、個々の属性の保持は実機検証項目に分離する。",
-        "「ユーザー個別のRWがあれば書き込める」とする説明は不正確。共有フォルダー側でグループDeny等があると実効権限が拒否になるため、ユーザー権限・所属グループ・共有権限・ファイルACLを合わせて評価する。"
+        "「ユーザー個別のRWがあれば書き込める」とする説明は不正確。共有フォルダー側でグループDeny等があると実効権限が拒否になるため、ユーザー権限・所属グループ・共有権限・ファイルACLを合わせて評価する。",
+        "「NAS復元後はADユーザーが自動的に使える」とする説明は不正確。NASが正しいADドメインへ参加し、DNS・時刻・DC接続が成立し、ドメインユーザー/グループが認識されていることを確認する。",
+        "「LDAPの接続先IPだけ戻せば認証が復旧する」とする説明は不正確。Base DN、Users/Group Base DN、通信保護方式、認証許可設定なども照合対象となる。",
+        "「Backup Operationはバックアップ管理者と同じ権限」とする説明は不正確。既存バックアップデータの上書き・削除が制限される。Backup Managementと役割を区別する。",
+        "「HBSジョブの接続資格情報とQTS委任役割は同一の権限設定」とする説明は不正確。委任役割はQTSの管理操作範囲を定義する。個別ジョブの保存資格情報・接続先アクセス権との対応は別途確認が必要。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -6225,7 +6245,17 @@
         "AD参加NASで同じドメインアカウントを使用する場合、復元後のドメイン再参加・DNS/時刻同期・信頼関係の再確立が必要となる条件は未確定。",
         "Windows ACLのSIDが解決不能なACEとして残った場合のQTS 5.2画面表示・SMBアクセス判定・再マッピング手順は未確認。",
         "SACL/監査ACE、所有者SID、代替データストリーム(ADS)がHBS 3の当該復元ポリシーで保持されるかは、参照した公式手順から保証を確認できない。",
-        "TS-3030での共有フォルダー権限競合、親子ACL継承、明示Denyとグループ許可の組み合わせを含む一連の復元試験結果がない。"
+        "TS-3030での共有フォルダー権限競合、親子ACL継承、明示Denyとグループ許可の組み合わせを含む一連の復元試験結果がない。",
+        "TS-3030/QTS 5.2のAD参加状態・ドメインセキュリティ設定が、設定バックアップまたはHBS復元でどの範囲まで保持されるか未確認。",
+        "NASの復元後にADドメインから離脱・再参加が必要となる条件、コンピューターアカウントの再利用/リセット要否は機種・状態ごとの検証が必要。",
+        "AD再参加後、同じドメインSID/ユーザーSIDに対する既存Windows ACLがどこまで解決されるかTS-3030実機で未検証。",
+        "ADサーバーが複数ある環境で、復元直後にどのDCからユーザー/グループ情報を取得するか、複製遅延やキャッシュの影響は未確認。",
+        "LDAP TLS/SSL証明書検証、証明書更新、Root DN資格情報のローテーション後にQTS 5.2で再接続する具体的な復旧順序は未検証。",
+        "QTS 5.2のBackup Operation/Backup Management役割と、HBS 3各ジョブの作成・編集・実行・復元・削除操作の詳細な権限マトリクスは公式記述だけでは確定できない。",
+        "HBS 3ジョブに保存された接続先資格情報の暗号化・バックアップ/復元後の保持・資格情報変更後の再入力要否は対象版で未確認。",
+        "HBSの実行ユーザーに必要な共有フォルダー権限、ACL変更権限、リモートNAS側権限がジョブ種別ごとにどう異なるか未確認。",
+        "QTSの委任役割CSVをNAS設定復旧の一部として安全に戻せる条件、復元先ユーザー/グループIDの差異がある場合の挙動は実機検証が必要。",
+        "AD参加前の時刻差5分条件はQNAP公式に明記されるが、復元後の運用中に許容される継続的な時刻ずれの上限は今回の資料から確定できない。"
       ],
       "auditHistory": [
         {
@@ -8518,6 +8548,36 @@
             "Get-Acl等の採取結果とQTS画面・SMB実アクセスを突合し、SACL/所有者/ADSは別項目として保持可否を確認する。",
             "本番共有へ戻す前に隔離した復元先で検証し、未解決のSID・権限差異があれば正式登録・本番切替を保留する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-ADLDAP-HBS-ACCOUNT-65",
+          "date": "2026-12-29",
+          "auditType": "QNAP NAS復元後のAD/LDAP再接続・ユーザーグループ同期・HBS実行アカウント権限",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ad-authentication-manually-B297A192.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ad-authentication-using-the-quick-configuration-wizard-AE7AE9C8.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/domain-security-5933D0DB.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ldap-authentication-EBBEBD6A.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-users-6EF4B88D.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-user-groups-1E7BB230.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/delegated-administration-87EDB7A6.html",
+            "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service",
+            "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/active-directory-domain-join-troubleshooting-guidance"
+          ],
+          "findings": 10,
+          "corrections": 4,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "復元前にDomain Security方式、ADドメイン/FQDN、DNSサーバー、DC、NAS時刻/NTP、LDAP接続先・Base DN・TLS方式を記録する。",
+            "AD復旧ではNASとDCの時刻を合わせ、AD DNSをプライマリDNSとして名前解決とDC到達性を確認してから参加操作を行う。",
+            "LDAP復旧ではホスト名/IP、通信保護、Base DN、Users/Group Base DN、Root DN資格情報、認証対象ユーザー設定を順に照合する。",
+            "ドメイン再接続後、Domain Users/Domain Groupsの一覧と所属メンバーを更新・確認し、共有フォルダー権限とアプリケーション権限を別々に確認する。",
+            "QTS委任役割はPermission Viewerで棚卸しし、設定をCSVエクスポートして保管する。Backup OperationとBackup Managementを用途に応じて分ける。",
+            "バックアップ運用アカウントには必要最小限の役割を付与し、既存バックアップの上書き・削除を許さない運用ではBackup Operationの制限を考慮する。",
+            "HBSジョブごとに接続先資格情報の有効性、読み取り/書き込み/削除権限、ジョブ実行・復元操作の可否を隔離先で試験する。",
+            "ドメイン再接続後にSMBで読み取り・作成・更新・名前変更・削除を試し、ACLのSID解決と実効権限を確認してから本番共有を再開する。"
+          ]
         }
       ],
       "recommendations": [
@@ -8758,7 +8818,15 @@
         "復元後は代表フォルダーとファイルで所有者、ACL/SDDL、ACE主体のSID解決、継承フラグ、親子の実効権限を確認する。",
         "Windowsクライアントから読み取り・新規作成・上書き・名前変更・削除を、許可ユーザー/拒否ユーザー/複数グループ所属ユーザーで試験する。",
         "Get-Acl等の採取結果とQTS画面・SMB実アクセスを突合し、SACL/所有者/ADSは別項目として保持可否を確認する。",
-        "本番共有へ戻す前に隔離した復元先で検証し、未解決のSID・権限差異があれば正式登録・本番切替を保留する。"
+        "本番共有へ戻す前に隔離した復元先で検証し、未解決のSID・権限差異があれば正式登録・本番切替を保留する。",
+        "復元前にDomain Security方式、ADドメイン/FQDN、DNSサーバー、DC、NAS時刻/NTP、LDAP接続先・Base DN・TLS方式を記録する。",
+        "AD復旧ではNASとDCの時刻を合わせ、AD DNSをプライマリDNSとして名前解決とDC到達性を確認してから参加操作を行う。",
+        "LDAP復旧ではホスト名/IP、通信保護、Base DN、Users/Group Base DN、Root DN資格情報、認証対象ユーザー設定を順に照合する。",
+        "ドメイン再接続後、Domain Users/Domain Groupsの一覧と所属メンバーを更新・確認し、共有フォルダー権限とアプリケーション権限を別々に確認する。",
+        "QTS委任役割はPermission Viewerで棚卸しし、設定をCSVエクスポートして保管する。Backup OperationとBackup Managementを用途に応じて分ける。",
+        "バックアップ運用アカウントには必要最小限の役割を付与し、既存バックアップの上書き・削除を許さない運用ではBackup Operationの制限を考慮する。",
+        "HBSジョブごとに接続先資格情報の有効性、読み取り/書き込み/削除権限、ジョブ実行・復元操作の可否を隔離先で試験する。",
+        "ドメイン再接続後にSMBで読み取り・作成・更新・名前変更・削除を試し、ACLのSID解決と実効権限を確認してから本番共有を再開する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
