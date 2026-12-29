@@ -1822,6 +1822,12 @@ jobs:
               and not is_non_issue_support_draft(item)
               and not is_generic_faq_draft(item)
           ]
+          # 既存のWindows障害情報下書きは保持するが、新規自動収集はStop Code/Event IDに限定する。
+          previous_draft_ids = {
+              clean(item.get("id", ""))
+              for item in previous_drafts
+              if clean(item.get("id", ""))
+          }
           drafts = [
               item for item in drafts
               if isinstance(item, dict)
@@ -5093,8 +5099,24 @@ jobs:
           audit_reasons = {}
           audit_status_by_id = {}
           audit_reason_by_id = {}
+          # 新規のwindows_issue等はアクティブ下書きへ追加しない。
+          # 以前から存在する下書きは記録を保持するが、自動登録候補にはしない。
+          out_of_scope_draft_count = sum(
+              1 for item in drafts
+              if item.get("type") not in ("stopcode", "eventid")
+              and clean(item.get("id", "")) not in previous_draft_ids
+          )
+          drafts = [
+              item for item in drafts
+              if item.get("type") in ("stopcode", "eventid")
+              or clean(item.get("id", "")) in previous_draft_ids
+          ]
+
           selected = {}
           for item in drafts:
+              if item.get("type") not in ("stopcode", "eventid"):
+                  audit_status_by_id[str(item.get("id", ""))] = "既存下書き・新規収集対象外"
+                  continue
               fill_explicit_scope(item)
               reason = audit_reason(item)
               if reason:
@@ -5375,6 +5397,8 @@ jobs:
               "passedCount": len(additions),
               "heldCount": audit_counts["要確認"],
               "duplicateCount": audit_counts["重複"],
+              "outOfScopeNewDraftsSkipped": out_of_scope_draft_count,
+              "collectionScope": ["stopcode", "eventid"],
               "manualAuditPendingCount": sum(
                   1 for item in drafts
                   if item.get("manualAuditStatus") == "手動監査未完"
