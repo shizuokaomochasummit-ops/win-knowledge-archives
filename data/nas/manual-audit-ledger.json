@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 11,
+  "ledgerVersion": 12,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4758,7 +4758,12 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/共有フォルダーのロックを解除する-3D91AB45.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/暗号化設定の構成-7D29F341.html",
         "https://www.qnap.com/ja-jp/how-to/faq/article/i-forgot-the-password-for-my-encrypted-volume-what-can-i-do",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/creating-a-shared-folder-961E8DD8.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/creating-a-shared-folder-961E8DD8.html",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-does-smart-versioning-work-in-hbs-or-hdp-for-pc-vm",
+        "https://www.qnap.com/en-us/solution/3-2-1-1-0-rule",
+        "https://www.qnap.com/en-us/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups",
+        "https://jpstore.qnap.com/security_guide_ransomware",
+        "https://blog.qnap.com/en/what-is-worm-storage-and-when-do-i-need-it/"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5374,7 +5379,18 @@
         "【#61 QTS共有フォルダーの鍵紛失】ロック済み共有フォルダーはパスワードまたは暗号化キーファイルで解除する。QNAP FAQではパスワードを忘れ、キーファイルも失った場合、暗号化共有フォルダー／ボリュームのデータを復旧できないと説明している。アンロック済みなら直ちに別媒体へバックアップする。",
         "【#61 QTS暗号化ボリューム】QTS暗号化ボリュームはAES-256を使用し、アンロックにはパスワードまたはキーファイルが必要。QNAPはパスワードを保存・リセットできず、両方を失った場合は復旧できないと明記する。共有フォルダー暗号化とは対象範囲が異なる。",
         "【#61 HBSの権限ロール】QNAP HBS Quick Start GuideではBackup ManagementはHBSの全機能と共有フォルダー管理を許可し、Backup Operationは既存バックアップデータの上書き・削除を許可しない。日常運用アカウントと復旧・保守アカウントの権限を分ける根拠となる。",
-        "【#61 暗号化共有フォルダーの運用制約】QTS 5.2の暗号化共有フォルダーはデフォルト共有フォルダーでは設定できず、暗号化後はボリューム／パス変更不可、NFSアクセス不可。暗号化を有効にする前にアクセス方式と配置先を確認する。"
+        "【#61 暗号化共有フォルダーの運用制約】QTS 5.2の暗号化共有フォルダーはデフォルト共有フォルダーでは設定できず、暗号化後はボリューム／パス変更不可、NFSアクセス不可。暗号化を有効にする前にアクセス方式と配置先を確認する。",
+        "【#62 Simple Versioningの保持数】HBS 3のSimple Versioningは指定した世代数を保持し、上限到達時に古い世代を削除して容量を確保する。公式ガイド上の最大保持数は65,536世代。保持日数指定は最大3,650日。",
+        "【#62 Smart Versioningの保持】Smart Versioningは時間・日・週・月単位の代表バックアップを保持し、各保持期間を過ぎると対象世代を削除する。HBS 3 v21.xのガイドでは時間最大87,600時間、日最大3,650日、週最大520週、月最大120か月。",
+        "【#62 世代管理の削除リスク】保持数・保持期間の上限を設定すると、古い復元点は自動削除される。容量不足時の挙動や削除順序を含め、保持ポリシーは復元可能期間に直結するため、世代数だけでなく日数・週数・月数の意味を明示する。",
+        "【#62 Smart Versioningの現行バージョン差】QNAP FAQ更新（2026-02-05）はHBS 3 v24.0以降を適用対象としてSmart Versioningの時間・日単位の保持を説明している。HBS 3 v21.x文書と現行FAQを同一バージョンのUI・仕様として混ぜない。",
+        "【#62 権限による誤削除防止】HBS 3のBackup Operation委任ロールはHBS機能と共有フォルダー管理を実行できる一方、既存バックアップデータの上書き・削除を許可しない。Backup Managementは全HBS機能と共有フォルダー管理が可能。日常運用者をBackup Operationに限定する構成が公式に示されている。",
+        "【#62 3-2-1-1-0】QNAPは3コピー・2種類の媒体・1つのオフサイト・1つの不変またはオフラインコピー・0件の復旧エラー確認を組み合わせる3-2-1-1-0を提示している。HBSの複数世代だけでは別媒体・別拠点・不変化のすべてを満たすとは限らない。",
+        "【#62 Snapshotとバックアップの役割】Snapshotは同一NAS内で過去時点へ戻す手段、HBSは別NAS・外部・クラウド等へのコピーを作る手段。管理者権限を侵害されSnapshotを削除された場合に備え、別デバイス上のバックアップを併用する必要がある。",
+        "【#62 WORM／Immutable／Airgap+】QNAPの説明ではImmutable Snapshotは復元点、WORMは保存データ、Airgap+はバックアップへ到達するネットワーク経路を保護する。互いに代替ではなく異なる層を守る。",
+        "【#62 WORMの適用範囲】QNAP WORM共有フォルダーはQuTS hero／ZFS系の機能であり、QTS 5.2のTS-3030にそのまま適用できる機能として扱わない。WORMはフォルダー作成時に有効化し、既存フォルダーへ後付けできない。ロックまでの遅延期間は書き込み可能なリスクが残る。",
+        "【#62 HBSとWORMのバージョン依存】QNAPの最新説明ではHBS 3 v26以降のWORMバックアップ連携に言及がある。古いHBS 3 v17／v21系のTS-3030へ最新のWORM連携仕様を適用できると断定しない。",
+        "【#62 不変コピーの前提】Immutable Snapshot／WORMは事前設定と保持期間に依存し、保持期間外やロック前のデータ、別の通常コピーまで保護するものではない。オフラインコピー・別拠点コピー・定期復元試験を組み合わせる。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5669,7 +5685,11 @@
         "HBSのクライアント側暗号化、QTS共有フォルダー暗号化、QTS暗号化ボリュームを単一の「NAS暗号化」として説明しない。鍵の保管場所・解除手順・復旧可能性を別々に記録する。",
         "クライアント側暗号化のパスワード変更は既存ジョブでできない。変更が必要な場合は、新規バックアップ先で新しい暗号化ジョブを作り、旧バックアップを保持したままテスト復元を完了させる運用案とする。QNAP公式が明示するのは変更不可までであり、移行手順は安全側の運用提案として区別する。",
         "QTS共有フォルダー／ボリュームの鍵紛失時に、NASログイン資格情報や管理者権限で解除できると誤認させない。正しい暗号化パスワードまたはキーファイルが必要。",
-        "クラウド宛HBSジョブの@QCloudSync削除FAQをローカルNAS宛先へ流用しない。削除は既存バックアップ履歴を損なう可能性があるため、公式対象条件の確認なしに案内しない。"
+        "クラウド宛HBSジョブの@QCloudSync削除FAQをローカルNAS宛先へ流用しない。削除は既存バックアップ履歴を損なう可能性があるため、公式対象条件の確認なしに案内しない。",
+        "世代管理を単に「古いデータを自動整理する機能」と説明せず、復元点を消す自動削除ポリシーとして明記する。",
+        "Backup Operationロールを利用し、日常バックアップ担当者が既存バックアップを削除・上書きできないようにする案を追加。管理者資格情報は別管理。",
+        "Snapshotだけでランサムウェア対策が完結する表現を避け、NAS管理者権限の侵害や筐体故障に備えて別NAS・オフライン・不変コピーを組み合わせる。",
+        "WORM・Immutable Snapshot・Airgap+はQTS 5.2／TS-3030で利用できると推定しない。QuTS heroや新しいHBSバージョンに限定された機能として適用条件を確認する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -6146,7 +6166,16 @@
         "NAS間HBSバックアップにおける宛先側ユーザーの必要最小権限、共有フォルダーACLとHBS delegated roleの優先関係。",
         "宛先アカウントのパスワード変更・失効・AD離脱後に、保存済み接続情報をどう更新し、既存バックアップを安全に再リンクするか。",
         "暗号化された共有フォルダーがNAS起動時に自動アンロックされた状態で、HBSジョブがどのタイミングで開始するか、鍵未解除時の通知・再試行条件。",
-        "暗号化鍵ファイルをNASと同じ筐体・同じボリュームだけに保管した場合の災害時リスク。オフライン保管・別拠点保管の具体的な運用試験は未実施。"
+        "暗号化鍵ファイルをNASと同じ筐体・同じボリュームだけに保管した場合の災害時リスク。オフライン保管・別拠点保管の具体的な運用試験は未実施。",
+        "TS-3030のQTS 5.2搭載HBS 3バージョンでSimple／Smart VersioningのUI、上限値、保持世代の削除タイミングが一致するか。",
+        "保持ポリシー変更時に既存世代が即時削除される条件、容量不足時の世代削除順、削除処理が失敗した場合のジョブ状態。",
+        "バックアップ先の資格情報を侵害された場合にBackup Operationロールだけで削除・改ざんをどこまで防げるか。共有フォルダーACL・NAS管理者権限との関係。",
+        "TS-3030/QTS 5.2で利用可能なスナップショット容量・保持上限・スナップショットレプリカ機能の実機適用条件。",
+        "TS-3030がHBS Airgap+のSource／Backup／Bridge構成のいずれに対応するか、必要な対応スイッチ・NAS・HBS版。",
+        "QTS 5.2 TS-3030にQuTS hero WORMやImmutable Snapshotを適用できるか。現時点では同一機能として扱わない。",
+        "WORMフォルダーのロック遅延期間における保護範囲、HBS書き込み後の自動ロックと保持期間の実際の適用タイミング。",
+        "ランサムウェア感染時のバックアップ世代選定基準、感染開始時点の特定、復旧前のマルウェア検査・隔離手順をTS-3030で実機検証していない。",
+        "保持世代の自動削除・WORM保護・HBS Airgap+の併用で、期限切れデータが予定どおり削除／ロックされるか実測未実施。"
       ],
       "auditHistory": [
         {
@@ -8360,6 +8389,32 @@
             "HBS client-side encryptionは設定前にパスワードを安全なパスワード管理手段へ保管し、バックアップ後に別の保存先へサンプル復元する。パスワード変更不可を運用者へ明示する。",
             "権限は日常バックアップ実行者に必要最小限を付与し、既存バックアップの削除・上書き権限は管理者側に限定する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-RETENTION-DELETE-RANSOMWARE-62",
+          "date": "2026-12-29",
+          "auditType": "HBS 3世代管理・削除・誤操作防止・ランサムウェア対策",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/relinking-a-backup-job-AE21317B.html",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-does-smart-versioning-work-in-hbs-or-hdp-for-pc-vm",
+            "https://www.qnap.com/en/how-to/tutorial/article/hbs-hybrid-backup-sync-quick-start-guide",
+            "https://www.qnap.com/en-us/solution/3-2-1-1-0-rule",
+            "https://www.qnap.com/en-us/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups",
+            "https://jpstore.qnap.com/security_guide_ransomware",
+            "https://blog.qnap.com/en/what-is-worm-storage-and-when-do-i-need-it/"
+          ],
+          "findings": 11,
+          "corrections": 4,
+          "unresolvedIssues": 9,
+          "recommendations": [
+            "保持数・保持期間を決める前に、必要な復旧可能期間と日次変更量から容量見積もりを行い、古い世代の自動削除を運用手順に明記する。",
+            "日常のバックアップ運用者にはBackup Operationロールを優先し、既存バックアップの削除・上書きが必要な作業は別の管理者権限で承認・実施する。",
+            "本番NASのSnapshot、別NASへのHBSバックアップ、オフラインまたは不変コピーを別々に設計し、少なくとも定期的なサンプル復元を行う。",
+            "TS-3030/QTS 5.2で未確認のWORM／Immutable Snapshot／Airgap+は、対応機種・OS・HBS版が確認できるまで導入可能な機能として案内しない。",
+            "ランサムウェア発生時は感染端末・共有接続を隔離し、バックアップ先への書き込み経路を遮断してから復旧点を選定する。"
+          ]
         }
       ],
       "recommendations": [
@@ -8583,7 +8638,12 @@
         "暗号化方式ごとに、方式名・対象範囲・パスワード管理責任者・キーファイル保管先・復元テスト日を台帳化する。鍵やパスワード自体はGitHubや監査台帳に保存しない。",
         "QTS暗号化共有フォルダー／ボリュームのキーファイルはNAS外のオフライン保管先にも複製し、実際に別環境で解除できることを定期確認する。",
         "HBS client-side encryptionは設定前にパスワードを安全なパスワード管理手段へ保管し、バックアップ後に別の保存先へサンプル復元する。パスワード変更不可を運用者へ明示する。",
-        "権限は日常バックアップ実行者に必要最小限を付与し、既存バックアップの削除・上書き権限は管理者側に限定する。"
+        "権限は日常バックアップ実行者に必要最小限を付与し、既存バックアップの削除・上書き権限は管理者側に限定する。",
+        "保持数・保持期間を決める前に、必要な復旧可能期間と日次変更量から容量見積もりを行い、古い世代の自動削除を運用手順に明記する。",
+        "日常のバックアップ運用者にはBackup Operationロールを優先し、既存バックアップの削除・上書きが必要な作業は別の管理者権限で承認・実施する。",
+        "本番NASのSnapshot、別NASへのHBSバックアップ、オフラインまたは不変コピーを別々に設計し、少なくとも定期的なサンプル復元を行う。",
+        "TS-3030/QTS 5.2で未確認のWORM／Immutable Snapshot／Airgap+は、対応機種・OS・HBS版が確認できるまで導入可能な機能として案内しない。",
+        "ランサムウェア発生時は感染端末・共有接続を隔離し、バックアップ先への書き込み経路を遮断してから復旧点を選定する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
