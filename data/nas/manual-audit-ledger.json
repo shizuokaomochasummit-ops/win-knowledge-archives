@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 55,
+  "ledgerVersion": 56,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -11995,6 +11995,100 @@
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
       "reviewStatus": "要追加確認"
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-NAS-NFS-MOUNT-ACCESS-20261229",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS",
+      "modelScope": "QTS/QuTS hero。NFSバージョン・UI・クライアント互換性は型番/OS版別に確認",
+      "code": "QNAP-NAS-NFS-MOUNT-ACCESS-PERMISSIONS",
+      "status": "要追加確認",
+      "manualAuditStatus": "手動監査済み・要追加確認",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "unverified",
+      "registrationStatus": "保留",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-know-whether-the-nas-shared-folder-is-opened-for-access-via-nfs",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-to-access-files-on-nas-via-nfs-from-unixlinux-clients",
+        "https://www.qnap.com/en-as/how-to/faq/article/how-to-mount-a-qnap-nas-shared-folder-on-a-linux-client",
+        "https://docs.qnap.com/operating-system/quts-hero/5.2.x/ja-jp/nfs-%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%AE%E8%A8%AD%E5%AE%9A-4A850D3A.html",
+        "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/editing-shared-folder-permissions-82267ECC.html",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-to-configure-sub-folders-acl-for-nfs-clients",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-nfs-service-settings-4A850D3A.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-cant-i-overwrite-files-on-a-qnap-nas-when-accessing-it-via-client-for-nfs-on-a-windows-server"
+      ],
+      "findings": [
+        "QTS/QuTS heroではNFSサービスを有効化し、使用するNFSバージョンを選択する必要がある。サービス有効化だけでは共有フォルダーの公開許可は完了しない。",
+        "共有フォルダーごとにNFS host accessを有効化し、Host/IP/Networkに接続元IP・ネットワーク・解決可能なホスト名等を指定し、Read Only/Read Writeなどの権限を設定する。",
+        "QNAP公式Linux手順ではNFSv3のエクスポートパスはNAS_IP:/share/ShareName、NFSv4はNAS_IP:/ShareNameであり、NFSv3の/share/接頭辞をNFSv4へ流用しない。",
+        "showmount -e NAS_IPはエクスポート一覧の確認に使用できる。表示されない場合はNFS host accessとネットワーク到達性を確認する。ただしshowmountの結果だけでNFSv4マウント全体の成否を断定しない。",
+        "NFSv3では通常のNASユーザー名/パスワード認証を前提とせず、NAS側のIPベースexportルールとクライアントUID/GID等のIDマッピングがアクセス可否に関係する。",
+        "Squash設定にはrootのみを匿名IDへ変換する方式、全ユーザーを匿名IDへ変換する方式、UID/GIDを維持する方式があり、Anonymous UID/GIDと組み合わせて所有者・書き込み可否へ影響する。",
+        "Squash no usersではリモートrootの権限が維持されるため、共有上の全ファイルを変更できるリスクがある。接続不良の回避策として安易に選択しない。",
+        "共有フォルダーのNFSホスト許可、ユーザー/グループ権限、サブフォルダーACL、クライアント側UID/GIDは別レイヤーであり、共有のRead/Write許可だけで全ファイルの書き込みを保証しない。",
+        "QNAPのNFS設定ではsys/AUTH_SYS、krb5、krb5i、krb5p等のセキュリティ方式が説明されている。Kerberosベース認証にはクライアントとホストが同じADへ参加し、NFSv4以降でマウントする条件がある。",
+        "QNAP資料のsecure設定はクライアント要求元ポートの範囲に関係する。secure有効時は1～1024、無効時は1024より上のポートを要求するため、クライアント環境と設定の不一致が接続失敗要因になり得る。",
+        "syncを無効にすると安定ストレージへのコミット前に応答する挙動となり、性能向上の可能性がある一方、耐久性に影響するため性能目的だけで安易に変更しない。",
+        "Windows ServerのClient for NFSには、QNAP公式FAQでNFSv2/v3のみ対応・NFSv4 ACL非対応、匿名UID/GIDでアクセスするためNAS側の権限マッピング次第で上書きできない事例が示されている。",
+        "QNAPの一部フォルダーACL手順ではAdvanced Folder Permissionsの有効化と共有/サブフォルダー単位のACL設定が必要。HybridMountでSMB/NFSプロトコル経由でマウントされたフォルダーにはACL機能上の制約がある。"
+      ],
+      "corrections": [
+        "NFSサービスを有効にしただけで全共有フォルダーがNFS公開されるという説明を修正し、共有フォルダーごとのNFS host access設定を必須確認項目にする。",
+        "NFSv3とNFSv4のマウントパスを統一して記載しない。v3は/share/ShareName、v4は/ShareNameというQNAP公式手順の差を明示する。",
+        "NFS接続をNASユーザー名・パスワードの入力ミスとしてのみ診断しない。特にNFSv3はIPベースのexport許可とUID/GIDマッピングを確認する。",
+        "Squash no usersを一般的な書き込み権限修正として推奨しない。リモートroot権限を維持するセキュリティリスクを併記する。",
+        "共有フォルダーのRead/Write許可とPOSIX/ACLの所有者・UID/GID権限を同一視しない。",
+        "showmount -eの結果だけでNFSv4のエクスポートやマウント動作を完全確認したと扱わない。",
+        "Windows Server Client for NFSの匿名UID/GIDとNFSv4 ACL非対応を考慮せず、NAS側共有権限だけで解決するとする説明を修正する。",
+        "QTS/QuTS heroのバージョン差やHybridMountでマウントされた共有のACL制限を無視した一律の画面案内を避ける。"
+      ],
+      "unresolvedIssues": [
+        "対象NASの型番・QTS/QuTS heroバージョン・NFSバージョンが未指定のため、実際の設定画面、サポートする認証方式、利用可能なNFS機能を確定できない。",
+        "クライアントOSごとのUID/GID・補助グループ・匿名UID/GIDの具体的な整合条件は環境依存であり、LinuxディストリビューションやWindows Server版ごとの実機検証が必要。",
+        "QNAPのNFSv4 export pathとNFSv3 pathは公式手順で確認したが、全機種・全ファームウェア・全共有フォルダー構成に対する例外条件は網羅できていない。",
+        "Windows Server Client for NFSの上書き不可FAQは該当クライアント実装に関する説明であり、Windows全エディションや他社NFSクライアントへ一般化できない。",
+        "Kerberos/AD連携、krb5i/krb5pの暗号化・整合性要件、性能影響は対象AD・クライアント・NASバージョンで検証していない。",
+        "実機でのNFSv3/v4マウント、読み書き、ファイル所有者、ACL継承、再起動後の自動マウント、ネットワーク断復帰試験は未実施。"
+      ],
+      "recommendations": [
+        "NAS側でNFSサービスと必要なNFSバージョンを有効にし、対象共有フォルダーのNFS host accessを個別に有効化する。",
+        "Host/IP/Networkは接続元の固定IPまたは適切に管理されたサブネットに絞り、必要最小限のRead Only/Read Write権限を付与する。",
+        "showmount -e NAS_IPで公開一覧を確認した後、NFSv3かNFSv4かを明示して正しいexport pathでマウントする。",
+        "書き込み不可・所有者不一致では、クライアントUID/GID、補助グループ、Squash Option、Anonymous UID/GID、NAS側ACLを順番に照合する。",
+        "root squashを基本候補として検討し、no usersを選択する場合はリモートrootの権限リスクを評価し、信頼できる接続元に限定する。",
+        "Windows Server Client for NFSではクライアント側の匿名UID/GIDマッピングとNFSv2/v3・ACL対応範囲を確認し、他OSの手順をそのまま適用しない。",
+        "変更前の設定を記録し、一度に一項目だけ変更して、読み取り・新規作成・上書き・削除・所有者表示・再起動後マウントを個別にテストする。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-NFS-MOUNT-ACCESS-105",
+          "date": "2026-12-29",
+          "auditType": "QNAP NAS NFS接続・マウント・アクセス権限",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-know-whether-the-nas-shared-folder-is-opened-for-access-via-nfs",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-to-access-files-on-nas-via-nfs-from-unixlinux-clients",
+            "https://www.qnap.com/en-as/how-to/faq/article/how-to-mount-a-qnap-nas-shared-folder-on-a-linux-client",
+            "https://docs.qnap.com/operating-system/quts-hero/5.2.x/ja-jp/nfs-%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%AE%E8%A8%AD%E5%AE%9A-4A850D3A.html",
+            "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/editing-shared-folder-permissions-82267ECC.html",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-to-configure-sub-folders-acl-for-nfs-clients",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-nfs-service-settings-4A850D3A.html",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/why-cant-i-overwrite-files-on-a-qnap-nas-when-accessing-it-via-client-for-nfs-on-a-windows-server"
+          ],
+          "findings": 13,
+          "corrections": 8,
+          "unresolvedIssues": 6,
+          "recommendations": [
+            "NAS側でNFSサービスと必要なNFSバージョンを有効にし、対象共有フォルダーのNFS host accessを個別に有効化する。",
+            "Host/IP/Networkは接続元の固定IPまたは適切に管理されたサブネットに絞り、必要最小限のRead Only/Read Write権限を付与する。",
+            "showmount -e NAS_IPで公開一覧を確認した後、NFSv3かNFSv4かを明示して正しいexport pathでマウントする。",
+            "書き込み不可・所有者不一致では、クライアントUID/GID、補助グループ、Squash Option、Anonymous UID/GID、NAS側ACLを順番に照合する。",
+            "root squashを基本候補として検討し、no usersを選択する場合はリモートrootの権限リスクを評価し、信頼できる接続元に限定する。",
+            "Windows Server Client for NFSではクライアント側の匿名UID/GIDマッピングとNFSv2/v3・ACL対応範囲を確認し、他OSの手順をそのまま適用しない。",
+            "変更前の設定を記録し、一度に一項目だけ変更して、読み取り・新規作成・上書き・削除・所有者表示・再起動後マウントを個別にテストする。"
+          ]
+        }
+      ]
     }
   ]
 }
