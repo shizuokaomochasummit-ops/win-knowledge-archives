@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-29",
-  "count": 22,
+  "count": 23,
   "notice": "自動生成された確認用下書きです。正式ナレッジには自動登録されません。全件、内容・出典・機種範囲・重複を手動監査してから正式登録してください。",
   "excluded": {
     "excluded_classification": 0,
@@ -206,38 +206,37 @@
     {
       "id": "NAS-RESEARCH-20261228-SYN-001",
       "type": "nas_issue",
-      "title": "Synology：System Partition Degraded / Crashed の診断",
-      "code": "System Partition Degraded / Crashed",
+      "title": "Synology：System Partition Degraded の診断・修復",
+      "code": "System Partition Degraded",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "DSMのシステムパーティション異常。Degradedは一部ドライブでアクセス不能だが少なくとも1台が正常な状態、Crashedは全ドライブでアクセス不能となりDSMへアクセスできない場合がある。データVolumeやRAID状態とは別軸で確認する。",
-      "cause": "システムパーティションのRAID1ミラー縮退、または全ドライブでのシステムパーティションアクセス不能。Storage Managerの総合表示はStorage space、SSD Cache、system partitionの優先順位で表示されるため、単一のHealth表示だけでは他の異常を除外できない。",
-      "solution": "Storage Manager Overview、Storage Pool、Volume、HDD/SSD、SSD Cacheを個別確認する。複数ドライブ異常時は一台ずつ修復完了を待つ。Crashed時はバックアップ・データ保全を先に確認し、初期化やDSM再インストールを安易に実行しない。",
+      "description": "DSMのシステムパーティションが一部ドライブでアクセス不能だが、少なくとも1台のドライブでは正常に利用できる縮退状態。",
+      "cause": "Synology公式FAQは、システムパーティションがRAID 1ミラーで保護されており、一部ドライブのシステムパーティションがアクセス不能でも少なくとも1台が正常ならDegradedになると説明している。原因はドライブ故障またはその他の問題。",
+      "solution": "Storage Manager > OverviewのRepairリンクからシステムパーティションを修復し、完了後にHDD/SSDでSystem Partition Failedが残るドライブを確認する。故障が疑われるドライブは、ストレージプール所属状況を確認し、公式手順に沿って一台ずつ交換・修復する。",
       "steps": [
-        "DSM/機種と発生時刻を記録する。",
-        "Storage ManagerでPool/Volume、各ドライブ、SSD Cache、System Partitionを別々に確認する。",
-        "Drive HealthとAllocation statusを区別し、他の緊急異常の有無を確認する。",
-        "データが読める場合は別媒体へバックアップし、Crashedや複数異常はメーカー手順・サポートを優先する。"
+        "DSM版・機種・発生時刻とStorage Managerの表示を記録する。",
+        "Storage Manager > OverviewでSystem Partition DegradedとRepairリンクを確認する。他に優先度の高い異常が表示されている場合は、その案内を先に処理する。",
+        "Repairを実行し、完了まで待つ。",
+        "HDD/SSDでSystem Partition Failedが残るドライブを特定し、Drive Healthも確認する。",
+        "交換が必要な場合は、ストレージプール所属ドライブをDeactivateしてから対応し、複数ドライブは一台ずつ修復完了を待つ。",
+        "Overviewの状態に応じてストレージプールまたはシステムパーティションを修復する。"
       ],
-      "status": "未確認",
-      "resolution": "",
+      "status": "監査合格・正式登録候補",
+      "resolution": "Synology公式Knowledge Centerの適用範囲と手順を確認済み。実機検証は未実施。",
       "resolutionCodes": [],
       "windows": [],
       "server": [],
       "manufacturer": "Synology",
       "sourceType": "manufacturer_official",
-      "sourceLabel": "メーカー公式（Microsoft含む）",
+      "sourceLabel": "Synology Knowledge Center公式",
       "sourceUrl": "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed",
       "sourceUrls": [
-        "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed",
-        "https://kb.synology.com/en-global/DSM/tutorial/Drive_in_abnormal_statuses",
-        "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_volume_is_read_only",
-        "https://kb.synology.com/en-af/DSM/tutorial/What_do_I_do_when_a_volume_crashes"
+        "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed"
       ],
-      "reliability": "official_source_checked",
-      "verificationStatus": "unverified",
-      "reviewStatus": "要修正",
-      "manualAuditStatus": "手動監査済み・要分割",
+      "reliability": "official_vendor_document",
+      "verificationStatus": "verified_by_official_document",
+      "reviewStatus": "正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "NAS",
         "調査済み",
@@ -247,34 +246,41 @@
       "candidateCategory": "nas",
       "category": "nas",
       "modelScope": [
-        "Synology DSM対応機種"
+        "Synology NAS（DSM 7シリーズ・DSM legacy versions。DSM Enterprise PAS/GSは対象外）"
       ],
-      "statusClass": "diagnostic_state",
-      "statusClassLabel": "状態・診断候補",
+      "statusClass": "degraded_state",
+      "statusClassLabel": "縮退状態",
       "sameCodeRelatedRecords": [],
-      "duplicateStatus": "未確認",
+      "duplicateStatus": "distinct_state_record",
       "eventIds": [],
       "eventProviders": [],
       "eventLevels": [],
       "executionEnvironment": [],
       "serverRole": [],
-      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
-      "auditResult": "needs_revision",
+      "sameCodeReviewNote": "System Partition DegradedとSystem Partition Crashedは同一のシステムパーティション異常に属するが、状態・復旧手順が異なるため別ナレッジとして保持する。数値イベントIDとは扱わない。",
+      "auditResult": "pass",
       "auditFindings": [
-        "Synology公式資料ではSystem Partition Degradedは一部ドライブのシステムパーティションがアクセス不能だが、少なくとも1台は正常な状態。",
-        "System Partition Crashedは全ドライブのシステムパーティションがアクセス不能で修復不能と説明される。DSMへアクセスできない場合がある。",
-        "DegradedではStorage ManagerのRepairを実行し、問題が残るドライブを確認する。複数の不良ドライブは一台ずつ処理し、各修復完了を待つ。",
-        "Crashedではバックアップ後のMode 2 reset / DSM再インストール手順が案内される。これはDegradedの修復手順と別。"
+        "公式FAQ（2026-12-09更新）はDSM 7、DSM legacy、DSM Enterprise PAS/GSに適用すると記載するが、本レコードの手順は一般DSMに限定した。",
+        "Degradedは一部ドライブのシステムパーティションがアクセス不能でも、少なくとも1台が正常な状態。システムは通常どおり利用可能な場合があるが、早期修復が推奨される。",
+        "DSMの修復手順はStorage Manager > OverviewのRepairから開始し、完了後HDD/SSDでSystem Partition Failedが残るドライブを確認する。",
+        "故障ドライブ交換はストレージプール所属状況を確認し、複数ドライブは一台ずつ処理する。"
       ],
       "auditCorrections": [
-        "1件にDegradedとCrashedの2状態をまとめているため、正式登録前に別々のナレッジへ分割する。",
-        "適用範囲をDSM世代・モデル別に確定し、DSM Enterprise(PAS/GS)の手順を一般DSMの手順と混在させない。"
+        "DegradedとCrashedを別レコードに分割し、状態別の手順を混在させないようにした。",
+        "DSM Enterprise PAS/GSの専用手順を一般DSMの操作説明から除外した。"
       ],
       "unresolvedIssues": [
-        "各状態を別レコードに分けた後、DSM 7/DSM legacyの対象範囲とリセット時のデータ保持条件を機種別に再確認する。",
-        "モデル固有の制約、Storage Managerの表示差異を追加確認する。"
+        "個別ドライブの故障原因・交換要否はSMART、Drive Health、ログ、実機診断が必要。",
+        "機種・DSM版によりStorage Managerの画面や修復リンクの表示条件が異なる。",
+        "実機での修復・交換試験は未実施。"
       ],
-      "auditedAt": "2026-12-29"
+      "auditedAt": "2026-12-29",
+      "recommendations": [
+        "先にバックアップの最新性と復元可能性を確認する。",
+        "修復リンクが表示されない場合は、Overviewに表示される他の緊急異常を先に確認する。",
+        "複数の不良ドライブを同時に交換せず、一台ずつ修復完了を確認する。",
+        "実機検証は未実施。機種・DSM版に対応する公式手順を確認する。"
+      ]
     },
     {
       "id": "NAS-RESEARCH-20261228-QNAP-001",
@@ -9138,6 +9144,78 @@
         "実機でのバックアップ・復元・別NAS移行試験は未実施。"
       ],
       "auditedAt": "2026-12-29"
+    },
+    {
+      "type": "nas_issue",
+      "manufacturer": "Synology",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "Synology Knowledge Center公式",
+      "sourceUrl": "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed",
+      "sourceUrls": [
+        "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed"
+      ],
+      "reliability": "official_vendor_document",
+      "verificationStatus": "verified_by_official_document",
+      "reviewStatus": "正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "auditResult": "pass",
+      "auditedAt": "2026-12-29",
+      "modelScope": [
+        "Synology NAS（DSM 7シリーズ・DSM legacy versions。DSM Enterprise PAS/GSは対象外）"
+      ],
+      "deviceCategory": "nas",
+      "candidateCategory": "nas",
+      "category": "nas",
+      "codeType": "STATE",
+      "occurrenceCodes": [],
+      "windows": [],
+      "server": [],
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "executionEnvironment": [],
+      "serverRole": [],
+      "duplicateStatus": "distinct_state_record",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "System Partition DegradedとSystem Partition Crashedは同一のシステムパーティション異常に属するが、状態・復旧手順が異なるため別ナレッジとして保持する。数値イベントIDとは扱わない。",
+      "status": "監査合格・正式登録候補",
+      "resolution": "Synology公式Knowledge Centerの適用範囲と手順を確認済み。実機検証は未実施。",
+      "id": "NAS-RESEARCH-20261229-SYN-CRASH-001",
+      "title": "Synology：System Partition Crashed のデータ保全・DSM再インストール",
+      "code": "System Partition Crashed",
+      "description": "DSMのシステムパーティションが全ドライブでアクセス不能となり、公式FAQ上は修復不能とされる状態。DSMへアクセスできなくなる場合がある。",
+      "cause": "Synology公式FAQは、全ドライブのシステムパーティションがアクセス不能で修復できない状態をCrashedと定義している。ドライブ故障またはその他の問題が原因候補。",
+      "solution": "まずデータをバックアップする。その後、公式案内のMode 2 resetでDSMを再インストールし、HDD/SSDの状態を確認する。Healthyでないドライブは一台ずつ交換し、Overviewの状態に応じてストレージプールまたはシステムパーティションを修復する。",
+      "steps": [
+        "DSM版・機種・発生時刻、OverviewとHDD/SSDに表示された全ドライブの状態を記録する。",
+        "System Partition Crashedでは通常のDegraded修復手順と混同せず、データのバックアップ・保全を最優先する。",
+        "バックアップが確保できた後、対象DSM版に対応する公式Mode 2 reset手順でDSMを再インストールする。",
+        "再インストール後、Storage Manager > HDD/SSDで各ドライブの状態を確認する。",
+        "Healthyでないドライブは一台ずつ交換し、Overviewの状態に応じてストレージプールまたはシステムパーティションを修復する。"
+      ],
+      "statusClass": "crashed_state",
+      "statusClassLabel": "クラッシュ状態",
+      "auditFindings": [
+        "公式FAQはCrashedを、全ドライブのシステムパーティションがアクセス不能で修復不能な状態と定義し、DSMへアクセスできない場合があると説明する。",
+        "一般DSMの公式復旧手順は、データをバックアップした後にMode 2 resetでDSMを再インストールする流れ。",
+        "再インストール後はHDD/SSDの状態を確認し、Healthyでないドライブを一台ずつ交換してから、Overviewの状態に応じてプールまたはシステムパーティションを修復する。"
+      ],
+      "auditCorrections": [
+        "DegradedとCrashedを別レコードに分割し、Crashed側にのみバックアップ後のMode 2 reset/DSM再インストール手順を記載した。",
+        "DSM Enterprise PAS/GSの専用手順は一般DSM向けレコードから除外した。"
+      ],
+      "unresolvedIssues": [
+        "Mode 2 resetの具体的なボタン操作はDSM世代・機種ごとの別公式手順を参照する必要があり、この共通ナレッジでは固定手順を記載しない。",
+        "バックアップが取得できない場合や複数ドライブ障害時のデータ復旧可否は個別診断が必要。",
+        "実機でのデータ保全・DSM再インストール・復旧試験は未実施。"
+      ],
+      "recommendations": [
+        "データのバックアップを確保する前に初期化・再インストールを進めない。",
+        "Mode 2 resetの操作は対象機種とDSM版に対応するSynology公式手順を確認する。",
+        "複数ドライブの交換・修復は一台ずつ行い、データ保全が不明な場合はSynologyサポートへ相談する。",
+        "実機検証は未実施。"
+      ]
     }
   ],
   "registrationSummary": {
