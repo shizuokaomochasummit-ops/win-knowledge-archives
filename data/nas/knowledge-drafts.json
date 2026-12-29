@@ -1561,7 +1561,13 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/通知ルールの設定-144FB7C7.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/adding-a-log-filter-7C9C481E.html",
         "https://datatracker.ietf.org/doc/rfc5424/",
-        "https://www.rfc-editor.org/rfc/rfc5848.html"
+        "https://www.rfc-editor.org/rfc/rfc5848.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-configure-a-log-data-location-of-qulog-center",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ローカルアクセスログ-8761937.html",
+        "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/creating-a-shared-folder-BD6E0DDB.html",
+        "https://www.qnap.com/en-us/how-to/faq/article/what-is-the-difference-between-enterprise-and-compliance-worm",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/worm-共有フォルダーをまだ削除できるのはなぜですか",
+        "https://minio.community/community/minio-object-store/administration/object-management/object-retention.html"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -1675,7 +1681,14 @@
         "QTS 5.2.xのログ送信側は、宛先IP/ホスト名、ポート、転送プロトコル、ログ種別、フォーマットを指定してQuLog CenterまたはSyslogサーバーへイベントログ・アクセスログを送信できる。公式設定手順には送信先へのテストメッセージ機能があるが、これは接続確認であり、切断中のログ再送・欠損検知を保証する説明ではない。",
         "QTS 5.2.xのログ受信側はTCP/UDPを受け付け、TLSを有効化できる。受信側のデータベース上限に達した後のログエントリーをスタンバイ保存先へアーカイブする設定もある。これは受信済みログのデータベース容量対策であり、ネットワーク切断中に送信側で滞留したログを回収する機能とは区別する。",
         "QNAP公式資料で確認できるのは送信先・転送プロトコル・ログ種別/形式の設定、TCP/UDP受信、TLS設定、受信後の保管・アーカイブである。送信先停止中のローカル送信キュー容量、再試行間隔、再接続後の自動再送、重複排除、欠損検知、永続化保証は確認できない。",
-        "QTS 5.2.xの通知設定では、QuLog Centerの転送ステータスを含む通知ルールを構成でき、受信側が送信側からアクセスログを受信した際の通知も設定できる。ただし、これは通知機能の存在を示すものであり、全ログの連番照合・欠損検出・送信キュー監視や、未受信ログの自動復元を保証するものではない。"
+        "QTS 5.2.xの通知設定では、QuLog Centerの転送ステータスを含む通知ルールを構成でき、受信側が送信側からアクセスログを受信した際の通知も設定できる。ただし、これは通知機能の存在を示すものであり、全ログの連番照合・欠損検出・送信キュー監視や、未受信ログの自動復元を保証するものではない。",
+        "QTS 5.2.xのQuLog Centerローカルログ設定では、保存先ボリューム、保持する最大ログ数、保持期間、ログアーカイブ先共有フォルダーを指定でき、ログ保存領域から自動削除する前にアーカイブする設定がある。これは保存・退避機能であり、アーカイブ先自体がWORM/変更不可になるとは公式資料に記載されていない。",
+        "QTS 5.2.xのログ受信側では、ログDBの最大エントリー数・保持期間・容量上限到達後のスタンバイ保存先へのアーカイブを設定できる。一方、受信先ボリュームは暗号化ボリュームまたは空き容量10%未満のボリュームを選択できないため、容量監視と余裕の確保が必要。",
+        "QTS 5.2.xのQuLog Centerはローカルアクセスログを最大500万件保存できるが、一度に照会・処理できるのは最大10万件、ダウンロード/エクスポートは1ファイル最大1万件。保存上限・検索上限・エクスポート上限は別の制約として扱い、長期保存では定期アーカイブと外部保管が必要。",
+        "QNAPのQuTS hero 5.2.xでは共有フォルダー作成時にWORMを設定でき、ファイル/フォルダーの変更・削除を防ぐ。Enterpriseモードでは共有フォルダー自体を削除できるが、Complianceモードではストレージプール削除が必要。WORMモード・ロック設定は作成後に変更できず、ログ保管専用フォルダーを新規作成する段階で設計する必要がある。",
+        "QuTS heroのWORMはファイル追加直後から常時ロックされるとは限らない。自動ロックの遅延を設定でき、最大168時間59分のロック待ち期間があるため、その期間中は変更・削除リスクが残る。ログ受信側から書き込み完了後にロックする運用設計と、ロック前のアクセス制御が必要。",
+        "RFC 5848はSyslogメッセージの送信元認証、完全性、リプレイ耐性、順序付け、欠損検出を可能にする署名方式を規定する。ただしQNAP QuLog Centerの対応は確認できず、QNAP標準で使える機能としては扱わない。",
+        "MinIO Communityの公開文書には、バージョニングと組み合わせるObject Lock/WORM、GOVERNANCE/COMPLIANCE保持モードが記載されている。これは外部Syslog受信後の保管候補になり得るが、Syslog受信ソフトから直接書き込める構成、現行Community版のサポート条件、更新・運用負担、実機での削除耐性は別途検証が必要。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -1720,7 +1733,11 @@
         "ログが見つからない場合、直ちに操作非対応と判定しない。SMB接続タイプ、ログ保存先、保持期間、フィルター条件、検索時間範囲、ユーザー/IP/対象パスの表記を先に確認する。",
         "「TCPは信頼性の高い順序付き配信」というQNAPの説明を、送信側が長時間切断中の全ログを必ず保持・再送する保証に拡張しない。TCPの接続中の転送特性とアプリケーションの永続キュー/再送機構は別に検証する。",
         "受信側の「overflow log entriesをstandby destinationへarchive」機能を、ネットワーク切断時の送信側バッファや再送機能として説明しない。これは受信データベース上限到達後の保存先切替である。",
-        "QuLog Centerの転送ステータス通知を、ログメッセージ単位の欠損検出や送信先停止中の全件再送保証と同一視しない。通知条件・対象ログ種別・発報条件を設定画面と実機試験で確認する。"
+        "QuLog Centerの転送ステータス通知を、ログメッセージ単位の欠損検出や送信先停止中の全件再送保証と同一視しない。通知条件・対象ログ種別・発報条件を設定画面と実機試験で確認する。",
+        "QuLog Centerのログアーカイブ先を指定できることを、アーカイブ先の改ざん防止・WORM・暗号学的完全性が保証されるという意味にしない。別途、保存先側のアクセス制御と変更不可保管を設計する。",
+        "QuTS hero/QESのWORM機能を、QTS 5.2.x搭載NASでも利用できると説明しない。OS系統とモデル対応を先に確認し、QTSとQuTS heroの機能差を維持する。",
+        "QuTS hero WORMのロック遅延期間中はファイルが変更・削除可能な場合がある。WORM設定だけで受信直後から保護されると説明しない。",
+        "RFC 5848やMinIO Object Lockの存在を、QNAP QuLog Centerとの標準連携・互換性が確認済みであるかのように扱わない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -1760,7 +1777,12 @@
         "送信先復旧後に停止中ログが自動再送されるか、再送順序・重複・再試行間隔・再送期限がどうなるか未確認。送信先を停止/復旧する実機試験が必要。",
         "送信先が応答しない場合のQuLog Center通知・イベント表示・送信失敗カウンター・欠損検知の有無が未確認。接続テストメッセージだけでは継続監視にならない。",
         "QuLog CenterのTLS設定がQTS 5.2.xのどの送受信経路・Syslog形式・プロトコル組み合わせで利用可能か、証明書検証・相互認証の条件は追加確認が必要。",
-        "QTS 5.2.xの通知ルールで利用できる「転送ステータス」が、送信失敗・宛先切断・再接続・キュー滞留・ログ欠損のどの状態を通知するか、通知遅延や抑止条件を含め未確認。"
+        "QTS 5.2.xの通知ルールで利用できる「転送ステータス」が、送信失敗・宛先切断・再接続・キュー滞留・ログ欠損のどの状態を通知するか、通知遅延や抑止条件を含め未確認。",
+        "対象QNAPの正確なモデル・OS（QTS/QuTS hero/QES）・バージョンが確定していないため、WORM共有フォルダーの利用可否と性能/容量要件を確定できない。",
+        "QuLog Centerのローカル/受信側アーカイブ先共有フォルダーに対して、保存完了後に自動ロックする仕組みやWORM連携があるか未確認。通常のQTS 5.2.x共有フォルダーにWORMがあるとは確認できない。",
+        "ログアーカイブ先の共有フォルダーが、管理者権限で削除・改変された場合の保護策はQTS標準のアーカイブ設定だけでは確認できない。外部受信サーバーまたは別管理主体の保管先が必要。",
+        "QuTS hero WORMをログ保存先に使う場合、QuLog CenterのログDB/アーカイブ先としてWORM共有フォルダーを選択できるか、ファイル作成・追記・ローテーション動作がWORMのロック条件と両立するか実機確認が必要。",
+        "MinIO Communityを無料のWORM保管先として採用する場合、2026年時点のCommunity版の配布・保守・機能条件、Syslog receiverからの書き込み方式、Object Lock設定、復旧手順を検証する必要がある。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -1800,6 +1822,56 @@
             "送信先を復旧後、ログの時刻・hostname・app-name・procid・msgid・structured-dataを保存し、フォーマット差と一意性を評価する。",
             "受信側のDB上限・保持期間・アーカイブ先容量を試験し、容量不足時の通知と保存継続可否を確認する。",
             "受信済みログの一般ユーザー/管理者による削除・変更可否、監査ログへの記録、immutable保管・バックアップからの復元を確認する。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-LOG-TAMPER-RESISTANCE-11",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-configure-a-log-data-location-of-qulog-center",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-log-receiver-general-settings-B54DC21A.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ローカルアクセスログ-8761937.html",
+            "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/creating-a-shared-folder-BD6E0DDB.html",
+            "https://www.qnap.com/en-us/how-to/faq/article/what-is-the-difference-between-enterprise-and-compliance-worm",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/worm-共有フォルダーをまだ削除できるのはなぜですか",
+            "https://www.rfc-editor.org/rfc/rfc5848.html",
+            "https://minio.community/community/minio-object-store/administration/object-management/object-retention.html"
+          ],
+          "findings": [
+            "QTS 5.2.xのQuLog Centerローカルログ設定では、保存先ボリューム、保持する最大ログ数、保持期間、ログアーカイブ先共有フォルダーを指定でき、ログ保存領域から自動削除する前にアーカイブする設定がある。これは保存・退避機能であり、アーカイブ先自体がWORM/変更不可になるとは公式資料に記載されていない。",
+            "QTS 5.2.xのログ受信側では、ログDBの最大エントリー数・保持期間・容量上限到達後のスタンバイ保存先へのアーカイブを設定できる。一方、受信先ボリュームは暗号化ボリュームまたは空き容量10%未満のボリュームを選択できないため、容量監視と余裕の確保が必要。",
+            "QTS 5.2.xのQuLog Centerはローカルアクセスログを最大500万件保存できるが、一度に照会・処理できるのは最大10万件、ダウンロード/エクスポートは1ファイル最大1万件。保存上限・検索上限・エクスポート上限は別の制約として扱い、長期保存では定期アーカイブと外部保管が必要。",
+            "QNAPのQuTS hero 5.2.xでは共有フォルダー作成時にWORMを設定でき、ファイル/フォルダーの変更・削除を防ぐ。Enterpriseモードでは共有フォルダー自体を削除できるが、Complianceモードではストレージプール削除が必要。WORMモード・ロック設定は作成後に変更できず、ログ保管専用フォルダーを新規作成する段階で設計する必要がある。",
+            "QuTS heroのWORMはファイル追加直後から常時ロックされるとは限らない。自動ロックの遅延を設定でき、最大168時間59分のロック待ち期間があるため、その期間中は変更・削除リスクが残る。ログ受信側から書き込み完了後にロックする運用設計と、ロック前のアクセス制御が必要。",
+            "RFC 5848はSyslogメッセージの送信元認証、完全性、リプレイ耐性、順序付け、欠損検出を可能にする署名方式を規定する。ただしQNAP QuLog Centerの対応は確認できず、QNAP標準で使える機能としては扱わない。",
+            "MinIO Communityの公開文書には、バージョニングと組み合わせるObject Lock/WORM、GOVERNANCE/COMPLIANCE保持モードが記載されている。これは外部Syslog受信後の保管候補になり得るが、Syslog受信ソフトから直接書き込める構成、現行Community版のサポート条件、更新・運用負担、実機での削除耐性は別途検証が必要。"
+          ],
+          "corrections": [
+            "QuLog Centerのログアーカイブ先を指定できることを、アーカイブ先の改ざん防止・WORM・暗号学的完全性が保証されるという意味にしない。別途、保存先側のアクセス制御と変更不可保管を設計する。",
+            "QuTS hero/QESのWORM機能を、QTS 5.2.x搭載NASでも利用できると説明しない。OS系統とモデル対応を先に確認し、QTSとQuTS heroの機能差を維持する。",
+            "QuTS hero WORMのロック遅延期間中はファイルが変更・削除可能な場合がある。WORM設定だけで受信直後から保護されると説明しない。",
+            "RFC 5848やMinIO Object Lockの存在を、QNAP QuLog Centerとの標準連携・互換性が確認済みであるかのように扱わない。"
+          ],
+          "unresolvedIssues": [
+            "対象QNAPの正確なモデル・OS（QTS/QuTS hero/QES）・バージョンが確定していないため、WORM共有フォルダーの利用可否と性能/容量要件を確定できない。",
+            "QuLog Centerのローカル/受信側アーカイブ先共有フォルダーに対して、保存完了後に自動ロックする仕組みやWORM連携があるか未確認。通常のQTS 5.2.x共有フォルダーにWORMがあるとは確認できない。",
+            "ログアーカイブ先の共有フォルダーが、管理者権限で削除・改変された場合の保護策はQTS標準のアーカイブ設定だけでは確認できない。外部受信サーバーまたは別管理主体の保管先が必要。",
+            "QuTS hero WORMをログ保存先に使う場合、QuLog CenterのログDB/アーカイブ先としてWORM共有フォルダーを選択できるか、ファイル作成・追記・ローテーション動作がWORMのロック条件と両立するか実機確認が必要。",
+            "MinIO Communityを無料のWORM保管先として採用する場合、2026年時点のCommunity版の配布・保守・機能条件、Syslog receiverからの書き込み方式、Object Lock設定、復旧手順を検証する必要がある。"
+          ],
+          "recommendations": [
+            "QTS環境ではQuLog CenterのローカルアーカイブとリモートSyslog受信を併用し、受信先を別NAS/別サーバー・別管理者権限に分離する。",
+            "QuTS hero/QES対応機であれば、ログ保管専用WORM共有フォルダーを新規作成する選択肢を検討する。ただしQuLogのアーカイブ/受信との互換性を実機検証してから採用する。",
+            "WORMが使えない場合は、受信サーバー側で追記専用権限、管理者分離、定期オフライン/別筐体バックアップ、ハッシュ一覧の外部保管を組み合わせる。これらは単独ではCompliance WORMと同等の耐改ざん性を保証しない。",
+            "受信サーバーのディスク使用率・ログDB上限・保持期限・アーカイブ先容量を監視し、容量不足と転送停止を別々に通知する。"
+          ],
+          "testPlan": [
+            "ログを1件受信してからアーカイブし、一般ユーザー・ログ受信サービスアカウント・NAS管理者の各権限で変更/削除を試験する。",
+            "QuTS hero WORMを使用する場合は、ロック遅延中とロック完了後の双方で変更/削除を試験し、Enterprise/Complianceの削除制限を確認する。",
+            "QuLogのログDB上限到達、アーカイブ先容量不足、外部受信サーバー容量不足を個別に発生させ、通知・保存継続・欠損状況を確認する。",
+            "受信ログをハッシュ化し、別管理主体の保管先へ定期保存した後、元ログの改変・削除を行い、照合で検知できることを試験する。"
           ]
         }
       ]
