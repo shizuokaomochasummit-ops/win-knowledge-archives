@@ -83,6 +83,7 @@ jobs:
           REPORT = Path("data/windows/reinvestigation-report.json")
           BATCH_SIZE = 30
           REJECTED_BATCH_SIZE = 20
+          DRAFT_BATCH_SIZE = 10
           MAX_SOURCES_PER_RECORD = 3
           MAX_SEARCH_RESULTS_PER_RECORD = 2
           MAX_BYTES = 24 * 1024 * 1024
@@ -616,8 +617,23 @@ jobs:
                   str(x["id"])
               ))
               rejected_batch = rejected_records[:REJECTED_BATCH_SIZE]
-              batch = rejected_batch + formal_batch
-              draft_batch = []
+
+              # Give unresolved and never-before-checked drafts a dedicated slot in
+              # every scheduled run. Automated source checks must never mark a draft
+              # as manually audited or promote it to formal knowledge.
+              unresolved_draft_ids = {
+                  str(issue.get("recordId", ""))
+                  for issue in state["unresolvedSourceIssues"].values()
+                  if isinstance(issue, dict) and issue.get("recordId")
+              }
+              draft_records.sort(key=lambda x: (
+                  0 if str(x["id"]) in unresolved_draft_ids else 1,
+                  0 if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt") else 1,
+                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
+                  str(x["id"])
+              ))
+              draft_batch = draft_records[:DRAFT_BATCH_SIZE]
+              batch = rejected_batch + draft_batch + formal_batch
           update_candidates = read_json(CANDIDATES, {
               "schemaVersion": 1, "updatedAt": NOW, "candidates": []
           })
@@ -960,11 +976,21 @@ jobs:
               "cycleProgress": {"attempted": cycle_attempted, "total": len(ids)},
               "batchSize": BATCH_SIZE,
               "rejectedBatchSize": REJECTED_BATCH_SIZE,
+              "draftBatchSize": DRAFT_BATCH_SIZE,
               "checkedThisRun": checked,
               "draftSourcesRecheckedThisRun": drafts_checked,
+              "draftsCheckedThisRun": drafts_checked,
               "draftsPendingFirstSourceCheck": sum(
                   1 for x in draft_records
                   if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt")
+              ),
+              "draftsPendingUnresolvedSourceReview": sum(
+                  1 for x in draft_records
+                  if str(x["id"]) in {
+                      str(issue.get("recordId", ""))
+                      for issue in state["unresolvedSourceIssues"].values()
+                      if isinstance(issue, dict) and issue.get("recordId")
+                  }
               ),
               "rejectedRecordsTotal": len(rejected_records),
               "rejectedSourcesRecheckedThisRun": sum(1 for x in batch_results if x.get("recordClass") == "rejected"),
