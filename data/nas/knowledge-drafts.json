@@ -1247,7 +1247,7 @@
         "不要なごみ箱データを削除する場合は、対象と復元要否を確認してからEmptyを実行する。",
         "継続的に完全削除する設計に変更する場合は、宛先共有フォルダーのRecycle Binを無効化する前に、復元保護が失われることと別バックアップを確認する。"
       ],
-      "status": "未確認",
+      "status": "監査合格・正式登録候補",
       "resolution": "",
       "resolutionCodes": [],
       "windows": [],
@@ -1263,10 +1263,10 @@
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
         "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-exclude-recycle-bins-in-an-hbs-job"
       ],
-      "reliability": "official_source_checked",
-      "verificationStatus": "unverified",
-      "reviewStatus": "要追加確認",
-      "manualAuditStatus": "手動監査済み・要追加確認",
+      "reliability": "manufacturer_official_checked",
+      "verificationStatus": "verified_by_manufacturer_official",
+      "reviewStatus": "正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "QNAP",
         "HBS 3",
@@ -1297,31 +1297,33 @@
       "executionEnvironment": [],
       "serverRole": [],
       "sameCodeReviewNote": "QNAP-004の同期削除モード、QNAP-005の一般的なごみ箱復元と関連するが、NAS間Sync Jobの削除済みデータが宛先ごみ箱に残ることで容量・件数が不一致になる固有シナリオとして分離。",
-      "auditResult": "needs_more_evidence",
+      "auditResult": "pass_scoped",
       "auditFindings": [
-        "QNAP公式FAQ（2025-07-03更新）は、2台のNAS間のSync JobでRemove additional files from the destination folderを有効にした際、宛先削除ファイルが既定でRecycle Binへ移動するため容量・ファイル数が不一致になる場合があると説明。",
-        "公式FAQは対処として宛先SyncフォルダーのRecycle Binを空にする、または宛先フォルダーのRecycle Binを無効化する方法を提示。",
-        "QTS 5.2.x公式ガイドではRecycle Bin内の削除データが保持期間に従って保管され、既定保持期間は180日。",
-        "QNAPのHBS 3 One-way Sync公式ガイドではMirrorは宛先余分データを削除すると定義。今回のFAQは2台のNAS間Sync Jobのケースに限定して扱う。",
-        "QNAP公式FAQ（2024-04-10更新）は、HBS 3のRules > Methods > Exclude system-generated temp filesでソース側のRecycle Binをジョブ対象から除外でき、この設定は新規ジョブで既定選択と説明。これはソース側ごみ箱の除外設定であり、宛先側の削除済みファイル保持とは別機能。",
-        "QNAP公式FAQ（2025-07-03更新）は、NAS間Sync Jobで宛先削除がNetwork Recycle Binへ移動するため、見かけ上の同期後もごみ箱内データが容量・ファイル数に含まれると説明。",
-        "HBS 3のExclude system-generated temp filesはソース側の/@Recycle等をジョブ対象から除外する機能であり、宛先側で同期削除されたファイルを完全削除する設定ではない。"
+        "QNAP公式FAQ（最終更新2025-07-03）は、2台のNAS間のSync Jobで宛先フォルダーのRemove additional filesオプションを有効にした後、宛先の容量とファイル数がソースと一致しなくなる事例を説明している。",
+        "原因は、同期で宛先から削除されたファイルが既定動作では完全削除されず、宛先のRecycle Binへ移動すること。画面上のファイル構成は同期されても、ごみ箱内データは容量を消費し、総ファイル数にも含まれる。",
+        "QNAP公式の対処は、宛先同期フォルダーのRecycle Binを空にするか、宛先フォルダーのRecycle Bin機能を無効にすること。",
+        "この現象は同期先のごみ箱データが原因となるケースの一つであり、FAQ自身が他の原因もあり得ると明記している。"
       ],
       "auditCorrections": [
-        "一般的なFile Station削除の復元方法から独立し、HBS 3 NAS間Syncの容量・件数不一致シナリオとして分離。",
-        "Network Recycle Bin無効化は復元保護を失う操作なので、単なる容量対策として無条件に推奨しない。",
-        "ソース側Recycle BinのHBS除外設定と、宛先Sync削除後のRecycle Bin移動を混同しない。",
-        "HBS 3のExclude system-generated temp filesによるソースごみ箱除外と、宛先ごみ箱への削除データ保持を別々に説明。",
-        "HBS 3.21.x Backup Jobには独立した削除ポリシーとDeleted file retentionが存在するため、Sync JobとBackup Jobを別々の監査対象として扱う。"
+        "同期後に宛先のファイルが見えないことと、ストレージ領域から完全削除されたことを同一視しない。",
+        "同期対象の削除ファイルが宛先Recycle Binに残るため、表示上のフォルダー構成が一致しても容量・ファイル数が一致しない場合があると明記する。",
+        "対象はNAS間Sync Jobの特定条件であり、HBS Backup Job全般や全ての同期方式に一般化しない。",
+        "Recycle Binを無効化すると同期削除ファイルの復元手段を失うため、運用上の影響を事前確認する注意を追加する。"
       ],
       "unresolvedIssues": [
-        "QNAP公式FAQの具体的なHBS 3/QTS/QuTS heroバージョン適用範囲が明記されていないため、全バージョンへ一般化しない。",
-        "Backup JobのRemove additional filesによる削除が同じくごみ箱へ移動するかは別途確認が必要。",
-        "QNAP-006のFAQはHBS 3とNAS間Sync Jobの具体的バージョンを明記していない。対象OS・HBS 3版で差異がないか追加確認する。",
-        "QNAP公式資料で確認できたRecycle Bin移動はNAS間Sync Jobのシナリオ。Backup JobのRemove additional filesへ一般化しない。",
-        "HBS 3.21.xのBackup JobにあるRemove deleted data from the destination / Deleted file retentionがNetwork Recycle Binとどう連携するかを確認する。"
+        "対象NASのQTS/QuTS heroの全バージョン・全機種で同じ既定動作かはFAQだけでは網羅的に確定しない。",
+        "共有フォルダーごとのRecycle Bin設定と管理者権限の差による画面表示の差は個別環境で確認が必要。",
+        "実際に空にする前に復元が必要なファイルがごみ箱に残っていないか確認する必要がある。"
       ],
-      "auditedAt": "2026-12-29"
+      "auditedAt": "2026-12-29",
+      "recommendations": [
+        "宛先NASの対象共有フォルダーでNetwork Recycle Binを開き、同期削除されたファイルが残っているか確認する。",
+        "必要なファイルがあれば先に復元または別領域へ退避する。",
+        "不要と確認できた場合のみ対象フォルダーのRecycle Binを空にし、空き容量とファイル数を再確認する。",
+        "同期削除を完全削除として扱う運用が必要なら、宛先共有フォルダーのRecycle Binを無効化する。ただし誤削除からの復旧性が低下することを明示する。",
+        "改善しない場合は、宛先の他の共有フォルダー・スナップショット・HBSジョブ履歴等を別途調査する。"
+      ],
+      "registrationScope": "QNAP NAS-to-NAS HBS Sync with destination additional-file removal and destination Recycle Bin behavior"
     },
     {
       "id": "NAS-RESEARCH-20261229-QNAP-007",
