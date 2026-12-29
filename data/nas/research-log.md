@@ -2098,3 +2098,42 @@
 - Windows Server Client for NFS固有の手順・バージョン差。
 - QTS/QuTS heroの版別NFSv3/v4サポートとUI差の全網羅。
 - 実機でのNFSv3/v4のマウント、読み書き、再起動後の永続マウント試験。
+
+
+## NAS手動監査 #125（2026-12-29）— QNAP iSCSIターゲット/LUNの追加照合
+
+### 対象と重複確認
+- 下書きID：`NAS-RESEARCH-20261229-QNAP-ISCSI-001`
+- 既存正式データ：`NAS-QNAP-ISCSI-TARGET-LUN-01`（正式NASデータ638件内に存在）
+- 同一テーマの正式登録済みであることを確認。新規登録・二重登録は行わず、公式資料で安全上の注意と接続確認範囲を追加照合した。
+
+### 公式資料と確認事項
+1. QNAP「QNAP NAS で iSCSI ターゲットサービスを作成し、使用する方法」
+   https://www.qnap.com/ja-jp/how-to/tutorial/article/qnap-nas-%E3%81%A7-iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%82%92%E4%BD%9C%E6%88%90%E3%81%97%E4%BD%BF%E7%94%A8%E3%81%99%E3%82%8B%E6%96%B9%E6%B3%95
+   - iSCSIサービスを有効化し、ターゲットを作成。任意でCHAP認証を設定し、LUNを作成してターゲットにマッピングする。
+   - Windows Microsoft iSCSI InitiatorでNAS IPを指定してQuick Connect。CHAP有効時はAdvancedでCHAP log onと専用資格情報を設定する。
+   - ファイルベースLUNはブロックベースLUN一覧に表示されない場合があり、その正常性は親ボリュームに従う。
+2. QNAP「Set Up iSCSI Target and LUN on QNAP NAS」
+   https://austore.qnap.com/knowledge-hub-iscsi-target-lun-windows
+   - ターゲットとLUNは別オブジェクトで、LUNをターゲットへマッピングすることでイニシエーターがアクセスできる。
+   - ストレージプールの空き容量、到達可能なNASネットワークインターフェース、許可するイニシエーター/資格情報を事前確認する。
+   - iSCSIは信頼できるネットワークまたは専用ネットワークで使用し、インターネットへ直接公開しない。
+   - サポートされたクラスターストレージ構成でない限り、複数の独立したWindowsホストから同一の書き込み可能LUNへ同時接続しない。データ破損の危険がある。
+   - Windows側でディスクをオンライン化・初期化・フォーマットする前に、対象が新規かつ空のLUNであることを確認する。既存データディスクを誤って初期化/フォーマットするとデータ損失する。
+3. QNAP「Using Qutil to set Windows Registries on a Windows host」（最終更新2026-02-25）
+   https://www.qnap.com/ja-jp/how-to/tutorial/article/qutil-%E3%82%92%E4%BD%BF%E7%94%A8%E3%81%97%E3%81%A6-windows-%E3%83%9B%E3%82%B9%E3%83%88%E4%B8%8A%E3%81%AE-windows-%E3%83%AC%E3%82%B8%E3%82%B9%E3%83%88%E3%83%AA%E3%82%92%E8%A8%AD%E5%AE%9A%E3%81%99%E3%82%8B
+   - MPIO構成ではQutilによるWindows側設定が案内される。Windows Server 2008以降等の対象範囲があり、一般的な単一経路接続と混同しない。
+   - デュアルコントローラー構成例では管理ポートではなくデータポートのIPを使用し、Initiator IPとTarget portal IPの適切な組み合わせを指定する。
+
+### 監査判定・修正注意
+- 既存正式レコードの主要手順（サービス、ターゲット、LUNマッピング、CHAP、Windows Initiator接続）はQNAP公式チュートリアルと整合。
+- 安全上の追記候補：iSCSIは専用/信頼ネットワークに限定し、WAN/インターネットへ直接公開しない。クラスタ構成でない複数ホストによる同一書き込みLUN共有は避ける。
+- Windowsのディスク管理で初期化・フォーマットする前に、LUNが新規空ディスクであることを確認する。既存LUNのデータを消す操作を通常の接続確認手順に含めない。
+- ファイルベースLUNとブロックベースLUNは表示場所・正常性確認が異なる。
+- MPIO/Qutilは単一経路の一般接続手順と分離し、対応OS・NASモデル・ネットワーク構成を確認してから案内する。
+- 正式NASデータ638件・下書き25件は変更していない。監査ログのみ追記。
+
+### 残る未確認
+- Windows Serverの現行各版におけるiSCSI Initiator/MPIOの詳細なサポート条件。
+- QTS/QuTS hero各版でのターゲットACL、CHAP/Mutual CHAP、ポート・ファイアウォールのUI差。
+- 実機でのCHAP接続、LUN再接続、フェイルオーバー、複数経路、復旧テスト。
