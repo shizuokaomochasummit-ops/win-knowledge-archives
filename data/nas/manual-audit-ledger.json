@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 62,
+  "ledgerVersion": 63,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -12473,6 +12473,66 @@
           "corrections": 4,
           "unresolvedIssues": 3,
           "recommendations": 6
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-HBS3-ONE-WAY-SYNC-20261229",
+      "manufacturer": "QNAP",
+      "product": "HBS 3 One-way Sync",
+      "modelScope": "QNAP HBS 3.21.x。Mirror/Copy/Move Action選択はクラウドストレージ領域利用時のみ。エラー-964のFAQはHDP for PC/VMと同一リモート共有フォルダーを複数ジョブで共有する条件。",
+      "code": "One-way Sync / Mirror / Copy / Move",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "verified_by_official_document",
+      "registrationStatus": "正式登録候補",
+      "sourceUrls": [
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E4%B8%80%E6%96%B9%E5%90%91%E5%90%8C%E6%9C%9F%E3%82%B8%E3%83%A7%E3%83%96%E3%81%AE%E4%BD%9C%E6%88%90-62AEE600.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E5%90%8C%E6%9C%9F%E3%82%B8%E3%83%A7%E3%83%96-AD4522F9.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-does-my-hyper-data-protector-show-unexpected-system-error-contact-the-qnap-support-team-if-the-issue-persists-error-code-964-if-i-create-and-run-two-hbs-3-one-way-sync-jobs-to-the-same-remote-shared-folder"
+      ],
+      "findings": [
+        "HBS 3.21.x日本語公式ヘルプはOne-way SyncをNASから宛先への同期と定義し、Mirror/Copy/MoveのActionポリシー選択はクラウドストレージ領域利用時のみと明記。",
+        "Mirrorはソースと宛先を同期後に同一にし、宛先にある追加データを削除する。",
+        "Copyは新規・更新データをコピーし、ソースファイルを削除しても宛先の対応ファイルは削除しない。",
+        "Moveは同期完了後にソースファイルを削除する。",
+        "QNAP公式FAQ（2026-01-19更新）は、HBS 3 One-way Syncの「宛先フォルダー内の追加ファイルを削除」設定が既定で有効かつ無効化できず、同じリモート共有フォルダーを複数ジョブの宛先にすると後続ジョブが先行ジョブのファイルを削除し、HDP for PC/VMでエラー-964を発生させる場合があると説明。",
+        "QNAP公式は同じリモート共有フォルダーを2つ以上のOne-way Syncジョブの宛先にしないよう案内している。このFAQはHDP for PC/VMの症状を対象としており、すべての同期ジョブ障害へ一般化しない。"
+      ],
+      "corrections": [
+        "Mirror/Copy/MoveのAction選択がクラウドストレージ領域利用時のみである条件を明記し、NAS宛先を含む全ジョブに一般化しないよう修正。",
+        "Moveによるソースファイル削除のタイミングを「同期完了後」と明記。",
+        "同一リモート共有フォルダーを複数One-way Syncジョブで共有する問題を公式FAQで再確認し、エラー-964の条件と適用対象を限定して追記。",
+        "One-way Syncのジョブ種別説明とBackup Jobの削除オプションを混同しないよう整理。"
+      ],
+      "unresolvedIssues": [
+        "Mirror/Copy/MoveのAction選択はクラウドストレージ領域利用時のみとされる。個々のクラウドプロバイダー・HBS 3版による表示差は環境ごとに確認が必要。",
+        "同一宛先フォルダー共有によるエラー-964のFAQはHDP for PC/VMとの組み合わせを対象としている。HDPを使わない一般的なOne-way Sync環境での全影響範囲は別途確認が必要。",
+        "実機でのMirror/Copy/Move、削除、エラー再現試験は未実施。"
+      ],
+      "recommendations": [
+        "Mirror/Copy/Moveの選択肢が表示されるのはクラウドストレージ領域利用時であることを確認する。",
+        "Mirrorでは宛先の追加ファイルが削除され、Moveでは同期完了後にソースファイルが削除されるため、実行前に別バックアップを確保する。",
+        "Copyはソース削除を宛先へ反映しない仕様を理解してから選択する。",
+        "同じリモート共有フォルダーを複数のOne-way Syncジョブの宛先に設定しない。HDP for PC/VMのエラー-964に関する公式FAQに沿って構成を確認する。",
+        "実機試験は未実施。対象ストレージ領域・HBS 3版のUIと動作を確認する。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-ONE-WAY-SYNC-112",
+          "date": "2026-12-29",
+          "auditType": "QNAP HBS 3 One-way Sync仕様・同一宛先共有の公式資料再監査",
+          "result": "pass",
+          "sourcesChecked": [
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E4%B8%80%E6%96%B9%E5%90%91%E5%90%8C%E6%9C%9F%E3%82%B8%E3%83%A7%E3%83%96%E3%81%AE%E4%BD%9C%E6%88%90-62AEE600.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E5%90%8C%E6%9C%9F%E3%82%B8%E3%83%A7%E3%83%96-AD4522F9.html",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/why-does-my-hyper-data-protector-show-unexpected-system-error-contact-the-qnap-support-team-if-the-issue-persists-error-code-964-if-i-create-and-run-two-hbs-3-one-way-sync-jobs-to-the-same-remote-shared-folder"
+          ],
+          "findings": 6,
+          "corrections": 4,
+          "unresolvedIssues": 3,
+          "recommendations": 5
         }
       ]
     }
