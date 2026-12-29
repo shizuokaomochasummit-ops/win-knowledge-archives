@@ -4647,7 +4647,14 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/increasing-free-space-in-a-storage-pool-6A58D0C1.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/resizing-a-thick-or-thin-volume-9944040A.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-a-volume-space-alert-CE40143D.html",
-        "https://www.qnap.com/en/how-to/faq/article/what-does-it-mean-when-a-volume-status-is-readdelete-and-what-can-i-do"
+        "https://www.qnap.com/en/how-to/faq/article/what-does-it-mean-when-a-volume-status-is-readdelete-and-what-can-i-do",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-0EC5078D.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-B3B887DD.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshots-6BCA4F60.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-remote-snapshot-226F2E83.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-vault-217618F4.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/backing-up-data-2272BBA0.html",
+        "https://www.qnap.com/en/software/snapshots"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5046,7 +5053,19 @@
         "QTS recovery steps for Read/Delete include permanent deletion of unneeded files, emptying recycle bins, space reclaim for thin volumes, deleting snapshots, reducing guaranteed snapshot reserve, expanding pool, or converting thick to thin; converting thick to thin deletes all snapshots of that volume.",
         "Pool space recovery by deleting snapshots or changing guaranteed snapshot reservation affects recovery points and must be approved as a data-protection decision, not treated as harmless cleanup.",
         "QTS pool free-space reclaim applies to thin volumes with reclaimable space; deleting files alone may not return blocks to the parent pool until space reclaim runs.",
-        "QTS 5.2 volume expansion for thick/thin volumes can be online; thick volume expansion consumes free parent-pool space, while shrinking makes the volume inaccessible until complete."
+        "QTS 5.2 volume expansion for thick/thin volumes can be online; thick volume expansion consumes free parent-pool space, while shrinking makes the volume inaccessible until complete.",
+        "QTS 5.2 Snapshot Manager supports file/folder restoration to original location, alternate local/remote location, a new shared folder, or ZIP download.",
+        "Restore Files to original location overwrites existing files with snapshot versions and deletes changes made after snapshot time; alternate-location restore allows validation before cutover.",
+        "QTS 5.2 volume/LUN snapshot revert restores the entire volume/LUN to snapshot time and disables access to that volume until revert completes.",
+        "QTS 5.2 offers Take a new snapshot before reverting, preserving a pre-revert recovery point when the option is selected and snapshot creation succeeds.",
+        "QTS 5.2 snapshot clone creates a copy of a volume/LUN from a snapshot in the same storage pool; it is not an independent off-device backup.",
+        "Windows Previous Versions integrates with QTS snapshots when enabled; Open permits inspection, while Restore overwrites current file/folder contents with older version.",
+        "QTS 5.2 does not support individual restoration of encrypted shared folders from snapshots, although a volume containing encrypted shared folders can be reverted as a whole.",
+        "QTS 5.2 remote Snapshot Replica snapshots can be used to restore individual files/folders or revert source volume/LUN; remote revert requires source volume to be a Snapshot Replica job source.",
+        "During remote revert, network interruption or storage configuration changes at source/destination may render the volume inaccessible; QTS docs instruct retrying revert from local or remote snapshot.",
+        "QTS snapshot global settings can overwrite the oldest snapshot or stop taking new snapshots when maximum snapshot count is reached; policy choice affects recovery point retention.",
+        "QTS Snapshot global settings state that if it cannot free at least 32 GB snapshot space, it stops creating new snapshots; lack of new snapshots may silently widen recovery gap unless monitored.",
+        "QNAP states snapshots are stored on the same system and are not a full backup; device loss or compromise can remove local snapshots, so separate replication or independent backup is required."
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5235,7 +5254,12 @@
         "Thin volumeの論理最大容量を物理的に確保済みの容量と誤認しない。over-allocation設定とpool free spaceを別々に監視する。",
         "スナップショット削除・永続スナップショット・保証領域変更は復旧ポイントに影響するため、容量確保のために自動削除してよいと一律に説明しない。",
         "Read/Deleteはディスク故障ではなく、親poolの空き容量不足に伴う書き込み制限状態として説明する。",
-        "Thin volumeのファイル削除後にpool容量が戻らない場合はspace reclaimの必要性を確認する。"
+        "Thin volumeのファイル削除後にpool容量が戻らない場合はspace reclaimの必要性を確認する。",
+        "File-level restore should default to a separate destination and validation; original-location Restore is destructive to post-snapshot changes.",
+        "Volume revert must be treated as a full rollback and downtime event; take a pre-revert snapshot where feasible and confirm the correct timestamp and target volume/LUN.",
+        "Snapshot clone is a same-pool working copy, not disaster-recovery backup; do not count it as an off-device copy.",
+        "Encrypted shared folder individual restore limitation must be documented; recovery plan needs volume-level restore or independent file backup.",
+        "Snapshot existence alone must not be treated as protection against NAS loss or admin compromise; maintain off-device replication and independent backup."
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5533,7 +5557,17 @@
         "容量警告の通知遅延・重複抑止・復旧通知・通知キュー再送条件は未確認。",
         "容量枯渇後のアプリ固有データベース整合性、iSCSIホストのファイルシステム修復要否、書き込み再開後の整合性は実機検証が必要。",
         "Storage pool expansionが進行中またはRAID rebuilding中の容量回復操作の制限・安全な順序は構成ごとに確認が必要。",
-        "Thin volume space reclaimの所要時間・I/O負荷・中断時の再開挙動は未確認。"
+        "Thin volume space reclaimの所要時間・I/O負荷・中断時の再開挙動は未確認。",
+        "Target TS-3030 exact QTS build, snapshot support, memory requirement and volume type compatibility need model-specific confirmation.",
+        "Snapshot retention policy, maximum snapshot count, free-space behavior and automatic deletion settings on target NAS are not yet inspected.",
+        "Whether immutable snapshots are supported by the target model/QTS version and the precise retention/administrator protection behavior remain unverified.",
+        "Snapshot Replica destination independence, credentials, network segmentation and protection from source administrator compromise require deployment-specific review.",
+        "Remote revert failure recovery, retry semantics and interruption behavior need a controlled test with non-production data.",
+        "SMB open-file behavior, Windows Previous Versions visibility, ACL/owner preservation and alternate-location restore permissions need practical verification.",
+        "Individual restore behavior for encrypted folders and full-volume revert with encrypted folders need target-environment validation including key availability.",
+        "Snapshot restore handling of hard links, symlinks, sparse files, extended attributes, ACLs, SACLs and alternate data streams is not fully established by reviewed docs.",
+        "Application-consistent recovery for databases, virtual machines and iSCSI workloads requires application quiescing or application-native backup validation.",
+        "Notification when scheduled snapshots stop due to insufficient 32 GB snapshot space, maximum snapshot count or failed snapshot jobs needs event-level confirmation."
       ],
       "auditHistory": [
         {
@@ -7204,6 +7238,32 @@
             "Read/Delete状態ではRAID状態とディスクSMARTを先に確認し、容量回復はバックアップ・スナップショット保全を確認してから実施する。",
             "容量復旧後はpool/volume Ready、SMB書き込み、iSCSI I/O、各アプリケーション、バックアップジョブを個別に確認する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SNAPSHOT-RESTORE-ROLLBACK-41",
+          "date": "2026-12-29",
+          "auditType": "QTS 5.2スナップショットのファイル復元・ボリュームロールバック・複製監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-0EC5078D.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-B3B887DD.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshots-6BCA4F60.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-global-settings-832D81FF.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-remote-snapshot-226F2E83.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-vault-217618F4.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/backing-up-data-2272BBA0.html",
+            "https://www.qnap.com/en/software/snapshots"
+          ],
+          "findings": 12,
+          "corrections": 5,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "誤削除・暗号化ファイルは、まず別の場所にRestore Files toで復元し、内容・ACL・利用可否を確認してから切り替える。",
+            "ボリューム全体のRevertは影響範囲と停止時間を承認し、正しいスナップショットを選択して、可能なら直前スナップショットを作成する。",
+            "暗号化共有フォルダーは個別復元不可を前提に、ボリューム全体の復元と独立バックアップの両方を用意する。",
+            "Snapshot Replicaを別NASへ構成し、別媒体への独立バックアップも維持する。スナップショットだけでバックアップ完了としない。",
+            "スナップショット作成停止・最大数到達・保持期限・複製失敗を監視し、復旧可能な時点が残っているか定期的に復元試験する。"
+          ]
         }
       ],
       "recommendations": [
@@ -7312,7 +7372,12 @@
         "Thin volumeは論理割当量・実使用量・pool free space・reclaimable spaceを分けて定期監視する。",
         "Snapshot領域を確保し、Smart Snapshot Space Managementの削除ポリシーと永続スナップショットの例外を事前に決める。",
         "Read/Delete状態ではRAID状態とディスクSMARTを先に確認し、容量回復はバックアップ・スナップショット保全を確認してから実施する。",
-        "容量復旧後はpool/volume Ready、SMB書き込み、iSCSI I/O、各アプリケーション、バックアップジョブを個別に確認する。"
+        "容量復旧後はpool/volume Ready、SMB書き込み、iSCSI I/O、各アプリケーション、バックアップジョブを個別に確認する。",
+        "誤削除・暗号化ファイルは、まず別の場所にRestore Files toで復元し、内容・ACL・利用可否を確認してから切り替える。",
+        "ボリューム全体のRevertは影響範囲と停止時間を承認し、正しいスナップショットを選択して、可能なら直前スナップショットを作成する。",
+        "暗号化共有フォルダーは個別復元不可を前提に、ボリューム全体の復元と独立バックアップの両方を用意する。",
+        "Snapshot Replicaを別NASへ構成し、別媒体への独立バックアップも維持する。スナップショットだけでバックアップ完了としない。",
+        "スナップショット作成停止・最大数到達・保持期限・複製失敗を監視し、復旧可能な時点が残っているか定期的に復元試験する。"
       ]
     }
   ]
