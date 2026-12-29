@@ -712,14 +712,18 @@
       "auditFindings": [
         "QNAP公式FAQ（2023-12-07更新）は通常Backup Jobではソース削除後も宛先コピーを保持するのが既定と説明。",
         "Remove additional files in destination folderを有効にすると、次回実行時にソースに存在しない宛先ファイルが削除される。",
-        "QNAP公式FAQ（2022-03-30更新）はリアルタイムジョブで同設定が有効かつグレーアウトし、ソース側削除を宛先へ反映すると説明。適用範囲は全NASシリーズ・Firmware 4.4.1以上と記載。"
+        "QNAP公式FAQ（2022-03-30更新）はリアルタイムジョブで同設定が有効かつグレーアウトし、ソース側削除を宛先へ反映すると説明。適用範囲は全NASシリーズ・Firmware 4.4.1以上と記載。",
+        "QNAP公式FAQ（2023-12-07更新）はBackup Jobの既定動作では宛先のバックアップファイルを削除せず、Remove additional files in destination folderを有効にすると次回実行時にソースに存在しない宛先ファイルを削除すると説明。",
+        "今回確認できた公式資料では、Backup JobのRemove additional filesによる宛先削除がNetwork Recycle Binへ移動するか、完全削除されるかは明記されていない。"
       ],
       "auditCorrections": [
         "Sync JobのMirror/Copy/Moveを本レコードから分離し、Backup Jobの設定だけを扱う。",
-        "リアルタイムジョブのFAQは更新日が古いため、Firmware 4.4.1以上という明記範囲を保持し、現行全バージョンへ無条件に一般化しない。"
+        "リアルタイムジョブのFAQは更新日が古いため、Firmware 4.4.1以上という明記範囲を保持し、現行全バージョンへ無条件に一般化しない。",
+        "Backup Jobの削除動作とNAS間Sync Jobのごみ箱移動は別条件として保持。"
       ],
       "unresolvedIssues": [
-        "現行HBS 3最新版での画面名称・設定配置の差分は、対象NAS/Firmwareで追加確認が必要。"
+        "現行HBS 3最新版での画面名称・設定配置の差分は、対象NAS/Firmwareで追加確認が必要。",
+        "Backup JobのRemove additional filesで削除された宛先ファイルがNetwork Recycle Binへ入るか、完全削除されるかは公式根拠未確認。Sync Jobの仕様を流用しない。"
       ],
       "auditedAt": "2026-12-29"
     },
@@ -1004,14 +1008,17 @@
         "QTS 5.2.xのFile Station削除ではNetwork Recycle Binへ移動、または完全削除を選択可能。",
         "QTS 5.2.xの保持期間既定値は180日。日次チェック時刻に保持期限が確認される。",
         "QNAP公式FAQはごみ箱に残るファイルが容量を消費し、Emptyまたは自動クリーンアップ後に容量が戻ると説明。",
-        "QuTS hero 5.1.x/5.2.x公式資料にも、Recycle BinがFile Station・FTP・Sambaクライアント経由の削除ファイルを保持し、保持期間の既定値が180日と記載。"
+        "QuTS hero 5.1.x/5.2.x公式資料にも、Recycle BinがFile Station・FTP・Sambaクライアント経由の削除ファイルを保持し、保持期間の既定値が180日と記載。",
+        "QTS 5.2.x公式ガイドではRecycle Binの保持期間は既定180日で、Daily check timeに保持期間を照合する。",
+        "QTS 5.2.x公式ガイドではRecycle Bin全体をEmptyにすると中の全ファイルが削除される。"
       ],
       "auditCorrections": [
         "HBS 3 Sync Jobの宛先削除はNetwork Recycle Binへ残る可能性があるが、通常削除・復元の一般説明から分離しQNAP-006に独立。",
         "旧QTS 4.2.xの削除経路を現行QTS 5.2.xへ流用せず、5.2.x公式ユーザーガイドを採用。"
       ],
       "unresolvedIssues": [
-        "HBS 3 Backup JobのRemove additional filesがごみ箱へ送る条件は未確認。"
+        "HBS 3 Backup JobのRemove additional filesがごみ箱へ送る条件は未確認。",
+        "QTSの180日設定はごみ箱保持期限であり、個別HBSジョブの削除方式や削除タイミングを示すものではない。"
       ],
       "auditedAt": "2026-12-29"
     },
@@ -1089,17 +1096,21 @@
         "公式FAQは対処として宛先SyncフォルダーのRecycle Binを空にする、または宛先フォルダーのRecycle Binを無効化する方法を提示。",
         "QTS 5.2.x公式ガイドではRecycle Bin内の削除データが保持期間に従って保管され、既定保持期間は180日。",
         "QNAPのHBS 3 One-way Sync公式ガイドではMirrorは宛先余分データを削除すると定義。今回のFAQは2台のNAS間Sync Jobのケースに限定して扱う。",
-        "QNAP公式FAQ（2024-04-10更新）は、HBS 3のRules > Methods > Exclude system-generated temp filesでソース側のRecycle Binをジョブ対象から除外でき、この設定は新規ジョブで既定選択と説明。これはソース側ごみ箱の除外設定であり、宛先側の削除済みファイル保持とは別機能。"
+        "QNAP公式FAQ（2024-04-10更新）は、HBS 3のRules > Methods > Exclude system-generated temp filesでソース側のRecycle Binをジョブ対象から除外でき、この設定は新規ジョブで既定選択と説明。これはソース側ごみ箱の除外設定であり、宛先側の削除済みファイル保持とは別機能。",
+        "QNAP公式FAQ（2025-07-03更新）は、NAS間Sync Jobで宛先削除がNetwork Recycle Binへ移動するため、見かけ上の同期後もごみ箱内データが容量・ファイル数に含まれると説明。",
+        "HBS 3のExclude system-generated temp filesはソース側の/@Recycle等をジョブ対象から除外する機能であり、宛先側で同期削除されたファイルを完全削除する設定ではない。"
       ],
       "auditCorrections": [
         "一般的なFile Station削除の復元方法から独立し、HBS 3 NAS間Syncの容量・件数不一致シナリオとして分離。",
         "Network Recycle Bin無効化は復元保護を失う操作なので、単なる容量対策として無条件に推奨しない。",
-        "ソース側Recycle BinのHBS除外設定と、宛先Sync削除後のRecycle Bin移動を混同しない。"
+        "ソース側Recycle BinのHBS除外設定と、宛先Sync削除後のRecycle Bin移動を混同しない。",
+        "HBS 3のExclude system-generated temp filesによるソースごみ箱除外と、宛先ごみ箱への削除データ保持を別々に説明。"
       ],
       "unresolvedIssues": [
         "QNAP公式FAQの具体的なHBS 3/QTS/QuTS heroバージョン適用範囲が明記されていないため、全バージョンへ一般化しない。",
         "Backup JobのRemove additional filesによる削除が同じくごみ箱へ移動するかは別途確認が必要。",
-        "QNAP-006のFAQはHBS 3とNAS間Sync Jobの具体的バージョンを明記していない。対象OS・HBS 3版で差異がないか追加確認する。"
+        "QNAP-006のFAQはHBS 3とNAS間Sync Jobの具体的バージョンを明記していない。対象OS・HBS 3版で差異がないか追加確認する。",
+        "QNAP公式資料で確認できたRecycle Bin移動はNAS間Sync Jobのシナリオ。Backup JobのRemove additional filesへ一般化しない。"
       ],
       "auditedAt": "2026-12-29"
     }
