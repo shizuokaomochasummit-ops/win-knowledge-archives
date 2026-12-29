@@ -1224,7 +1224,54 @@ jobs:
           def score(item):
               return (2 if item.get("status") == "ok" else 0) + len(item.get("sections") or []) + len(item.get("discoveredLinks") or [])
           merged = {}
+          out_of_scope = list(current.get("excludedOutOfScopeItems", []))
+          out_of_scope_seen = {
+              key(x) for x in out_of_scope if isinstance(x, dict)
+          }
+          scoped_items = []
           for item in (current.get("items") or []) + (generated.get("items") or []):
+              if not isinstance(item, dict):
+                  continue
+              evidence = " ".join(
+                  [str(item.get("title", "")), str(item.get("url", "")),
+                   str(item.get("manufacturer", "")), str(item.get("sourceName", "")),
+                   " ".join(str(section.get("text", "")) for section in (item.get("sections") or []) if isinstance(section, dict)),
+                   " ".join(str(x) for x in item.get("matchedSignals", []))]
+              )
+              nas_text = " ".join([
+                  str(item.get("title", "")), str(item.get("manufacturer", "")),
+                  str(item.get("sourceName", "")), str(item.get("deviceCategory", ""))
+              ])
+              is_nas = (
+                  item.get("deviceCategory") == "nas"
+                  or any(term in nas_text.lower() for term in (
+                      "terastation", "linkstation", "landisk", "synology", "qnap", "asustor", "nas"
+                  ))
+              )
+              event_match = re.search(
+                  r"\\bEvent\\s*ID\\b|\\bEvent\\s*Identifier\\b|イベント\\s*ID",
+                  evidence, re.I
+              )
+              stop_match = re.search(
+                  r"\\b(?:stop\\s*code|bug\\s*check|bugcheck|bsod|blue\\s*screen)\\b|"
+                  r"停止コード|バグチェック|ブルースクリーン",
+                  evidence, re.I
+              )
+              if is_nas or not (event_match or stop_match):
+                  k = key(item)
+                  if k and k != "title:" and k not in out_of_scope_seen:
+                      out_of_scope.append({
+                          **item,
+                          "exclusionReason": "nas_new_collection_not_requested" if is_nas else "not_stopcode_or_eventid",
+                          "excludedAt": datetime.now(timezone.utc).isoformat()
+                      })
+                      out_of_scope_seen.add(k)
+                  continue
+              item["candidateCategory"] = "eventid" if event_match else "stopcode"
+              item["collectionScope"] = "Windows Event ID" if event_match else "Windows Stop Code"
+              scoped_items.append(item)
+
+          for item in scoped_items:
               k = key(item)
               if not k or k == "title:":
                   continue
@@ -1248,6 +1295,9 @@ jobs:
           result.update({k:v for k,v in generated.items() if k not in ("items","count","updatedAt")})
           result["items"] = list(merged.values())
           result["count"] = len(result["items"])
+          result["collectionScope"] = ["stopcode", "eventid"]
+          result["excludedOutOfScopeItems"] = out_of_scope
+          result["excludedOutOfScopeCount"] = len(out_of_scope)
           result["updatedAt"] = datetime.now(timezone.utc).isoformat()
           path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           json.loads(path.read_text(encoding="utf-8"))
