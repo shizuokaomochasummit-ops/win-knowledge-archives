@@ -22,7 +22,7 @@ on:
         type: boolean
         default: false
 
-# Serialize with discovery/fetch jobs that share the review queue and repository data.
+# Serialize NAS and Windows data writers to avoid concurrent repository updates.
 concurrency:
   group: windows-knowledge-data-writers
   queue: max
@@ -42,13 +42,13 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          lines = Path(".github/workflows/reinvestigate-registered-knowledge.yml").read_text(encoding="utf-8").splitlines()
+          lines = Path(".github/workflows/reinvestigate-nas-knowledge.yml").read_text(encoding="utf-8").splitlines()
           starts = [i for i, line in enumerate(lines) if line.strip() == "python - <<'PY'"]
           start = starts[-1]
           end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "PY")
           code_lines = [line[10:] if line.startswith("          ") else line for line in lines[start + 1:end]]
-          compile("\n".join(code_lines), "reinvestigate-registered-knowledge.py", "exec")
-          print("Embedded reinvestigation Python syntax: OK")
+          compile("\n".join(code_lines), "reinvestigate-nas-knowledge.py", "exec")
+          print("Embedded NAS reinvestigation Python syntax: OK")
           PY
 
       - name: Recheck a rotating batch of registered records against their official sources
@@ -271,9 +271,27 @@ jobs:
                       sites = ("hp.com",)
                   elif "lenovo" in manufacturer:
                       sites = ("lenovo.com",)
+                  elif "microsoft" in manufacturer and any(
+                      vendor in manufacturer for vendor in ("synology", "qnap", "asustor")
+                  ):
+                      sites = (
+                          "learn.microsoft.com", "support.microsoft.com",
+                          "synology.com", "qnap.com", "asustor.com"
+                      )
+                  elif "windows" in manufacturer and "qnap" in manufacturer:
+                      sites = ("learn.microsoft.com", "support.microsoft.com", "qnap.com")
+                  elif "buffalo" in manufacturer:
+                      sites = ("buffalo.jp",)
+                  elif "iodata" in manufacturer or "i-o data" in manufacturer:
+                      sites = ("iodata.jp",)
+                  elif "synology" in manufacturer:
+                      sites = ("synology.com",)
+                  elif "qnap" in manufacturer:
+                      sites = ("qnap.com",)
+                  elif "asustor" in manufacturer:
+                      sites = ("asustor.com",)
                   elif "microsoft" in manufacturer or not manufacturer:
-                      # Do not let a broad microsoft.com search return account/login/home pages.
-                      # Recovery candidates must come from the technical documentation hosts.
+                      # Keep Microsoft recovery searches on technical documentation hosts.
                       sites = ("learn.microsoft.com", "support.microsoft.com")
                   else:
                       sites = tuple(OFFICIAL_DOMAINS)
