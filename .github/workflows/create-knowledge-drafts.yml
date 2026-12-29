@@ -5100,6 +5100,17 @@ jobs:
           audit_reasons = {}
           audit_status_by_id = {}
           audit_reason_by_id = {}
+          # このPythonブロックは独立プロセスのため、前段の下書き生成ブロックで
+          # 読み込んだ変数は引き継がれない。固定基準をここでも読み込む。
+          scope_baseline_path = Path("data/windows/legacy-out-of-scope-draft-ids.json")
+          if not scope_baseline_path.exists():
+              raise SystemExit("対象外下書きの固定基準ファイルがありません。安全のため監査を中止します。")
+          scope_baseline = json.loads(scope_baseline_path.read_text(encoding="utf-8"))
+          previous_draft_ids = {
+              str(item_id) for item_id in scope_baseline.get("ids", [])
+              if str(item_id).strip()
+          }
+
           # 新規のwindows_issue等はアクティブ下書きへ追加しない。
           # 以前から存在する下書きは記録を保持するが、自動登録候補にはしない。
           out_of_scope_draft_count = sum(
