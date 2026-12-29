@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 69,
+  "ledgerVersion": 70,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -13072,6 +13072,67 @@
           "findings": 6,
           "corrections": 4,
           "unresolvedIssues": 4,
+          "recommendations": 5
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-WINDOWS-NAS-SMB-SIGNING-GUEST-20261229",
+      "manufacturer": "Microsoft / third-party NAS vendors",
+      "product": "Windows 11 24H2 SMB client / SMB NAS compatibility",
+      "modelScope": "Windows 11 24H2 Enterprise・Pro・Educationを中心とするSMBクライアント。Homeは既定の署名要件が異なる。NAS側の実装・ファームウェア依存。",
+      "code": "0xc000a000 / STATUS_INVALID_SIGNATURE / 0x80070035",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "verified_by_official_document",
+      "registrationStatus": "正式登録候補",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/storage/file-server/smb-signing?tabs=group-policy",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/access-denied-access-smb-file-share",
+        "https://learn.microsoft.com/en-us/windows-server/storage/file-server/enable-insecure-guest-logons-smb2-and-smb3"
+      ],
+      "findings": [
+        "Microsoft LearnはWindows 11 24H2 Enterprise・Pro・EducationでSMBクライアント/サーバー双方の署名を既定で要求し、Homeでは同じ既定要件ではないと説明している。",
+        "署名を許可しないサードパーティSMBサーバーへの接続では0xc000a000またはSTATUS_INVALID_SIGNATUREが発生し得る。MicrosoftはNAS/サーバー側でSMB署名を有効にすることを推奨している。",
+        "未認証ゲストアクセスがWindowsのセキュリティポリシーでブロックされた場合、0x80070035やゲストアクセス拒否メッセージが表示されることがある。ただし0x80070035単独はネットワークパス関連の一般エラーであり、ゲスト認証だけに固有ではない。",
+        "Windows 10 version 1709以降およびWindows Server 2019以降ではSMB2/SMB3のゲストアクセスが既定で拒否される。Windows 11 24H2ではSMB署名要件もゲスト認証との互換性に影響する。",
+        "MicrosoftのSMBアクセス拒否ガイドは、Windows 11 24H2の追加要因としてNTLM制限も挙げている。IPアドレス接続やKerberosを利用できないNAS/ワークグループ環境では別の認証要因として切り分けが必要。",
+        "MicrosoftはSMB署名無効化や安全でないゲストログオンの再有効化を推奨していない。個別アカウント認証、NAS側署名対応、ファームウェア更新を優先する。"
+      ],
+      "corrections": [
+        "3つの表記を同一原因の単一エラーコードとして扱わず、署名不一致（0xc000a000/STATUS_INVALID_SIGNATURE）とゲスト認証拒否（0x80070035等）を別の診断分岐として整理する。",
+        "0x80070035はネットワークパス関連の一般エラーであるため、ゲスト認証拒否の証拠がない状態で原因を確定しない。",
+        "対象Windowsエディションを明記し、Windows 11 24H2 HomeにEnterprise/Pro/Educationの既定署名要件を適用しない。",
+        "署名無効化・ゲストアクセス許可を標準対処から除外し、NAS側の署名対応と個別ユーザー認証を優先する。",
+        "SMBClient Event ID 31017はゲストログオン拒否の補助的な確認情報であり、上記状態表記と同一のエラーコードとして扱わない。"
+      ],
+      "unresolvedIssues": [
+        "個別のSynology/QNAP/ASUSTOR/Buffalo機種・ファームウェアごとのSMB署名対応状況は別途機種別の公式資料で確認が必要。",
+        "Windows 11 24H2のNTLM制限による接続失敗は、この下書きの主題である署名/ゲスト認証と分離した追加ナレッジ化が必要か継続検討する。",
+        "実機での署名不一致・ゲスト拒否の再現試験は未実施。"
+      ],
+      "recommendations": [
+        "最初にWindowsのエディション/バージョンとエラー全文を記録する。",
+        "Get-SmbClientConfiguration、Get-SmbConnection、net useでクライアント側の状態を確認する。",
+        "署名不一致ではNAS側のSMB署名対応・設定・ファームウェアを確認する。",
+        "ゲスト拒否ではNASの個別ユーザーを利用し、SMBClient Event ID 31017の有無も確認する。",
+        "署名無効化、SMB1有効化、安全でないゲストログオンの許可を安易な回避策にしない。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-WINDOWS-NAS-SMB-SIGNING-GUEST-118",
+          "date": "2026-12-29",
+          "auditType": "Windows 11 24H2 SMB署名・ゲスト認証のMicrosoft公式資料監査",
+          "result": "pass",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/ja-jp/windows-server/storage/file-server/smb-signing?tabs=group-policy",
+            "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/access-denied-access-smb-file-share",
+            "https://learn.microsoft.com/en-us/windows-server/storage/file-server/enable-insecure-guest-logons-smb2-and-smb3"
+          ],
+          "findings": 6,
+          "corrections": 5,
+          "unresolvedIssues": 3,
           "recommendations": 5
         }
       ]
