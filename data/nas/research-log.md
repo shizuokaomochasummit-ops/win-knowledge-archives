@@ -2060,3 +2060,41 @@
 ### 判定
 - VMスナップショットとバックアップの違い、現行VS4の復元方法、上書き/新規作成の挙動は公式資料で確認。
 - 旧資料と現行資料に仕様説明の差があるため、下書きの現行/旧版の記述整理が必要。監査結果は「主要機能は確認済み、旧版記述の修正と範囲分離が必要」とする。下書きの`verificationStatus`を正式に変更する作業は未実施。
+
+
+## NAS手動監査 #124（2026-12-29）— QNAP NFS接続設定の追加照合
+
+### 対象と既存登録照合
+- 下書きID：`NAS-RESEARCH-20261229-QNAP-NFS-001`
+- 既存正式データ：`NAS-QNAP-NFS-ACCESS-01`（正式NASデータ638件内に存在）
+- 同じテーマの正式登録が既にあるため、新規正式レコードは作成しない。今回は既存登録の根拠・適用範囲・説明上の注意を追加照合した。
+
+### メーカー公式資料
+1. QNAP FAQ「Linux クライアントから NFS アクセスするために NAS の共有フォルダーをどのように設定しますか？」
+   https://www.qnap.com/ja-jp/how-to/faq/article/how-to-know-whether-the-nas-shared-folder-is-opened-for-access-via-nfs
+   - QTS/QuTS hero全NASを対象とし、NFSサービス有効化、NFSv4/NFSv4.1等のバージョン選択、共有フォルダー単位のNFS host access、Host/IP/NetworkとRead Only/Read Write権限、Linux側`showmount -e NAS_IP`での公開確認を案内。
+   - 共有が表示されない場合はNFS権限とネットワーク接続を確認する。
+2. QNAP FAQ「Linux クライアントで QNAP NAS の共有フォルダーをマウントする方法」（最終更新2026-11-25）
+   https://www.qnap.com/ja-jp/how-to/faq/article/how-to-mount-a-qnap-nas-shared-folder-on-a-linux-client
+   - QTS対象のLinuxクライアント手順。NFSv3のマウント例は`NAS_IP:/share/ShareName`、NFSv4の例は`NAS_IP:/ShareName`で、NFSv4はNAS側でNFSv4を有効化する。
+   - NFSv3とNFSv4でエクスポートパス形式を混同しない。
+   - `showmount -e`でエクスポート一覧を確認する手順も掲載。
+3. QNAP FAQ「How to access files on NAS via NFS from UNIX/Linux clients」（最終更新2026-12-09）
+   https://www.qnap.com/en/how-to/faq/article/how-to-access-files-on-nas-via-nfs-from-unixlinux-clients
+   - NFSサービスと共有フォルダーのNFS host access設定を案内。画面表示や選択肢はファームウェア版で異なる可能性がある。
+4. QNAP FAQ「HybridMount で NFS 経由の共有フォルダーをマウントできなかったのはなぜですか？」
+   https://www.qnap.com/ja-jp/how-to/faq/article/hybridmount-%E3%81%A7-nfs-%E7%B5%8C%E7%94%B1%E3%81%AE%E5%85%B1%E6%9C%89%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E3%82%92%E3%83%9E%E3%82%A6%E3%83%B3%E3%83%88%E3%81%A7%E3%81%8D%E3%81%AA%E3%81%8B%E3%81%A3%E3%81%9F%E3%81%AE%E3%81%AF%E3%81%AA%E3%81%9C%E3%81%A7%E3%81%99%E3%81%8B
+   - HybridMount固有のNFSマウント失敗では、リモートNFSサーバー側のrootアクセス権や、QNAPサーバーの場合のNFSv4有効化・共有フォルダー権限が関係する。これはHybridMount固有の条件であり、一般Linuxクライアントへ無条件に適用しない。
+
+### 監査判定・修正注意
+- 既存正式登録 `NAS-QNAP-NFS-ACCESS-01` の主要記述（サービス有効化、NFS host access、接続元IP/ネットワーク、アクセス権、showmount確認）は公式資料と整合。
+- NFSv3とNFSv4のマウントパスは異なる。NFSv3の`/share/`をNFSv4に付けたり、逆にNFSv4の簡略パスをNFSv3に使う案内は避ける。
+- NFSの接続確認は、(1)サービス有効化、(2)共有単位のNFSホスト許可、(3)ネットワーク到達性、(4)クライアント側のNFSバージョン/パス、の順に切り分ける。
+- `showmount -e`の表示だけで、実際のマウント・読み書き・UID/GID/ACLまで成功したと判断しない。
+- UID/GID・Squash・匿名UID/GID・ACL変換は別テーマ（QNAP-008等）と重複するため、本レコードへ過剰に統合しない。
+- 正式データ638件・下書き25件は変更していない。監査ログのみ追記。
+
+### 残る未確認
+- Windows Server Client for NFS固有の手順・バージョン差。
+- QTS/QuTS heroの版別NFSv3/v4サポートとUI差の全網羅。
+- 実機でのNFSv3/v4のマウント、読み書き、再起動後の永続マウント試験。
