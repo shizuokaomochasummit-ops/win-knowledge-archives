@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 46,
+  "ledgerVersion": 47,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4950,7 +4950,17 @@
         "https://www.qnap.com/en-us/how-to/faq/article/what-to-do-if-quts-hero-shows-warning-threshold-reached-on-thin-shared-folders",
         "https://docs.qnap.com/operating-system/quts-hero/6.0.x/en-us/storage-global-settings-3EFB5DAE.html",
         "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-check-and-monitor-raid-scrubbing-process-on-my-qnap-nas",
-        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/storage-global-settings-AB743D00.html"
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/storage-global-settings-AB743D00.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/creating-the-ssd-cache-A292FE84.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ssd-cache-settings-E182CB44.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/expanding-the-ssd-cache-3D8C4E7E.html",
+        "https://docs.qnap.com/operating-system/qts/5.1.x/ja-jp/ssd-%E3%82%AD%E3%83%A3%E3%83%83%E3%82%B7%E3%83%A5%E3%81%AE%E6%8B%A1%E5%BC%B5-3D8C4E7E.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/qtier-and-ssd-cache-comparison-83FC6296.html",
+        "https://www.qnap.com/en-us/how-to/faq/article/why-is-the-ssd-cache-hit-rate-low",
+        "https://docs.qnap.com/operating-system/qts/5.1.x/en-us/removing-a-missing-ssd-cache-461E07E7.html",
+        "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/removing-the-ssd-cache-qts-58996A49.html",
+        "https://docs.qnap.com/operating-system/quts-hero/5.1.x/en-us/removing-the-ssd-cache-3B6D5E66.html",
+        "https://www.qnap.com/en/solution/qtier"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -6294,7 +6304,37 @@
         "QTSのStorage Global SettingsにはRAID Resync Priorityがあり、Service First・Default・Resync FirstでRAID処理速度とNAS応答性の優先度を調整できる。",
         "QTSのScheduled File System CheckはRAIDスクラビングとは別の設定項目であり、ファイルシステムエラーを後で検査・自動修正する機能として説明される。",
         "QTSのAuto ReclaimとSSD Trimのスケジュールも別機能であり、thin volumeの空き領域返却や対応SSDのTrimを扱う。",
-        "QNAPの監視FAQではQTSは/proc/mdstat、QuTS heroはzpool statusを用いた状態確認例を示しているが、SSH操作は上級者向けであり一般利用者向けの標準復旧手順とは区別すべきである。"
+        "QNAPの監視FAQではQTSは/proc/mdstat、QuTS heroはzpool statusを用いた状態確認例を示しているが、SSH操作は上級者向けであり一般利用者向けの標準復旧手順とは区別すべきである。",
+        "QTS 6.1ではSSDキャッシュ作成時にRead-only、Write-only、Read-writeの3種類を選択できる。",
+        "Read-onlyキャッシュはボリューム/LUNから読み込まれたデータをSSDへコピーし、後続の読み込みを高速化する。",
+        "Write-onlyキャッシュは受信した書き込みをSSDへ先に記録し、その後通常ストレージへフラッシュする。",
+        "Read-writeキャッシュは読み書き双方をキャッシュ対象とする。",
+        "Write-onlyまたはRead-writeでSingle、JBOD、RAID 0などディスク障害保護のない構成を選ぶとデータ損失につながる可能性がある。",
+        "QTS 6.1公式ガイドはRAID 10を最良の書き込みキャッシュ性能の選択肢として挙げているが、全環境での絶対的性能保証ではない。",
+        "QTSのRandom I/Oモードは小さなデータブロックをSSDキャッシュに取り込み、大きなブロックは通常ストレージから直接アクセスする。",
+        "QTSのAll I/Oモードは小さなブロックと大きなブロックの両方をキャッシュし、シーケンシャルI/OとランダムI/Oを対象とする。",
+        "QTS公式ガイドはRandom I/Oの例として仮想化・データベース、All I/Oの例として動画ストリーミング・大容量ファイルアクセスを示す。",
+        "Bypass Block Sizeを大きくするとキャッシュ対象となるブロックサイズが増え、ヒット率改善につながる可能性がある一方、キャッシュ領域消費も増える。",
+        "QNAP FAQはSSDキャッシュのヒット率が低い原因として、読み取り対書き込み比率の低さ、読み込みの再利用頻度の低さ、キャッシュ容量不足を挙げる。",
+        "SSDキャッシュはランダムI/Oが多く、同じデータへの再アクセスが見込まれる用途で効果が出やすく、すべてのアプリケーションで性能改善するわけではない。",
+        "QTSではSSDキャッシュ拡張時にキャッシュデータがすべて消去される。",
+        "SSDキャッシュ拡張時に選択したSSD上のデータは削除される。",
+        "Write-onlyまたはRead-writeキャッシュで障害保護のないRAIDを選択した場合、SSD障害でデータ損失につながる可能性がある。",
+        "SSDキャッシュを通常の手順で削除すると、QTSはキャッシュ内データをディスクへフラッシュしてからキャッシュRAIDグループを削除する。処理に長時間かかる場合がある。",
+        "Write caching有効中にSSDをキャッシュから直接取り外すとデータ損失の危険がある。",
+        "Missing SSD cacheを削除するのはキャッシュを復旧できない場合に限るべきとQNAPは説明している。",
+        "Missing write-only/read-write cacheの削除では未フラッシュの書き込みデータが失われる。",
+        "QNAPのMissing SSD cache手順では削除後にNAS再起動と、キャッシュを利用していた全ボリュームのファイルシステムチェックを案内している。",
+        "QTS 6.1の比較表ではQtierとSSD Cacheは同時利用可能とされる。",
+        "QtierはSSDとHDDを同じ階層化プールに組み込み、アクセス頻度に基づきデータを階層間移動する。",
+        "SSD CacheはHDDのみのプールに対するキャッシュとして頻繁にアクセスされるデータをSSDへ複製する方式で、Qtierの階層移動とは異なる。",
+        "QtierはスケジュールまたはNAS負荷の低い時にデータ移行し、SSD Cacheはアクセスに応じて自動的にキャッシュする。",
+        "QTS公式比較ではQtierは予測可能なI/O、SSD Cacheは予測しにくいランダムアクセスのバーストに向く利用例が示される。",
+        "QtierはSSD容量をプール容量へ統合しやすい一方、SSD Cacheはメモリ容量に応じた上限があるとQTS 6.1比較表は説明する。",
+        "Qtierのデータ階層化はバックグラウンド負荷となり得るため、性能変化をSSDキャッシュヒット率だけで説明しない。",
+        "SSDキャッシュのヒット率が低いことだけでSSD故障とは判断できない。",
+        "SSDキャッシュを拡張するとキャッシュデータがクリアされるため、拡張作業を単なる容量追加として案内しない。",
+        "QTSとQuTS heroではSSDキャッシュ削除画面にRead CacheやZIL Synchronous I/O Write Logなどの差があり、UIと機能を混同しない。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -6824,7 +6864,15 @@
         "スクラブをRAID再構築・RAID同期・ファイルシステムチェックと同義に扱わない。",
         "QTSのスクラビング対象を全RAIDレベルと断定しない。公式ガイドで確認できた対象はRAID 5/6。",
         "QuTS heroのプールスクラブをQTSのRAID Scrubbingメニューと同じUI手順で案内しない。",
-        "スクラブが不良ブロックを検出・修復し得ることと、バックアップの代替になることを混同しない。"
+        "スクラブが不良ブロックを検出・修復し得ることと、バックアップの代替になることを混同しない。",
+        "SSDキャッシュはストレージプールやボリュームの容量を増やす機能ではなく、I/O性能を改善するための機能として区別する。",
+        "SSDキャッシュとQtierはどちらもSSDを使うが、キャッシュ複製とデータ階層移動の違いを明記する。",
+        "SSDキャッシュヒット率低下を直ちにSSD故障やNAS障害と判定しない。",
+        "Read-writeキャッシュのSSDを稼働中に抜去してよいという案内を禁止する。",
+        "Missing cacheの削除を通常のキャッシュ削除と同じ安全性で扱わない。",
+        "SSDキャッシュ拡張で既存キャッシュデータが保持されるという誤解を修正する。",
+        "RAID 10推奨はQNAPガイド上の性能ヒントとして扱い、モデル・SSD・負荷条件を無視した断定にしない。",
+        "Qtierの階層化とSSDキャッシュのヒット率・キャッシュモードを同じ指標として比較しない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -7603,7 +7651,15 @@
         "スクラブで修復不能なチェックサム不一致・不良ブロックが発生した場合の機種別復旧手順は未確認。",
         "スクラブ中断後の再開可否・進捗保持の詳細はOSバージョンと機種別確認が必要。",
         "QTS RAID ScrubbingとScheduled File System Checkの競合・実行順序に関する包括的な公式仕様は未確認。",
-        "実機での所要時間、性能低下率、修復結果は未検証。"
+        "実機での所要時間、性能低下率、修復結果は未検証。",
+        "Qtierの階層化アルゴリズム・移動頻度・IO Awareの詳細な閾値はモデルおよびQTSバージョン別の確認が必要。",
+        "QuTS heroにおけるQtier対応状況とQTSとの機能差を全機種横断で確定できていない。",
+        "SSDキャッシュの最大容量・メモリ要件はモデル別仕様確認が必要で、比較表の数値を全機種共通とみなせない。",
+        "SSDキャッシュの最適なRAID構成・オーバープロビジョニング率はSSD型番・耐久性・NASモデル・ワークロード依存。",
+        "キャッシュSSDの故障時にwrite-throughやwrite-backがどのように動作するかはキャッシュモード・ファームウェア別に追加確認が必要。",
+        "Missing SSD cache削除後のファイルシステムチェックで異常が残った場合の機種別復旧手順は未確認。",
+        "低ヒット率を改善するBypass Block Sizeの最適値はワークロード測定なしに決められない。",
+        "実機ベンチマーク、SSD寿命への影響、Qtier移動中の性能影響は未検証。"
       ],
       "auditHistory": [
         {
@@ -10808,6 +10864,36 @@
             "スクラブの完了後はエラー数・修復結果・RAID/プール状態を確認し、異常が残る場合は追加診断へ分岐する。",
             "SSHコマンドは上級者向け補助情報として扱い、通常のGUI確認手順を先に案内する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SSD-CACHE-QTIER-PERFORMANCE-96",
+          "date": "2026-12-29",
+          "auditType": "QNAP SSD cache / Qtier / cache performance and failure handling",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/creating-the-ssd-cache-A292FE84.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ssd-cache-settings-E182CB44.html",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/expanding-the-ssd-cache-3D8C4E7E.html",
+            "https://docs.qnap.com/operating-system/qts/5.1.x/ja-jp/ssd-%E3%82%AD%E3%83%A3%E3%83%83%E3%82%B7%E3%83%A5%E3%81%AE%E6%8B%A1%E5%BC%B5-3D8C4E7E.html",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/qtier-and-ssd-cache-comparison-83FC6296.html",
+            "https://www.qnap.com/en-us/how-to/faq/article/why-is-the-ssd-cache-hit-rate-low",
+            "https://docs.qnap.com/operating-system/qts/5.1.x/en-us/removing-a-missing-ssd-cache-461E07E7.html",
+            "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/removing-the-ssd-cache-qts-58996A49.html",
+            "https://docs.qnap.com/operating-system/quts-hero/5.1.x/en-us/removing-the-ssd-cache-3B6D5E66.html",
+            "https://www.qnap.com/en/solution/qtier"
+          ],
+          "findings": 30,
+          "corrections": 8,
+          "unresolvedIssues": 8,
+          "recommendations": [
+            "導入前に実際のI/Oパターンを調べ、ランダムアクセス中心か大容量シーケンシャル中心かを確認する。",
+            "ヒット率が低い場合は読み書き比率、再アクセス頻度、キャッシュ容量、Bypass Block Size、対象ボリューム/LUNを順に確認する。",
+            "Write-only/Read-writeでは障害保護のあるRAID構成を選び、キャッシュSSDの抜去や電源断を避ける。",
+            "SSDキャッシュ拡張・削除前に最新バックアップとキャッシュ状態を確認し、キャッシュデータ消去と長時間処理を利用者へ説明する。",
+            "Missing cacheの削除は復旧不能と判断した場合に限定し、未フラッシュ書き込みの消失リスクを明示する。",
+            "QtierとSSD Cacheのどちらが適切かは、容量統合の必要性・I/Oの予測可能性・ランダムアクセス頻度・メモリ上限で判断する。",
+            "性能低下時はSSD故障と決めつけず、NAS負荷、HDD RAID、ネットワーク、階層化処理、キャッシュヒット率を分けて確認する。"
+          ]
         }
       ],
       "recommendations": [
@@ -11298,7 +11384,14 @@
         "業務利用の少ない時間帯に設定し、定期再起動・バックアップ・大規模転送とのスケジュール競合を避ける。",
         "実行中の性能低下を障害と即断せず、Storage & Snapshotsの状態・進捗・システムログを確認する。",
         "スクラブの完了後はエラー数・修復結果・RAID/プール状態を確認し、異常が残る場合は追加診断へ分岐する。",
-        "SSHコマンドは上級者向け補助情報として扱い、通常のGUI確認手順を先に案内する。"
+        "SSHコマンドは上級者向け補助情報として扱い、通常のGUI確認手順を先に案内する。",
+        "導入前に実際のI/Oパターンを調べ、ランダムアクセス中心か大容量シーケンシャル中心かを確認する。",
+        "ヒット率が低い場合は読み書き比率、再アクセス頻度、キャッシュ容量、Bypass Block Size、対象ボリューム/LUNを順に確認する。",
+        "Write-only/Read-writeでは障害保護のあるRAID構成を選び、キャッシュSSDの抜去や電源断を避ける。",
+        "SSDキャッシュ拡張・削除前に最新バックアップとキャッシュ状態を確認し、キャッシュデータ消去と長時間処理を利用者へ説明する。",
+        "Missing cacheの削除は復旧不能と判断した場合に限定し、未フラッシュ書き込みの消失リスクを明示する。",
+        "QtierとSSD Cacheのどちらが適切かは、容量統合の必要性・I/Oの予測可能性・ランダムアクセス頻度・メモリ上限で判断する。",
+        "性能低下時はSSD故障と決めつけず、NAS負荷、HDD RAID、ネットワーク、階層化処理、キャッシュヒット率を分けて確認する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
