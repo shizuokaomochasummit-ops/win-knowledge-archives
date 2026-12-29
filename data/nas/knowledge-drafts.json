@@ -1739,7 +1739,10 @@
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-backup-job-23764430.html",
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/sync-jobs-AD4522F9.html",
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E3%82%B8%E3%83%A7%E3%83%96%E3%83%AC%E3%83%9D%E3%83%BC%E3%83%88%E8%A8%98%E9%8C%B2%E3%81%AE%E7%AE%A1%E7%90%86-6E2657DA.html",
-        "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbshybrid-backup-sync%E3%82%AF%E3%82%A4%E3%83%83%E3%82%AF%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%88%E3%82%AC%E3%82%A4%E3%83%89"
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbshybrid-backup-sync%E3%82%AF%E3%82%A4%E3%83%83%E3%82%AF%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%88%E3%82%AC%E3%82%A4%E3%83%89",
+        "https://www.qnap.com/en/how-to/faq/article/how-to-replicate-the-permission-on-a-hbs3-sync-job",
+        "https://www.qnap.com/en-uk/how-to/faq/article/how-do-i-include-extended-attributes-in-hbs-backup-and-sync-jobs",
+        "https://www.qnap.com/en/how-to/tutorial/article/hbs-hybrid-backup-sync-quick-start-guide"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2199,7 +2202,19 @@
         "HBS 3 data integrity checks verify backup data can be restored; with version management enabled, versions with recorded hashes can also be checked. Some archive storage targets are not supported.",
         "HBS 3 restore jobs allow original or selected destination and conflict policies such as rename, replace or skip; replace can overwrite current files.",
         "HBS 3 Quick Start Guide recommends 3-2-1 backup strategy: 3 copies, 2 different media, 1 off-site copy.",
-        "HBS 3 job reports track transferred, filtered and skipped files, but file-history retention can be limited or disabled; clearing history prevents exporting prior run records."
+        "HBS 3 job reports track transferred, filtered and skipped files, but file-history retention can be limited or disabled; clearing history prevents exporting prior run records.",
+        "HBS 3 backup and sync jobs do not transfer extended attributes by default; Replicate ACL and extended attributes must be enabled under Rules > Policies > Advanced settings.",
+        "HBS 3 ACL/extended-attribute replication requires destination to enable the same ACL functions and, for domain users, both NAS devices to join/authenticate against the same AD/LDAP server.",
+        "QNAP HBS 3 documentation advises matching username and user ID on source and destination NAS, or using the same AD/LDAP server, to avoid different access permissions for NAS user accounts.",
+        "QNAP official FAQ states HBS can replicate file/folder ACL but does not replicate shared-folder permission; files synced into a destination shared folder inherit that destination root share permission.",
+        "When advanced folder permissions control subfolder access, QNAP's HBS sync FAQ says those destination permissions need to be set manually.",
+        "QTS and QuTS hero have incompatible ACL settings; when ACL conflicts occur in HBS backup/sync/restore, Windows ACL takes priority.",
+        "QNAP's cross-QTS/QuTS hero migration tutorial limits sync ACL migration to RTRR/Rsync jobs; its backup ACL migration path is documented for cloud jobs only.",
+        "QNAP documentation describes ACL and extended-attribute replication but does not explicitly guarantee preservation of Windows SACL audit ACEs, owner SID, or every NTFS metadata feature.",
+        "QTS Windows ACL support and POSIX Advanced Folder Permissions are distinct permission systems; enabling both does not imply all ACL semantics map one-to-one.",
+        "QNAP HBS backup/restore supports the ACL replication option, but the exact restore behavior depends on target ACL capabilities and user identity mapping; source/destination configuration must be matched.",
+        "QNAP's current HBS 3 docs expose a delegated Backup Operation role that cannot overwrite or delete existing backup data, while Backup Management has broader permissions; delegated roles can reduce backup tampering risk but do not alone prove immutable storage.",
+        "QNAP HBS 3 quick start recommends 3-2-1 backup, but this strategy alone does not establish SACL/owner/ADS fidelity; restore tests are still required."
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2398,7 +2413,12 @@
         "Bounded retry does not guarantee recovery from long outages; alert on job failure and verify the last successfully replicated snapshot timestamp.",
         "Do not use Mirror or two-way sync as the only ransomware backup; choose versioned backup with retention and a destination protected from source-side deletion/credential compromise.",
         "Do not equate backup job success with recoverability; schedule integrity checks and actual restore tests.",
-        "Use a separate destination and rename/skip conflict policy for validation restores; replace/original-location restore may overwrite current data."
+        "Use a separate destination and rename/skip conflict policy for validation restores; replace/original-location restore may overwrite current data.",
+        "Do not state that HBS 3 completely migrates all permissions. Its documented option covers ACL and extended attributes, while shared-folder root permissions require separate handling.",
+        "Enable Replicate ACL and extended attributes explicitly; default HBS backup/sync settings do not transfer extended attributes.",
+        "Before HBS migration, align local username and UID or authenticate both NAS devices against the same AD/LDAP directory.",
+        "Do not assume QTS and QuTS hero ACLs are fully interchangeable; where conflicts occur QNAP documents Windows ACL priority.",
+        "Treat owner SID, SACL/audit ACE, alternate data streams, hard links and other NTFS metadata as unverified until a controlled restore test proves preservation."
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2716,7 +2736,19 @@
         "HBS 3 backup integrity-check support and restore behavior for ACLs, owner, SACL, extended attributes, sparse files, hard links and alternate data streams are not fully established.",
         "Immutable/locked backup retention on the target QNAP and external destination is not verified; versioning alone does not prevent an administrator from deleting backup data.",
         "Full bare-metal recovery of QTS system settings, app configuration, licenses and encrypted shared-folder keys after NAS loss requires a separate runbook and restore test.",
-        "Job report retention and export policy may erase evidence needed to diagnose missed files; retention duration and off-device report archive need operational definition."
+        "Job report retention and export policy may erase evidence needed to diagnose missed files; retention duration and off-device report archive need operational definition.",
+        "QNAP HBS documentation reviewed does not explicitly confirm preservation of NTFS owner SID during NAS-to-NAS backup and restore.",
+        "QNAP HBS documentation reviewed does not explicitly confirm preservation of Windows SACL audit ACEs or auditing inheritance flags.",
+        "Preservation of Windows alternate data streams (ADS), Zone.Identifier, EFS metadata, hard links, sparse files, reparse points and symbolic links requires separate tests.",
+        "Exact mapping between Windows SID, QTS local UID/GID and destination NAS user accounts after HBS restore is not fully specified.",
+        "QNAP HBS FAQ states shared-folder permission is not replicated; exact handling of root folder ACL vs share-level permission across current HBS 3 versions requires target test.",
+        "Cross-QTS/QuTS hero HBS restore and sync behavior depends on job type and ACL settings; current compatibility matrix should be validated against exact HBS build.",
+        "Whether HBS ACL replication preserves explicit deny ACEs, inherited ACE flags, inheritance-protection state and canonical ACE order needs test.",
+        "Whether ACL metadata is preserved when backing up to each cloud provider or external filesystem varies by target and is not universally guaranteed.",
+        "Backup restore conflict policy, destination share inheritance and existing ACL merge/replace behavior need practical validation.",
+        "QNAP HBS ACL replication is not documented as SACL backup; QuLog access logs are not a substitute for Windows file-system SACL auditing.",
+        "ACL replication option and exact UI path may differ by HBS version; TS-3030's App Center version must be checked.",
+        "Restore test should cover allow/deny, inherited ACE, inheritance disabled, owner, different user SID, domain user, local user, file and folder cases."
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -3998,6 +4030,33 @@
             "バックアップデータの整合性チェックを定期実行し、別場所への試験復元とNAS喪失時の復旧訓練を行う。",
             "復元手順はファイル単位の別場所復元を初期選択とし、ボリュームRemote Revertは全体巻き戻し・停止を伴う変更として承認制にする。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-WINDOWS-ACL-RESTORE-43",
+          "date": "2026-12-29",
+          "auditType": "HBS 3 Windows ACL・拡張属性・共有フォルダー権限・所有者/SACL復元監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-an-active-sync-job-105A6E14.html",
+            "https://www.qnap.com/en/how-to/faq/article/how-to-replicate-the-permission-on-a-hbs3-sync-job",
+            "https://www.qnap.com/en-uk/how-to/faq/article/how-do-i-include-extended-attributes-in-hbs-backup-and-sync-jobs",
+            "https://www.qnap.com/en-us/how-to/tutorial/article/how-to-migrate-data-folder-permissions-between-qts-and-quts-hero-with-hbs3",
+            "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbs3-%E3%82%92%E4%BD%BF%E3%81%A3%E3%81%A6-qts-%E3%81%A8-quts-hero-%E3%81%AE%E9%96%93%E3%81%A7%E3%83%87%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E8%A8%B1%E5%8F%AF%E3%82%92%E7%A7%BB%E8%A1%8C%E3%81%95%E3%81%9B%E3%82%8B%E6%96%B9%E6%B3%95",
+            "https://www.qnap.com/en/how-to/tutorial/article/hbs-hybrid-backup-sync-quick-start-guide"
+          ],
+          "findings": 12,
+          "corrections": 5,
+          "unresolvedIssues": 12,
+          "recommendations": [
+            "移行前にHBSジョブのReplicate ACL and extended attributesを明示的に有効化し、移行先のACL機能を合わせる。",
+            "ローカルNASユーザーのUID/GID・ユーザー名を照合するか、同一AD/LDAPを使用してSID/ID対応を揃える。",
+            "共有フォルダーのルート権限はHBS ACL複製とは別に移行先で設定し、共有権限とファイルACLの両方を確認する。",
+            "所有者SID、SACL、ADS、継承・明示拒否などは未保証として扱い、実データを使った事前・事後比較を行う。",
+            "復元試験では通常許可・明示拒否・継承・継承無効・異なる所有者・ローカルユーザー・ドメインユーザーを含め、Windowsから実際にアクセス検証する。",
+            "監査証跡が必要な場合はHBS ACL複製だけに依存せず、Windows Server側のSACL監査と別系統のログ保存を維持する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4118,7 +4177,13 @@
         "Replicaジョブごとに最終成功時刻・遅延・失敗・宛先空き容量を監視し、未複製スナップショットの滞留を検知する。",
         "HBS 3ではMirror/双方向同期を唯一の保護策にせず、バックアップジョブにSimple/Smart Versioningを設定し、独立した資格情報・保存先を使用する。",
         "バックアップデータの整合性チェックを定期実行し、別場所への試験復元とNAS喪失時の復旧訓練を行う。",
-        "復元手順はファイル単位の別場所復元を初期選択とし、ボリュームRemote Revertは全体巻き戻し・停止を伴う変更として承認制にする。"
+        "復元手順はファイル単位の別場所復元を初期選択とし、ボリュームRemote Revertは全体巻き戻し・停止を伴う変更として承認制にする。",
+        "移行前にHBSジョブのReplicate ACL and extended attributesを明示的に有効化し、移行先のACL機能を合わせる。",
+        "ローカルNASユーザーのUID/GID・ユーザー名を照合するか、同一AD/LDAPを使用してSID/ID対応を揃える。",
+        "共有フォルダーのルート権限はHBS ACL複製とは別に移行先で設定し、共有権限とファイルACLの両方を確認する。",
+        "所有者SID、SACL、ADS、継承・明示拒否などは未保証として扱い、実データを使った事前・事後比較を行う。",
+        "復元試験では通常許可・明示拒否・継承・継承無効・異なる所有者・ローカルユーザー・ドメインユーザーを含め、Windowsから実際にアクセス検証する。",
+        "監査証跡が必要な場合はHBS ACL複製だけに依存せず、Windows Server側のSACL監査と別系統のログ保存を維持する。"
       ]
     }
   ],
