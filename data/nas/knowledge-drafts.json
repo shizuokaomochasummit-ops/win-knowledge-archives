@@ -1764,7 +1764,11 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/ad-server-and-domain-names-6F897782.html",
         "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers",
         "https://learn.microsoft.com/en-us/windows/desktop/AD/naming-properties",
-        "https://www.qnap.com/en/how-to/tutorial/article/how-to-join-a-qnap-nas-to-a-microsoft-active-directory-ad-domain"
+        "https://www.qnap.com/en/how-to/tutorial/article/how-to-join-a-qnap-nas-to-a-microsoft-active-directory-ad-domain",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ad%E3%81%A8ldap%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E3%81%AE%E7%AE%A1%E7%90%86-1E7BB230.html",
+        "https://learn.microsoft.com/en-us/windows/win32/SecAuthZ/access-tokens",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/group-policy/group-membership-changes-not-updating-over-some-vpn-connections",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/54d570b1-fc54-4c54-8218-f770440ec334"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2293,7 +2297,11 @@
         "QTS 5.2公式マニュアルはAD参加、信頼ドメイン、認証方法を説明するが、ドメイン離脱・再参加後に既存SMB ACLのSIDが保持されるか、名前解決がどう復旧するか、ACLの書き換えが必要かは明示していない。",
         "QNAPの旧世代AD参加チュートリアルではWeb UIのDomain Users/Groupsリスト更新と実際の権限設定同期を区別している。ただし旧チュートリアルの動作説明をQTS 5.2/TS-3030へそのまま適用しない。",
         "Windows ACLのACEには主体SIDが格納されるため、ドメインコントローラーが一時到達不能で名前表示が解決できないことと、ACEのSID自体が消失したことは別の状態として扱う必要がある。",
-        "信頼ドメインからの認証はQTS側の明示設定が必要であり、単に別ドメインのユーザー名を入力するだけでは信頼関係やNAS側許可設定の成立を保証しない。"
+        "信頼ドメインからの認証はQTS側の明示設定が必要であり、単に別ドメインのユーザー名を入力するだけでは信頼関係やNAS側許可設定の成立を保証しない。",
+        "QTS 5.2のAD/LDAPドメイングループ画面では更新操作により、AD/LDAPサーバー上で新規作成されたグループを一覧へ表示できる。これは管理画面の一覧更新として記録し、既存SMBセッションの認証トークン更新と同一視しない。",
+        "QTS 5.2のドメイングループ詳細画面はグループ名と所属ユーザーを表示し、共有フォルダー権限設定はドメインコントローラーと自動同期すると説明される。ただし、同期対象・遅延・失敗時の再試行・NAS内キャッシュの有効期間は公開資料から特定できない。",
+        "WindowsのログオンアクセストークンにはユーザーSIDとログオン時点のグループSIDが含まれる。AD側でグループ所属を変更しても、既存のログオン/リソースセッションに直ちに反映されないケースがMicrosoft公式資料で説明されている。",
+        "KerberosのPACはDC由来のグループ等の認可情報をチケットに運ぶ。したがって、Windows側のトークン/TGT・サービスチケットの更新と、QTS側のドメイン一覧更新・SMB接続再確立は別々の確認項目とする。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2528,7 +2536,9 @@
         "ADユーザーの削除・同名再作成と、同一ADユーザーオブジェクトを維持したままのNAS再参加を別シナリオとして扱う。",
         "AD参加後のQTSユーザー一覧表示更新と、SMBアクセス時の実際の認証/権限同期を同じ処理と断定しない。",
         "信頼ドメインユーザーのアクセスは、AD側の信頼関係に加えてQTSのEnable trusted domains設定が必要である。設定初期値は無効。",
-        "未解決SID表示だけでACLが無効・消失したと判断しない。ACL中のSID、認証トークン中のSID、名前解決結果、アクセス結果を分けて記録する。"
+        "未解決SID表示だけでACLが無効・消失したと判断しない。ACL中のSID、認証トークン中のSID、名前解決結果、アクセス結果を分けて記録する。",
+        "QTSの「更新」操作を、SMB接続中のユーザー権限を即時再評価する機能として説明しない。公式資料が明示するのは新規作成されたAD/LDAPユーザー・グループを一覧に表示する操作。",
+        "ADグループ所属変更後のアクセス確認では、Windowsの既存ログオンセッション/チケットとNASの既存SMBセッションを分ける。必要に応じてWindowsからサインアウトし、ネットワークリソースセッションを閉じて新規認証した条件で比較する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2910,7 +2920,13 @@
         "QNAP旧チュートリアルのDomain Users/Groupsリスト再読み込みと実権限同期の説明がQTS 5.2の現行仕様でも同じか未確認。",
         "ドメイン離脱前後にローカルユーザーと同名のADユーザーが存在する場合、NASname\\userとDOMAIN\\userのACL主体が混同されないことを実機で確認する必要がある。",
         "AD参加時の時刻/DNS要件を満たさない場合の既存ACLへの副作用、ドメイン参加失敗後に認証状態が部分的に残るか未確認。",
-        "孤立SID ACEをQTS 5.2管理画面から安全に削除・置換する公式手順、既存データへの一括適用時の例外/所有者保護条件が未確認。"
+        "孤立SID ACEをQTS 5.2管理画面から安全に削除・置換する公式手順、既存データへの一括適用時の例外/所有者保護条件が未確認。",
+        "QTS 5.2のAD/LDAPユーザー・グループ情報のキャッシュTTL、更新周期、手動更新操作の内部反映範囲が公式資料で未確認。",
+        "QTS 5.2でADグループ所属変更が既存SMBセッションに反映される条件、再認証のタイミング、SMBセッションを切断せずに権限を再評価するか未確認。",
+        "ドメインコントローラー停止・DNS障害・ネットワーク分断中のQTS側IDキャッシュ利用、キャッシュ有効期限、認証失敗/アクセス許可の挙動が未確認。",
+        "グループ所属変更後、QTSのドメインユーザー/グループ画面の更新操作だけで新規アクセスに反映されるか、サービス再起動が必要となる条件が未確認。",
+        "ネストされたADグループの変更がQTSの共有フォルダー権限判定に反映される範囲と遅延が未確認。",
+        "同一ユーザーで既存SMB接続を維持したまま、Windows側のklist purge・サインアウト・SMB接続解除を個別に行った場合のQTS 5.2アクセス結果の差が未検証。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4340,6 +4356,27 @@
             "ユーザー削除再作成・コンピューターアカウント再作成・同一ドメイン再参加を分離して検証する。",
             "孤立SID ACEを特定前に一括削除しない。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-AD-GROUP-CACHE-SMB-SESSION-49",
+          "date": "2026-12-29",
+          "auditType": "QNAP QTS 5.2 AD/LDAPグループ更新・Windows認証トークン・既存SMBセッション反映監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-user-groups-1E7BB230.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ad%E3%81%A8ldap%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E3%81%AE%E7%AE%A1%E7%90%86-1E7BB230.html",
+            "https://learn.microsoft.com/en-us/windows/win32/SecAuthZ/access-tokens",
+            "https://learn.microsoft.com/en-us/troubleshoot/windows-client/group-policy/group-membership-changes-not-updating-over-some-vpn-connections",
+            "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/54d570b1-fc54-4c54-8218-f770440ec334"
+          ],
+          "findings": 4,
+          "corrections": 2,
+          "unresolvedIssues": 6,
+          "recommendations": [
+            "ADグループ変更後は、QTSのドメイングループ一覧を更新し、対象グループの所属ユーザーと共有フォルダー権限を確認する。ただし既存SMBセッションの再評価を保証する操作とは扱わない。",
+            "権限変更の受け入れ試験では、変更前から接続中のクライアントと、サインアウト/SMB接続解除後に新規認証したクライアントを分け、許可/拒否を比較する。",
+            "ドメイン障害時の挙動はキャッシュTTLを推測せず、DC到達可否・DNS・時刻・QTS一覧更新・Windowsトークン・SMBセッションを個別に記録する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4497,7 +4534,10 @@
         "ADのユーザー/グループ変更後は新規SMBセッションと既存SMBセッションを分け、グループトークン反映のタイミングを確認する。",
         "信頼ドメインを使う場合はAD側の信頼関係とQTSのEnable trusted domainsの両方を確認し、ドメイン別資格情報でテストする。",
         "ドメイン離脱・再参加を本番NASで先行実施しない。復旧用のローカル管理者、コンソール経路、設定バックアップ、ACL復元計画を確保する。",
-        "孤立SID ACEは正体を特定するまで一括削除しない。旧SIDHistoryの有無、旧ドメインの復旧可能性、アクセス監査を確認してから置換方針を決める。"
+        "孤立SID ACEは正体を特定するまで一括削除しない。旧SIDHistoryの有無、旧ドメインの復旧可能性、アクセス監査を確認してから置換方針を決める。",
+        "ADグループ変更後は、QTSのドメイングループ一覧を更新し、対象グループの所属ユーザーと共有フォルダー権限を確認する。ただし既存SMBセッションの再評価を保証する操作とは扱わない。",
+        "権限変更の受け入れ試験では、変更前から接続中のクライアントと、サインアウト/SMB接続解除後に新規認証したクライアントを分け、許可/拒否を比較する。",
+        "ドメイン障害時の挙動はキャッシュTTLを推測せず、DC到達可否・DNS・時刻・QTS一覧更新・Windowsトークン・SMBセッションを個別に記録する。"
       ]
     }
   ],
