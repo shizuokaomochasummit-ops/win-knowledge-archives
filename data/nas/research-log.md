@@ -2433,3 +2433,20 @@
 - 共通ログ一覧は機能搭載機種で出力されるログが異なる旨を明記している。対象型番・搭載機能の確定は個別製品マニュアルで行う必要があり、レコードの未確認レビュー状態は維持。
 - クラウドサービス側（Amazon S3/Dropbox/Azure）の現在の仕様・認証要件まで保証するものではない。NAS側のコード意味のみ確認。
 - I-O DATA 499件のうち、現行共通ログ一覧を参照するレコードは492件、個別Q&A/マニュアル参照は7件となった。重複登録なし。
+
+
+## NAS手動監査 #137（2026-12-29）— Synology／ASUSTOR公式出典URLの現行化
+
+### Synology（3件）
+- System Partition Degraded／Crashedの2レコードは、旧地域URLから現行Knowledge Centerの `https://kb.synology.com/en-global/DSM/tutorial/What_to_do_when_system_partition_failed` へ統一。公式ページは2026-12-09更新で、DSM 7系・旧DSM・DSM Enterpriseの適用差を明記。
+- Hyper Backup Restore Onlyは旧en-sg URLから現行 `https://kb.synology.com/en-us/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only` へ更新。公式ページは2026-12-07更新。整合性チェックで宛先バックアップデータ破損が検出されるとRestore Onlyとなり、原因確認・修復後にバックアップタスク再作成を案内。
+
+### ASUSTOR（3件）
+- Remote Sync宛先余分ファイル保持：旧en-gbオンラインヘルプからADM V5現行オンラインヘルプへ更新。1対1同期と複数フォルダーを1か所へコピーする方式を区別し、「宛先に余分なファイルを維持」は宛先のみのファイルを保持する設定であることを再確認。
+- Dr. ASUSTOR Health Record：旧サポートナレッジベースURLから現行ASUSTOR FAQページへ更新。健康記録にはシステムイベント、カーネルメッセージ、基本設定が含まれ、暗号化されて出力される旨を確認。
+- Volume Degraded：一般ナレッジベース入口から「Why is the volume status degraded?」の個別FAQへ更新。ドライブ故障などでRAIDボリュームがDegradedとなる説明を確認。RAIDレベル・許容故障数・実機状況でデータ可用性が異なるため、単一ドライブ故障と決めつけない。
+
+### 結果
+- 出典URL更新：6件（Synology 3件、ASUSTOR 3件）。正式データの件数・本文・既存登録状態は維持。
+- QNAP 13件は公式出典群を棚卸し。QTS 6.1 RAID Error/Degraded、HBS 3.21 Backup Job、受信ジョブ停止FAQなどの現行公式資料を再確認。RAID Errorは一時的なディスク切断後の再接続が対象で、物理ディスク故障の修復手段ではない点を保持。
+- 新規登録・削除なし。出典リンクの現行化であり、個別機種での実機検証を意味しない。
