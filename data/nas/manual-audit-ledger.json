@@ -4460,7 +4460,11 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/shared-folder-permissions-52AE082A.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/modifying-file-or-folder-permissions-A7B9832A.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%81%AE%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%9D%E3%83%BC%E3%83%88-B6359CCC.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-user-groups-1E7BB230.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/managing-ad-and-ldap-user-groups-1E7BB230.html",
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbs3-%E3%82%92%E4%BD%BF%E3%81%A3%E3%81%A6-qts-%E3%81%A8-quts-hero-%E3%81%AE%E9%96%93%E3%81%A7%E3%83%87%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E8%A8%B1%E5%8F%AF%E3%82%92%E7%A7%BB%E8%A1%8C%E3%81%95%E3%81%9B%E3%82%8B%E6%96%B9%E6%B3%95",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-one-way-sync-job-62AEE600.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-an-active-sync-job-105A6E14.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=161"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4475,7 +4479,17 @@
         "QTS共有フォルダー権限の競合では、アクセスなし/拒否が最優先、次に読み書き、読み取り専用の順で実効権限が決まる。ユーザー単体の許可だけでアクセスできると判断しない。",
         "QTS 5.2.xではFile Stationから所有者・グループ・その他の基本権限、および詳細権限を確認・変更でき、所有者指定やサブフォルダーへの適用、既存権限の置換オプションがある。",
         "QTSはユーザーとユーザーグループ設定をBIN形式でエクスポートし、別のQTS NASへインポートできる。ただしこの機能だけでデータ側の所有者UID/ACLが一致するとは判断せず、UID/GIDと実アクセスを別途検証する。",
-        "物理ディスク移行・システム設定復元・HBS3データコピーは異なる移行経路である。HBS3でのデータ/権限移行手順を物理移行や設定復元にもそのまま適用できると一般化しない。"
+        "物理ディスク移行・システム設定復元・HBS3データコピーは異なる移行経路である。HBS3でのデータ/権限移行手順を物理移行や設定復元にもそのまま適用できると一般化しない。",
+        "HBS3の同期ジョブには「Replicate ACL and extended attributes（ACLと拡張属性を複製）」オプションがあり、拡張属性に格納された情報を宛先へ複製する。宛先ホストでは同じACL機能を有効にし、同じドメインに参加させる必要がある。",
+        "HBS3の現行ドキュメントは、QTSとQuTS heroのACL設定は互換ではなく、バックアップ・同期・復元で競合した場合はWindows ACLが優先されると明記する。",
+        "QNAPはNASアカウントのアクセス権相違を防ぐため、両NASでユーザー名とユーザーIDを一致させるか、両方のアカウントを同じAD/LDAPサーバーで認証するよう求めている。",
+        "QNAPのQTS→QuTS hero移行表では、同期はRTRR/Rsyncジョブのみ対応し、バックアップはクラウドジョブのみ対応と記載される。すべてのHBS3ジョブ種別で同じACL移行動作になるわけではない。",
+        "QTSとQuTS heroの同期でPOSIX ACLとNT ACLの両方が有効な構成では競合する可能性があり、QNAPの移行表ではQTS→QuTS heroでWindows ACLのみ移行される組み合わせが示される。",
+        "QTS→QTSの一般的なHBS3移行表では、移行元・移行先のPOSIX/NT ACLの有効状態により、POSIX権限とWindows権限が個別に移行されるかどうかが異なる。ソースと宛先の設定表を照合する必要がある。",
+        "AD/LDAP参加環境では、移行元と移行先の両NASを同じADまたはLDAPへ参加させ、共有フォルダーを作成して同じドメインユーザー権限を割り当てた後、ACL複製を有効にしてHBS3ジョブを構成する。",
+        "QNAPのHBS3 ACL移行ガイドはRTRR/Rsyncの同期ジョブを明示する一方、クラウドジョブの同期によるACL移行はサポートしないと記載する。クラウドバックアップのACL対応は別条件として確認する。",
+        "SMBはWindowsクライアントからNAS上のWindows ACLを操作・利用するアクセス経路であり、SMBでファイルを単純コピーしただけでHBS3のACL複製と同じ所有者・ACL・拡張属性保持が保証されるという根拠は確認できていない。",
+        "Rsyncサービスは共有アカウントまたはローカルNASアカウントで接続できる。接続認証用アカウントと、ファイルに記録された元のUID/GIDやACLの保持可否は別問題として評価する必要がある。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -4483,15 +4497,19 @@
         "UID変更コマンドは本番環境で安易に実行させない。バックアップ・テスト・保守時間・復旧策を必須注意として表示する。",
         "AD/LDAPユーザーとローカルユーザーを同一視しない。ローカルアカウントの自動ドメイン変換を前提にしない。",
         "Windows ACLと拡張フォルダー権限を同じ機能として説明しない。設定場所・アクセスプロトコル・競合時の実効権限を区別する。",
-        "HBS3移行の手順は公式ガイドの対象OS/移行方法に限定し、物理移行やシステム設定復元に拡張解釈しない。"
+        "HBS3移行の手順は公式ガイドの対象OS/移行方法に限定し、物理移行やシステム設定復元に拡張解釈しない。",
+        "HBS3のACL複製オプションは、宛先の同一ACL機能・ドメイン参加・ユーザー名/UID条件と組み合わせて評価する。単独で全権限を保証する表現を避ける。",
+        "QTS→QuTS heroではPOSIX ACLとNT ACLの競合時にWindows ACLが優先される場合があるため、移行元/先の設定マトリクスを確認してから実施する。",
+        "QTS→QuTS heroの同期ACL移行はRTRR/Rsyncに限定される説明を付け、HBS3のすべてのバックアップ/同期先へ一般化しない。",
+        "AD/LDAPを使用する場合は両NASの同一ディレクトリ参加を前提条件として明示する。",
+        "SMBのファイルコピーとHBS3のACL複製を同一視しない。SMB/Windows Explorer経由のコピーは別途実機検証する。"
       ],
       "unresolvedIssues": [
-        "QNAPの新しいUID整合FAQはQTS→QuTS heroのHBS3移行を主なシナリオとしている。QTS 5.2.x同士、QuTS hero同士、異なる世代間の全組み合わせについて、UID/GIDとACLの細部を追加確認する必要がある。",
-        "QTS 5.2.xのNAS Migration（ディスク移設）で、ローカルUID/GIDおよびWindows ACLがどの範囲で保持されるかを、機種別の公式資料で完全に確認できていない。",
-        "HBS3の各転送方式・バージョン・宛先ファイルシステムごとに、所有者、POSIXモード、Windows ACL、継承ACE、拡張属性が保持される条件を追加検証する必要がある。",
-        "QNAP公式UID FAQのusermod例はアカウントデータベースの変更例であり、既存ファイル所有者・ACLの再割当てまで保証するものではない。ファイル所有権修復の安全な公式手順は未確認。",
-        "ユーザーBINエクスポート/インポートがUID/GIDをどこまで保持するか、同じ順序でユーザーを作成する手順との優先関係を追加確認する必要がある。",
-        "Windows ACLのSIDマッピング、ローカルNASアカウントSIDとAD SIDの差異、ドメイン再参加時のACL再マッピングについて、今回の資料だけでは完全に確定できない。"
+        "SMBクライアントからのコピー/移動で、ローカルNASユーザーSID、AD SID、所有者、継承ACE、拡張属性がどこまで保存されるかをQNAP公式資料で確定できていない。",
+        "RsyncジョブでACL複製を使わない場合の所有者UID/GID・POSIXモード・ACLの保持条件、および接続アカウント権限による差を追加確認する必要がある。",
+        "クラウドバックアップでのACL/拡張属性の復元範囲は、同期ジョブと別条件であり、対象クラウドプロバイダー・ジョブ種別ごとの確認が必要。",
+        "QTS→QuTS heroの表は特定のHBS3 ACL同期設定を対象としている。QTS 5.2.x/QuTS heroの各マイナーバージョン・HBS3 3v21以降で全組み合わせが同じかは未確認。",
+        "POSIX ACLとNT ACLが同時に有効な場合の競合解決は移行方向・OSに依存する。すべてのACLエントリー、継承フラグ、所有者SIDが完全保持されるかは実機試験が必要。"
       ],
       "auditHistory": [
         {
@@ -4538,6 +4556,44 @@
             "QNAP公式UID FAQのusermod例はアカウントデータベースの変更例であり、既存ファイル所有者・ACLの再割当てまで保証するものではない。ファイル所有権修復の安全な公式手順は未確認。",
             "ユーザーBINエクスポート/インポートがUID/GIDをどこまで保持するか、同じ順序でユーザーを作成する手順との優先関係を追加確認する必要がある。",
             "Windows ACLのSIDマッピング、ローカルNASアカウントSIDとAD SIDの差異、ドメイン再参加時のACL再マッピングについて、今回の資料だけでは完全に確定できない。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SHARE-PERMISSIONS-UID-ACL-02",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbs3-%E3%82%92%E4%BD%BF%E3%81%A3%E3%81%A6-qts-%E3%81%A8-quts-hero-%E3%81%AE%E9%96%93%E3%81%A7%E3%83%87%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E8%A8%B1%E5%8F%AF%E3%82%92%E7%A7%BB%E8%A1%8C%E3%81%95%E3%81%9B%E3%82%8B%E6%96%B9%E6%B3%95",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-one-way-sync-job-62AEE600.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-an-active-sync-job-105A6E14.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=161"
+          ],
+          "findings": [
+            "HBS3の同期ジョブには「Replicate ACL and extended attributes（ACLと拡張属性を複製）」オプションがあり、拡張属性に格納された情報を宛先へ複製する。宛先ホストでは同じACL機能を有効にし、同じドメインに参加させる必要がある。",
+            "HBS3の現行ドキュメントは、QTSとQuTS heroのACL設定は互換ではなく、バックアップ・同期・復元で競合した場合はWindows ACLが優先されると明記する。",
+            "QNAPはNASアカウントのアクセス権相違を防ぐため、両NASでユーザー名とユーザーIDを一致させるか、両方のアカウントを同じAD/LDAPサーバーで認証するよう求めている。",
+            "QNAPのQTS→QuTS hero移行表では、同期はRTRR/Rsyncジョブのみ対応し、バックアップはクラウドジョブのみ対応と記載される。すべてのHBS3ジョブ種別で同じACL移行動作になるわけではない。",
+            "QTSとQuTS heroの同期でPOSIX ACLとNT ACLの両方が有効な構成では競合する可能性があり、QNAPの移行表ではQTS→QuTS heroでWindows ACLのみ移行される組み合わせが示される。",
+            "QTS→QTSの一般的なHBS3移行表では、移行元・移行先のPOSIX/NT ACLの有効状態により、POSIX権限とWindows権限が個別に移行されるかどうかが異なる。ソースと宛先の設定表を照合する必要がある。",
+            "AD/LDAP参加環境では、移行元と移行先の両NASを同じADまたはLDAPへ参加させ、共有フォルダーを作成して同じドメインユーザー権限を割り当てた後、ACL複製を有効にしてHBS3ジョブを構成する。",
+            "QNAPのHBS3 ACL移行ガイドはRTRR/Rsyncの同期ジョブを明示する一方、クラウドジョブの同期によるACL移行はサポートしないと記載する。クラウドバックアップのACL対応は別条件として確認する。",
+            "SMBはWindowsクライアントからNAS上のWindows ACLを操作・利用するアクセス経路であり、SMBでファイルを単純コピーしただけでHBS3のACL複製と同じ所有者・ACL・拡張属性保持が保証されるという根拠は確認できていない。",
+            "Rsyncサービスは共有アカウントまたはローカルNASアカウントで接続できる。接続認証用アカウントと、ファイルに記録された元のUID/GIDやACLの保持可否は別問題として評価する必要がある。"
+          ],
+          "corrections": [
+            "HBS3のACL複製オプションは、宛先の同一ACL機能・ドメイン参加・ユーザー名/UID条件と組み合わせて評価する。単独で全権限を保証する表現を避ける。",
+            "QTS→QuTS heroではPOSIX ACLとNT ACLの競合時にWindows ACLが優先される場合があるため、移行元/先の設定マトリクスを確認してから実施する。",
+            "QTS→QuTS heroの同期ACL移行はRTRR/Rsyncに限定される説明を付け、HBS3のすべてのバックアップ/同期先へ一般化しない。",
+            "AD/LDAPを使用する場合は両NASの同一ディレクトリ参加を前提条件として明示する。",
+            "SMBのファイルコピーとHBS3のACL複製を同一視しない。SMB/Windows Explorer経由のコピーは別途実機検証する。"
+          ],
+          "unresolvedIssues": [
+            "SMBクライアントからのコピー/移動で、ローカルNASユーザーSID、AD SID、所有者、継承ACE、拡張属性がどこまで保存されるかをQNAP公式資料で確定できていない。",
+            "RsyncジョブでACL複製を使わない場合の所有者UID/GID・POSIXモード・ACLの保持条件、および接続アカウント権限による差を追加確認する必要がある。",
+            "クラウドバックアップでのACL/拡張属性の復元範囲は、同期ジョブと別条件であり、対象クラウドプロバイダー・ジョブ種別ごとの確認が必要。",
+            "QTS→QuTS heroの表は特定のHBS3 ACL同期設定を対象としている。QTS 5.2.x/QuTS heroの各マイナーバージョン・HBS3 3v21以降で全組み合わせが同じかは未確認。",
+            "POSIX ACLとNT ACLが同時に有効な場合の競合解決は移行方向・OSに依存する。すべてのACLエントリー、継承フラグ、所有者SIDが完全保持されるかは実機試験が必要。"
           ]
         }
       ]
