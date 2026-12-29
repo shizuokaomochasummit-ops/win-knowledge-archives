@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 12,
+  "ledgerVersion": 13,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4763,7 +4763,13 @@
         "https://www.qnap.com/en-us/solution/3-2-1-1-0-rule",
         "https://www.qnap.com/en-us/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups",
         "https://jpstore.qnap.com/security_guide_ransomware",
-        "https://blog.qnap.com/en/what-is-worm-storage-and-when-do-i-need-it/"
+        "https://blog.qnap.com/en/what-is-worm-storage-and-when-do-i-need-it/",
+        "https://www.qnap.com/ja-jp/solution/ransomware",
+        "https://www.qnap.com/en-us/security",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-recover-files-encrypted-by-ransomware-using-snapshots",
+        "https://www.qnap.com/en/software/malware-remover",
+        "https://blog.qnap.com/en/2026-nas-anti-ransomware-checklist-for-home-soho-and-enterprise-it-environments/",
+        "https://www.qnap.com/en/solution/secure-storage"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5390,7 +5396,17 @@
         "【#62 WORM／Immutable／Airgap+】QNAPの説明ではImmutable Snapshotは復元点、WORMは保存データ、Airgap+はバックアップへ到達するネットワーク経路を保護する。互いに代替ではなく異なる層を守る。",
         "【#62 WORMの適用範囲】QNAP WORM共有フォルダーはQuTS hero／ZFS系の機能であり、QTS 5.2のTS-3030にそのまま適用できる機能として扱わない。WORMはフォルダー作成時に有効化し、既存フォルダーへ後付けできない。ロックまでの遅延期間は書き込み可能なリスクが残る。",
         "【#62 HBSとWORMのバージョン依存】QNAPの最新説明ではHBS 3 v26以降のWORMバックアップ連携に言及がある。古いHBS 3 v17／v21系のTS-3030へ最新のWORM連携仕様を適用できると断定しない。",
-        "【#62 不変コピーの前提】Immutable Snapshot／WORMは事前設定と保持期間に依存し、保持期間外やロック前のデータ、別の通常コピーまで保護するものではない。オフラインコピー・別拠点コピー・定期復元試験を組み合わせる。"
+        "【#62 不変コピーの前提】Immutable Snapshot／WORMは事前設定と保持期間に依存し、保持期間外やロック前のデータ、別の通常コピーまで保護するものではない。オフラインコピー・別拠点コピー・定期復元試験を組み合わせる。",
+        "【#63 初動隔離】QNAPのランサムウェア対策手順は、感染が疑われた端末をインターネットおよびNASから切り離し、NASも必要に応じてネットワークから隔離することを推奨。攻撃経路を止める前に復元や同期を続行しない。",
+        "【#63 同期停止と復元点保全】QNAPは感染時に同期タスクを直ちに一時停止し、利用可能なスナップショットを保持するよう案内。同期は感染データや削除を別のバックアップ先へ伝播させる可能性があるため、原因・影響範囲が分かるまで再開しない。",
+        "【#63 復元前のNAS健全化】QNAPはバックアップ／スナップショットから復元する前に、NASファームウェアとアプリを更新し、Malware Removerのスキャンを完了するよう案内。感染したNASへ先にデータを戻す手順は避ける。",
+        "【#63 Malware Removerの限界】Malware RemoverはNAS上のマルウェア検出・除去とスキャン結果ログを提供する。ただし、スキャンで検出なしになったことは、復元ファイルの全件が安全・無感染であることの証明ではない。バックアップ内の各ファイルに対する完全なマルウェア無害化保証として扱わない。",
+        "【#63 復元先の選択】QNAPの2025-07-02更新FAQは、大量ファイルをNAS内へ直接復元するとストレージプール容量を圧迫する可能性があるため、外付けドライブへの復元またはRestore Volumeの利用を推奨。HBSの別フォルダー復元も、元データを即時上書きしない検証用手順として検討できる。",
+        "【#63 感染前の復元点選定】復元元は暗号化・不審な変更が始まる前のバックアップ／スナップショットを選ぶ。感染時刻が不明な場合は、最も新しい世代を無条件に採用せず、複数世代を隔離環境で比較する。",
+        "【#63 クリーン端末での確認】復元したファイルを本番共有へ戻す前に、隔離されたクリーン端末・検査環境で最新のセキュリティ定義によるスキャン、拡張子・ファイルサイズ・更新日時・代表ファイルの内容確認を行う。QNAPの公開資料は、HBSの復元処理そのものが全ファイルのマルウェア検査を行うとは説明していない。",
+        "【#63 管理者侵害時の追加対策】QNAPは、攻撃者がNAS管理者権限を取得すると通常のスナップショットを削除できる可能性を指摘し、別デバイスのオフラインまたは不変バックアップを推奨。NAS内Snapshotだけを唯一の復旧手段にしない。",
+        "【#63 復旧後の接続再開】復旧後はファームウェア・アプリ更新、Malware Removerスキャン、管理者資格情報と公開設定の見直しを済ませてから、同期・クライアント接続を段階的に戻す。感染端末を未検査のまま再接続しない。",
+        "【#63 HBSの役割】HBS 3はバックアップデータの復元機能を提供するが、QNAPの公開資料で確認できるのは復元操作・保存先の選択等であり、復元前の全ファイルに対するウイルス検査や安全判定機能は確認できない。検査工程は別に設ける。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5689,7 +5705,11 @@
         "世代管理を単に「古いデータを自動整理する機能」と説明せず、復元点を消す自動削除ポリシーとして明記する。",
         "Backup Operationロールを利用し、日常バックアップ担当者が既存バックアップを削除・上書きできないようにする案を追加。管理者資格情報は別管理。",
         "Snapshotだけでランサムウェア対策が完結する表現を避け、NAS管理者権限の侵害や筐体故障に備えて別NAS・オフライン・不変コピーを組み合わせる。",
-        "WORM・Immutable Snapshot・Airgap+はQTS 5.2／TS-3030で利用できると推定しない。QuTS heroや新しいHBSバージョンに限定された機能として適用条件を確認する。"
+        "WORM・Immutable Snapshot・Airgap+はQTS 5.2／TS-3030で利用できると推定しない。QuTS heroや新しいHBSバージョンに限定された機能として適用条件を確認する。",
+        "ランサムウェア復旧手順を「HBSで直ちに元の場所へ復元」としない。初動隔離、同期停止、NAS健全化、隔離先への復元、クリーン環境での検査、段階的な本番復帰の順序を採用する。",
+        "Malware Removerのスキャン結果をバックアップデータ全体の無感染保証と表現しない。復元ファイルの検査は別工程として明記する。",
+        "感染時刻が不明な場合、最新世代を自動的に安全とみなさず、複数世代の検証を行う。",
+        "NAS管理者権限の侵害を想定し、同一NAS内の通常Snapshotのみで復旧可能と断定しない。別NAS・オフライン・不変コピーを優先する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -6175,7 +6195,15 @@
         "QTS 5.2 TS-3030にQuTS hero WORMやImmutable Snapshotを適用できるか。現時点では同一機能として扱わない。",
         "WORMフォルダーのロック遅延期間における保護範囲、HBS書き込み後の自動ロックと保持期間の実際の適用タイミング。",
         "ランサムウェア感染時のバックアップ世代選定基準、感染開始時点の特定、復旧前のマルウェア検査・隔離手順をTS-3030で実機検証していない。",
-        "保持世代の自動削除・WORM保護・HBS Airgap+の併用で、期限切れデータが予定どおり削除／ロックされるか実測未実施。"
+        "保持世代の自動削除・WORM保護・HBS Airgap+の併用で、期限切れデータが予定どおり削除／ロックされるか実測未実施。",
+        "TS-3030/QTS 5.2のMalware Removerが現行版で利用可能か、アプリ版・定義ファイル更新条件・スキャン対象範囲・隔離／削除の挙動。",
+        "HBS 3の各宛先タイプで復元先フォルダーを分ける方法、ACL・所有者・拡張属性の保持状況と、隔離復元後に本番へ移す安全な手順。",
+        "HBS 3に復元時のオンアクセス／オンデマンドマルウェアスキャン機能が存在するか。公開資料では全ファイルの自動検査を確認できない。",
+        "感染時刻の特定に利用できるTS-3030/QTS 5.2のQuLog、アクセスログ、Malware Removerログの保存期間・時刻精度・ログ改ざん耐性。",
+        "TS-3030のスナップショット対応状況、利用可能な復元操作、Restore Volumeの具体的な制約・ダウンタイム。",
+        "感染NASを隔離した状態で管理画面へ安全にアクセスする方法と、ネットワーク遮断中の署名・定義ファイル更新手段。",
+        "復元データのマルウェア検査に使うクリーン端末の具体的な構成、複数エンジン検査の要否、誤検知時の判定フロー。",
+        "感染前の復元点が複数ある場合の安全な選定基準と、データベース・アプリケーション整合性の確認手順。"
       ],
       "auditHistory": [
         {
@@ -8415,6 +8443,31 @@
             "TS-3030/QTS 5.2で未確認のWORM／Immutable Snapshot／Airgap+は、対応機種・OS・HBS版が確認できるまで導入可能な機能として案内しない。",
             "ランサムウェア発生時は感染端末・共有接続を隔離し、バックアップ先への書き込み経路を遮断してから復旧点を選定する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-RANSOMWARE-CLEAN-RESTORE-63",
+          "date": "2026-12-29",
+          "auditType": "HBS 3ランサムウェア感染判定・復旧前検査・安全な復元手順",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/solution/ransomware",
+            "https://www.qnap.com/en-us/security",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-recover-files-encrypted-by-ransomware-using-snapshots",
+            "https://www.qnap.com/en/software/malware-remover",
+            "https://blog.qnap.com/en/2026-nas-anti-ransomware-checklist-for-home-soho-and-enterprise-it-environments/",
+            "https://www.qnap.com/en/solution/secure-storage",
+            "https://www.qnap.com/en/how-to/tutorial/article/hbs-hybrid-backup-sync-quick-start-guide"
+          ],
+          "findings": 10,
+          "corrections": 4,
+          "unresolvedIssues": 8,
+          "recommendations": [
+            "感染疑い時は感染端末・NASのネットワーク接続を隔離し、HBS同期ジョブを停止して復元点を保全する。",
+            "NASファームウェアとアプリを公式手順で更新し、Malware Removerのスキャンを完了してから復元を開始する。",
+            "最初の復元先は別フォルダーまたは外付け媒体などの隔離先とし、最新世代を無条件に選ばない。",
+            "クリーンな端末・検査環境で復元データをスキャンし、代表ファイルと業務アプリの整合性を確認してから本番共有へ戻す。",
+            "NAS管理者権限の侵害に備え、別NAS・オフライン・不変バックアップを別系統で維持し、復元試験を定期実施する。"
+          ]
         }
       ],
       "recommendations": [
@@ -8643,7 +8696,12 @@
         "日常のバックアップ運用者にはBackup Operationロールを優先し、既存バックアップの削除・上書きが必要な作業は別の管理者権限で承認・実施する。",
         "本番NASのSnapshot、別NASへのHBSバックアップ、オフラインまたは不変コピーを別々に設計し、少なくとも定期的なサンプル復元を行う。",
         "TS-3030/QTS 5.2で未確認のWORM／Immutable Snapshot／Airgap+は、対応機種・OS・HBS版が確認できるまで導入可能な機能として案内しない。",
-        "ランサムウェア発生時は感染端末・共有接続を隔離し、バックアップ先への書き込み経路を遮断してから復旧点を選定する。"
+        "ランサムウェア発生時は感染端末・共有接続を隔離し、バックアップ先への書き込み経路を遮断してから復旧点を選定する。",
+        "感染疑い時は感染端末・NASのネットワーク接続を隔離し、HBS同期ジョブを停止して復元点を保全する。",
+        "NASファームウェアとアプリを公式手順で更新し、Malware Removerのスキャンを完了してから復元を開始する。",
+        "最初の復元先は別フォルダーまたは外付け媒体などの隔離先とし、最新世代を無条件に選ばない。",
+        "クリーンな端末・検査環境で復元データをスキャンし、代表ファイルと業務アプリの整合性を確認してから本番共有へ戻す。",
+        "NAS管理者権限の侵害に備え、別NAS・オフライン・不変バックアップを別系統で維持し、復元試験を定期実施する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
