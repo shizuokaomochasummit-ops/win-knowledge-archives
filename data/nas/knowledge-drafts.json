@@ -1792,7 +1792,14 @@
         "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/6178b960-48b6-4999-b589-669f88e9017d",
         "https://learn.microsoft.com/en-us/windows/win32/fileio/creating-and-opening-files",
         "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew",
-        "https://learn.microsoft.com/en-us/windows-hardware/drivers/ifs/oplock-overview"
+        "https://learn.microsoft.com/en-us/windows-hardware/drivers/ifs/oplock-overview",
+        "https://learn.microsoft.com/en-gb/windows/win32/debug/system-error-codes--0-499-",
+        "https://learn.microsoft.com/en-us/powershell/module/smbshare/get-smbconnection?view=windowsserver2025-ps",
+        "https://support.microsoft.com/en-gb/excel/excel-file-is-locked-for-editing?nochrome=true",
+        "https://support.microsoft.com/en-gb/office/collab-files/file-is-locked-by-another-user-and-commands-are-grayed-out",
+        "https://support.microsoft.com/en-us/word/unlock-a-file-that-has-been-locked-for-editing",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-collect-samba-smb-debug-logs-for-problem-diagnostics",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=145"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2355,7 +2362,15 @@
         "Windows CreateFileの共有モードは各ハンドルが閉じられるまで有効で、互換性のないopen要求はERROR_SHARING_VIOLATIONとなる。これはWindowsクライアントAPIの共有モード説明であり、アプリケーションが独自に設ける編集ロックとは別の仕組み。",
         "SMB2 LOCK要求はファイル内のバイト範囲をロック/アンロックする機構で、ロックは対象ファイルのSMB FileId/handleに関連付けられる。これはファイル全体を開けなくするshare modeやOplocksとは異なる。",
         "WindowsのOplockはクライアント側キャッシュ戦略を調整する仕組みで、クライアントがファイル状態をキャッシュできるようにし、競合時にはbreak/通知のプロトコル処理が関係する。Oplockそのものをアプリケーションの排他ロックとして扱わない。",
-        "QTS 5.2のOplocks設定は共有フォルダー単位であることが確認できるが、TS-3030でSMB2/SMB3のLease、Lease break、Oplock breakの詳細なネゴシエーションやタイムアウトがどう実装されているかは、公開QNAP資料から確認できない。"
+        "QTS 5.2のOplocks設定は共有フォルダー単位であることが確認できるが、TS-3030でSMB2/SMB3のLease、Lease break、Oplock breakの詳細なネゴシエーションやタイムアウトがどう実装されているかは、公開QNAP資料から確認できない。",
+        "WindowsのWin32エラー32はERROR_SHARING_VIOLATIONで、他プロセスが使用中のためファイルへアクセスできないことを示す。エラー33はERROR_LOCK_VIOLATIONで、ファイルの一部範囲が他プロセスにロックされていることを示す。両者は異なる原因コード。",
+        "WindowsのGet-SmbConnectionはSMBクライアントからSMBサーバーへの接続を取得する。ServerName、ShareName、UserName、Credential、Dialect、NumOpens等を確認できる。これはクライアント側接続の可視化であり、NAS上の個別ファイル名やロック所有者を直接示すコマンドではない。",
+        "Get-SmbConnectionのNumOpensは接続に関連するopen数を示すが、出力だけで個別ファイルのパス・どのプロセスが開いたか・ロック種別まで確定できない。接続数とファイルロック情報を混同しない。",
+        "MicrosoftはExcelファイルがロックされる原因として、他ユーザーが編集中、自分が別デバイス/別インスタンスで開いている、以前のExcelプロセスが正常終了せず残っている、共同編集に対応しないOfficeバージョンの混在などを挙げている。",
+        "Microsoftは、Excelファイルが自分自身によりロックされている可能性がある場合、すべてのデバイスで閉じ、サーバーがロック解放を反映するまで数分待つことを案内している。NAS上のロックが必ず一定時間で解放される保証ではない。",
+        "Microsoftは、Officeファイルを共有場所から開いて他ユーザーがデスクトップ版Officeで編集中の場合、他ユーザーが閉じるまで読み取り専用となり編集できない場合があると説明している。Microsoft 365/Office Onlineの共同編集可否は対応アプリ・バージョン・保存場所の条件に依存する。",
+        "QNAPはSMB接続や転送の問題に対し、Sambaデバッグログを採取して診断する方法を公開している。QTS/QuTS hero 5.2.x以前ではログの保存場所が動作モード等により異なるため、固定パスを全機種・全構成に適用しない。",
+        "QNAPのQTS 5.2共有フォルダー設定ではOplocksが既定で有効で、複数ユーザーが同一ファイルへ同時アクセスするネットワークでは無効にするよう説明されている。これは共有フォルダー設定の推奨であり、Excelの共同編集機能やロック競合の全てを解決する保証ではない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2606,7 +2621,11 @@
         "強制切断を通常のトラブルシューティング手順として安易に推奨しない。書き込み中の可能性がある場合はクライアントアプリを正常終了し、同期・バックアップ等の処理完了を確認してから切断する。",
         "Oplocks有効/無効を「複数ユーザーの同時編集可否」や「データ破損防止」の単独判定に使わない。共有モード、byte-range lock、アプリケーションの編集ロックを分けて説明する。",
         "「ファイルがロックされている」という問い合わせでは、Windowsの共有違反(ERROR_SHARING_VIOLATION)、アプリケーション独自ロック、SMB byte-range lock、Oplock/Leaseを切り分け、同じ意味として扱わない。",
-        "QNAPの推奨に従ってOplocksを無効化する場合も、対象共有を限定して変更前後の性能・同時アクセス・アプリケーション動作を試験し、全共有に一律適用しない。"
+        "QNAPの推奨に従ってOplocksを無効化する場合も、対象共有を限定して変更前後の性能・同時アクセス・アプリケーション動作を試験し、全共有に一律適用しない。",
+        "エラー32と33を単に「ファイル使用中」と一括せず、共有違反とバイト範囲ロック違反に分けて記録する。",
+        "Get-SmbConnectionはWindowsクライアントで実行する接続確認手段として案内し、QNAP NASのopen-file一覧やサーバー側ロック管理コマンドと説明しない。",
+        "Excelのロック表示だけでNAS側のOplocks不具合と断定しない。別PC・別デバイス・バックグラウンドプロセス・Officeバージョン・共同編集要件を先に切り分ける。",
+        "Officeの共同編集はMicrosoft 365の対応条件と、一般的なSMBネットワーク共有での従来型ファイルロックを区別する。NAS共有に置けば自動的にリアルタイム共同編集になるとは案内しない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -3017,7 +3036,13 @@
         "Oplock/Lease break時のQNAP側タイムアウト、クライアント応答待ち、応答不能時のエラーや強制close条件。",
         "複数PCからOffice文書、CAD、画像、データベース等を同時に開いた場合の実際の共有モード・byte-range lock・アプリケーション独自ロックの動作。",
         "Oplocks無効化前後での読み書き性能、キャッシュ反映、切断時の未保存データ、競合更新・上書き・破損発生の有無。",
-        "QNAPのOnline Users画面やログから、Oplock/Lease break、byte-range lock conflict、share mode conflictを特定できるログ項目・イベントIDがあるか。"
+        "QNAPのOnline Users画面やログから、Oplock/Lease break、byte-range lock conflict、share mode conflictを特定できるログ項目・イベントIDがあるか。",
+        "TS-3030/QTS 5.2のSambaログに、Windows Win32エラー32/33、NTSTATUS sharing violation/lock not granted、Oplock/Lease breakを対応付けられるログ項目・詳細度・イベントIDがあるか。",
+        "QNAPのSambaデバッグログの有効化・採取・ローテーションがTS-3030の該当ファームウェアでどの手順か、ログ量や性能影響、サポートへ渡す安全な範囲。",
+        "QNAP側で開いているファイルとロック所有クライアントを特定する正式なGUI/CLI手段が存在するか。Online UsersとSamba debug logのみでは個別ファイルの一覧性が未確認。",
+        "Excelの一時ロックファイルや所有者情報の生成・削除条件はOfficeバージョン/保存方式で異なり、QNAP固有のファイル名・残存時間・安全な削除条件は未確認。",
+        "TS-3030上のExcel/Wordファイルで、正常終了・アプリ強制終了・PCクラッシュ・ネットワーク断・NAS側切断後のロック解放時間とデータ整合性を実機で確認する。",
+        "SMB共有上のExcelファイルがMicrosoft 365共同編集の対象となる条件と、QNAP上のSMB共有でサポートされるかは、Officeのバージョン・アカウント・共有プロトコル条件を含め個別確認が必要。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4562,6 +4587,31 @@
             "同時編集が必要なアプリケーションは、製品メーカーがNAS/SMB共有での複数ユーザー利用をサポートするか、専用の共同編集・サーバー型データベース方式を確認する。",
             "Oplocksを変更する前に現在値・対象共有・QTS/SMB Serviceバージョンを記録し、変更後は性能と整合性の両方を比較してから本番適用する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SMB-SHARING-ERRORS-OFFICE-54",
+          "date": "2026-12-29",
+          "auditType": "QNAP SMB共有違反・ロック違反・Windowsクライアント確認・Officeロック監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/en-gb/windows/win32/debug/system-error-codes--0-499-",
+            "https://learn.microsoft.com/en-us/powershell/module/smbshare/get-smbconnection?view=windowsserver2025-ps",
+            "https://support.microsoft.com/en-gb/excel/excel-file-is-locked-for-editing?nochrome=true",
+            "https://support.microsoft.com/en-gb/office/collab-files/file-is-locked-by-another-user-and-commands-are-grayed-out",
+            "https://support.microsoft.com/en-us/word/unlock-a-file-that-has-been-locked-for-editing",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-collect-samba-smb-debug-logs-for-problem-diagnostics",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=145"
+          ],
+          "findings": 8,
+          "corrections": 4,
+          "unresolvedIssues": 6,
+          "recommendations": [
+            "WindowsクライアントでGet-SmbConnectionを実行し、NAS名・共有名・ユーザー・Dialect・NumOpensを記録する。個別ファイルの所有者確認と誤認しない。",
+            "エラー32/33が出た場合は、対象ファイルを開いている全PC/全Officeアプリを確認し、バックグラウンドExcelプロセスや別デバイスのセッションを閉じてから再試行する。",
+            "読み取り専用で開ける場合は、他ユーザーの編集終了を待つか、別名コピーで作業して後で差分を統合する。元ファイルへの上書きを急がない。",
+            "QNAP側の原因が疑われる場合は、発生時刻・NASモデル/QTSビルド・SMB Dialect・クライアント名/IP・エラーコードを揃え、QNAP公式手順に沿ってSamba debug logを採取する。",
+            "本番データを使わず検証用共有で、同一Excelファイルの同時オープン、読み取り専用化、保存競合、アプリ異常終了、通信断後の再オープンを試し、ハッシュと内容を比較する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4738,7 +4788,12 @@
         "検証用共有フォルダーを作成し、Oplocks有効/無効を一方ずつ試し、複数Windows PCで同一ファイルの読み取り・書き込み・名前変更・削除を実施する。",
         "Windowsクライアント側ではアプリケーションのエラー全文・GetLastError相当のエラーコード・発生時刻を記録し、単なる「ロック中」という表示だけで原因を決めない。",
         "同時編集が必要なアプリケーションは、製品メーカーがNAS/SMB共有での複数ユーザー利用をサポートするか、専用の共同編集・サーバー型データベース方式を確認する。",
-        "Oplocksを変更する前に現在値・対象共有・QTS/SMB Serviceバージョンを記録し、変更後は性能と整合性の両方を比較してから本番適用する。"
+        "Oplocksを変更する前に現在値・対象共有・QTS/SMB Serviceバージョンを記録し、変更後は性能と整合性の両方を比較してから本番適用する。",
+        "WindowsクライアントでGet-SmbConnectionを実行し、NAS名・共有名・ユーザー・Dialect・NumOpensを記録する。個別ファイルの所有者確認と誤認しない。",
+        "エラー32/33が出た場合は、対象ファイルを開いている全PC/全Officeアプリを確認し、バックグラウンドExcelプロセスや別デバイスのセッションを閉じてから再試行する。",
+        "読み取り専用で開ける場合は、他ユーザーの編集終了を待つか、別名コピーで作業して後で差分を統合する。元ファイルへの上書きを急がない。",
+        "QNAP側の原因が疑われる場合は、発生時刻・NASモデル/QTSビルド・SMB Dialect・クライアント名/IP・エラーコードを揃え、QNAP公式手順に沿ってSamba debug logを採取する。",
+        "本番データを使わず検証用共有で、同一Excelファイルの同時オープン、読み取り専用化、保存競合、アプリ異常終了、通信断後の再オープンを試し、ハッシュと内容を比較する。"
       ]
     }
   ],
