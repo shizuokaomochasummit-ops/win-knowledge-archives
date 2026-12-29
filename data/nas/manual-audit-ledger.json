@@ -4558,7 +4558,10 @@
         "QTS 5.2.xのQuLogログ受信側では、アクセスログをユーザー、送信元IP、ホスト名などでグループ化でき、CSV/HTML形式でエクスポートできる。複数NASのログを中央で集約する運用を構成できる。",
         "QNAP公式資料が示すAccessed resourcesやAction等のフィルター項目から、ユーザー・送信元IP・対象リソース・操作種別を軸に検索可能と確認できる。ただし、これだけでは読み取り/書き込み/削除/名前変更それぞれの記録条件、成功/失敗、監査イベントの完全性は確定しない。",
         "MicrosoftのWindows監査ではAudit Detailed File Shareは共有上のファイル/フォルダーへのアクセスごとにイベントを記録し、Audit File Shareは共有への接続を記録する。詳細共有監査イベントにはアクセス許可/拒否に使われた情報が含まれる。これはQNAP QuLogとは別のWindowsホスト側監査機構。",
-        "MicrosoftのAudit File Systemは、SACLに一致する読み取り/書き込み/変更アクセス、オブジェクト削除、アクセス許可変更等を監査対象にできる。ファイルシステムSACL監査と共有監査を組み合わせる場合はログ量が増えるため、対象範囲を絞る設計が必要。"
+        "MicrosoftのAudit File Systemは、SACLに一致する読み取り/書き込み/変更アクセス、オブジェクト削除、アクセス許可変更等を監査対象にできる。ファイルシステムSACL監査と共有監査を組み合わせる場合はログ量が増えるため、対象範囲を絞る設計が必要。",
+        "QTS 5.2.xのQuLog Center公式資料で、アクセスログの検索・フィルター項目としてUser、Source IP、Accessed resources、Hostname、Connection type、Action等が確認できる。一方、公開資料のフィルター説明だけではActionの具体的な全値、操作成功/失敗の記録条件は確定できないため、操作ごとの実機試験が必要。",
+        "QNAP公式手順ではアクセスログ機能を有効にするためログ保存先を設定し、記録対象のConnection Typesを選択する。したがって試験前にSMBが記録対象として選択されていること、保存先と保持条件が有効であることを確認しなければ、ログが見つからない結果を操作非対応と誤認する。",
+        "監査試験は同一テスト共有・専用ユーザー・固定クライアントIP・同期済み時刻を用い、操作ごとに一意なファイル名を使う。各操作の直前/直後時刻、実行ユーザー、対象パス、成功/拒否結果を記録し、QuLog CenterのUser/Source IP/Accessed resources/Connection type/Actionと照合する。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -4598,7 +4601,9 @@
         "QuLog Centerが操作種別Actionをフィルターできることと、全てのread/write/delete/renameを漏れなく記録することを混同しない。実機で各操作のログ発生を確認する。",
         "QNAPアクセスログをWindows SecurityイベントID 4663等と同等の監査証跡として扱わない。ログ形式、イベント定義、SACL評価の有無が異なる。",
         "QuLog Centerのローカル保存だけを長期保管策として断定しない。最大500万件保存・1回最大10万件照会・1ファイル最大1万件エクスポートの制限を考慮し、Syslog等への外部転送を検討する。",
-        "QNAPのログ送信先設定はイベントログとアクセスログを送信できるが、転送が設定されているだけで外部Syslog側の受信・保存・改ざん防止が保証されるとは説明しない。受信側で検証する。"
+        "QNAPのログ送信先設定はイベントログとアクセスログを送信できるが、転送が設定されているだけで外部Syslog側の受信・保存・改ざん防止が保証されるとは説明しない。受信側で検証する。",
+        "QNAP公式資料でActionフィルターが存在することだけを根拠に、read/write/create/delete/rename/move/ACL変更の全操作が記録されると説明しない。Action値と各操作の記録有無は実機で個別に確認する。",
+        "ログが見つからない場合、直ちに操作非対応と判定しない。SMB接続タイプ、ログ保存先、保持期間、フィルター条件、検索時間範囲、ユーザー/IP/対象パスの表記を先に確認する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -4628,7 +4633,12 @@
         "QTS 5.2.xでQuLog Centerの最大500万件・最大10万件照会・1ファイル最大1万件エクスポートが、全モデル/メモリ構成で同一かはモデル別に要確認。",
         "Syslog転送時のメッセージ形式、フィールド保持、TCP/UDP/TLSの対応条件、再送/欠損時の挙動、転送停止中のバッファ容量は未確認。",
         "外部Syslog側での時刻同期、保存期間、アクセス制御、改ざん防止、バックアップ、容量アラートの設計が必要。QNAP側の転送機能だけでは監査ログの長期保全要件を満たすとは限らない。",
-        "WindowsのAudit Detailed File ShareとAudit File SystemをQNAP NASへのSMBアクセス時にどのWindows側機器が記録するか、NASのSACL非対応時の詳細監査範囲は実機・構成別に確認が必要。"
+        "WindowsのAudit Detailed File ShareとAudit File SystemをQNAP NASへのSMBアクセス時にどのWindows側機器が記録するか、NASのSACL非対応時の詳細監査範囲は実機・構成別に確認が必要。",
+        "QTS 5.2.xの実機で、SMB読み取り/オープン、ファイル新規作成、既存ファイル上書き、削除、名前変更、同一共有内移動、フォルダー作成、ACL変更の各操作についてAction値とログ生成有無を記録する必要がある。",
+        "各操作について成功と拒否を対にして試験し、失敗アクセス/アクセス拒否がログに残るか、結果・理由・対象パスがどこまで記録されるかを確認する必要がある。",
+        "同一共有内の移動と異なる共有への移動、Explorerによる操作とFile Stationによる操作を区別し、Connection typeごとの差を検証する必要がある。",
+        "ログ転送試験ではSyslog受信側で実際に受信したメッセージを保存し、User、Source IP、Accessed resources、Action、時刻、形式が保持されるかを確認する。転送停止・再開時の欠損/再送動作は未確認。",
+        "QNAP公式資料だけでは操作単位の網羅性や成功/失敗の監査保証を確定できない。実機試験結果が得られるまでは、QuLog CenterをWindows SACLと同等の監査機能、または完全な代替と認定しない。"
       ],
       "auditHistory": [
         {
@@ -4916,6 +4926,141 @@
             "Syslog転送時のメッセージ形式、フィールド保持、TCP/UDP/TLSの対応条件、再送/欠損時の挙動、転送停止中のバッファ容量は未確認。",
             "外部Syslog側での時刻同期、保存期間、アクセス制御、改ざん防止、バックアップ、容量アラートの設計が必要。QNAP側の転送機能だけでは監査ログの長期保全要件を満たすとは限らない。",
             "WindowsのAudit Detailed File ShareとAudit File SystemをQNAP NASへのSMBアクセス時にどのWindows側機器が記録するか、NASのSACL非対応時の詳細監査範囲は実機・構成別に確認が必要。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-ACCESSLOG-TEST-MATRIX-08",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-access-log-settings-189F8A00.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/log-filter-configurations-8BEB464E.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/creating-a-custom-filter-tab-for-local-access-logs-A317AFAC.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ローカルアクセスログ-8761937.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-log-sender-settings-66DE0C94.html"
+          ],
+          "findings": [
+            "QTS 5.2.xのQuLog Center公式資料で、アクセスログの検索・フィルター項目としてUser、Source IP、Accessed resources、Hostname、Connection type、Action等が確認できる。一方、公開資料のフィルター説明だけではActionの具体的な全値、操作成功/失敗の記録条件は確定できないため、操作ごとの実機試験が必要。",
+            "QNAP公式手順ではアクセスログ機能を有効にするためログ保存先を設定し、記録対象のConnection Typesを選択する。したがって試験前にSMBが記録対象として選択されていること、保存先と保持条件が有効であることを確認しなければ、ログが見つからない結果を操作非対応と誤認する。",
+            "監査試験は同一テスト共有・専用ユーザー・固定クライアントIP・同期済み時刻を用い、操作ごとに一意なファイル名を使う。各操作の直前/直後時刻、実行ユーザー、対象パス、成功/拒否結果を記録し、QuLog CenterのUser/Source IP/Accessed resources/Connection type/Actionと照合する。"
+          ],
+          "corrections": [
+            "QNAP公式資料でActionフィルターが存在することだけを根拠に、read/write/create/delete/rename/move/ACL変更の全操作が記録されると説明しない。Action値と各操作の記録有無は実機で個別に確認する。",
+            "ログが見つからない場合、直ちに操作非対応と判定しない。SMB接続タイプ、ログ保存先、保持期間、フィルター条件、検索時間範囲、ユーザー/IP/対象パスの表記を先に確認する。"
+          ],
+          "unresolvedIssues": [
+            "QTS 5.2.xの実機で、SMB読み取り/オープン、ファイル新規作成、既存ファイル上書き、削除、名前変更、同一共有内移動、フォルダー作成、ACL変更の各操作についてAction値とログ生成有無を記録する必要がある。",
+            "各操作について成功と拒否を対にして試験し、失敗アクセス/アクセス拒否がログに残るか、結果・理由・対象パスがどこまで記録されるかを確認する必要がある。",
+            "同一共有内の移動と異なる共有への移動、Explorerによる操作とFile Stationによる操作を区別し、Connection typeごとの差を検証する必要がある。",
+            "ログ転送試験ではSyslog受信側で実際に受信したメッセージを保存し、User、Source IP、Accessed resources、Action、時刻、形式が保持されるかを確認する。転送停止・再開時の欠損/再送動作は未確認。",
+            "QNAP公式資料だけでは操作単位の網羅性や成功/失敗の監査保証を確定できない。実機試験結果が得られるまでは、QuLog CenterをWindows SACLと同等の監査機能、または完全な代替と認定しない。"
+          ],
+          "testMatrix": [
+            {
+              "operation": "SMB file read/open",
+              "successTest": true,
+              "deniedTest": true,
+              "verify": [
+                "Action",
+                "User",
+                "Source IP",
+                "Accessed resources",
+                "timestamp",
+                "result"
+              ]
+            },
+            {
+              "operation": "new file create",
+              "successTest": true,
+              "deniedTest": true,
+              "verify": [
+                "Action",
+                "User",
+                "Source IP",
+                "Accessed resources",
+                "timestamp",
+                "result"
+              ]
+            },
+            {
+              "operation": "overwrite existing file",
+              "successTest": true,
+              "deniedTest": true,
+              "verify": [
+                "Action",
+                "User",
+                "Source IP",
+                "Accessed resources",
+                "timestamp",
+                "result"
+              ]
+            },
+            {
+              "operation": "delete file",
+              "successTest": true,
+              "deniedTest": true,
+              "verify": [
+                "Action",
+                "User",
+                "Source IP",
+                "Accessed resources",
+                "timestamp",
+                "result"
+              ]
+            },
+            {
+              "operation": "rename file",
+              "successTest": true,
+              "deniedTest": true,
+              "verify": [
+                "Action",
+                "User",
+                "Source IP",
+                "Accessed resources",
+                "timestamp",
+                "result"
+              ]
+            },
+            {
+              "operation": "move within same share",
+              "successTest": true,
+              "deniedTest": true,
+              "verify": [
+                "Action",
+                "User",
+                "Source IP",
+                "Accessed resources",
+                "timestamp",
+                "result"
+              ]
+            },
+            {
+              "operation": "create folder",
+              "successTest": true,
+              "deniedTest": true,
+              "verify": [
+                "Action",
+                "User",
+                "Source IP",
+                "Accessed resources",
+                "timestamp",
+                "result"
+              ]
+            },
+            {
+              "operation": "change ACL/permissions",
+              "successTest": true,
+              "deniedTest": true,
+              "verify": [
+                "Action",
+                "User",
+                "Source IP",
+                "Accessed resources",
+                "timestamp",
+                "result"
+              ]
+            }
           ]
         }
       ]
