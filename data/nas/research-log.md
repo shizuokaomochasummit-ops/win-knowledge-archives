@@ -2450,3 +2450,24 @@
 - 出典URL更新：6件（Synology 3件、ASUSTOR 3件）。正式データの件数・本文・既存登録状態は維持。
 - QNAP 13件は公式出典群を棚卸し。QTS 6.1 RAID Error/Degraded、HBS 3.21 Backup Job、受信ジョブ停止FAQなどの現行公式資料を再確認。RAID Errorは一時的なディスク切断後の再接続が対象で、物理ディスク故障の修復手段ではない点を保持。
 - 新規登録・削除なし。出典リンクの現行化であり、個別機種での実機検証を意味しない。
+
+
+## NAS手動監査 #138（2026-12-29）— 登録済み下書き25件のアーカイブ移管・定時検証失敗の修正
+
+### 検出した問題
+- GitHub Actions「Validate Knowledge Data and App」のNASアーカイブ検査が `DRAFT-TS3030-I01` の状態不整合で失敗。
+- 調査対象の `data/nas/knowledge-drafts.json` 25件は、いずれも `status=正式登録済み` で、正式ナレッジ側に既登録だった。アクティブ下書きとして残っていたため、検証処理が要求する `verificationStatus=unverified` / `reviewStatus=未確認` と衝突していた。
+
+### 既存正式データとの照合
+- 25件すべて照合先を特定。正式ID／登録ID一致20件、タイトル完全一致5件。未照合0件。
+- TS3030 I01/I10/I14もそれぞれ `NAS-BUF-TS3030-I01` / `NAS-BUF-TS3030-I10` / `NAS-BUF-TS3030-I14` に登録済み。汎用コード記録とは別にTS3030専用範囲を維持していることを確認。
+- 追加登録・正式データの上書き・削除は行わない。
+
+### 修正
+- 元の25件全レコードを `data/nas/registered-drafts-archive.json` に移し、元の内容・照合先正式ID・照合方式・アーカイブ日を保存。
+- `data/nas/knowledge-drafts.json` は未登録の有効な作業対象だけを保持するアクティブキューとして整理し、`knowledge=[]` / `count=0` に変更。
+- 25件の監査履歴はアーカイブおよび本台帳に保持。正式NAS件数770件は変更なし。
+
+### 検証
+- 本修正後、GitHub Actionsの検証ワークフローを再実行し、NAS下書き状態チェックが成功することを確認する。
+- 未登録下書きが今後追加される場合は、必須の未確認状態（unverified／未確認／unassessed／manufacturer_official）を維持する。
