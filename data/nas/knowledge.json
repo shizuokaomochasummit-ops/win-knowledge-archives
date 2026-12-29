@@ -25136,6 +25136,192 @@
         "既存の汎用BUFFALO I23と統合せず、TS3030固有の対象設定・事前条件を記録。"
       ],
       "auditResult": "pass"
+    },
+    {
+      "id": "NAS-WIN-SMB-SIGN-GUEST-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "manufacturer": "Microsoft / NAS各社",
+      "product": "Windows 11 24H2 SMBクライアントとNAS SMB共有",
+      "code": "0xc000a000 / STATUS_INVALID_SIGNATURE / 0x80070035",
+      "title": "Windows 11 24H2：NAS共有のSMB署名・ゲスト認証不一致",
+      "description": "Windows 11 24H2ではエディションによりSMB署名の既定要件が異なる。署名を受け付けないNASへの接続ではSTATUS_INVALID_SIGNATURE等が発生し得る。ゲストログオン拒否も接続失敗の原因となるが、0x80070035単独では原因を特定できない。",
+      "cause": "NAS側SMB署名非対応/無効、Windows側署名要件との不一致、またはNASがゲスト認証を要求しWindowsが安全でないゲストログオンを拒否している可能性。",
+      "solution": "NAS側のSMB署名対応・設定・ファームウェアを確認し、個別NASユーザーによる認証を使用する。署名無効化や安全でないゲストログオンの再許可を安易な回避策にしない。",
+      "steps": [
+        "Windowsのエディションとバージョン、エラー全文を記録する。",
+        "署名不一致ではNAS側のSMB署名対応・設定・ファームウェアを確認する。",
+        "ゲスト認証拒否ではNASに個別ユーザーを設定し、Windows資格情報で接続する。",
+        "SMBClient/SecurityログのEvent ID 31017等を補助情報として確認する。",
+        "0x80070035だけで原因を確定せず、名前解決・経路・認証・共有権限も切り分ける。"
+      ],
+      "windows": [
+        "Windows 11"
+      ],
+      "server": [],
+      "keywords": [
+        "NAS",
+        "SMB",
+        "SMB署名",
+        "STATUS_INVALID_SIGNATURE",
+        "0xc000a000",
+        "0x80070035",
+        "ゲストログオン",
+        "Windows 11 24H2"
+      ],
+      "status": "確認済み",
+      "sourceType": "microsoft_official",
+      "sourceLabel": "Microsoft公式・QNAP公式資料",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-server/storage/file-server/smb-signing?tabs=group-policy",
+      "sourceUrls": [
+        "https://learn.microsoft.com/ja-jp/windows-server/storage/file-server/smb-signing?tabs=group-policy",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/access-denied-access-smb-file-share",
+        "https://learn.microsoft.com/en-us/windows-server/storage/file-server/enable-insecure-guest-logons-smb2-and-smb3"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "caution": "HomeとEnterprise/Pro/Educationで既定のSMB署名要件が同じとは限らない。0x80070035は単独でゲスト認証を示さない。",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-SMB-CREDENTIAL-CACHE-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "manufacturer": "QNAP / Microsoft Windows",
+      "product": "QNAP NAS SMB共有 / Windows 11",
+      "code": "SMB credential failure",
+      "title": "Windows更新後にQNAP SMB共有へ接続できない：保存資格情報の不整合",
+      "description": "QNAP公式FAQは、Windows更新後にWindows 11からQNAP NASのSMB共有へ接続できなくなる事例について、Windows資格情報マネージャーに残った古いSMB資格情報の不整合を原因として説明している。",
+      "cause": "Windows更新後にNAS向けの古い/キャッシュ済みSMB資格情報が不整合となり、認証が失敗する。",
+      "solution": "資格情報マネージャーで対象NASに関連する古い資格情報だけを削除し、NASのIPまたはホスト名、NASユーザー名、パスワードを再登録する。",
+      "steps": [
+        "対象NASのIP/ホスト名と使用中のNASユーザー名を記録する。",
+        "資格情報マネージャーで対象NASに関連する古い資格情報だけを削除する。",
+        "正しいNASユーザー資格情報を再登録して接続する。",
+        "改善しない場合はNAS側SMB設定、共有権限、ホストアクセス制御、ファイアウォールを確認する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "QNAP",
+        "NAS",
+        "SMB",
+        "Windows Update",
+        "資格情報マネージャー",
+        "Credential Manager",
+        "アクセス拒否"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "QNAP公式",
+      "sourceUrl": "https://www.qnap.com/ja-jp/how-to/faq/article/what-to-do-if-windows-cannot-access-a-qnap-nas-via-smb-after-a-windows-update",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/faq/article/what-to-do-if-windows-cannot-access-a-qnap-nas-via-smb-after-a-windows-update",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/windows-%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%97%E3%83%AD%E3%83%BC%E3%83%A9%E3%83%BC-smb-%E3%81%A7-nas-%E5%85%B1%E6%9C%89%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E3%81%AB%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%81%A7%E3%81%8D%E3%81%AA%E3%81%84%E3%81%AE%E3%81%AF%E3%81%AA%E3%81%9C%E3%81%A7%E3%81%99%E3%81%8B",
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/networking/access-denied-access-smb-file-share"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "caution": "QNAP公式FAQが直接扱うのはWindows 11の事例。Windows 10/Serverへ同一条件を一般化しない。資格情報は対象NASのものだけを削除する。",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-HBS3-BACKUP-POLICY-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP HBS 3.21.x Backup Job",
+      "code": "Version Management / Remove deleted data / Deleted file retention / Remove additional files",
+      "title": "QNAP HBS 3：Backup Jobの削除ポリシーと保持期間",
+      "description": "HBS 3.21.xのBackup Jobでは、Simple/Smart Versioningによる世代保持と宛先側の削除ポリシーを別々に設定する。通常のBackup Jobは既定で宛先バックアップを保持する。",
+      "cause": "バックアップ世代管理、ソース削除の反映、宛先にだけ存在するファイルの削除は異なるポリシーで制御される。",
+      "solution": "Simple/Smart Versioningの保持条件と、Remove deleted data、Deleted file retention、Remove additional filesの各設定の役割を分けて確認する。",
+      "steps": [
+        "HBS 3のBackup Jobを編集しVersion Managementの有効/無効を確認する。",
+        "Simple Versioningでは保持バージョン数または日数、Smart Versioningでは時間・日・週・月単位の保持条件を確認する。",
+        "ソース削除を宛先にも反映する場合はRemove deleted data from the destinationとDeleted file retentionを確認する。",
+        "ソースにない宛先側の追加ファイルを削除する場合はRemove additional files in destination folderを確認する。",
+        "リアルタイムジョブで設定がグレーアウトしている場合はスケジュール方式を確認する。",
+        "変更前にテスト用フォルダーで挙動を確認し、重要データの別バックアップを確保する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "QNAP",
+        "HBS 3",
+        "Backup Job",
+        "Simple Versioning",
+        "Smart Versioning",
+        "Deleted file retention",
+        "Remove additional files",
+        "バックアップ保持"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "QNAP公式",
+      "sourceUrl": "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+      "sourceUrls": [
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+        "https://www.qnap.com/en-uk/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/relinking-a-backup-job-AE21317B.html"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "caution": "宛先削除後にNetwork Recycle Binへ移動するかは本項目の確認範囲外。Snapshot Retentionと混同しない。",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-HBS3-SYNC-RECYCLE-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP HBS 3 NAS-to-NAS Sync Job",
+      "code": "Destination Recycle Bin / capacity and file-count mismatch",
+      "title": "QNAP HBS 3：NAS間Sync削除後も宛先容量・ファイル数が一致しない",
+      "description": "2台のQNAP NAS間でHBS 3 Sync Jobを実行し、宛先の追加ファイル削除を有効にした場合、同期で削除されたファイルが宛先Recycle Binへ移動し、容量とファイル数に残ることがある。",
+      "cause": "宛先同期フォルダーのRecycle Binが有効で、同期によって削除されたファイルが完全削除されずごみ箱に保持される。",
+      "solution": "宛先同期フォルダーのRecycle Bin内を確認し、必要なファイルを復元・退避したうえで不要データを空にする。完全削除を運用要件とする場合は宛先フォルダーのRecycle Bin無効化を検討する。",
+      "steps": [
+        "宛先NASの対象共有フォルダーでNetwork Recycle Binを開く。",
+        "同期で削除されたファイルが残っていないか確認する。",
+        "必要なファイルがあれば復元または別領域へ退避する。",
+        "不要と確認できた場合のみRecycle Binを空にする。",
+        "容量とファイル数を再確認する。",
+        "Recycle Bin無効化は誤削除時の復旧性を低下させる点を考慮する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "QNAP",
+        "HBS 3",
+        "NAS間同期",
+        "Sync Job",
+        "Recycle Bin",
+        "Network Recycle Bin",
+        "容量不一致",
+        "ファイル数不一致"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "QNAP公式",
+      "sourceUrl": "https://www.qnap.com/en-uk/how-to/faq/article/why-is-the-destination-data-capacity-and-file-count-inconsistent-after-a-sync-job-between-two-nas-devices",
+      "sourceUrls": [
+        "https://www.qnap.com/en-uk/how-to/faq/article/why-is-the-destination-data-capacity-and-file-count-inconsistent-after-a-sync-job-between-two-nas-devices",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-the-recycle-bin-settings-505038D0.html"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "caution": "QNAP公式FAQは複数ある原因の一つと説明。Recycle Bin無効化は削除データの復旧性を低下させる。",
+      "updatedAt": "2026-12-29"
     }
   ]
 }
