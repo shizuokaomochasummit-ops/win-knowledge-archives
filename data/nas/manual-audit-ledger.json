@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 41,
+  "ledgerVersion": 42,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4909,7 +4909,17 @@
         "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-determine-the-cause-of-a-dropped-disk",
         "https://www.qnap.com/ja-jp/how-to/faq/article/what-to-do-if-rebuilding-does-not-start-when-new-drive-plugged-in-degraded-mode",
         "https://www.qnap.com/ja-jp/how-to/faq/article/what-happens-when-a-disk-fails-in-different-raid-configurations",
-        "https://www.qnap.com/ja-jp/how-to/faq/article/誤って-qnap-nas-からディスクを-1-台-または複数台-抜いてしまったら"
+        "https://www.qnap.com/ja-jp/how-to/faq/article/誤って-qnap-nas-からディスクを-1-台-または複数台-抜いてしまったら",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-does-my-nas-system-log-report-that-the-file-system-is-not-clean",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/volume-file-system-check-6FFF0524.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-check-the-file-system",
+        "https://www.qnap.com/en/how-to/faq/article/when-and-how-to-run-filesystem-checks-on-your-qnap-nas",
+        "https://www.qnap.com/en/how-to/faq/article/what-should-i-do-if-i-accidentally-unplugged-healthy-disks-from-a-raid-group-on-my-qnap-nas",
+        "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/volume-actions-234FC075.html",
+        "https://docs.qnap.com/operating-system/quts-hero/5.3.x/en-us/storage-global-settings-3EFB5DAE.html",
+        "https://docs.qnap.com/operating-system/quts-hero/5.2.x/ja-jp/ストレージプールをスクラビングする-C4923157.html",
+        "https://www.qnap.com/en/how-to/faq/article/how-do-i-check-and-monitor-raid-scrubbing-process-on-my-qnap-nas",
+        "https://www.qnap.com/en/how-to/faq/article/system-can-not-finish-filesystem-check-because-examination-failed-cannot-unmount-disk"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -6111,7 +6121,41 @@
         "再構築が完了したという状態表示だけで、全データの整合性・全ファイルの可読性・バックアップ可能性まで保証されたとは判断しない。",
         "再構築進捗の表示場所はQTS/QuTS heroの版やUIによって異なる可能性があり、画面名は対象バージョンに合わせて案内する。",
         "再構築時間の固定値・進捗率からの残り時間推定式・全機種共通の性能低下量は、今回確認した公式資料から確定できない。",
-        "本監査は公式資料の文書調査であり、実機でのディスク交換・再構築・ファイルシステムチェック・復元テストは実施していない。"
+        "本監査は公式資料の文書調査であり、実機でのディスク交換・再構築・ファイルシステムチェック・復元テストは実施していない。",
+        "QNAPの「File system is not clean」警告は、データを含むボリュームが正しくマウントされていない可能性を示す。",
+        "QNAPが示す主な発生状況は、異常/強制シャットダウン、シャットダウン前にサービスが正常停止しなかった場合、予期しない再起動の反復。",
+        "同警告の公式FAQ（2025-08-12更新）はQTS搭載モデル対象であり、QuTS heroは対象外と明記している。",
+        "QTSのファイルシステムチェックは、ボリュームのファイルシステムをスキャンし、検出したエラーを自動修復する機能。",
+        "QTS 6.1公式マニュアルでは、ファイルシステムチェック中に対象ボリュームはアンマウントされ、アクセス不能となり、容量に応じて長時間かかる可能性がある。",
+        "QTSの手動チェックはStorage & Snapshots > Storage > Storage/Snapshotsから対象ボリュームを選択し、Manage > Actions > Check File Systemで開始する。",
+        "QTSの手動チェックは、QTSが事前にエラーを検出していないボリュームに対しても指定すればスキャンする。",
+        "QTSの一回限りのスケジュールチェックは、ファイルシステムエラーが検出された場合にのみ実行される仕様として記載されている。",
+        "チェック実行中はボリュームがアンマウントされるため、共有フォルダー、アプリケーション、iSCSI LUN等の利用に影響する可能性がある。",
+        "QNAPの2025年FAQは、ファイルシステムチェック中にNAS共有とiSCSI LUNが利用できない場合があると明記する。",
+        "ファイルシステムチェックは保守時間帯に計画し、同時刻にバックアップジョブを実行しないようQNAPは推奨している。",
+        "ファイルシステムチェックの所要時間はボリュームサイズだけでなく、ファイル数、ボリューム種別、RAID構成、CPU性能などで変動し、FAQの実測値は参考値に過ぎない。",
+        "QTS 4.3.4以降の「File system is not clean」FAQでは、チェック前後の再起動を含む手順が示されるが、現行QTS 6.1のマニュアル手順とは画面・運用差があるため対象バージョンに従う。",
+        "QTS 4.3.3以前では旧Storage Manager > Volume Managementの画面経路が案内されており、現行UIと混同しない。",
+        "誤ってRAIDメンバーを抜去した復旧FAQでは、RAIDグループの復旧/再構築後に影響を受けた各ボリュームのファイルシステムエラーを確認するよう案内している。",
+        "RAIDグループ復旧とファイルシステムチェックは別作業であり、RAID状態の回復だけでボリュームのファイルシステム検査まで完了したとはみなさない。",
+        "QuTS heroのボリュームアクションにもCheck File Systemが存在し、ボリュームのファイルシステムをスキャンしてエラーを自動修復する説明がある。",
+        "QTSとQuTS heroはファイルシステムが異なる。QNAPはQTSをExt4、QuTS heroをZFSとして説明し、QTS専用の「File system is not clean」警告FAQをQuTS heroにそのまま適用しない。",
+        "QuTS heroのPool ScrubbingはZFSストレージプール内のRAIDグループのファイルシステムをスキャンし、不良データブロックを自動修復してデータ整合性を維持する機能。",
+        "QuTS hero Pool Scrubbingはストレージプール全体に関わる整合性タスクで、ボリューム単体のCheck File Systemとは目的・対象範囲が異なる。",
+        "QuTS heroのPool Scrubbingは読み書き性能を低下させる場合があるため、QNAPはNAS使用率の低い時間帯へのスケジュールを案内する。",
+        "QuTS heroのグローバル設定ではPool scrubbing scheduleを設定でき、実行除外時間も指定できる。",
+        "QNAPのRAID Scrubbing監視FAQ（2026-02-13更新）は、QTSではmd-RAIDの状態確認に/proc/mdstat、QuTS heroではZFSの状態確認にzpool statusを使用すると説明する。",
+        "QTSのRAID scrubbingはmd-RAIDの整合性確認であり、QuTS heroのZFS pool scrubと同一の実装・コマンドではない。",
+        "QuTS heroのzpool status出力にはscrub進捗、完了結果、READ/WRITE/CKSUM等の状態が示される例がある。",
+        "QTSの/proc/mdstatはRAID resync/scrubbingの進捗を表示する例があり、md*_resyncカーネルスレッドは再同期またはスクラビング処理中の目安となる。",
+        "ファイルシステムチェックでCannot unmount disk/Examination failedが出る場合、QNAP FAQはストレージプール/ボリュームを利用中のプロセスやサービスを原因候補として挙げる。",
+        "Cannot unmountエラー時にlsof等で利用プロセスを調べるQNAP資料はあるが、SSH操作は上級者向けであり、サービス停止やアンマウント操作を一般利用者に安易に指示しない。",
+        "チェック後も警告が続く、ボリュームが再マウントされない、NASが再起動/フリーズを繰り返す場合は、ファイルシステムだけでなくディスク・RAID・電源・システム異常を追加調査する。",
+        "ファイルシステムチェックの完了後は、ボリュームが正常にマウントされたか、警告が消えたか、共有フォルダー/iSCSIが利用可能かを確認する。",
+        "復旧確認ではRAIDグループ・ストレージプール・ボリュームの状態を別々に確認し、重要ファイルの読込と新しいバックアップ取得も確認項目とする。",
+        "QNAPのファイルシステムチェックは潜在的なファイルシステムエラーの修復機能であり、物理ディスク故障、RAID冗長性喪失、誤削除、バックアップ欠如を代替するものではない。",
+        "ファイルシステムチェックの前に、ディスク異常やRAID劣化がある場合はそちらの状態とデータ保護を優先し、安易にチェックを実行しない。",
+        "本監査はQNAP公式文書の照合であり、実機でのファイルシステムチェック、修復、アンマウント、再マウント、ZFS scrubは実施していない。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -6605,7 +6649,15 @@
         "交換ディスクの容量条件を一律化せず、予防的交換では最大容量以上、故障後の再構築では対象FAQの既存メンバー条件を区別する。",
         "再構築中の再起動・他ディスク抜去・別作業を推奨する表現を削り、完了まで操作を避ける。",
         "再構築が始まらない場合に直ちに初期化・再作成する案内を避け、Degraded状態・容量・SMART・不良ブロック・互換性・Spare設定の順で確認する。",
-        "再構築失敗やRead-only化を単一ディスクの交換だけで解決すると断定せず、別メンバー異常・ログ・データ退避・サポート相談を追加。"
+        "再構築失敗やRead-only化を単一ディスクの交換だけで解決すると断定せず、別メンバー異常・ログ・データ退避・サポート相談を追加。",
+        "「File system is not clean」をディスク故障コードとする解釈を修正し、異常終了後などのファイルシステム/マウント状態の警告として区別する。",
+        "QTS向けの警告FAQをQuTS heroにも適用する記述を修正し、QTSとQuTS heroの適用範囲を分離する。",
+        "ボリュームCheck File SystemとRAID Scrubbing/QuTS hero Pool Scrubbingを同じ機能として扱う記述を修正し、対象範囲と目的を区別する。",
+        "ファイルシステムチェックをオンラインで利用可能な診断とする誤りを修正し、実行中は対象ボリュームがアンマウントされアクセス不能になると明記する。",
+        "チェック中の共有フォルダー/iSCSI LUNへの影響と長時間停止の可能性を追加し、計画保守として案内する。",
+        "ファイルシステムチェックだけでRAID障害・物理ディスク障害まで修復できるとする誤りを修正する。",
+        "チェック完了を復旧完了と同義にせず、再マウント・警告消失・RAID/Pool/Volume状態・ファイル読込・バックアップ確認を分離する。",
+        "旧QTSの再起動手順や旧UIを現行全バージョンに共通適用しないよう、ファームウェア別手順へ修正する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -7343,7 +7395,16 @@
         "故障交換後に新ディスクが検出されない場合の再起動・再挿入手順はFAQに記載があるが、障害状況によって安全性が異なるため一般化できない。",
         "再構築が繰り返し失敗する場合の診断ログ内の全エラーコードと個別対処は未調査。",
         "再構築完了後の完全なデータ整合性確認方法・検証ツールはモデル/ファームウェア別に追加確認が必要。",
-        "物理試験を行っていないため、実際の再構築挙動・画面遷移・所要時間は未検証。"
+        "物理試験を行っていないため、実際の再構築挙動・画面遷移・所要時間は未検証。",
+        "QuTS heroの「File system is not clean」相当の警告名称・原因別対応を網羅する公式FAQは今回の資料から確認できていない。",
+        "QuTS heroのCheck File Systemがどの内部検査・修復段階を実行するか、QTSとの技術的な差分は詳細不明。",
+        "QTS/QuTS hero各バージョンとNASモデル別のチェック所要時間の標準値は確定できない。",
+        "チェック中に停止する全アプリ/サービスとモデル別のサービス停止範囲は完全には確認できていない。",
+        "ファイルシステムチェックが失敗した場合の全エラーコード別復旧手順は未調査。",
+        "ボリュームがアンマウント不能な場合の安全なサービス停止手順は環境依存であり、一般利用者向けの共通手順として確定できない。",
+        "ファイルシステムチェック後に警告が再発する場合の原因判定には追加のログ・診断情報が必要。",
+        "QTS RAID scrubとボリュームCheck File Systemを実施する最適な順序は、障害状態・RAID構成によって異なり、全ケース共通には確定できない。",
+        "実機試験をしていないため、修復成功率、データ損失リスク、再マウント挙動は未検証。"
       ],
       "auditHistory": [
         {
@@ -10401,6 +10462,37 @@
             "Inactive/Offline、複数ディスク異常、Read-only化、再構築反復失敗、データアクセス不能では操作を止め、元ディスクとベイ順を維持してログを保存しQNAPサポートへ相談する。",
             "再構築後はRAID/Pool/Volumeの状態だけで完了扱いにせず、必要なファイルシステムチェック、重要ファイルの読込、バックアップの再取得を確認する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-FILESYSTEM-CHECK-REPAIR-91",
+          "date": "2026-12-29",
+          "auditType": "QNAPファイルシステム整合性エラー・ボリュームチェック・修復・復旧確認監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/why-does-my-nas-system-log-report-that-the-file-system-is-not-clean",
+            "https://www.qnap.com/en/how-to/faq/article/what-should-i-do-if-my-nas-reports-file-system-is-not-clean",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/volume-file-system-check-6FFF0524.html",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-check-the-file-system",
+            "https://www.qnap.com/en/how-to/faq/article/when-and-how-to-run-filesystem-checks-on-your-qnap-nas",
+            "https://www.qnap.com/en/how-to/faq/article/what-should-i-do-if-i-accidentally-unplugged-healthy-disks-from-a-raid-group-on-my-qnap-nas",
+            "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/volume-actions-234FC075.html",
+            "https://docs.qnap.com/operating-system/quts-hero/5.3.x/en-us/storage-global-settings-3EFB5DAE.html",
+            "https://docs.qnap.com/operating-system/quts-hero/5.2.x/ja-jp/ストレージプールをスクラビングする-C4923157.html",
+            "https://www.qnap.com/en/how-to/faq/article/how-do-i-check-and-monitor-raid-scrubbing-process-on-my-qnap-nas",
+            "https://www.qnap.com/en/how-to/faq/article/system-can-not-finish-filesystem-check-because-examination-failed-cannot-unmount-disk"
+          ],
+          "findings": 34,
+          "corrections": 8,
+          "unresolvedIssues": 9,
+          "recommendations": [
+            "警告発生時はNAS型番、QTS/QuTS heroの別とバージョン、イベントログ、発生前の停電/強制終了/再起動、RAID/Pool/Volume状態を記録する。",
+            "QTSではバックアップとディスク/RAID状態を確認したうえで、保守時間帯にCheck File Systemを計画し、共有/iSCSI停止を関係者へ周知する。",
+            "QuTS heroではボリュームCheck File SystemとPool Scrubbingを別の機能として扱い、目的に合う作業を選択する。",
+            "ファイルシステムチェックとバックアップジョブを同時刻に実行しない。QuTS heroのPool Scrubbingは負荷の低い時間帯に設定する。",
+            "チェック中は対象ボリュームにアクセスできない前提で待機し、途中で電源断・強制再起動を行わない。",
+            "Cannot unmount/Examination failed、チェック失敗、ボリューム再マウント失敗、警告再発、NASフリーズがある場合はログを保存してQNAPサポートへ相談する。",
+            "復旧後はRAID/Pool/Volumeの状態、ファイルシステム警告、共有アクセス、重要ファイルの読込、バックアップの再取得を確認する。"
+          ]
         }
       ],
       "recommendations": [
@@ -10856,7 +10948,14 @@
         "再構築中はNAS再起動・他ディスク抜去・追加交換を避け、長時間かかる可能性を考慮して監視する。",
         "再構築が始まらない場合はDegradedかつ障害耐性内かを確認し、容量・SMART・不良ブロック・互換性・他処理の競合を確認してから公式Spare設定手順を検討する。",
         "Inactive/Offline、複数ディスク異常、Read-only化、再構築反復失敗、データアクセス不能では操作を止め、元ディスクとベイ順を維持してログを保存しQNAPサポートへ相談する。",
-        "再構築後はRAID/Pool/Volumeの状態だけで完了扱いにせず、必要なファイルシステムチェック、重要ファイルの読込、バックアップの再取得を確認する。"
+        "再構築後はRAID/Pool/Volumeの状態だけで完了扱いにせず、必要なファイルシステムチェック、重要ファイルの読込、バックアップの再取得を確認する。",
+        "警告発生時はNAS型番、QTS/QuTS heroの別とバージョン、イベントログ、発生前の停電/強制終了/再起動、RAID/Pool/Volume状態を記録する。",
+        "QTSではバックアップとディスク/RAID状態を確認したうえで、保守時間帯にCheck File Systemを計画し、共有/iSCSI停止を関係者へ周知する。",
+        "QuTS heroではボリュームCheck File SystemとPool Scrubbingを別の機能として扱い、目的に合う作業を選択する。",
+        "ファイルシステムチェックとバックアップジョブを同時刻に実行しない。QuTS heroのPool Scrubbingは負荷の低い時間帯に設定する。",
+        "チェック中は対象ボリュームにアクセスできない前提で待機し、途中で電源断・強制再起動を行わない。",
+        "Cannot unmount/Examination failed、チェック失敗、ボリューム再マウント失敗、警告再発、NASフリーズがある場合はログを保存してQNAPサポートへ相談する。",
+        "復旧後はRAID/Pool/Volumeの状態、ファイルシステム警告、共有アクセス、重要ファイルの読込、バックアップの再取得を確認する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
