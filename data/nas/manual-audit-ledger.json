@@ -3703,7 +3703,10 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshots-6BCA4F60.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-a-snapshot-retention-policy-E1DDBD3C.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-the-recycle-bin-settings-505038D0.html",
-        "https://www.qnap.com/ja-jp/how-to/faq/article/hbs-%E3%81%A7%E3%81%AE%E3%82%B9%E3%83%9E%E3%83%BC%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3%E7%AE%A1%E7%90%86%E3%81%AE%E5%8B%95%E4%BD%9C"
+        "https://www.qnap.com/ja-jp/how-to/faq/article/hbs-%E3%81%A7%E3%81%AE%E3%82%B9%E3%83%9E%E3%83%BC%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3%E7%AE%A1%E7%90%86%E3%81%AE%E5%8B%95%E4%BD%9C",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-global-settings-832D81FF.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/increasing-free-space-in-a-storage-pool-6A58D0C1.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-0EC5078D.html"
       ],
       "findings": [
         "HBS 3.21.x Simple Versioningは保持バージョン数または日数を指定し、上限超過時に古い版を削除。",
@@ -3714,7 +3717,12 @@
         "Snapshot RetentionはQTS側の独立管理。保持数・日数・Smart Versioningを設定し、ポリシー変更は既存Snapshotにも適用。",
         "Permanent Snapshotは通常のSnapshot Retention Policyの対象外。",
         "Network Recycle Binの保持日数は別設定であり、HBS世代管理・Snapshot Retentionと区別する。",
-        "HBS 3.24.0以降のSmart Versioningは時間/日/週/月の保持期間と初期最小保持バージョン数を扱う。"
+        "HBS 3.24.0以降のSmart Versioningは時間/日/週/月の保持期間と初期最小保持バージョン数を扱う。",
+        "QTS 5.2.x Smart Snapshot Space Managementは空き容量合計32GB未満でSnapshotを自動削除し、40GB以上へ回復させる。",
+        "自動削除方針は全Snapshot削除または最新以外削除から選択し、後者はSmart Versioning時に各期間の最新Snapshotを保持。",
+        "Permanent SnapshotはSmart Snapshot Space Managementの自動削除対象外。",
+        "Thin Volumeの削除済みデータによる空き容量はSpace ReclaimでStorage Poolへ返す別工程がある。",
+        "HBS Backup Jobの宛先削除について、確認した公式資料ではNetwork Recycle Binへの移動・完全削除の挙動を明記していない。"
       ],
       "unresolvedIssues": [
         "Backup Jobの削除ポリシーで削除された宛先データがNetwork Recycle Binに入るか未確認。",
@@ -3722,7 +3730,10 @@
         "QTS/QuTS heroごみ箱・スナップショットとHBS世代管理の容量・削除順序は未確認。",
         "HBS Backup Jobの世代削除とQTS Snapshotの差分容量の相互作用は未確認。",
         "HBS Backup Job削除データのNetwork Recycle Bin移動は未確認。",
-        "Permanent Snapshotの容量解放手順とHBS削除との関係は未確認。"
+        "Permanent Snapshotの容量解放手順とHBS削除との関係は未確認。",
+        "Backup Jobの宛先削除とNetwork Recycle Binの関係は未確認。",
+        "HBS Version Management削除とQTS Snapshot自動整理の直接的な相互作用は未確認。",
+        "Thin VolumeでのRecycle Bin/HBS/Snapshot各削除後の容量解放順序は未確認。"
       ],
       "auditHistory": [
         {
@@ -3772,6 +3783,34 @@
           "unresolvedIssues": [
             "HBS Backup Job世代削除がQTS Snapshotの容量に与える影響は公式資料未確認。",
             "HBS Backup Jobの削除ファイルがNetwork Recycle Binへ入るか未確認。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-SNAPSHOT-03",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_recheck",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+            "https://www.qnap.com/en-uk/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-global-settings-832D81FF.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/increasing-free-space-in-a-storage-pool-6A58D0C1.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshots-6BCA4F60.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-0EC5078D.html"
+          ],
+          "findings": [
+            "Backup JobのRemove additional filesは宛先にありソースにないデータを次回実行時に削除する設定。既定動作では宛先バックアップを保持。",
+            "Backup Job削除のRecycle Bin移動・完全削除の方式は確認した公式資料に記載なし。Sync Jobの仕様を転用しない。",
+            "QTS 5.2.x Smart Snapshot Space Managementは空き容量合計32GB未満でSnapshotを削除し40GB以上へ回復させる。Permanent Snapshotは対象外。",
+            "Thin VolumeのSpace Reclaimは不要ファイル削除後に回収可能領域をStorage Poolへ返す別操作。"
+          ],
+          "corrections": [
+            "HBS Backup Job、QTS Snapshot、Network Recycle Bin、Thin Volume Space Reclaimをそれぞれ別機能として整理。"
+          ],
+          "unresolvedIssues": [
+            "Backup Job削除のRecycle Bin動作は未確認。",
+            "HBS世代削除とSnapshot自動整理の直接相互作用は未確認。",
+            "Thin Volumeでの削除・Space Reclaim・ごみ箱・Snapshotの容量解放順序は未確認。"
           ]
         }
       ]
