@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-29",
-  "count": 19,
+  "count": 20,
   "notice": "自動生成された確認用下書きです。正式ナレッジには自動登録されません。全件、内容・出典・機種範囲・重複を手動監査してから正式登録してください。",
   "excluded": {
     "excluded_classification": 0,
@@ -8755,6 +8755,127 @@
         "Windows Server Client for NFSの上書き不可FAQは該当クライアント実装に関する説明であり、Windows全エディションや他社NFSクライアントへ一般化できない。",
         "Kerberos/AD連携、krb5i/krb5pの暗号化・整合性要件、性能影響は対象AD・クライアント・NASバージョンで検証していない。",
         "実機でのNFSv3/v4マウント、読み書き、ファイル所有者、ACL継承、再起動後の自動マウント、ネットワーク断復帰試験は未実施。"
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-RESEARCH-20261229-QNAP-ISCSI-001",
+      "type": "nas_issue",
+      "title": "QNAP NAS：iSCSIターゲット／LUN接続・イニシエーターのトラブル",
+      "code": "QNAP-NAS-ISCSI-TARGET-LUN-CONNECTION",
+      "codeType": "STATE",
+      "occurrenceCodes": [],
+      "description": "QNAP NASのiSCSIターゲットが検出されない、CHAP認証で接続できない、ターゲット接続済みでもLUNがホストに表示されない、またはLUNへの読み書きができない場合の確認候補。",
+      "cause": "iSCSIサービス/ポータル設定、TCP接続、ターゲットの有効状態、CHAP/相互CHAP資格情報、LUNの作成・有効状態・ターゲットマッピング、Thin provisioning時のプール容量、ホスト側イニシエーター設定などが関係する。個別原因は構成情報とログで特定する。",
+      "solution": "NAS側のiSCSIサービス・ターゲット・LUNマッピングと、ホスト側イニシエーターのポータル・認証・セッション状態を段階的に照合する。接続済みLUNのフォーマットや再作成はデータ消失の危険があるため、バックアップと接続先を確認するまで実施しない。",
+      "steps": [
+        "NAS型番、QTS/QuTS hero版、ホストOS、ネットワーク構成、発生時刻を記録する。",
+        "NAS側でiSCSIサービスと対象ターゲットの有効状態、IQN、サービスポートを確認する。QTS 5.2.xの既定ポートはTCP 3260だが、実設定を優先する。",
+        "ホストからNASのポータルIPへの到達性と、設定されたTCPポートへの通信を確認する。VLAN・経路・ファイアウォールも確認する。",
+        "イニシエーターでターゲット探索を実施し、検出されたターゲット名/IQNと状態を記録する。",
+        "CHAP/相互CHAPが設定されている場合、NAS側とイニシエーター側の認証方式・資格情報を照合する。NAS管理者パスワードとは区別する。",
+        "NAS側でLUNの存在、有効状態、ターゲットへのマッピングを確認する。ブロックベースとファイルベースで表示場所が異なる点に注意する。",
+        "接続済みでもディスクが見えない場合は、ホスト側のディスク管理、OSログ、LUN状態を確認する。初期化・フォーマットは既存データの有無を確認するまで行わない。",
+        "書き込み不能時はLUN容量だけでなく、Thin provisioningの割当状態と親ストレージプール/ボリュームの空き容量を確認する。",
+        "同一LUNへの複数イニシエーター同時接続を避ける。クラスタ化アクセスを使う場合は、対象OS・ファイルシステム・QNAP機種のクラスタ対応を確認する。",
+        "MPIOや複数NICを使用する場合は、対象モデル・OS・NIC・ドライバー・経路設計の対応条件を確認し、通常接続の問題と分離して調査する。"
+      ],
+      "status": "未確認",
+      "resolution": "",
+      "resolutionCodes": [],
+      "windows": [
+        "Windows 10（QNAP公式チュートリアル例）",
+        "Windows Server（旧Enterprise ES向け公式例。現行版適用は要確認）"
+      ],
+      "server": [
+        "Linux/UNIX",
+        "Windows Server"
+      ],
+      "manufacturer": "QNAP",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式",
+      "sourceUrl": "https://www.qnap.com/ja-jp/how-to/tutorial/article/qnap-nas-%E3%81%A7-iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%82%92%E4%BD%9C%E6%88%90%E3%81%97%E4%BD%BF%E7%94%A8%E3%81%99%E3%82%8B%E6%96%B9%E6%B3%95",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/qnap-nas-%E3%81%A7-iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%82%92%E4%BD%9C%E6%88%90%E3%81%97%E4%BD%BF%E7%94%A8%E3%81%99%E3%82%8B%E6%96%B9%E6%B3%95",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/iscsi-%E5%85%A5%E9%96%80-CD1CE5D2.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/iscsi-amp-%E3%83%95%E3%82%A1%E3%82%A4%E3%83%90%E3%83%BC%E3%83%81%E3%83%A3%E3%83%8D%E3%83%AB%E3%81%AE%E3%82%B0%E3%83%AD%E3%83%BC%E3%83%90%E3%83%AB%E8%A8%AD%E5%AE%9A-6CA78256.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%81%AB-lun-%E3%82%92%E3%83%9E%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0-A38C5AF4.html",
+        "https://docs.qnap.com/operating-system/qts/5.0.x/ja-jp/iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%81%AE%E8%A8%AD%E5%AE%9A%E3%81%AE%E7%B7%A8%E9%9B%86-9F20F97F.html",
+        "https://www.qnap.com/en/how-to/tutorial/article/configuring-microsoft-iscsi-storage-with-qnap-enterprise-class-es-nas"
+      ],
+      "reliability": "official_source_checked",
+      "verificationStatus": "unverified",
+      "reviewStatus": "要追加確認",
+      "manualAuditStatus": "手動監査済み・要追加確認",
+      "matchedKeywords": [
+        "QNAP",
+        "NAS",
+        "iSCSI",
+        "Target",
+        "LUN",
+        "Initiator",
+        "IQN",
+        "CHAP",
+        "Mutual CHAP",
+        "TCP 3260",
+        "iSNS",
+        "MPIO"
+      ],
+      "deviceCategory": "nas",
+      "candidateCategory": "nas",
+      "category": "nas",
+      "modelScope": [
+        "QNAP NAS with QTS 5.2.x documentation basis; other QTS/QuTS hero versions and models require separate verification"
+      ],
+      "statusClass": "diagnostic_state",
+      "statusClassLabel": "状態・診断候補",
+      "sameCodeRelatedRecords": [],
+      "duplicateStatus": "未確認",
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "executionEnvironment": [
+        "Windows",
+        "Windows Server",
+        "Linux/UNIX"
+      ],
+      "serverRole": [
+        "iSCSI target",
+        "iSCSI initiator"
+      ],
+      "sameCodeReviewNote": "NASのiSCSIブロックストレージ接続を対象とし、SMB/NFS共有アクセス監査とは分離。QTS 5.2.x公式資料を中心に整理したが、型番・OS・QuTS hero・MPIO構成の適用範囲と既存ナレッジ重複は追加確認が必要。",
+      "auditResult": "needs_more_evidence",
+      "auditFindings": [
+        "QTS 5.2.xのiSCSI既定サービスポートはTCP 3260。変更されている可能性を考慮し、NAS側表示値とイニシエーター側ポータル設定を照合する。",
+        "iSCSI接続の構成要素はターゲット、LUN、ターゲットへのLUNマッピング、ホスト側イニシエーターであり、各段階を個別確認する。",
+        "Windows Microsoft iSCSI InitiatorではNASのIPアドレスを指定してQuick Connectし、検出されたターゲットを確認する手順がQNAP公式チュートリアルにある。",
+        "CHAP設定済みターゲットは検出されてもInactiveとなる場合があり、接続時にCHAPログオンを有効化し、専用ユーザー名・シークレットを入力する。",
+        "相互CHAPはイニシエーターとターゲット双方を認証する。片方向CHAPと資格情報を混同しない。",
+        "QTS 5.2.xのグローバル設定にはiSNSによるTCP/IPネットワーク上のターゲット・イニシエーター探索機能がある。利用環境で設定有無を確認する。",
+        "QNAP公式資料では、LUNがターゲットにマップされていなければイニシエーターから利用できない。マッピングとLUN有効状態を確認する。",
+        "ブロックベースLUNはストレージプール領域、ファイルベースLUNはボリューム領域を使用する。表示場所・ヘルス状態の確認方法も同一ではない。",
+        "ファイルベースLUNはStorage/Snapshots一覧に表示されず、親ボリュームと同じヘルス状態として扱われる旨がQNAP公式チュートリアルに記載されている。",
+        "Thin provisioningではストレージプール容量が不足するとLUNへの書き込みができなくなる。接続後の書き込み障害ではLUN容量だけでなくプール空き容量も確認する。",
+        "QTS 5.2.xの一般的な接続手順では、複数イニシエーターを同一LUNに同時接続しないよう警告されている。データ破損防止のため通常の共有ディスクのように扱わない。",
+        "QNAPは特定ターゲットでクラスタ化アクセスを有効化する機能を記載しているが、イニシエーターとLUNファイルシステム双方のクラスタ対応が条件であり、一般的な複数ホスト同時接続の許可ではない。",
+        "Windows Server向けQNAP資料では、複数NIC環境でアウトバウンドIPを指定する設定が示されている。マルチNIC・MPIO構成はOS・NIC・QNAPモデルの対応条件を別途確認する。"
+      ],
+      "auditCorrections": [
+        "iSCSIはNAS共有フォルダーのSMBアクセス権限ではなく、ブロックストレージのターゲット/LUN/イニシエーター接続として切り分ける。",
+        "NASの管理者アカウント資格情報とCHAP資格情報は別物として説明する。",
+        "ターゲット検出成功をLUN利用可能と同義にしない。LUNマッピングと有効状態を別途確認する。",
+        "同一LUNへの複数イニシエーター接続を通常運用として推奨しない。クラスタ対応の条件を満たす構成に限定する。",
+        "ファイルベースLUNが特定画面に表示されないことだけで故障と判定しない。親ボリューム状態を確認する。",
+        "TCP 3260はQTS 5.2.x資料の既定値として記録し、全モデル・全構成で固定値と断定しない。"
+      ],
+      "unresolvedIssues": [
+        "QTS 5.2.xの資料を中心に確認した。QuTS hero各バージョン・旧QTS・機種別UIの差異は未網羅。",
+        "TCP 3260以外へ変更した環境、ファイアウォール/VLAN/ルーティング/ACLによる遮断時の具体的なログIDと診断コマンドは追加調査が必要。",
+        "Windows iSCSI Initiatorの各Windows Server世代でのサービス起動・永続接続・イベントログIDの対応表は未確認。",
+        "MPIO/DSM/ALUA、複数経路の設計・障害時の切替条件は機種・OS・NIC・ライセンス依存のため今回確定していない。",
+        "CHAP資格情報の変更時に既存セッションへ及ぼす影響や、相互CHAPのクライアント別設定画面は追加確認が必要。",
+        "LUN容量不足、親ボリューム/ストレージプール満杯、LUN破損・メタデータ異常時の復旧手順は今回の範囲外。初期化・再作成はデータ消失リスクがあるため保留。",
+        "QNAP公式資料の一部はWindows 10や旧Enterprise ESシリーズを例示しており、現行すべてのWindows Server/ NAS型番への完全適用は未確認。"
       ],
       "auditedAt": "2026-12-29"
     }
