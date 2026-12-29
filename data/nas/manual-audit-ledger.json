@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 48,
+  "ledgerVersion": 49,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4963,7 +4963,15 @@
         "https://www.qnap.com/en/solution/qtier",
         "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-troubleshoot-it-if-my-nas-transfer-speeds-dropped-dramatically",
         "https://www.qnap.com/ja-jp/solution/smb-multichannel",
-        "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/lan-switching-configuration-29A9410.html"
+        "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/lan-switching-configuration-29A9410.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-can-t-my-qnap-nas-resolve-dns-hostnames-or-connect-to-app-center",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-set-up-my-qnap-nas-on-two-different-subnets",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/configuring-the-system-default-gateway-7541EC49.html",
+        "https://www.qnap.com/en/how-to/faq/article/why-do-i-receive-a-failed-to-connect-to-the-internet-after-checking-ncsi-error-log",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-cant-i-access-web-interface-after-configuring-a-virtual-switch",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/nas-ip-changes-after-reboot-how-to-keep-a-fixed-nas-ip",
+        "https://www.qnap.com/en/how-to/faq/article/what-to-do-if-my-nas-nic-mac-address-becomes-default-value-00-00-00-00-05-09",
+        "https://www.qnap.com/en/how-to/faq/article/what-to-do-if-qfinder-pro-cannot-find-nas-nas-reachable-by-ip"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -6362,7 +6370,33 @@
         "SMB転送速度だけを見てネットワーク障害と断定せず、iperf3・リンク速度・エラー・CPU・ディスク・SMB層を順に切り分ける。",
         "QNAP FAQはファイルコピーが遅い場合にNAS側ディスクのSMART状態も確認するよう示している。",
         "ネットワーク設定・MTU・bonding・スイッチ構成を変更する前に現在値を記録し、変更の影響を追跡可能にする。",
-        "SMB Multichannelの自動フェイルオーバーは一つの接続が失われても残りのネットワーク接続でI/O継続を可能にするが、実際の冗長性は経路・スイッチ・電源等の共通障害点に依存する。"
+        "SMB Multichannelの自動フェイルオーバーは一つの接続が失われても残りのネットワーク接続でI/O継続を可能にするが、実際の冗長性は経路・スイッチ・電源等の共通障害点に依存する。",
+        "QNAPの2026-11-06更新FAQでは、ローカルネットワークアクセスが可能でも、デフォルトゲートウェイやDNS設定不備によりApp Center等の外部接続に失敗し得る。",
+        "DHCPサーバーがあるネットワークではNASインターフェースをDHCP取得に設定し、DNSもネットワークが対応する場合は自動取得にできる。",
+        "固定IPを使用する場合はIPアドレスだけでなくサブネットマスク、デフォルトゲートウェイ、DNSサーバーがネットワーク設計と一致する必要がある。",
+        "QNAPの公式FAQは、NASをPCへEthernet直結してもPCのインターネット接続を自動共有しないと説明している。",
+        "ネットワークスイッチ単体は通常インターネットアクセスを提供せず、適切なルーターまたはゲートウェイへの接続が必要。",
+        "QTS 6.1のシステムデフォルトゲートウェイは外部通信の出口であり、全外部トラフィックが原則そのゲートウェイを通る。",
+        "QTS 6.1ではデフォルトゲートウェイを自動選択または手動指定でき、複数インターフェース接続時にはバックアップフェイルオーバーゲートウェイを設定できる場合がある。",
+        "QNAP NASは一度に1つのシステムデフォルトゲートウェイを使用する。複数サブネットで複数NICを使う構成でもゲートウェイを各NICに重複設定しない。",
+        "異なるサブネットにNASを接続する場合、各インターフェースに適切なアドレスを設定し、サブネット間通信にはルーター/ファイアウォール側のルーティング設定が必要。",
+        "複数サブネット環境では各NAS IPを一意にし、DHCP割当範囲との重複を避ける。",
+        "サービスバインディングでSMB・Web・SSH等が一つのNICに限定されていると、別NIC側からサービスへ到達できない場合がある。",
+        "仮想スイッチ作成後にWeb UIへアクセスできなくなる原因として、NAS IP/サブネット変更、NIC割当変更、QuFirewallルール不整合がQNAP公式FAQに列挙されている。",
+        "仮想スイッチ変更後はQfinder Proで現在のNAS IPを確認し、PCとNASのサブネット、NIC割当、QuFirewallの許可ルールを照合する。",
+        "QNAPは停電や再起動後にDHCPから別IPを取得し、以前の固定IPを使うPCから接続できなくなる事例を説明している。",
+        "IPアドレスを固定したい場合、QNAP FAQはルーター/DHCPサーバー側のDHCP予約を優先案として示し、NAS側の静的IP設定を代替策としている。",
+        "静的IPを使用する場合はDHCPプール外に置くか、ルーターで予約し、他端末との重複を避ける。",
+        "QNAPのNCSIはNASのインターネット接続状態を確認し、インターネット遮断・切断・不安定時に接続失敗ログを出す。",
+        "NCSIの失敗ログはインターネット到達性の失敗を示すものであり、LAN内のNAS通信やNAS NICの物理故障を直接証明するものではない。",
+        "インターネット接続を意図しない閉域LANではNCSI失敗ログが発生し得る。QNAPはNCSIサービスの無効化設定も案内している。",
+        "Qfinder Proはブロードキャスト/マルチキャストによる探索を使う一方、IP直打ち・ping・ファイルアクセスはユニキャストであるため、NASに直接接続できてもQfinderに表示されない場合がある。",
+        "Qfinder Pro探索だけが失敗する原因として、PC側ファイアウォール/セキュリティソフト、異なるサブネット、AP isolation、VLAN分離などがある。",
+        "ファームウェア更新後にNASへアクセスできない場合、NASのIPが変更された可能性があり、Qfinder Proで現在のIPを再確認するようQNAPは案内している。",
+        "NICのMACアドレスが異常な既定値00:00:00:00:05:09になる症状は、QNAPがサポート診断を必要とする問題として扱い、自己判断でMACを書き換えないよう警告している。",
+        "MACアドレス異常は該当ポートのログイン・通信に影響し得るが、自己流の変更は追加のネットワーク障害を招き、再起動後に保持されない可能性がある。",
+        "QNAP公式の初動は、物理ケーブル/スイッチ接続、インターフェースのリンク状態とIP情報、DHCP、ゲートウェイ、DNS、ファイアウォールの順に切り分けること。",
+        "複数の原因候補を同時に変更せず、現状のIP・サブネット・ゲートウェイ・DNS・NIC割当を記録してから一つずつ確認する。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -6908,7 +6942,15 @@
         "複数NICの速度・種類が異なる場合に帯域幅を単純合算できるという誤解を修正する。",
         "スイッチ非対応のLACP/Port Trunkingモードを設定しても安全という案内を修正する。",
         "複数のネットワーク設定を同時に変更する診断手順を避ける。",
-        "SMB Multichannelの対応OSバージョンをQTS/QuTS hero 5.1.0以降という条件付きで記載する。"
+        "SMB Multichannelの対応OSバージョンをQTS/QuTS hero 5.1.0以降という条件付きで記載する。",
+        "NASへ接続できない症状をすべてNIC故障と決めつけず、IP変更・サブネット違い・サービスバインディング・ファイアウォールを切り分ける。",
+        "App Center/DNS失敗をLANリンク断と同義に扱わない。ローカル通信と外部通信を分ける。",
+        "複数NIC/複数サブネット構成で各NICにデフォルトゲートウェイを設定する案内を修正し、ゲートウェイは原則1つと明記する。",
+        "Qfinder Proに表示されないことをNAS停止の証拠としない。IP直アクセスやpingとの違いを明示する。",
+        "DHCP予約とNAS静的IP設定を混同せず、IP重複を防ぐためDHCP範囲との関係を明記する。",
+        "NCSI失敗ログを物理NIC故障の確定診断に使用しない。",
+        "MACアドレス異常をユーザーが手動変更する手順を案内しない。QNAPサポートへエスカレーションする。",
+        "仮想スイッチ構成変更後の接続不能はIP・NIC割当・QuFirewallの3観点で確認する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -7702,7 +7744,15 @@
         "MTU/Jumbo Frameの最適値とエンドツーエンド整合条件は環境別であり一律推奨値を確定できない。",
         "iperf3の導入方法・利用可能なパッケージはQTS/QuTS heroのバージョンと機種により異なる。",
         "複数ストリームiperf3で正常でも実SMB性能が低い場合の全原因を単一FAQだけで網羅できない。",
-        "実機による速度測定、フェイルオーバー試験、LACP切替試験は未実施。"
+        "実機による速度測定、フェイルオーバー試験、LACP切替試験は未実施。",
+        "物理NICがQTS/QuTS heroのインターフェース一覧に全く表示されない場合のモデル別診断手順は今回の公式資料だけでは確定できない。",
+        "各機種のNICリンクLED、拡張NIC互換性、ドライバー再認識手順はモデル・カード型番別の確認が必要。",
+        "IPアドレス重複をQTSがどのような警告文・ログIDで通知するか、OSバージョン横断の公式一覧は未確認。",
+        "NICリンクフラップのイベントIDやログ文字列は機種・ドライバー・ファームウェア別の追加調査が必要。",
+        "QTS/QuTS hero各版の仮想スイッチ構成変更時に管理接続を維持する全手順は未確認。",
+        "MAC異常値00:00:00:00:05:09の発生条件・対象モデル・サポート側の修復手順は非公開または個別診断であり未確認。",
+        "複数デフォルトゲートウェイやポリシールーティングの例外的な構成は個別ネットワーク設計の確認が必要。",
+        "実機でのDHCP競合・NIC抜線・ゲートウェイ切替・仮想スイッチ変更試験は未実施。"
       ],
       "auditHistory": [
         {
@@ -10962,6 +11012,36 @@
             "変更前にネットワーク設定を記録し、一度に一項目だけ変更して再測定する。",
             "リンク速度・iperf3・SMB実測・CPU/ディスク負荷を別々に記録し、どの層がボトルネックか判断する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-NIC-IP-GATEWAY-DNS-98",
+          "date": "2026-12-29",
+          "auditType": "QNAP NIC connectivity / IP conflict / DHCP / gateway / DNS / virtual switch",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/why-can-t-my-qnap-nas-resolve-dns-hostnames-or-connect-to-app-center",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-set-up-my-qnap-nas-on-two-different-subnets",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/configuring-the-system-default-gateway-7541EC49.html",
+            "https://www.qnap.com/en/how-to/faq/article/why-do-i-receive-a-failed-to-connect-to-the-internet-after-checking-ncsi-error-log",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/why-cant-i-access-web-interface-after-configuring-a-virtual-switch",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/nas-ip-changes-after-reboot-how-to-keep-a-fixed-nas-ip",
+            "https://www.qnap.com/en/how-to/faq/article/what-to-do-if-my-nas-nic-mac-address-becomes-default-value-00-00-00-00-05-09",
+            "https://www.qnap.com/en/how-to/faq/article/what-to-do-if-qfinder-pro-cannot-find-nas-nas-reachable-by-ip"
+          ],
+          "findings": 26,
+          "corrections": 8,
+          "unresolvedIssues": 8,
+          "recommendations": [
+            "最初にNASとスイッチのリンク状態、ケーブル、ポート、NICのSpeed/Duplexを確認する。",
+            "NASの現在IPをQfinder ProまたはルーターのDHCPリース一覧で確認し、以前のIPアドレスを前提にしない。",
+            "IP競合防止にはルーターのDHCP予約を優先し、静的IPの場合はDHCP範囲外かつネットワーク管理者が確保したアドレスを使用する。",
+            "LAN内アクセスとインターネット/App Center接続を分け、IP・サブネット・ゲートウェイ・DNSを順に確認する。",
+            "複数NIC/複数サブネットではデフォルトゲートウェイを原則1つにし、サブネット間ルーティングとサービスバインディングを確認する。",
+            "Qfinder Proだけが見つけられない場合はPCファイアウォール、VLAN、AP isolation、ブロードキャスト遮断を確認し、IP直アクセスで到達性を検証する。",
+            "仮想スイッチ変更後に管理画面へ入れない場合はQfinder ProでIP再発見し、NIC割当とQuFirewallルールを確認する。",
+            "MACアドレス異常やNICが認識されない症状は自己修正せず、モデル・ファームウェア・ポート情報を添えてQNAPサポートへ連絡する。",
+            "NCSI警告のみでLAN通信が正常なら、外部接続を必要とする運用かを確認し、閉域環境ではNCSI設定を検討する。"
+          ]
         }
       ],
       "recommendations": [
@@ -11466,7 +11546,16 @@
         "個人ユーザーの単一転送性能向上にはSMB Multichannel、複数ユーザーの負荷分散・冗長化にはPort Trunkingを候補とし、要件を分けて選択する。",
         "LACP利用時はNASとスイッチ双方の対応モード・設定を照合する。",
         "変更前にネットワーク設定を記録し、一度に一項目だけ変更して再測定する。",
-        "リンク速度・iperf3・SMB実測・CPU/ディスク負荷を別々に記録し、どの層がボトルネックか判断する。"
+        "リンク速度・iperf3・SMB実測・CPU/ディスク負荷を別々に記録し、どの層がボトルネックか判断する。",
+        "最初にNASとスイッチのリンク状態、ケーブル、ポート、NICのSpeed/Duplexを確認する。",
+        "NASの現在IPをQfinder ProまたはルーターのDHCPリース一覧で確認し、以前のIPアドレスを前提にしない。",
+        "IP競合防止にはルーターのDHCP予約を優先し、静的IPの場合はDHCP範囲外かつネットワーク管理者が確保したアドレスを使用する。",
+        "LAN内アクセスとインターネット/App Center接続を分け、IP・サブネット・ゲートウェイ・DNSを順に確認する。",
+        "複数NIC/複数サブネットではデフォルトゲートウェイを原則1つにし、サブネット間ルーティングとサービスバインディングを確認する。",
+        "Qfinder Proだけが見つけられない場合はPCファイアウォール、VLAN、AP isolation、ブロードキャスト遮断を確認し、IP直アクセスで到達性を検証する。",
+        "仮想スイッチ変更後に管理画面へ入れない場合はQfinder ProでIP再発見し、NIC割当とQuFirewallルールを確認する。",
+        "MACアドレス異常やNICが認識されない症状は自己修正せず、モデル・ファームウェア・ポート情報を添えてQNAPサポートへ連絡する。",
+        "NCSI警告のみでLAN通信が正常なら、外部接続を必要とする運用かを確認し、閉域環境ではNCSI設定を検討する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
