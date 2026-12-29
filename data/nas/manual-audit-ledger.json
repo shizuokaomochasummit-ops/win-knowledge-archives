@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 51,
+  "ledgerVersion": 52,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4983,7 +4983,15 @@
         "https://www.qnap.com/ja-jp/how-to/faq/article/why-i-cant-backup-to-external-disk-in-hbs",
         "https://www.qnap.com/en-us/how-to/faq/article/why-did-my-hbs-job-fail-with-a-folder-pairs-are-invalid-or-inaccessible-error-when-backing-up-or-syncing-to-an-external-device",
         "https://www.qnap.com/en-us/how-to/faq/article/why-does-hbs-3-apply-qudedup-deduplication-automatically-in-some-backup-jobs",
-        "https://www.qnap.com/en/how-to/tutorial/article/cloud-seeding-with-hbs-3"
+        "https://www.qnap.com/en/how-to/tutorial/article/cloud-seeding-with-hbs-3",
+        "https://www.qnap.com/en/software/security-center",
+        "https://www.qnap.com/en/software/qufirewall",
+        "https://www.qnap.com/en/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups",
+        "https://www.qnap.com/en/how-to/faq/article/how-can-i-recover-files-encrypted-by-ransomware-using-snapshots",
+        "https://www.qnap.com/en/solution/3-2-1-1-0-rule",
+        "https://www.qnap.com/en-us/solution/ransomware",
+        "https://www.qnap.com/en/how-to/tutorial/article/save-snapshots-to-other-qnap-nas-with-snapshot-replica",
+        "https://www.qnap.com/en/how-to/faq/article/how-to-keep-a-temporary-snapshot-permanently"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -6459,7 +6467,17 @@
         "リモートNASバックアップでは宛先NAS側HBSバージョンや整合性チェック対応条件により利用可能な検証機能が変わる。",
         "HBS 3のバックアップ、同期、USB One Touch Copyは用途が異なる。同期ジョブは削除・変更を反映し得るため、独立した世代バックアップと同じ保護とみなさない。",
         "QuDedup保存先は通常のファイル名が見えない.qdff形式になる場合があり、復元にはHBSまたはQuDedup Extract Tool等の対応手段が必要。",
-        "QNAPの公式資料は外部ドライブ互換性をモデル別Compatibility Listで確認するよう案内している。"
+        "QNAPの公式資料は外部ドライブ互換性をモデル別Compatibility Listで確認するよう案内している。",
+        "QNAP公式は、PC経由で共有フォルダー内のファイルが暗号化された場合、NAS側で管理される既存スナップショットは通常そのPCから直接変更できず、攻撃前の状態へ戻せる可能性があると説明している。ただしNAS管理者権限を奪われスナップショットを削除された場合は別媒体バックアップが必要。",
+        "通常のスナップショットは同一NAS内に保持されるため、NAS本体・ストレージプール喪失時の独立バックアップにはならない。別NASへのSnapshot Replica、外部媒体、オフライン/不変バックアップを組み合わせる。",
+        "Snapshot ReplicaはSnapshot Vaultへスナップショットを複製し、前回以降の変更ブロックを転送する。送信元と送信先は同じOSを使用する必要がある。",
+        "QNAPの3-2-1-1-0説明では、ZFSベースのImmutable Snapshotは同一NAS内の保護であり、Snapshot Replica先へ不変属性は引き継がれないと明記される。複製先も不変だと誤認しない。",
+        "Security Centerの異常ファイル活動監視は、設定に応じて読み取り専用化、スナップショット作成、スナップショットスケジュール一時停止などの対策を提示する。製品・OS・設定に依存し、全機種で同一動作と断定できない。",
+        "Malware Removerは定義ファイルによる定期スキャンと検出ログ確認を提供するが、バックアップ・不変化・ネットワーク分離の代替ではない。",
+        "QNAP公式の復旧手順は、感染端末とNASのネットワーク接続を遮断し、感染前スナップショットの内容を確認し、必要に応じ保持を永久化し、スケジュールを停止してからファイル/フォルダーまたはボリュームを復元する流れを示す。",
+        "ボリューム全体のスナップショット復元では、スナップショット時点以降の変更が失われる。復元前に暗号化されていない新規・更新ファイルを別媒体へ退避する必要がある。",
+        "Snapshot Reserve Space/十分なプール空き容量は重要。大量の暗号化書き込みやスナップショット増加で容量が枯渇すると保護が機能しなくなる可能性がある。",
+        "QNAPはOS/アプリ更新、管理者アカウント保護、Network Access Protection、未使用SSH/Telnet停止、ポートフォワーディング/UPnP/DMZ回避、VPNまたはmyQNAPcloud Link利用を推奨する。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -7029,7 +7047,12 @@
         "外部ドライブ名変更後のHBSエラーを直ちにデータ破損と判定せず、保存済みパスとの不一致を確認する。",
         "整合性チェックが全ジョブで同じ機能・修復能力を持つという誤解を修正し、QuDedup・NAS-to-NAS・HBSバージョン条件を明記する。",
         "クラウドContent Checkの実行で追加ダウンロード費用が発生する可能性を説明する。",
-        "Cloud Seedingの再リンク条件を、バージョン管理とQuDedupの組み合わせに基づいて明確化する。"
+        "Cloud Seedingの再リンク条件を、バージョン管理とQuDedupの組み合わせに基づいて明確化する。",
+        "「スナップショットがあればランサムウェア対策は完了」は誤り。管理者権限侵害・NAS故障・プール喪失に備え、別媒体/別NAS/オフラインまたは不変バックアップが必要。",
+        "「Snapshot Replicaで複製すればImmutable属性も複製される」は誤り。QNAPの3-2-1-1-0説明では不変属性はSnapshot Replicaを越えて伝播しない。",
+        "「Malware Removerを導入すれば感染を完全防止できる」は誤り。検出・除去機能であり、侵入防止や復旧用コピーを保証しない。",
+        "「ボリューム復元は暗号化ファイルだけを戻す」は誤り。復元時点以降の変更も失われるため、事前退避と復元対象の選択が必要。",
+        "「スナップショット保持数を増やすほど安全」は一概に正しくない。容量予約・変更率・保持期間・自動削除ポリシーを合わせて設計する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -7848,7 +7871,13 @@
         "バックアップ暗号化パスワード紛失時の復旧可能性と全宛先の鍵管理仕様は未確認。",
         "復元先に同名ファイルが存在する場合の上書き・スキップ・リネーム動作はHBSバージョンとジョブ種別別に確認が必要。",
         "USB One Touch Copyの対応機種・ボタン動作・コピー方向・上書き条件は機種別確認が必要。",
-        "実機によるバックアップ破損注入・整合性修復・完全復元テストは実施していない。"
+        "実機によるバックアップ破損注入・整合性修復・完全復元テストは実施していない。",
+        "Immutable Snapshotの利用可否、設定画面、保持期間上限、管理者による解除条件はNASモデル・CPU・QTS/QuTS heroバージョン・ファイルシステムに依存するため、個別モデル未指定では確定できない。",
+        "Snapshot Replicaの複製先アクセス権・認証情報分離・ネットワーク分離をどこまで実装できるかは構成依存。複製先NASが侵害された場合の影響範囲は個別設計確認が必要。",
+        "Security Centerの異常ファイル活動監視と自動保護アクションの対応機種・OSバージョン・アプリバージョン一覧は未確定。",
+        "QTSとQuTS heroではスナップショットの単位や保持/不変機能に差がある。一般手順を全機種へ共通適用できない。",
+        "感染後にNASを再初期化すべき条件、ファームウェア更新とMalware Removerスキャンの詳細順序は機種・感染状況・QNAP個別指示の確認が必要。",
+        "本監査は公式文書調査のみで、実機の不変スナップショット作成・削除拒否・Snapshot Replica・復元テストは未実施。"
       ],
       "auditHistory": [
         {
@@ -11198,6 +11227,37 @@
             "リモートNAS間で機能差がある場合は両端のHBSバージョンとQuDedup設定を記録してから診断する。",
             "バックアップ完了通知だけで安心せず、定期的な実データ復元試験を運用に含める。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-RANSOMWARE-SNAPSHOT-IMMUTABILITY-101",
+          "date": "2026-12-29",
+          "auditType": "QNAP NAS ランサムウェア対策・スナップショット保護・不変化・復旧",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/solution/ransomware",
+            "https://www.qnap.com/en/software/security-center",
+            "https://www.qnap.com/en/software/malware-remover",
+            "https://www.qnap.com/en/software/qufirewall",
+            "https://www.qnap.com/en/software/snapshots",
+            "https://www.qnap.com/en/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups",
+            "https://www.qnap.com/en/how-to/faq/article/how-can-i-recover-files-encrypted-by-ransomware-using-snapshots",
+            "https://www.qnap.com/en/solution/3-2-1-1-0-rule",
+            "https://www.qnap.com/en-us/solution/ransomware",
+            "https://www.qnap.com/en/how-to/tutorial/article/save-snapshots-to-other-qnap-nas-with-snapshot-replica",
+            "https://www.qnap.com/en/how-to/faq/article/how-to-keep-a-temporary-snapshot-permanently"
+          ],
+          "findings": 10,
+          "corrections": 5,
+          "unresolvedIssues": 6,
+          "recommendations": [
+            "共有フォルダー利用者には必要最小限の書き込み権限のみを付与し、バックアップ実行用アカウントと管理者アカウントを分離する。",
+            "定期スナップショットを設定し、保持期間・Smart Versioning・Snapshot Reserve Space・プール空き容量警告を合わせて監視する。",
+            "対応機種ではImmutable Snapshot/保持ロックを検討する。ただし機能名だけで判断せず、モデル・OS・解除条件を公式互換情報で確認する。",
+            "Snapshot Replicaで別NASへ複製し、複製先は通常のクライアントや日常管理ネットワークから到達しにくい構成にする。別途オフライン/不変バックアップを確保する。",
+            "NASのインターネット直接公開を避け、UPnP/DMZ/不要なポート転送を無効化し、VPN等を利用する。OS・アプリ・定義ファイルを更新する。",
+            "感染疑い時は端末とNASの通信を遮断し、同期/バックアップジョブの停止、感染前スナップショットの確認・保持、復元先確保を行う。復元後は脆弱性対策・認証情報変更・必要に応じ再初期化を実施する。",
+            "復元テストを定期実施し、ファイル単位とボリューム単位の復元差・復元時点以降のデータ損失を手順書に明記する。"
+          ]
         }
       ],
       "recommendations": [
@@ -11729,7 +11789,14 @@
         "整合性チェックはバックアップ実行時間と競合しないようスケジュールし、NAS負荷とクラウド転送費用を考慮する。",
         "復元前に復元先・対象・上書き方針を確認し、可能なら元データと異なる場所へ復元する。",
         "リモートNAS間で機能差がある場合は両端のHBSバージョンとQuDedup設定を記録してから診断する。",
-        "バックアップ完了通知だけで安心せず、定期的な実データ復元試験を運用に含める。"
+        "バックアップ完了通知だけで安心せず、定期的な実データ復元試験を運用に含める。",
+        "共有フォルダー利用者には必要最小限の書き込み権限のみを付与し、バックアップ実行用アカウントと管理者アカウントを分離する。",
+        "定期スナップショットを設定し、保持期間・Smart Versioning・Snapshot Reserve Space・プール空き容量警告を合わせて監視する。",
+        "対応機種ではImmutable Snapshot/保持ロックを検討する。ただし機能名だけで判断せず、モデル・OS・解除条件を公式互換情報で確認する。",
+        "Snapshot Replicaで別NASへ複製し、複製先は通常のクライアントや日常管理ネットワークから到達しにくい構成にする。別途オフライン/不変バックアップを確保する。",
+        "NASのインターネット直接公開を避け、UPnP/DMZ/不要なポート転送を無効化し、VPN等を利用する。OS・アプリ・定義ファイルを更新する。",
+        "感染疑い時は端末とNASの通信を遮断し、同期/バックアップジョブの停止、感染前スナップショットの確認・保持、復元先確保を行う。復元後は脆弱性対策・認証情報変更・必要に応じ再初期化を実施する。",
+        "復元テストを定期実施し、ファイル単位とボリューム単位の復元差・復元時点以降のデータ損失を手順書に明記する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
