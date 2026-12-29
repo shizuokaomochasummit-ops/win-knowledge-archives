@@ -2471,3 +2471,24 @@
 ### 検証
 - 本修正後、GitHub Actionsの検証ワークフローを再実行し、NAS下書き状態チェックが成功することを確認する。
 - 未登録下書きが今後追加される場合は、必須の未確認状態（unverified／未確認／unassessed／manufacturer_official）を維持する。
+
+
+## NAS定時再調査ワークフロー整備 #139（2026-12-29）
+
+### 現状確認
+- 既存の `reinvestigate-registered-knowledge.yml` は `data/windows/knowledge.json` とWindows下書きだけを対象としており、NAS正式770件は定期再調査対象外だった。
+- NAS正式770件の状態を集計すると、レビュー未確認（`reviewStatus=未確認`）が560件。I-O DATA 499件の大部分を含むため、NAS用の独立した定期再調査経路が必要。
+- 新規候補の共通DiscoveryはNAS候補を61件含む一方、NASはWindows用の取得経路から明示的に除外されている。Windows用下書きへ混在させない方針は維持し、NAS用経路を独立させる。
+
+### 実装
+- NAS専用 `.github/workflows/reinvestigate-nas-knowledge.yml` を追加。NAS正式データ・NAS下書き・NAS再調査状態・NAS更新候補・NASレポートを独立ファイルで管理。
+- NAS定期再調査はJST 06:30／17:30の1日2回、1回30件。未解決URLを最優先し、その後は `reviewStatus=未確認`、`verificationStatus=official_source_checked/unverified/unassessed` 等の未確認レコードを優先して巡回。
+- 公式URLが404等の場合はメーカー公式ドメイン内で代替URLを検索し、コード・メーカー・製品情報の本文一致を確認してから更新候補へ保存。正式データは自動上書きしない。
+- 更新候補は同一レコード・同一出典URLにつき最新1件のみ保持し、古い候補を蓄積しない。
+- 既存Windows正式ナレッジ再調査にも未確認優先と最新候補のみ保持を追加。公式検索対象にSynology/QNAP/ASUSTORも追加。
+- 新規Windows/メーカー候補収集はJST 09:17／21:17の1日2回に変更。NASの新規候補はWindows用キューへ混ぜず、独立したNAS取得経路を次工程として整備する。
+
+### 安全性
+- Windows用とNAS用は状態・候補・レポートファイルを分離。
+- すべての書き込みワークフローは既存の共有concurrency groupを使用し、同時更新を避ける。
+- 有料API・外部有料検索サービスは使用しない。既存の無料Bing RSS／DuckDuckGo検索と公式サイト取得を使用。
