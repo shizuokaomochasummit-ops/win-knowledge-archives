@@ -77,10 +77,12 @@ jobs:
 
           MAIN = Path("data/windows/knowledge.json")
           DRAFTS = Path("data/windows/knowledge-drafts.json")
+          REJECTED = Path("data/windows/rejected-knowledge.json")
           STATE = Path("data/windows/reinvestigation-state.json")
           CANDIDATES = Path("data/windows/knowledge-update-candidates.json")
           REPORT = Path("data/windows/reinvestigation-report.json")
           BATCH_SIZE = 30
+          REJECTED_BATCH_SIZE = 20
           MAX_SOURCES_PER_RECORD = 3
           MAX_SEARCH_RESULTS_PER_RECORD = 2
           MAX_BYTES = 24 * 1024 * 1024
@@ -478,9 +480,19 @@ jobs:
           if not MAIN.exists():
               raise SystemExit("正式ナレッジ data/windows/knowledge.json がありません")
           main = read_json(MAIN, {})
-          records = [x for x in main.get("knowledge", []) if isinstance(x, dict) and x.get("id")]
+          records = [
+              x for x in main.get("knowledge", [])
+              if isinstance(x, dict) and x.get("id")
+              and x.get("type") in ("stopcode", "eventid")
+          ]
           if not records:
-              raise SystemExit("正式ナレッジが0件のため中止しました")
+              raise SystemExit("正式Stop Code／Event IDが0件のため中止しました")
+          rejected_doc = read_json(REJECTED, {"knowledge": []})
+          rejected_records = [
+              x for x in rejected_doc.get("knowledge", [])
+              if isinstance(x, dict) and x.get("id")
+          ]
+          rejected_ids = {str(x["id"]) for x in rejected_records}
 
           state = read_json(STATE, {
               "schemaVersion": 1,
@@ -586,22 +598,27 @@ jobs:
                   if len(recovery_batch) >= min(20, BATCH_SIZE):
                       break
 
-              # Keep at least 10 slots for forward progress through the normal cycle.
+              # Keep at least 10 slots for forward progress through the formal rotation.
               normal_slots = BATCH_SIZE - len(recovery_batch)
-              batch = recovery_batch + pending[:normal_slots]
-          # Recheck up to 20 manually unaudited drafts before formal-record rotation.
-          # This verifies source freshness only; it never marks a draft manually audited
-          # and never promotes or overwrites formal knowledge.
-          if not test_mode:
-              draft_records.sort(key=lambda x: (
+              formal_batch = recovery_batch + pending[:normal_slots]
+              # 不採用データは午前・午後の各実行で優先再調査。正式データへ自動復帰させない。
+              rejected_unresolved_ids = {
+                  str(issue.get("recordId", ""))
+                  for issue in state["unresolvedSourceIssues"].values()
+                  if isinstance(issue, dict) and issue.get("recordId")
+              }
+              rejected_records.sort(key=lambda x: (
+                  0 if str(x["id"]) in rejected_unresolved_ids else 1,
                   0 if state["records"].get(str(x["id"]), {}).get("lastStatus") in ("fetch_error", "verification_unavailable") else 1,
                   state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
                   str(x["id"])
               ))
-              draft_batch = draft_records[:20]
-              batch = draft_batch + batch
+              rejected_batch = rejected_records[:REJECTED_BATCH_SIZE]
+              batch = rejected_batch + formal_batch
+              draft_batch = []
           else:
               draft_batch = []
+              rejected_batch = []
 
           update_candidates = read_json(CANDIDATES, {
               "schemaVersion": 1, "updatedAt": NOW, "candidates": []
@@ -643,6 +660,7 @@ jobs:
           for record in batch:
               rid = str(record["id"])
               is_draft = rid in draft_ids
+              is_rejected = rid in rejected_ids
               entry = state["records"].setdefault(rid, {})
               urls = []
               for url in [record.get("sourceUrl", "")] + (record.get("sourceUrls") or []):
@@ -901,7 +919,7 @@ jobs:
               if is_draft:
                   drafts_checked += 1
               batch_results.append({
-                  "id": rid, "recordClass": "draft" if is_draft else "formal", "type": record.get("type", ""), "status": status,
+                  "id": rid, "recordClass": "draft" if is_draft else ("rejected" if is_rejected else "formal"), "type": record.get("type", ""), "status": status,
                   "checkedSources": record_checked_sources, "changedSources": record_changed,
                   "errors": len(record_errors),
                   "errorDetails": record_errors[:10] if test_mode else []
@@ -943,12 +961,16 @@ jobs:
               "cycleAttemptComplete": cycle_complete,
               "cycleProgress": {"attempted": cycle_attempted, "total": len(ids)},
               "batchSize": BATCH_SIZE,
+              "rejectedBatchSize": REJECTED_BATCH_SIZE,
               "checkedThisRun": checked,
               "draftSourcesRecheckedThisRun": drafts_checked,
               "draftsPendingFirstSourceCheck": sum(
                   1 for x in draft_records
                   if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt")
               ),
+              "rejectedRecordsTotal": len(rejected_records),
+              "rejectedSourcesRecheckedThisRun": sum(1 for x in batch_results if x.get("recordClass") == "rejected"),
+              "rejectedRecordsPending": sum(1 for x in rejected_records if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt")),
               "draftManualAuditStatusUnchanged": True,
               "sourceChangesDetectedThisRun": changed,
               "recordsWithFetchErrorsThisRun": failures,
