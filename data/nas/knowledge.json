@@ -26552,6 +26552,105 @@
       ],
       "auditedAt": "2026-12-29",
       "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-VS-VM-BACKUP-RESTORE-01",
+      "type": "nas_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS / Virtualization Station 4",
+      "code": "QNAP-VS-VM-SNAPSHOT-BACKUP-RESTORE",
+      "codeType": "OPERATION",
+      "occurrenceCodes": [],
+      "title": "QNAP Virtualization Station 4：VMスナップショット・バックアップ・復元の違いと注意点",
+      "description": "Virtualization Station 4では、VMスナップショットは特定時点のVM状態へ戻す機能、VMバックアップは仮想ディスクと構成ファイルを含むVMコピーを保存し、障害時にVMを復元する機能である。両者は別の保護方式で、バックアップファイルはローカル/リモートデバイスから選択して復元できる。",
+      "cause": "スナップショットとバックアップの目的・復元単位を混同すること、復元時に既存VMを上書きするか新規VMを作成するかを誤って選択すること、またスナップショット非対応のVM構成を見落とすことで、期待した復旧ができなかったり既存VMを失ったりする。",
+      "solution": "Virtualization Station 4のデータ保護画面で保護方式、対象VM、保存先、バックアップファイル、復元方法を確認する。既存VMを保持する場合は「新しい仮想マシンを作成」を選ぶ。上書き復元は既存VMを削除してバックアップVMへ置き換えるため、対象と復元ポイントを確認してから実行する。",
+      "steps": [
+        "NAS型番、QTS/QuTS hero版、Virtualization Station版、対象VM名を記録する。",
+        "保護対象がVMスナップショットかVMバックアップかを特定する。QTSのボリューム/LUNスナップショットとは別機能として扱う。",
+        "VMスナップショットを利用する場合、対象VMのSnapshots画面で復元対象を確認する。物理デバイス（PCIe、SR-IOV、Intel QAT等）またはSATA仮想ディスクに接続されたVMはスナップショットを取得できない。",
+        "VMバックアップはData ProtectionでBackupプランを作成し、対象VM、保存先（ローカル/リモート）、保持数、スケジュールを確認する。",
+        "バックアップ復元ではData Protection > Restoreからバックアップファイルの保存元と対象ファイルを選択する。",
+        "復元方法を選択する。Overwrite the existing virtual machineは既存VMを削除して置き換える。Create a new virtual machineは既存VMを保持して新しいVMを作成する。",
+        "復元前にVM名、CPU/メモリ、仮想ネットワーク、保存先容量、既存VMとのIP/MAC等の競合を確認する。",
+        "復元後はVMの起動、ゲストOS、アプリケーション、ネットワーク、データ整合性を確認する。バックアップジョブの成功表示だけで復元可能性を確定しない。"
+      ],
+      "status": "正式登録済み",
+      "resolution": "Virtualization Station 4公式資料でVMスナップショットの用途・非対応構成、VMバックアップの対象、ローカル/リモート保存先、バックアップファイルからの復元、上書き/新規作成の差を確認した。",
+      "resolutionCodes": [],
+      "windows": [
+        "VM guest OS（Windows/Linux等）"
+      ],
+      "server": [
+        "QTS",
+        "QuTS hero",
+        "Virtualization Station 4"
+      ],
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "QNAP公式 Virtualization Station 4 ガイド",
+      "sourceUrl": "https://www.qnap.com/ja-jp/how-to/tutorial/article/virtualization-station-4-%E3%81%AE%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/virtualization-station-4-%E3%81%AE%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95",
+        "https://www.qnap.com/en-us/how-to/tutorial/article/how-to-use-virtualization-station-4"
+      ],
+      "reliability": "official_source_checked",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格（公式資料監査）",
+      "matchedKeywords": [
+        "QNAP",
+        "Virtualization Station 4",
+        "VM Snapshot",
+        "VM Backup",
+        "Data Protection",
+        "Restore",
+        "Overwrite",
+        "Create a new virtual machine",
+        "Remote device"
+      ],
+      "modelScope": [
+        "Virtualization Station 4。NAS型番・QTS/QuTS hero版ごとの対応条件は個別確認。"
+      ],
+      "statusClass": "recovery_operation",
+      "statusClassLabel": "バックアップ・復元運用",
+      "duplicateStatus": "distinct_diagnostic_record",
+      "sameCodeRelatedRecords": [
+        "NAS-QNAP-VIRTUALIZATION-VM-START-01"
+      ],
+      "sameCodeReviewNote": "既存NAS-QNAP-VIRTUALIZATION-VM-START-01は暗号化フォルダー内VMの起動失敗とディスクキャッシュ設定を扱う。本レコードはVMデータ保護・復元方式の違いを扱い、別テーマとして分離。",
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "executionEnvironment": [
+        "QNAP NAS Virtualization Station 4"
+      ],
+      "serverRole": [
+        "Virtualization host",
+        "Virtual machine"
+      ],
+      "auditResult": "pass",
+      "auditFindings": [
+        "QNAP現行Virtualization Station 4公式ガイドは、VMスナップショットをVMの状態・データを特定時点で記録し、その時点へ戻す機能として説明する。",
+        "物理デバイス（PCIe、SR-IOV、Intel QAT等）またはSATA仮想ディスクに接続されたVMはスナップショットを取得できない。",
+        "VMバックアップは仮想ディスクと構成ファイルを含むVMコピーで、ローカル/リモートデバイスへ保存できる。",
+        "バックアップファイルからの復元では、既存VMを削除して置き換える上書き方式と、既存VMを保持して新規VMを作る方式を選択できる。"
+      ],
+      "auditCorrections": [
+        "VMスナップショット、VMバックアップ、QTSボリューム/LUNスナップショットを別機能として整理した。",
+        "旧版チュートリアルに記載されたローカルバックアップ直接起動の仕様は現行VS4の一般仕様として採用しない。",
+        "上書き復元が既存VMの削除を伴うことを手順に明記した。"
+      ],
+      "unresolvedIssues": [
+        "旧版Virtualization Station資料の「ローカルバックアップを直接起動できるが復元できない」という挙動が、現行版で継続しているかは未確認のため正式レコードの確定仕様に含めない。",
+        "異なるNASモデル/CPUアーキテクチャ間の移行互換性、ゲストOSライセンス、仮想ネットワーク変更の影響は個別確認が必要。",
+        "実機でのバックアップ・復元・別NAS移行テストは未実施。"
+      ],
+      "caution": "「Overwrite the existing virtual machine」は既存VMを削除して置き換える破壊的操作。既存VMを残す場合は「Create a new virtual machine」を選択する。実機復元テストは未実施。",
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
     }
-  ]
+  ],
+  "count": 639
 }
