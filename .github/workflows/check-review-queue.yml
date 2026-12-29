@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 # Serialize every workflow that writes shared Windows knowledge data.
 concurrency:
@@ -24,10 +25,37 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Skip stale fetch-run events
+        id: latest_fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          latest_run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/fetch-issue-details.yml/runs?per_page=100" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main")] | sort_by(.created_at) | last | .id')"
+
+          echo "Triggering fetch run: $SOURCE_RUN_ID"
+          echo "Latest successful fetch run: $latest_run_id"
+
+          if [ -n "$latest_run_id" ] && [ "$SOURCE_RUN_ID" = "$latest_run_id" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "最新の取得成功イベントです。レビューを実行します。"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "古い取得イベントのため、安全にスキップします。"
+          fi
+
       - name: Checkout repository
+        if: steps.latest_fetch.outputs.run == 'true'
         uses: actions/checkout@v4
 
       - name: Check collected information
+        if: steps.latest_fetch.outputs.run == 'true'
         run: |
           python - <<'PY'
           import json
@@ -321,6 +349,7 @@ jobs:
           PY
 
       - name: Commit review report without stale overwrite or rebase conflict
+        if: steps.latest_fetch.outputs.run == 'true'
         run: |
           set -e
           cp data/review-report.json /tmp/review-report-generated.json
