@@ -2137,3 +2137,33 @@
 - Windows Serverの現行各版におけるiSCSI Initiator/MPIOの詳細なサポート条件。
 - QTS/QuTS hero各版でのターゲットACL、CHAP/Mutual CHAP、ポート・ファイアウォールのUI差。
 - 実機でのCHAP接続、LUN再接続、フェイルオーバー、複数経路、復旧テスト。
+
+
+## NAS手動監査 #126（2026-12-29）— QNAP Virtualization Station 4 VM保護・復元
+
+### 対象・正式登録
+- 対象下書きID：`NAS-RESEARCH-20261229-QNAP-VS-002`
+- 既存正式データ638件を照合し、VMバックアップ・スナップショット・復元方式を同一テーマとして扱うレコードは見つからなかった。
+- 公式資料で確認できた現行VS4の仕様に範囲を絞り、正式レコード `NAS-QNAP-VS-VM-BACKUP-RESTORE-01` として登録。正式NASデータは638件から639件へ。
+
+### QNAP公式資料
+1. 日本語「Virtualization Station 4 の使用方法」
+   https://www.qnap.com/ja-jp/how-to/tutorial/article/virtualization-station-4-%E3%81%AE%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95
+2. 英語「How to use Virtualization Station 4?」
+   https://www.qnap.com/en-us/how-to/tutorial/article/how-to-use-virtualization-station-4
+- VMスナップショットはVMの特定時点の状態・データを記録し、その時点へ戻す機能。
+- PCIe、SR-IOV、Intel QAT等の物理デバイス、またはSATA仮想ディスクに接続されたVMはスナップショット不可。
+- VMバックアップは仮想ディスクと構成ファイルを含むVMコピー。ローカル/リモートデバイスへ保存可能。
+- バックアップファイルからの復元は、既存VMを削除して置換する「Overwrite」と、既存VMを保持して新しいVMを作成する方式がある。
+
+### 監査・登録上の修正
+- VMスナップショット、VMバックアップ、QTSボリューム/LUNスナップショットを分離。
+- 旧版チュートリアルにあるローカルバックアップ直接起動の仕様は現行版の確定仕様として採用しない。
+- 上書き復元は既存VMを削除するため、破壊的操作として注意喚起を追加。
+- 旧版のローカルバックアップ挙動、異なるNAS間の移行互換性、実機復元試験は未解決事項として残す。
+- 下書き `NAS-RESEARCH-20261229-QNAP-VS-002` を正式登録済みに更新し、登録先IDを記録。
+
+### 結果
+- 正式NASデータ：639件。
+- 下書き：25件（対象下書きは登録済み状態へ更新）。
+- 監査判定：公式資料で確認できるVS4の機能範囲は合格。未確認事項は確定仕様に含めず保留。
