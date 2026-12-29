@@ -1746,7 +1746,14 @@
         "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.security/get-acl",
         "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/icacls",
         "https://www.qnap.com/en/how-to/faq/article/how-can-i-configure-nas-shared-folder-permissions-in-windows",
-        "https://www.qnap.com/en-us/how-to/faq/article/should-i-enable-advanced-folder-permissions-or-windows-acl-support"
+        "https://www.qnap.com/en-us/how-to/faq/article/should-i-enable-advanced-folder-permissions-or-windows-acl-support",
+        "https://learn.microsoft.com/en-us/windows/win32/fileio/file-access-rights-constants",
+        "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-deletefile",
+        "https://learn.microsoft.com/en-us/windows/win32/FileIO/file-security-and-access-rights",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/inherited-permissions-not-automatically-update",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-restrict-users-from-deleting-files-and-folders",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-set-up-shared-folders-and-the-permission-on-the-nas-running-qts",
+        "https://www.qnap.com/en/how-to/faq/article/what-is-the-different-between-apply-changes-to-files-and-subfolders-apply-and-replace-all-existing-permissions-of-this-folder-files-and-subfolders"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2242,7 +2249,18 @@
         "Microsoft Robocopy return codes 0-7 do not indicate a copy failure; values >=8 indicate at least one failure. A log file is recommended for post-run review.",
         "Robocopy /B overrides file/folder ACL checks; /ZB switches to backup mode after access denied. These flags do not prove that destination NAS retains source NTFS security metadata.",
         "QNAP current Windows ACL FAQ instructs enabling Windows ACL support, SMB service and mapping the share from Windows before configuring subfolder ACLs.",
-        "ACL verification must compare both descriptor metadata and actual access behavior; identical-looking DACL entries alone do not prove the same effective rights across SMB clients/protocols."
+        "ACL verification must compare both descriptor metadata and actual access behavior; identical-looking DACL entries alone do not prove the same effective rights across SMB clients/protocols.",
+        "Windows file deletion and rename can be authorized by DELETE on the target file/object or DELETE_CHILD on its parent directory; denying one path does not guarantee denial if the alternate right is granted.",
+        "Windows FILE_DELETE_CHILD is a directory right that permits deleting child files/directories, including read-only children; it must be audited separately from DELETE on each file.",
+        "Windows FILE_ADD_FILE and FILE_ADD_SUBDIRECTORY are separate parent-directory rights for creating files and subdirectories; list/read/traverse/write are also distinct rights.",
+        "Windows documents that a file created in a directory inherits the directory's default security descriptor unless an explicit descriptor is supplied; a move/rename does not assign a new default descriptor in the same way as creation.",
+        "Windows same-volume move behavior can retain the object's ACL rather than automatically recomputing inherited permissions; moving across volumes behaves differently and should be tested separately.",
+        "QNAP QTS supports Windows ACL permissions for SMB and lists NTFS-style permissions; QNAP also documents different permission behavior for FTP, AFP and File Station when Windows ACL is enabled.",
+        "QNAP's official deletion-restriction FAQ (applicable to QuTS hero) uses Deny on both Delete subfolders and files and Delete (files only) to prevent deletion; it states folder permissions normally apply to subfolders/files by inheritance.",
+        "QNAP QTS permission FAQ describes share-level permission and subfolder/file Windows ACL as separate layers; Windows ACL users require full-control share-level permission for subfolder/file ACL assignment.",
+        "QNAP QTS provides permission-apply options that can propagate changes to files/subfolders or replace existing permissions; owner protection and root-folder write protection are exceptions to the propagation.",
+        "QNAP Windows ACL permission behavior must be tested by protocol: SMB Windows Explorer ACL and NAS-side/FTP/AFP/File Station permission paths are not interchangeable.",
+        "Windows access masks distinguish DELETE, DELETE_CHILD, WRITE_DAC, WRITE_OWNER, FILE_ADD_FILE, FILE_ADD_SUBDIRECTORY, FILE_WRITE_DATA and FILE_APPEND_DATA; broad labels such as Modify conceal these individual rights."
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2460,7 +2478,13 @@
         "Do not interpret Robocopy exit code 1 as the only success code; Microsoft documents 0-7 as no copy failure and >=8 as at least one failure.",
         "Do not treat Robocopy /B or /ZB as an ACL migration option; they bypass access restrictions for reading/copying, not guarantee target ACL semantics.",
         "Verify QNAP Windows ACL support and Advanced Folder Permissions configuration before testing; the two modes affect how permissions are configured and applied across SMB vs FTP/AFP/File Station.",
-        "Test effective access from Windows SMB and any other client protocol separately because QNAP documents different permission effects across protocols."
+        "Test effective access from Windows SMB and any other client protocol separately because QNAP documents different permission effects across protocols.",
+        "Do not assume denying Delete on a file prevents deletion; a user may still delete it through DELETE_CHILD on the parent directory.",
+        "Do not assume denying DELETE_CHILD on the parent prevents deletion; DELETE permission on the file can independently authorize deletion.",
+        "Do not conflate create, write, append, rename, move and delete permissions; test each operation separately.",
+        "Do not assume a moved object always inherits the destination folder ACL; same-volume move/rename can retain the original ACL and inherited ACE state.",
+        "Do not apply QNAP's QuTS hero deletion FAQ as confirmed QTS 5.2 behavior without testing the target QTS version.",
+        "Do not infer QNAP SMB ACL behavior from File Station/FTP/AFP tests; QNAP documents protocol-specific differences."
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2810,7 +2834,17 @@
         "PowerShell Get-Item -Stream * may enumerate default stream and named streams differently on SMB targets; validate exact behavior and errors.",
         "QNAP Windows ACL support's advertised NTFS permissions do not by themselves prove every NTFS security descriptor field (owner, SACL, mandatory labels, resource attributes) is supported.",
         "Effective access tests must account for share-level permissions, user/group memberships, deny precedence, SMB session credential caching and ACL inheritance.",
-        "Exact TS-3030 QTS build and SMB configuration have not been recorded; conclusions remain general QTS guidance pending target details."
+        "Exact TS-3030 QTS build and SMB configuration have not been recorded; conclusions remain general QTS guidance pending target details.",
+        "Exact DELETE and DELETE_CHILD evaluation on QNAP TS-3030 SMB with QTS 5.2 and Windows 11/Server clients remains untested.",
+        "QNAP SMB behavior for rename within a directory, rename across directories, same-share move and cross-share move requires separate tests.",
+        "Whether a cross-share move is implemented as server-side rename or client copy-and-delete depends on client/server path and protocol behavior; verify rather than assume.",
+        "Whether inherited ACEs are recalculated after same-volume SMB move on the exact QNAP firmware remains unverified.",
+        "Whether QNAP honors Windows FILE_ADD_FILE vs FILE_WRITE_DATA and FILE_ADD_SUBDIRECTORY vs FILE_APPEND_DATA masks exactly as NTFS does requires test.",
+        "QNAP share-level permission and file-level Windows ACL combination for a user in multiple groups with explicit deny requires a full effective-access matrix.",
+        "QuTS hero deletion FAQ demonstrates a recommended deny combination but QTS-specific applicability to TS-3030 is not established.",
+        "Behavior when files are open, locked, read-only, hidden, or have child objects during rename/delete remains to be tested.",
+        "Permission propagation/replace options can overwrite existing ACLs; exact scope and behavior must be validated before use on production data.",
+        "NAS local UI permission changes, Windows Explorer ACL changes, HBS restore and Robocopy copy may each alter inheritance differently; end-to-end behavior unverified."
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4169,6 +4203,32 @@
             "QNAPのWindows ACLとAdvanced Folder Permissionsの設定状態を記録し、SMB以外のプロトコルでアクセスする場合は別途実効権限を確認する。",
             "移行試験には許可・拒否・継承・共有ルート権限・異なるユーザー資格情報を含める。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SMB-DELETE-RENAME-MOVE-46",
+          "date": "2026-12-29",
+          "auditType": "QNAP SMBアクセス権の作成・上書き・削除・名前変更・移動監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/en-us/windows/win32/fileio/file-access-rights-constants",
+            "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-deletefile",
+            "https://learn.microsoft.com/en-us/windows/win32/FileIO/file-security-and-access-rights",
+            "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/permissions-on-copying-moving-files",
+            "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/inherited-permissions-not-automatically-update",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-restrict-users-from-deleting-files-and-folders",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-set-up-shared-folders-and-the-permission-on-the-nas-running-qts",
+            "https://www.qnap.com/en/how-to/faq/article/what-is-the-different-between-apply-changes-to-files-and-subfolders-apply-and-replace-all-existing-permissions-of-this-folder-files-and-subfolders"
+          ],
+          "findings": 11,
+          "corrections": 6,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "アクセス試験用ツリーに、ファイルDELETEのみ許可、親DELETE_CHILDのみ許可、両方拒否、明示Deny、継承ACLの各パターンを作る。",
+            "作成・追記・上書き・削除・名前変更・同一共有内移動・別共有移動を個別に実行し、結果とWindowsエラーを記録する。",
+            "移動試験では移動前後のOwner、SDDL、継承フラグを比較し、移動先ACLへの継承更新を自動で仮定しない。",
+            "QNAPのWindows ACL/共有権限設定とクライアント資格情報を記録し、SMB接続を再確立した状態でユーザー別に試験する。",
+            "本番データに対する一括権限置換・伝播は避け、検証用共有フォルダーで範囲と例外を確認する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4307,7 +4367,12 @@
         "icacls /saveはDACL保存用の補助記録として使い、所有者・SACLの検証には代用しない。",
         "Robocopy終了コードは0～7と8以上を区別し、ログ・ファイルハッシュ・属性差分を併せて確認する。",
         "QNAPのWindows ACLとAdvanced Folder Permissionsの設定状態を記録し、SMB以外のプロトコルでアクセスする場合は別途実効権限を確認する。",
-        "移行試験には許可・拒否・継承・共有ルート権限・異なるユーザー資格情報を含める。"
+        "移行試験には許可・拒否・継承・共有ルート権限・異なるユーザー資格情報を含める。",
+        "アクセス試験用ツリーに、ファイルDELETEのみ許可、親DELETE_CHILDのみ許可、両方拒否、明示Deny、継承ACLの各パターンを作る。",
+        "作成・追記・上書き・削除・名前変更・同一共有内移動・別共有移動を個別に実行し、結果とWindowsエラーを記録する。",
+        "移動試験では移動前後のOwner、SDDL、継承フラグを比較し、移動先ACLへの継承更新を自動で仮定しない。",
+        "QNAPのWindows ACL/共有権限設定とクライアント資格情報を記録し、SMB接続を再確立した状態でユーザー別に試験する。",
+        "本番データに対する一括権限置換・伝播は避け、検証用共有フォルダーで範囲と例外を確認する。"
       ]
     }
   ],
