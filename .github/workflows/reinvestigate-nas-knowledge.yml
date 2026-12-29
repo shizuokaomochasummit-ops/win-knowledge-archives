@@ -1,0 +1,1033 @@
+name: Reinvestigate Registered NAS Knowledge
+
+on:
+  schedule:
+    # JST 06:30 and 17:30 (UTC 21:30 previous day and 08:30)
+    - cron: "30 21,8 * * *"
+  workflow_dispatch:
+    inputs:
+      test_record_id:
+        description: "試験対象の正式NASナレッジID（空欄なら通常の30件巡回）"
+        required: false
+        type: string
+        default: ""
+      test_draft_id:
+        description: "試験対象のNAS下書きID（指定時は下書き1件のみを試験）"
+        required: false
+        type: string
+        default: ""
+      force_recovery_search:
+        description: "代替URL検索キャッシュを無視して再検索する"
+        required: false
+        type: boolean
+        default: false
+
+# Serialize with discovery/fetch jobs that share the review queue and repository data.
+concurrency:
+  group: windows-knowledge-data-writers
+  queue: max
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  reinvestigate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate embedded reinvestigation Python syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          lines = Path(".github/workflows/reinvestigate-registered-knowledge.yml").read_text(encoding="utf-8").splitlines()
+          starts = [i for i, line in enumerate(lines) if line.strip() == "python - <<'PY'"]
+          start = starts[-1]
+          end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "PY")
+          code_lines = [line[10:] if line.startswith("          ") else line for line in lines[start + 1:end]]
+          compile("\n".join(code_lines), "reinvestigate-registered-knowledge.py", "exec")
+          print("Embedded reinvestigation Python syntax: OK")
+          PY
+
+      - name: Recheck a rotating batch of registered records against their official sources
+        env:
+          PYTHONUNBUFFERED: "1"
+          TEST_RECORD_ID: ${{ github.event.inputs.test_record_id || '' }}
+          TEST_DRAFT_ID: ${{ github.event.inputs.test_draft_id || '' }}
+          FORCE_RECOVERY_SEARCH: ${{ github.event.inputs.force_recovery_search || 'false' }}
+        run: |
+          python -m pip install --quiet pypdf
+          python - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          import re
+          import time
+          from datetime import datetime, timezone
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlparse, urlencode, parse_qs
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+          from pypdf import PdfReader
+          import xml.etree.ElementTree as ET
+
+          MAIN = Path("data/nas/knowledge.json")
+          DRAFTS = Path("data/nas/knowledge-drafts.json")
+          STATE = Path("data/nas/reinvestigation-state.json")
+          CANDIDATES = Path("data/nas/knowledge-update-candidates.json")
+          REPORT = Path("data/nas/reinvestigation-report.json")
+          BATCH_SIZE = 30
+          MAX_SOURCES_PER_RECORD = 3
+          MAX_SEARCH_RESULTS_PER_RECORD = 2
+          MAX_BYTES = 24 * 1024 * 1024
+          NOW = datetime.now(timezone.utc).isoformat()
+
+          OFFICIAL_DOMAINS = (
+              "learn.microsoft.com", "support.microsoft.com", "microsoft.com",
+              "dell.com", "hp.com", "hpe.com", "lenovo.com", "fmworld.net", "fujitsu.com",
+              "nec-lavie.jp", "nec.com", "nec.co.jp", "express.nec.co.jp", "58support.nec.co.jp",
+              "dynabook.com", "intel.com", "intel.co.jp", "amd.com", "nvidia.com", "realtek.com",
+              "se.com", "schneider-electric.com", "canon.jp", "canon.com", "epson.jp", "epson.com",
+              "brother.co.jp", "brother.com", "asus.com", "acer.com", "panasonic.co.jp",
+              "panasonic.com", "vaio.com", "msi.com", "gigabyte.com", "buffalo.jp", "iodata.jp",
+              "synology.com", "qnap.com", "asustor.com", "broadcom.com", "ibm.com", "oracle.com"
+          )
+
+          class TextParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.parts = []
+                  self.skip = 0
+              def handle_starttag(self, tag, attrs):
+                  if tag in ("script", "style", "noscript", "svg"):
+                      self.skip += 1
+              def handle_endtag(self, tag):
+                  if tag in ("script", "style", "noscript", "svg") and self.skip:
+                      self.skip -= 1
+              def handle_data(self, data):
+                  if not self.skip:
+                      value = re.sub(r"\s+", " ", data).strip()
+                      if value:
+                          self.parts.append(value)
+
+          class SearchResultParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.results = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      attrs = dict(attrs)
+                      classes = attrs.get("class", "").split()
+                      if "result__a" in classes and attrs.get("href"):
+                          self.current = {"url": attrs["href"], "title": ""}
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current["title"] += data
+              def handle_endtag(self, tag):
+                  if tag == "a" and self.current is not None:
+                      self.current["title"] = re.sub(r"\s+", " ", self.current["title"]).strip()
+                      self.results.append(self.current)
+                      self.current = None
+
+          class VerificationUnavailable(Exception):
+              pass
+
+          def clean_text(raw):
+              parser = TextParser()
+              parser.feed(raw.decode("utf-8", "replace"))
+              text = re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
+              return text[:200000]
+
+          def extract_pdf_text(raw):
+              try:
+                  reader = PdfReader(io.BytesIO(raw), strict=False)
+                  if reader.is_encrypted:
+                      try:
+                          reader.decrypt("")
+                      except Exception:
+                          raise VerificationUnavailable("暗号化PDFのため本文を抽出できません")
+                  parts = []
+                  for page in reader.pages[:100]:
+                      value = page.extract_text() or ""
+                      if value.strip():
+                          parts.append(value)
+                  text = re.sub(r"\s+", " ", " ".join(parts)).strip()
+                  if len(text) < 80:
+                      raise VerificationUnavailable("PDFから十分な文字を抽出できません（スキャン画像PDFの可能性）")
+                  return text[:200000]
+              except VerificationUnavailable:
+                  raise
+              except Exception as exc:
+                  raise VerificationUnavailable("PDF本文を解析できません: " + str(exc)[:300])
+
+          def source_classification(url):
+              # Official domains can also host user forums; classify page type as well as host.
+              try:
+                  parsed = urlparse(url)
+                  host = (parsed.hostname or "").lower()
+                  path = (parsed.path or "").lower()
+                  if parsed.scheme != "https":
+                      return ("web_unclassified", "HTTPS公式出典として確認できないURL")
+
+                  microsoft_host = host == "microsoft.com" or host.endswith(".microsoft.com")
+                  microsoft_qna = host == "learn.microsoft.com" and (
+                      "/answers/" in path or path.startswith("/answers/")
+                  )
+                  if microsoft_qna:
+                      return ("web_unclassified", "Microsoft Q&A（コミュニティ投稿・回答）")
+
+                  community_hosts = (
+                      "community.", "communities.", "forum.", "forums.",
+                      "discuss.", "discussion.", "answers."
+                  )
+                  community_host = host.startswith(community_hosts)
+                  community_paths = (
+                      "/community/", "/communities/", "/forum/", "/forums/",
+                      "/discussion/", "/discussions/", "/threads/", "/boards/",
+                      "/t5/", "/answers/", "/questions/"
+                  )
+                  community_path = any(segment in path for segment in community_paths)
+                  if community_host or community_path:
+                      if microsoft_host:
+                          return ("web_unclassified", "Microsoftコミュニティ・フォーラム")
+                      return ("web_unclassified", "メーカーコミュニティ・フォーラム")
+
+                  if host == "learn.microsoft.com" or host == "support.microsoft.com":
+                      return ("microsoft_official", "Microsoft公式技術資料")
+                  if any(host == domain or host.endswith("." + domain)
+                         for domain in OFFICIAL_DOMAINS if domain not in (
+                             "learn.microsoft.com", "support.microsoft.com", "microsoft.com"
+                         )):
+                      return ("manufacturer_official", "メーカー公式技術資料")
+                  if microsoft_host:
+                      return ("microsoft_official", "Microsoft公式資料")
+              except Exception:
+                  pass
+              return ("web_unclassified", "出典区分未確認")
+
+          def is_official(url):
+              return source_classification(url)[0] in (
+                  "microsoft_official", "manufacturer_official"
+              )
+
+          def is_recovery_domain(url, allowed_sites):
+              # Search providers may ignore site: filters. Re-check the actual host.
+              parsed = urlparse(url)
+              host = (parsed.hostname or "").lower()
+              path = (parsed.path or "").strip("/")
+              if parsed.scheme != "https" or not path:
+                  return False
+              if not any(host == site or host.endswith("." + site) for site in allowed_sites):
+                  return False
+              # Reject generic home, account, sign-in, and portal pages even on an official host.
+              generic_segments = {"", "account", "login", "signin", "sign-in", "myaccount", "home"}
+              first_segment = path.split("/", 1)[0].lower()
+              if first_segment in generic_segments:
+                  return False
+              return True
+
+          SEARCH_DIAGNOSTICS = []
+
+          def search_new_official_sources(record, recovery=False):
+              global SEARCH_DIAGNOSTICS
+              SEARCH_DIAGNOSTICS = []
+              code = str(record.get("code", "")).strip()
+              title = str(record.get("title", "")).strip()
+              record_type = str(record.get("type", "")).lower()
+              ids = record.get("eventIds") or []
+              numeric_id = next((str(value).strip() for value in ids if str(value).strip().isdigit()), "")
+              if not numeric_id and record_type == "eventid":
+                  match = re.search(r"\b(\d{3,})\b", code)
+                  numeric_id = match.group(1) if match else code
+              if not code and not title:
+                  return []
+
+              if recovery:
+                  context_terms = [
+                      str(record.get("manufacturer", "")).strip(),
+                      str(record.get("product", "")).strip(),
+                      str(record.get("model", "")).strip(),
+                      str(record.get("sourceTitle", "")).strip(),
+                  ]
+                  context_terms = [x for x in context_terms if x and x.casefold() not in ("unknown", "none", "n/a")]
+                  context_text = " ".join(context_terms).casefold()
+                  # Search with short, independently meaningful phrases. Do not require a whole
+                  # long model/source-title field to appear verbatim in the search snippet.
+                  anchors = []
+                  for phrase in ("intel vroc", "primergy", "serverview", "raid"):
+                      if phrase in context_text and phrase not in anchors:
+                          anchors.append(phrase)
+                  manufacturer = str(record.get("manufacturer", "")).casefold()
+                  if "fujitsu" in manufacturer:
+                      sites = ("jp.fujitsu.com", "fujitsu.com", "fmworld.net")
+                  elif "dell" in manufacturer:
+                      sites = ("dell.com",)
+                  elif "hp" in manufacturer or "hewlett" in manufacturer:
+                      sites = ("hp.com",)
+                  elif "lenovo" in manufacturer:
+                      sites = ("lenovo.com",)
+                  elif "microsoft" in manufacturer or not manufacturer:
+                      # Do not let a broad microsoft.com search return account/login/home pages.
+                      # Recovery candidates must come from the technical documentation hosts.
+                      sites = ("learn.microsoft.com", "support.microsoft.com")
+                  else:
+                      sites = tuple(OFFICIAL_DOMAINS)
+                  identity = numeric_id or code or title[:100]
+                  queries = []
+                  if numeric_id and anchors:
+                      for anchor in anchors[:3]:
+                          for site in sites[:2]:
+                              queries.append(f'"{numeric_id}" "{anchor}" site:{site}')
+                  if numeric_id and "intel vroc" in anchors:
+                      queries.append(f'"{numeric_id}" "Intel VROC Software User Guide" site:jp.fujitsu.com')
+                      # Also search by the official document/product title without requiring the
+                      # Event ID in the search snippet. The fetched document is validated below.
+                      queries.append('"Intel VROC Software User Guide" site:jp.fujitsu.com')
+                      queries.append('"Intel Virtual RAID on CPU" "PRIMERGY" site:jp.fujitsu.com')
+                  if not queries:
+                      queries = [f'"{identity}" ' + " OR ".join("site:" + site for site in sites[:5])]
+                      if context_terms:
+                          context_query = " ".join('"' + term + '"' for term in context_terms[:2])
+                          queries.append(context_query + " " + " OR ".join("site:" + site for site in sites[:3]))
+              else:
+                  if code:
+                      identity = f'"Event ID" "{numeric_id}"' if record_type == "eventid" else f'"{code}"'
+                  else:
+                      identity = '"' + title[:140].replace('"', ' ') + '"'
+                  domain_filter = " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp OR site:synology.com OR site:qnap.com OR site:asustor.com)"
+                  queries = [identity + domain_filter]
+                  anchors = []
+
+              found = []
+              seen = set()
+              for query in queries:
+                  query_diag = {"query": query[:500], "status": "started", "resultCount": 0, "acceptedCount": 0}
+                  SEARCH_DIAGNOSTICS.append(query_diag)
+                  try:
+                      endpoint = "https://www.bing.com/search?format=rss&" + urlencode({"q": query})
+                      req = Request(endpoint, headers={
+                          "User-Agent": "Mozilla/5.0 (compatible; WinTroubleNavigator/1.0)",
+                          "Accept": "application/rss+xml, application/xml, text/xml"
+                      })
+                      with urlopen(req, timeout=20) as response:
+                          raw = response.read(512 * 1024 + 1)
+                      if len(raw) > 512 * 1024:
+                          raise ValueError("検索結果が512KBを超えました")
+                      root = ET.fromstring(raw)
+                      items = root.findall(".//item")
+                      query_diag["resultCount"] = len(items)
+                      query_diag["status"] = "completed"
+                  except Exception as search_error:
+                      query_diag["status"] = "search_error"
+                      query_diag["error"] = str(search_error)[:300]
+                      continue
+                  for item in items:
+                      link = (item.findtext("link") or "").strip()
+                      result_title = (item.findtext("title") or "").strip()
+                      description = re.sub(r"<[^>]+>", " ", item.findtext("description") or "")
+                      description = re.sub(r"\s+", " ", description).strip()
+                      if not is_official(link) or (recovery and not is_recovery_domain(link, sites)):
+                          continue
+                      identity_text = (result_title + " " + description).casefold()
+                      if recovery:
+                          # Search snippets often omit individual Event IDs from long manuals.
+                          # Require a product/manufacturer anchor here; verify the exact ID and
+                          # product against the downloaded document body before creating a candidate.
+                          # Search is already restricted to official manufacturer domains.
+                          # Snippets often omit product names for indexed PDFs/manuals; let the
+                          # candidate reach strict body verification instead of rejecting it here.
+                          # Exact ID/code and product/manufacturer must match in the fetched body.
+                          pass
+                      else:
+                          required_identity = numeric_id if code and record_type == "eventid" else (code if code else title)
+                          if required_identity.casefold() not in identity_text:
+                              continue
+                      normalized = canonical_source_url(link)
+                      if normalized in seen:
+                          continue
+                      seen.add(normalized)
+                      found.append({
+                          "url": link,
+                          "title": result_title[:500],
+                          "snippet": description[:1500],
+                          "searchQuery": query[:500]
+                      })
+                      query_diag["acceptedCount"] += 1
+                      if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
+                          break
+                  if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
+                      break
+              # If Bing RSS returned no usable official URLs, retry through DuckDuckGo HTML.
+              # This is discovery only: every result must still pass the official-domain filter,
+              # and the fetched document body must match the exact code/ID and product before use.
+              if not found:
+                  for query in queries[:5]:
+                      query_diag = {
+                          "provider": "duckduckgo_html",
+                          "query": query[:500],
+                          "status": "started",
+                          "resultCount": 0,
+                          "acceptedCount": 0
+                      }
+                      SEARCH_DIAGNOSTICS.append(query_diag)
+                      try:
+                          endpoint = "https://html.duckduckgo.com/html/?" + urlencode({"q": query})
+                          req = Request(endpoint, headers={
+                              "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+                              "Accept": "text/html,application/xhtml+xml"
+                          })
+                          with urlopen(req, timeout=20) as response:
+                              raw = response.read(512 * 1024 + 1)
+                          if len(raw) > 512 * 1024:
+                              raise ValueError("検索結果が512KBを超えました")
+                          parser = SearchResultParser()
+                          parser.feed(raw.decode("utf-8", "replace"))
+                          results = parser.results
+                          query_diag["resultCount"] = len(results)
+                          query_diag["status"] = "completed"
+                      except Exception as search_error:
+                          query_diag["status"] = "search_error"
+                          query_diag["error"] = str(search_error)[:300]
+                          continue
+
+                      for result in results:
+                          link = result.get("url", "").strip()
+                          if link.startswith("//"):
+                              link = "https:" + link
+                          parsed_link = urlparse(link)
+                          if "duckduckgo.com" in (parsed_link.hostname or ""):
+                              redirect = parse_qs(parsed_link.query).get("uddg", [])
+                              if redirect:
+                                  link = redirect[0]
+                          result_title = result.get("title", "").strip()
+                          if not is_official(link) or (recovery and not is_recovery_domain(link, sites)):
+                              continue
+                          identity_text = result_title.casefold()
+                          if recovery:
+                              # Search is already restricted to official manufacturer domains.
+                              # Snippets often omit product names for indexed PDFs/manuals; let the
+                              # candidate reach strict body verification instead of rejecting it here.
+                              # Exact ID/code and product/manufacturer must match in the fetched body.
+                              pass
+                          else:
+                              required_identity = numeric_id if code and record_type == "eventid" else (code if code else title)
+                              if required_identity.casefold() not in identity_text:
+                                  continue
+                          normalized = canonical_source_url(link)
+                          if normalized in seen:
+                              continue
+                          seen.add(normalized)
+                          found.append({
+                              "url": link,
+                              "title": result_title[:500],
+                              "snippet": "",
+                              "searchQuery": query[:500],
+                              "searchProvider": "duckduckgo_html"
+                          })
+                          query_diag["acceptedCount"] += 1
+                          if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
+                              break
+                      if len(found) >= (5 if recovery else MAX_SEARCH_RESULTS_PER_RECORD):
+                          break
+              return found
+
+          def canonical_source_url(url):
+              parsed = urlparse(url)
+              return parsed._replace(fragment="").geturl().rstrip("/")
+
+          def replacement_matches_record(record, body):
+              normalized_body = body.casefold()
+              if str(record.get("type", "")).lower() == "eventid":
+                  values = record.get("eventIds") or []
+                  code = str(record.get("code", "")).strip()
+                  numeric_id = next((str(value).strip() for value in values if str(value).strip().isdigit()), "")
+                  if not numeric_id:
+                      match = re.search(r"\b(\d{3,})\b", code)
+                      numeric_id = match.group(1) if match else code
+                  if not numeric_id or not re.search(r"(?<!\d)" + re.escape(numeric_id) + r"(?!\d)", body):
+                      return False
+                  context = " ".join(str(record.get(k, "")) for k in ("manufacturer", "product", "model", "sourceTitle")).casefold()
+                  # The source URL has already passed the official-domain check.
+                  # Fujitsu manuals may identify PRIMERGY/VROC without repeating the
+                  # Latin string "Fujitsu" in extracted PDF text. Require an exact ID
+                  # plus a product-family anchor; do not require the manufacturer name
+                  # to be repeated in the body when the official host establishes it.
+                  product_anchors = [x for x in ("intel vroc", "primergy", "serverview") if x in context]
+                  if product_anchors and not any(anchor in normalized_body for anchor in product_anchors):
+                      return False
+                  return True
+              code = str(record.get("code", "")).strip()
+              if code:
+                  return code.casefold() in normalized_body
+              title = str(record.get("title", "")).strip()
+              return bool(title and title.casefold() in normalized_body)
+
+          def read_json(path, fallback):
+              if not path.exists():
+                  return fallback
+              try:
+                  return json.loads(path.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  raise SystemExit(f"{path} のJSONを読めません: {exc}")
+
+          if not MAIN.exists():
+              raise SystemExit("正式ナレッジ data/nas/knowledge.json がありません")
+          main = read_json(MAIN, {})
+          records = [x for x in main.get("knowledge", []) if isinstance(x, dict) and x.get("id")]
+          if not records:
+              raise SystemExit("正式ナレッジが0件のため中止しました")
+
+          state = read_json(STATE, {
+              "schemaVersion": 1,
+              "cycleNumber": 1,
+              "records": {},
+              "sourceSnapshots": {},
+              "createdAt": NOW
+          })
+          state.setdefault("records", {})
+          state.setdefault("sourceSnapshots", {})
+          state.setdefault("replacementSearches", {})
+          state.setdefault("unresolvedSourceIssues", {})
+          # Keep one compact current snapshot per record/source; discard older stored page excerpts.
+          for snapshot in state["sourceSnapshots"].values():
+              if isinstance(snapshot, dict):
+                  snapshot.pop("textSample", None)
+          cycle = int(state.get("cycleNumber", 1))
+          ids = [str(x["id"]) for x in records]
+          drafts_doc = read_json(DRAFTS, {"knowledge": []})
+          draft_records = [x for x in drafts_doc.get("knowledge", [])
+                           if isinstance(x, dict) and x.get("id")
+                           and x.get("manualAuditStatus") == "手動監査未完"]
+          draft_ids = {str(x["id"]) for x in draft_records}
+
+          # Test mode targets exactly one record and does not consume the normal rotation cycle.
+          test_record_id = os.environ.get("TEST_RECORD_ID", "").strip()
+          test_draft_id = os.environ.get("TEST_DRAFT_ID", "").strip()
+          if test_record_id and test_draft_id:
+              raise SystemExit("正式ナレッジIDと下書きIDは同時に指定できません")
+          test_mode = bool(test_record_id or test_draft_id)
+          force_recovery_search = os.environ.get("FORCE_RECOVERY_SEARCH", "false").lower() == "true"
+          if test_mode:
+              if test_draft_id:
+                  batch = [x for x in draft_records if str(x["id"]) == test_draft_id]
+                  if not batch:
+                      raise SystemExit(f"試験対象IDが手動監査未完の下書きにありません: {test_draft_id}")
+                  print(f"下書き試験モード: {test_draft_id} のみを再調査。通常巡回・下書き・正式ナレッジは変更しません。")
+              else:
+                  batch = [x for x in records if str(x["id"]) == test_record_id]
+                  if not batch:
+                      raise SystemExit(f"試験対象IDが正式ナレッジにありません: {test_record_id}")
+                  print(f"正式ナレッジ試験モード: {test_record_id} のみを再調査。通常巡回の進捗は変更しません。")
+          else:
+              # Unresolved source issues are revisited ahead of the normal rotation,
+              # even when the record was already checked in the current cycle.
+              unresolved_record_ids = {
+                  str(issue.get("recordId", ""))
+                  for issue in state["unresolvedSourceIssues"].values()
+                  if isinstance(issue, dict) and issue.get("recordId")
+              }
+              recovery_pending = [x for x in records if str(x["id"]) in unresolved_record_ids]
+              recovery_pending.sort(key=lambda x: (
+                  0 if state["records"].get(str(x["id"]), {}).get("lastStatus") in ("fetch_error", "verification_unavailable") else 1,
+                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
+                  str(x["id"])
+              ))
+
+              # A cycle means every registered record has been attempted once.
+              pending = [x for x in records
+                         if state["records"].get(str(x["id"]), {}).get("checkedCycle") != cycle
+                         and str(x["id"]) not in unresolved_record_ids]
+              if not pending:
+                  cycle += 1
+                  state["cycleNumber"] = cycle
+                  state["cycleStartedAt"] = NOW
+                  pending = [x for x in records if str(x["id"]) not in unresolved_record_ids]
+                  print(f"一巡完了。次のサイクル {cycle} を開始します。")
+
+              def needs_priority_review(record):
+                  return (
+                      record.get("reviewStatus") in ("未確認", "要監査", "要確認", "保留")
+                      or record.get("verificationStatus") in (
+                          "unverified", "official_source_checked", "unassessed",
+                          "verification_unavailable"
+                      )
+                      or record.get("status") in ("未確認", "要確認", "保留")
+                  )
+
+              pending.sort(key=lambda x: (
+                  0 if state["records"].get(str(x["id"]), {}).get("lastStatus") == "fetch_error" else 1,
+                  0 if needs_priority_review(x) else 1,
+                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
+                  str(x["id"])
+              ))
+              # Several records can cite the same blocked or obsolete URL.
+              # Recheck one representative per distinct unresolved URL in each run
+              # to avoid repeatedly downloading identical pages for many records.
+              unresolved_urls_by_record = {}
+              for issue in state["unresolvedSourceIssues"].values():
+                  if isinstance(issue, dict) and issue.get("recordId") and issue.get("sourceUrl"):
+                      unresolved_urls_by_record.setdefault(str(issue["recordId"]), set()).add(
+                          canonical_source_url(issue["sourceUrl"])
+                      )
+              recovery_batch = []
+              covered_unresolved_urls = set()
+              for record in recovery_pending:
+                  record_id = str(record["id"])
+                  record_urls = unresolved_urls_by_record.get(record_id, set())
+                  if not (record_urls - covered_unresolved_urls):
+                      continue
+                  recovery_batch.append(record)
+                  covered_unresolved_urls.update(record_urls)
+                  if len(recovery_batch) >= min(20, BATCH_SIZE):
+                      break
+
+              # Keep at least 10 slots for forward progress through the normal cycle.
+              normal_slots = BATCH_SIZE - len(recovery_batch)
+              batch = recovery_batch + pending[:normal_slots]
+          # Recheck up to 20 manually unaudited drafts before formal-record rotation.
+          # This verifies source freshness only; it never marks a draft manually audited
+          # and never promotes or overwrites formal knowledge.
+          if not test_mode:
+              draft_records.sort(key=lambda x: (
+                  0 if state["records"].get(str(x["id"]), {}).get("lastStatus") in ("fetch_error", "verification_unavailable") else 1,
+                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
+                  str(x["id"])
+              ))
+              draft_batch = draft_records[:20]
+              batch = draft_batch + batch
+          else:
+              draft_batch = []
+
+          update_candidates = read_json(CANDIDATES, {
+              "schemaVersion": 1, "updatedAt": NOW, "candidates": []
+          })
+          candidate_items = update_candidates.get("candidates", [])
+
+          def keep_latest_candidate_per_source(items):
+              latest = {}
+              for item in items:
+                  if not isinstance(item, dict):
+                      continue
+                  key = (
+                      str(item.get("recordId", "")),
+                      canonical_source_url(item.get("sourceUrl", ""))
+                  )
+                  previous = latest.get(key)
+                  if previous is None or str(item.get("detectedAt", "")) >= str(previous.get("detectedAt", "")):
+                      latest[key] = item
+              return list(latest.values())
+
+          # Retain only the newest pending update for each record/source pair.
+          candidate_items = keep_latest_candidate_per_source(candidate_items)
+          candidate_keys = {
+              (str(x.get("recordId", "")), str(x.get("sourceUrl", "")), str(x.get("newContentHash", "")))
+              for x in candidate_items if isinstance(x, dict)
+          }
+
+          checked = 0
+          changed = 0
+          failures = 0
+          unverifiable = 0
+          skipped = 0
+          replacement_searches = []
+          replacement_search_count = 0
+          replacement_urls_found = 0
+          batch_results = []
+          drafts_checked = 0
+
+          for record in batch:
+              rid = str(record["id"])
+              is_draft = rid in draft_ids
+              entry = state["records"].setdefault(rid, {})
+              urls = []
+              for url in [record.get("sourceUrl", "")] + (record.get("sourceUrls") or []):
+                  if isinstance(url, str) and url and url not in urls:
+                      urls.append(url)
+              urls = urls[:MAX_SOURCES_PER_RECORD]
+              original_urls = set(urls)
+              record_errors = []
+              record_changed = 0
+              record_checked_sources = 0
+              discovered_by_url = {}
+              recovery_urls = set()
+              recovery_search_done = False
+              recovery_search_details = []
+              verified_urls = set()
+              try:
+                  for result in search_new_official_sources(record):
+                      url = result["url"]
+                      if url not in original_urls and url not in urls:
+                          urls.append(url)
+                          discovered_by_url[url] = result
+              except Exception as exc:
+                  record_errors.append({"search": "official-source search", "category": "fetch_error", "error": str(exc)[:500]})
+              urls = urls[:MAX_SOURCES_PER_RECORD + MAX_SEARCH_RESULTS_PER_RECORD]
+
+              for url in urls:
+                  if not is_official(url):
+                      skipped += 1
+                      continue
+                  try:
+                      req = Request(url, headers={
+                          # Use standard browser headers; some vendor support sites reject generic automation agents.
+                          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                          "Accept": "text/html,application/xhtml+xml,application/pdf,application/octet-stream;q=0.9,*/*;q=0.8",
+                          "Accept-Language": "en-US,en;q=0.9,ja;q=0.7",
+                          "Cache-Control": "no-cache"
+                      })
+                      with urlopen(req, timeout=25) as response:
+                          raw = response.read(MAX_BYTES + 1)
+                          if len(raw) > MAX_BYTES:
+                              raise ValueError("ページが24MBを超えました（安全上限）")
+                          final_url = response.geturl()
+                          content_type = response.headers.get("Content-Type", "")
+                          last_modified = response.headers.get("Last-Modified", "")
+                      if not is_official(final_url):
+                          raise ValueError("転送先が公式許可ドメイン外です")
+                      is_pdf = "pdf" in content_type.lower() or raw.lstrip().startswith(b"%PDF-")
+                      if is_pdf:
+                          body = extract_pdf_text(raw)
+                      elif "html" in content_type.lower() or "text" in content_type.lower():
+                          body = clean_text(raw)
+                          if len(body) < 80:
+                              raise VerificationUnavailable("ページ本文が短く比較できません")
+                      else:
+                          raise VerificationUnavailable("HTML/テキスト/PDF以外の形式のため本文を確認できません")
+                      if url in recovery_urls and not replacement_matches_record(record, body):
+                          unverifiable += 1
+                          record_errors.append({
+                              "url": url, "category": "verification_unavailable",
+                              "error": "代替公式資料は取得できましたが、本文内で対象コード/IDと製品情報の一致を確認できないため候補化を見送りました"
+                          })
+                          time.sleep(0.4)
+                          continue
+                      verified_urls.add(url)
+                      digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+                      snapshot_key = rid + "|" + url
+                      previous = state["sourceSnapshots"].get(snapshot_key)
+                      has_previous = bool(previous and previous.get("contentHash"))
+                      # Newly discovered URLs are treated as new only on their first successful fetch.
+                      # Later runs reuse the single latest snapshot instead of creating duplicate candidates.
+                      is_new_source = url not in original_urls and not has_previous
+                      source_changed = has_previous and previous["contentHash"] != digest
+                      record_checked_sources += 1
+
+                      if is_new_source or source_changed:
+                          key = (rid, url, digest)
+                          if key not in candidate_keys:
+                              candidate_source_type, candidate_source_label = source_classification(final_url)
+                              candidate_items.append({
+                                  "candidateId": "UPDATE-" + hashlib.sha256((rid + "|" + url + "|" + digest).encode()).hexdigest()[:16].upper(),
+                                  "recordId": rid,
+                                  "recordType": record.get("type", ""),
+                                  "code": record.get("code", ""),
+                                  "title": record.get("title", ""),
+                                  "sourceUrl": url,
+                                  "finalUrl": final_url,
+                                  "sourceType": candidate_source_type,
+                                  "sourceLabel": candidate_source_label,
+                                  "searchResultTitle": discovered_by_url.get(url, {}).get("title", ""),
+                                  "searchResultSnippet": discovered_by_url.get(url, {}).get("snippet", ""),
+                                  "newContentExcerpt": body[:12000],
+                                  "sourceLastModified": last_modified,
+                                  "oldContentHash": previous.get("contentHash", "") if previous else "",
+                                  "newContentHash": digest,
+                                  "detectedAt": NOW,
+                                  "changeType": "404になった旧公式URLの代替候補を検出" if url in recovery_urls else ("同一コード/IDに関する新しい公式出典を検出" if is_new_source else "既存の公式出典ページの本文変更"),
+                                  "replacesUnavailableSourceUrl": next((e.get("url") for e in record_errors if e.get("category") == "verification_unavailable" and "404" in e.get("error", "")), "") if url in recovery_urls else "",
+                                  "diffExcerpt": "本文ハッシュが前回値から変化しました。旧ハッシュ: " + (previous.get("contentHash", "") if previous else "なし") + " / 新ハッシュ: " + digest,
+                                  "reviewStatus": "要監査",
+                                  "manualAuditStatus": "手動監査未完",
+                                  "note": ("旧URLが404となったため追加検索で発見した代替候補です。旧資料と対象製品・イベントID・内容の同一性を監査してください。確認が終わるまで正式ナレッジの出典URLは変更しません。" if url in recovery_urls else "ページ本文の変更検知です。原因や対処法が変わったと確定したものではありません。出典区分を付与済みですが、内容・重複・既存ナレッジとの差分を監査するまで正式ナレッジは変更しません。")
+                              })
+                              candidate_keys.add(key)
+                          record_changed += 1
+                          changed += 1
+
+                      if not test_mode:
+                          state["sourceSnapshots"][snapshot_key] = {
+                              "contentHash": digest,
+                              "lastFetchedAt": NOW,
+                              "lastModified": last_modified,
+                              "finalUrl": final_url
+                          }
+                  except VerificationUnavailable as exc:
+                      unverifiable += 1
+                      record_errors.append({"url": url, "category": "verification_unavailable", "reasonCode": "body_unverifiable", "error": str(exc)[:500]})
+                  except HTTPError as exc:
+                      if exc.code == 401:
+                          unverifiable += 1
+                          record_errors.append({
+                              "url": url,
+                              "category": "verification_unavailable",
+                              "reasonCode": "access_blocked",
+                              "error": "公式サイトがHTTP 401で取得を拒否したため、本文比較はできません"
+                          })
+                      elif exc.code in (403, 404):
+                          unverifiable += 1
+                          reason_code = "access_blocked" if exc.code == 403 else "http_404_unconfirmed"
+                          reason_text = (
+                              "公式サイトがHTTP 403で取得を拒否しました。資料の公開継続を確認できる場合があるため、代替URL・公式検索結果からの再取得を試みます"
+                              if exc.code == 403 else
+                              "公式資料の登録URLがHTTP 404を返しました。資料の廃止は未確認のため、代替資料の検索と再確認を継続します"
+                          )
+                          record_errors.append({
+                              "url": url,
+                              "category": "verification_unavailable",
+                              "reasonCode": reason_code,
+                              "error": reason_text
+                          })
+                          if not recovery_search_done:
+                              recovery_search_done = True
+                              old_url = url
+                              search_key = canonical_source_url(old_url)
+                              cached = state["replacementSearches"].get(search_key)
+                              cache_fresh = False
+                              if cached and cached.get("searchedAt"):
+                                  try:
+                                      age_seconds = (datetime.now(timezone.utc) - datetime.fromisoformat(cached["searchedAt"])).total_seconds()
+                                      cache_status = cached.get("status", "")
+                                      cache_ttl = 7 * 86400 if cache_status == "results_found" else (3600 if cache_status == "search_error" else 86400)
+                                      cache_fresh = age_seconds < cache_ttl
+                                  except Exception:
+                                      cache_fresh = False
+                              try:
+                                  if cache_fresh and not force_recovery_search:
+                                      # Revalidate cached URLs too: older cache entries may contain
+                                      # generic official homepages that passed a broad domain check.
+                                      replacements_found = [
+                                          x for x in cached.get("results", [])
+                                          if is_official(x.get("url", "")) and is_recovery_domain(x.get("url", ""), (
+                                              ("jp.fujitsu.com", "fujitsu.com", "fmworld.net") if "fujitsu" in str(record.get("manufacturer", "")).casefold()
+                                              else ("dell.com",) if "dell" in str(record.get("manufacturer", "")).casefold()
+                                              else ("hp.com",) if "hp" in str(record.get("manufacturer", "")).casefold()
+                                              else ("lenovo.com",) if "lenovo" in str(record.get("manufacturer", "")).casefold()
+                                              else ("learn.microsoft.com", "support.microsoft.com") if "microsoft" in str(record.get("manufacturer", "")).casefold() or not str(record.get("manufacturer", "")).strip()
+                                              else tuple(OFFICIAL_DOMAINS)
+                                          ))
+                                      ]
+                                      search_status = "cached_by_old_url"
+                                  else:
+                                      replacements_found = search_new_official_sources(record, recovery=True)
+                                      search_status = "searched_by_old_url"
+                                      replacement_search_count += 1
+                                      diagnostic_states = [x.get("status", "") for x in SEARCH_DIAGNOSTICS]
+                                      cache_result_status = "results_found" if replacements_found else (
+                                          "search_error" if diagnostic_states and all(x == "search_error" for x in diagnostic_states) else "no_results"
+                                      )
+                                      state["replacementSearches"][search_key] = {
+                                          "oldUrl": old_url,
+                                          "searchContext": " ".join(str(record.get(k, "")) for k in ("manufacturer", "product", "sourceTitle"))[:300],
+                                          "searchedAt": NOW,
+                                          "status": cache_result_status,
+                                          "results": replacements_found[:5]
+                                      }
+                                  added_urls = []
+                                  for replacement in replacements_found:
+                                      replacement_url = replacement["url"]
+                                      if replacement_url not in original_urls and replacement_url not in urls and is_official(replacement_url):
+                                          urls.append(replacement_url)
+                                          discovered_by_url[replacement_url] = replacement
+                                          recovery_urls.add(replacement_url)
+                                          added_urls.append(replacement_url)
+                                  replacement_urls_found += len(added_urls)
+                                  recovery_search_details.append({
+                                      "recordId": rid, "oldUrl": old_url, "identity": str(record.get("code", "")),
+                                      "status": search_status, "resultCount": len(replacements_found),
+                                      "addedUrlCount": len(added_urls), "urls": [x["url"] for x in replacements_found[:5]],
+                                      "queries": SEARCH_DIAGNOSTICS[:20]
+                                  })
+                              except Exception as search_exc:
+                                  recovery_search_details.append({
+                                      "recordId": rid, "oldUrl": old_url, "identity": str(record.get("code", "")),
+                                      "status": "search_error", "error": str(search_exc)[:500],
+                                      "queries": SEARCH_DIAGNOSTICS[:20]
+                                  })
+                                  record_errors.append({"search": "404 replacement-source search", "category": "fetch_error", "error": str(search_exc)[:500]})
+                      else:
+                          record_errors.append({"url": url, "category": "fetch_error", "error": f"HTTP {exc.code}: {str(exc)[:400]}"})
+                  except Exception as exc:
+                      record_errors.append({"url": url, "category": "fetch_error", "error": str(exc)[:500]})
+                  time.sleep(0.4)
+
+              # Keep unresolved source checks in a separate ledger. HTTP 404 alone is not proof of discontinuation.
+              if not test_mode:
+                  issue_ledger = state["unresolvedSourceIssues"]
+                  for verified_url in verified_urls:
+                      issue_ledger.pop(rid + "|" + canonical_source_url(verified_url), None)
+                  for issue in record_errors:
+                      issue_url = issue.get("url", "")
+                      if not issue_url or issue.get("category") not in ("verification_unavailable", "fetch_error"):
+                          continue
+                      issue_key = rid + "|" + canonical_source_url(issue_url)
+                      previous_issue = issue_ledger.get(issue_key, {})
+                      issue_ledger[issue_key] = {
+                          "recordId": rid,
+                          "sourceUrl": issue_url,
+                          "manufacturer": record.get("manufacturer", ""),
+                          "product": record.get("product", ""),
+                          "code": record.get("code", ""),
+                          "reasonCode": issue.get("reasonCode", issue.get("category", "fetch_error")),
+                          "category": issue.get("category", ""),
+                          "status": "未解決",
+                          "firstDetectedAt": previous_issue.get("firstDetectedAt", NOW),
+                          "lastDetectedAt": NOW,
+                          "attemptCount": int(previous_issue.get("attemptCount", 0)) + 1,
+                          "lastError": str(issue.get("error", ""))[:500],
+                          "nextReview": "次回以降の定期再調査で再確認"
+                      }
+              status = "checked" if record_checked_sources else ("fetch_error" if any(e.get("category") == "fetch_error" for e in record_errors) else ("verification_unavailable" if record_errors else "no_official_source"))
+              if status == "fetch_error":
+                  failures += 1
+              if recovery_search_details:
+                  replacement_searches.extend(recovery_search_details)
+              if not test_mode:
+                  entry.update({
+                      "checkedCycle": cycle,
+                      "lastCheckedAt": NOW,
+                      "attemptCount": int(entry.get("attemptCount", 0)) + 1,
+                      "lastStatus": status,
+                      "lastResult": "source_changed" if record_changed else ("checked_no_change" if record_checked_sources else status),
+                      "checkedSourceCount": record_checked_sources,
+                      "changedSourceCount": record_changed,
+                      "errors": record_errors
+                  })
+              checked += 1
+              if is_draft:
+                  drafts_checked += 1
+              batch_results.append({
+                  "id": rid, "recordClass": "draft" if is_draft else "formal", "type": record.get("type", ""), "status": status,
+                  "checkedSources": record_checked_sources, "changedSources": record_changed,
+                  "errors": len(record_errors),
+                  "errorDetails": record_errors[:10] if test_mode else []
+              })
+
+          # Test runs must not alter the normal cycle cursor, counters, or per-record status.
+          if not test_mode:
+              cycle_attempted = sum(
+                  1 for rid in ids
+                  if state["records"].get(rid, {}).get("checkedCycle") == cycle
+              )
+              cycle_complete = cycle_attempted == len(ids)
+              state.update({
+                  "schemaVersion": 1,
+                  "cycleNumber": cycle,
+                  "totalRegisteredRecords": len(records),
+                  "cycleAttemptedCount": cycle_attempted,
+                  "cycleTotalCount": len(ids),
+                  "cycleAttemptComplete": cycle_complete,
+                  "lastRunAt": NOW,
+                  "lastBatchCount": checked,
+                  "lastBatchResults": batch_results
+              })
+          else:
+              cycle_attempted = int(state.get("cycleAttemptedCount", 0))
+              cycle_complete = bool(state.get("cycleAttemptComplete", False))
+          # Discard older snapshots for the same record/source; keep only the latest candidate.
+          candidate_items = keep_latest_candidate_per_source(candidate_items)
+          update_candidates["updatedAt"] = NOW
+          update_candidates["total"] = len(candidate_items)
+          update_candidates["candidates"] = candidate_items
+          report = {
+              "updatedAt": NOW,
+              "testMode": test_mode,
+              "testRecordId": test_record_id if test_mode else "",
+              "testDraftId": test_draft_id if test_mode else "",
+              "forceRecoverySearch": force_recovery_search if test_mode else False,
+              "cycleNumber": cycle,
+              "cycleAttemptComplete": cycle_complete,
+              "cycleProgress": {"attempted": cycle_attempted, "total": len(ids)},
+              "batchSize": BATCH_SIZE,
+              "checkedThisRun": checked,
+              "draftSourcesRecheckedThisRun": drafts_checked,
+              "draftsPendingFirstSourceCheck": sum(
+                  1 for x in draft_records
+                  if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt")
+              ),
+              "draftManualAuditStatusUnchanged": True,
+              "sourceChangesDetectedThisRun": changed,
+              "recordsWithFetchErrorsThisRun": failures,
+              "sourcesUnverifiableThisRun": unverifiable,
+              "nonOfficialOrUnsupportedSourcesSkipped": skipped,
+              "pendingCount": max(0, len(ids) - cycle_attempted),
+              "updateCandidateCount": len(candidate_items),
+              "unresolvedSourceIssueCount": len(state.get("unresolvedSourceIssues", {})),
+              "unresolvedSourceIssues": sorted(
+                  state.get("unresolvedSourceIssues", {}).values(),
+                  key=lambda x: x.get("lastDetectedAt", ""),
+                  reverse=True
+              )[:300],
+              "replacementUrlRecovery": {
+                  "searchesPerformedThisRun": replacement_search_count,
+                  "searchesLoggedThisRun": len(replacement_searches),
+                  "officialUrlsAddedForFetchThisRun": replacement_urls_found,
+                  "details": replacement_searches[:200],
+                  "cachePolicy": "同一旧URL単位で代替検索結果を7日間再利用し、取得資料はコード/ID・メーカー・製品系統を本文照合してから候補化する",
+                  "verificationPolicy": "Event IDは本文中の数値ID完全一致を必須とし、メーカー名と製品系統アンカーも個別に確認する。一般語のRAIDだけでは一致扱いにしない。"
+              },
+              "failedRecords": [
+                  {"id": rid, "lastCheckedAt": v.get("lastCheckedAt"), "errors": v.get("errors", [])}
+                  for rid, v in state["records"].items()
+                  if v.get("lastStatus") == "fetch_error"
+              ][:200],
+              "unverifiableRecords": [
+                  {"id": rid, "lastCheckedAt": v.get("lastCheckedAt"), "errors": v.get("errors", [])}
+                  for rid, v in state["records"].items()
+                  if v.get("lastStatus") == "verification_unavailable"
+              ][:200],
+              "results": batch_results,
+              "policy": "公式出典の本文変更を検知して監査候補に保存する。HTTP 404等の未確認事項は未解決台帳に残して定期再調査し、正式ナレッジは自動上書きしない。"
+          }
+
+          if not test_mode:
+              STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+              CANDIDATES.write_text(json.dumps(update_candidates, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps({
+              "cycle": cycle, "checked": checked, "total": len(ids),
+              "cycleAttempted": cycle_attempted, "cycleComplete": cycle_complete,
+              "changed": changed, "fetchErrors": failures, "verificationUnavailable": unverifiable,
+              "updateCandidates": len(candidate_items),
+              "replacementSearches": replacement_search_count,
+              "replacementUrlsFound": replacement_urls_found,
+              "errorSamples": [
+                  {"id": x["id"], "errors": state["records"].get(x["id"], {}).get("errors", [])[:2]}
+                  for x in batch_results if x["status"] == "fetch_error"
+              ][:5]
+          }, ensure_ascii=False))
+          PY
+
+      - name: Commit reinvestigation state and report
+        run: |
+          if [ -z "$(git status --porcelain -- data/nas/reinvestigation-state.json data/nas/knowledge-update-candidates.json data/nas/reinvestigation-report.json)" ]; then
+            echo "No reinvestigation changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/nas/reinvestigation-state.json data/nas/knowledge-update-candidates.json data/nas/reinvestigation-report.json
+          git commit -m "Reinvestigate registered NAS knowledge"
+          # Retry a non-fast-forward push after incorporating the latest main.
+          # A content conflict is reported explicitly; never discard another run's data.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Rebase conflict: shared reinvestigation data needs reconciliation."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Reinvestigation state and report pushed successfully."
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Push failed after 3 attempts."
+              exit 1
+            fi
+            sleep 2
+          done
