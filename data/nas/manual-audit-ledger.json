@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 60,
+  "ledgerVersion": 61,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -12354,6 +12354,64 @@
           "corrections": 4,
           "unresolvedIssues": 3,
           "recommendations": 6
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-SYNOLOGY-HYPER-BACKUP-RESTORE-ONLY-20261229",
+      "manufacturer": "Synology",
+      "product": "Hyper Backup",
+      "modelScope": "Synology Hyper Backup対応環境（公式FAQの適用対象：DSM 7、旧DSM、DSM Enterprise PAS/GS。機能・診断項目はOS/保存先種別に依存）",
+      "code": "Restore Only / backup target found broken",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "verified_by_official_document",
+      "registrationStatus": "正式登録候補",
+      "sourceUrls": [
+        "https://kb.synology.com/en-sg/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only",
+        "https://kb.synology.com/en-in/DSM/tutorial/What_is_backup_integrity_check_for_Hyper_Backup_tasks"
+      ],
+      "findings": [
+        "Synology公式FAQ（2026-12-07更新）はDSM 7、旧DSM、DSM Enterprise PAS/GSを適用対象として、整合性チェック後にRestore Onlyとなる症状を説明している。",
+        "公式FAQは保存先バックアップデータの破損を原因とし、ハードウェア問題・ドライブ故障等を原因候補としている。",
+        "Restore Onlyではデータへの追加書き込みを防ぐため、Hyper Backupが以後のバックアップを停止する。既存世代の削除可否については今回確認した公式資料から断定しない。",
+        "公式FAQは送信元側のメモリテスト、異常終了履歴、データスクラブ等の診断を案内し、リモートNAS保存先では保存先側でも診断するよう示している。メモリテスト3回はDSM/DSM Enterprise PAS向けと明記されている。",
+        "保存先の.hbkファイルが編集・移動・削除されるとHyper Backupが読み取れなくなる場合があり、公式FAQは元の場所への復帰、タスク再リンク、整合性チェックを案内している。",
+        "USB保存先ではSynology製品互換性リストの確認を案内し、原因修正後は保存先種別に応じてバックアップタスクを再作成する。"
+      ],
+      "corrections": [
+        "「既存世代の削除も停止される」という裏付けが不足する断定を削除し、公式に明記された追加バックアップ書き込み停止に限定した。",
+        "診断項目を公式FAQに合わせて具体化し、メモリテスト3回の適用範囲（DSM/DSM Enterprise PAS）を明記した。",
+        ".hbkファイルが変更されていた場合の復帰・再リンク・整合性チェック手順と、USB保存先の互換性確認を追加した。",
+        "Restore Onlyという状態と、ログ例「The backup target is found broken」を区別し、数値イベントコードとして扱わないことを明記した。"
+      ],
+      "unresolvedIssues": [
+        "個別環境で必要となる診断結果（メモリテスト、異常終了履歴、データスクラブ、.hbkファイルの変更有無）は実機・ログ依存であり、このナレッジでは特定しない。",
+        "DSM Enterprise GSでのメモリテスト適用可否など、FAQが明記していない細部は機種・OS版ごとに確認が必要。",
+        "実機での再現・復旧・復元試験は未実施。"
+      ],
+      "recommendations": [
+        "Restore Onlyを確認したら、ログ原文・Hyper Backup版・DSM版・保存先種別を記録する。",
+        "送信元とリモート保存先の双方について、公式FAQに沿ってメモリ・異常終了・データスクラブ等を診断する。",
+        ".hbkファイルを直接編集・移動・削除しない。既に変更していた場合は公式手順に沿って復帰・再リンク・整合性チェックを行う。",
+        "原因修正後、保存先種別に対応した公式手順でタスクを再作成し、バックアップ成功と復元可能性を確認する。",
+        "実機検証は未実施であり、機種・DSM版固有の差異は導入環境で確認する。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-SYNOLOGY-HYPER-BACKUP-RESTORE-ONLY-110",
+          "date": "2026-12-29",
+          "auditType": "Synology Hyper Backup Restore Onlyの公式FAQ・整合性チェック資料による最終再監査",
+          "result": "pass",
+          "sourcesChecked": [
+            "https://kb.synology.com/en-sg/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only",
+            "https://kb.synology.com/en-in/DSM/tutorial/What_is_backup_integrity_check_for_Hyper_Backup_tasks"
+          ],
+          "findings": 6,
+          "corrections": 4,
+          "unresolvedIssues": 3,
+          "recommendations": 5
         }
       ]
     }
