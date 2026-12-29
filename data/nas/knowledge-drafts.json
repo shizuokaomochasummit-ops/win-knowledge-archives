@@ -1676,7 +1676,8 @@
         "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower-UM-PPB-447.pdf",
         "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_SM_PPP_en_v11.pdf",
         "https://www.qnap.com/en-us/how-to/faq/article/which-uninterruptible-power-supply-ups-events-are-handled-by-a-qnap-nas-running-on-qts-or-quts-hero-operating-systems",
-        "https://www.qnap.com/en/how-to/faq/article/how-do-i-use-a-ups-with-my-qnap-nas"
+        "https://www.qnap.com/en/how-to/faq/article/how-do-i-use-a-ups-with-my-qnap-nas",
+        "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_OL5KRTHD.pdf"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2005,7 +2006,19 @@
         "QNAPは通常時15秒間隔でUPS状態を確認し、OB検出時に設定された停電継続時間に応じて動作する。UPSがLow Batteryなら猶予時間は強制的に30秒となる。OBT中は通常のOBによる停止判定と区別される。",
         "QNAPのUPS接続テストは、互換性リストでNASモデルとUPS型番を確認し、実際に商用電源を外してOB検知・設定時間後のNASシャットダウン・ログと通知を確認することを推奨している。",
         "短時間のOBT/自己診断をQNAPが認識することは、すべてのメーカー・UPS・接続方式でNASが試験中に安全に稼働する保証ではない。USB/SNMP互換性、UPSのOBT通知実装、QTSバージョンを組み合わせて実機検証する必要がある。",
-        "長時間Runtime Calibrationや完全放電試験は、QNAPの通常停電保護と異なる保守作業として扱い、NAS・スイッチ・ルーター・サーバーを含む接続負荷を事前に安全な状態へ移す計画が必要。"
+        "長時間Runtime Calibrationや完全放電試験は、QNAPの通常停電保護と異なる保守作業として扱い、NAS・スイッチ・ルーター・サーバーを含む接続負荷を事前に安全な状態へ移す計画が必要。",
+        "Eaton Network-M2 Gen2の公式マニュアルはBattery test failedをCritical（コード607）、Battery needs service（2149）、Battery charger fault（500）、UPS shutdown imminent（2055）として分類し、解消イベントも別メッセージで記録する。",
+        "Eaton Network-M2のAlarm logはUPS側のBattery test failedと、Network Module側のCommunication lost / Communication recoveredを別イベントとして扱う。通信回復だけで、停止中に失われた通知が再送されたことを意味しない。",
+        "Eaton Network-M2 Gen2はBattery Testの直近結果Pass/Warning/Fail/Unknownと完了時刻、Pending action（Scheduled/In progress/Aborted/Done）を表示する。試験結果がFailであることとUPSが即時出力停止することは別状態である。",
+        "Eaton Network-M2 Gen2のバッテリー測定項目にはState of Health、Recommended replacement date、Battery replacement notificationの有効/無効設定、Low battery warning threshold、UPS restart thresholdがある。交換通知と低バッテリー時の停止ポリシーは別の設定である。",
+        "Eaton Network-M2のLow battery policyは、バッテリー残り推定時間が約2～3分の時点でUPSがLow Battery警告を出す場合を説明する。バッテリー不良時などは残り容量が想定より大幅に少なく、順次停止の時間を確保できない可能性がある。",
+        "CyberPower UPSの公式マニュアル例ではBattery Failure、Replace Battery、Service Batteryを別状態としている。Battery FailureはBattery Test失敗、Replace Batteryはランタイム不足、Service Batteryは交換推奨期間到来として説明され、交換日リセットやPowerPanel/RMCARD/LCDでの管理手順がある。",
+        "CyberPowerのBattery Failure/Replace Battery/Service BatteryはUPSモデル別の状態表示例であり、全CyberPower機種で同じアラーム名・閾値・通知条件が存在するとは限らない。",
+        "QNAP QTS/QuTS heroはOBTを通常状態として扱い、OBは設定に応じた自動保護・シャットダウン、OFFはNASシャットダウンとして扱う。QNAP側の標準イベント表にはBattery Test FailedやReplace Batteryの直接的なNAS停止連携は記載されていない。",
+        "QNAPの標準UPS連携だけでは、管理カードのBattery Test Failed・Replace Battery・Battery Service等を受けてNASの停止猶予を短縮する保証は確認できない。これらはUPSメーカー管理カードの独立通知として扱い、NAS停止方針は別途設計する必要がある。",
+        "UPSバッテリー試験失敗後もUPSがAC給電を継続し、NASへOB/LOWBATT/OFFが送られなければ、NASは通常運転を続ける可能性がある。外部監視で失敗を検知し、交換手配と保守停止計画を発動する運用が必要。",
+        "UPS管理カードがBattery Test Failedを検知しても、バッテリーが直ちに使用不能とは限らない一方、停電時の保持時間が保証されない。交換判断はメーカーのアラーム指示、バッテリー年齢、自己診断、負荷試験を組み合わせる。",
+        "停電・バッテリー故障が重なるとUPSのLow Battery警告から停止までの猶予が短い。Eaton資料は約2～3分の残りランタイムでLow Battery警告が出る場合を示し、通常のNAS停止順序を実施できない可能性を指摘している。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2143,7 +2156,12 @@
         "APCの約10秒Self-TestとRuntime Calibration（バッテリー放電・再充電）を混同しない。Runtime Calibrationは必要時に限り、通常は6か月に1回以下とする。",
         "APCの負荷30%超・充電100%はRuntime Calibrationのガイド条件であり、すべてのUPSメーカーの短時間自己診断に一律適用しない。",
         "QNAPがOBTをNormalとして扱う仕様を、すべてのUPSモデルでOBT信号が正しく送られる保証として解釈しない。実機の状態遷移とNAS動作を試験する。",
-        "Battery TestのPassedは試験条件下で正常だったことを示すにとどまり、バッテリー容量・実停電時の稼働時間を保証しない。"
+        "Battery TestのPassedは試験条件下で正常だったことを示すにとどまり、バッテリー容量・実停電時の稼働時間を保証しない。",
+        "Battery Test FailedをUPS出力停止やNAS即時停止と同義に扱わない。試験結果・バッテリー警告・UPS出力状態・QNAPが受け取るOB/LOWBATT/OFFを別々に記録する。",
+        "EatonのBattery replacement notificationとLow battery warning threshold、UPS Restart thresholdを一つの交換警報設定として混同しない。",
+        "QNAPがOBTを通常状態として扱う仕様から、バッテリー診断失敗を自動的に検出・NAS停止するとは推定しない。",
+        "CyberPowerのBattery Failure、Replace Battery、Service Batteryの意味はマニュアル記載モデルの定義として扱い、全シリーズ共通の固定アラーム定義へ拡張しない。",
+        "Communication recoveredイベントを、切断期間中の全ログ再送・通知欠落なしの証拠にしない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2354,7 +2372,17 @@
         "Eaton Battery Test中のUPS状態がOBTとしてQNAPへ伝わるか、QTSが試験中に通常のOBシャットダウンを抑止するかを実機確認する。",
         "QNAPがOBTを受けた場合にUPSイベントログ・QuLog・Notification Centerへ何を記録するか、試験結果のPass/Failと連携するか確認する。",
         "短時間自己診断を行う最適な保守時間帯と、試験中に商用停電が重なった場合の中断・即時切替・NAS停止挙動を確認する。",
-        "UPSのBattery Test失敗後に自動的にNAS停止時間を短縮する等の連動機能があるか、または手動対応が必要かをメーカー別に確認する。"
+        "UPSのBattery Test失敗後に自動的にNAS停止時間を短縮する等の連動機能があるか、または手動対応が必要かをメーカー別に確認する。",
+        "Eaton Network-M2 Gen2のBattery Test Failed・Battery needs service・Battery charger faultが、Syslog/メール/SNMP trapのどの通知経路に必ず出るかを実機確認する。",
+        "Eaton Network-M2のBattery replacement notificationがどのバッテリー年齢・BMS状態・推奨交換日条件で発報するか、対応UPS/バッテリーパック別に確認する。",
+        "CyberPower RMCARD205/400でBattery Failure、Replace Battery、Service Batteryの各イベントが全通知方式（Syslog、メール、SNMP trap）へ送られる条件を型番別に確認する。",
+        "APC NMC3でBattery Test Failed、Replace Battery、Battery Needs Serviceのイベント名・重大度・通知条件・対象UPSファミリーを完全照合する。",
+        "APC NMC3とPowerChuteがBattery Test Failed後にNAS停止を指示する機能を持つか、QNAP連携ではどのイベントが伝達されるか確認する。",
+        "QNAP QTS 5.2のNotification Centerでメーカー固有のBattery Test FailedやReplace Batteryを選択可能か、USB/SNMP接続別に確認する。",
+        "UPSがバッテリー故障状態でも商用電源が正常な間、QNAPは通常運転を継続するか。故障状態をNASへ通知するプロトコルと挙動を実機確認する。",
+        "Battery Test Failed発生後の安全な運用方針（NASを即時停止するか、短縮したUPS停止タイマーを使うか、監視者が手動で停止するか）を負荷・交換時間・電源品質別に決める。",
+        "UPSがLow Batteryを通知する閾値とQNAPが30秒停止へ移行する閾値の関係をメーカー・接続方式別に確認する。",
+        "UPSのバッテリー交換後に交換日・履歴・自己診断状態を正しくリセットし、外部監査ログへ交換記録を残す手順を3社の現行機種で確認する。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -3369,6 +3397,29 @@
             "Runtime Calibrationは保守時間帯に限定し、NASと重要負荷を事前に停止または別電源へ移す。",
             "Battery Test失敗時は結果を保存し、メーカー指示に従い再試験・交換判断・NASの安全停止計画を実施する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-UPS-FAILURE-RESPONSE-33",
+          "date": "2026-12-29",
+          "auditType": "UPSバッテリー試験失敗・交換警告からNAS停止・復旧までの連携監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/network-management-card-g2/eaton-network-management-card-g2-user-guide-en-us.pdf",
+            "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/UPS_Network_Management_Card_Network-M2_User_Guide_2-0-5.pdf",
+            "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-gigabit-network-card/eaton-network-m2-user-guide.pdf",
+            "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_OL5KRTHD.pdf",
+            "https://www.qnap.com/en-us/how-to/faq/article/which-uninterruptible-power-supply-ups-events-are-handled-by-a-qnap-nas-running-on-qts-or-quts-hero-operating-systems"
+          ],
+          "findings": 12,
+          "corrections": 5,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "Battery Test Failed、Replace Battery、Service Battery、Low Battery、UPS output OFFを別イベントとして監視する。",
+            "QNAP標準UPS連携だけにバッテリー交換警告の検出を依存せず、UPS管理カードから外部監視先へ直接通知する。",
+            "交換警告受信後はバッテリー年齢・試験結果・負荷・実測ランタイムを確認し、交換までの運用リスクを明示する。",
+            "Low Battery発生時は残り時間が短い可能性を前提にし、NASの停止猶予を実測・試験する。",
+            "バッテリー交換後は交換日・自己診断結果・交換部品を外部監査ログに記録する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -3432,7 +3483,12 @@
         "実施前にUPS・バッテリー充電率・負荷率・周波数モード・NAS互換性を確認する。",
         "QNAPのOBTイベント認識を実機で確認し、試験中にNASが誤って停止しないことを確かめる。",
         "Runtime Calibrationは保守時間帯に限定し、NASと重要負荷を事前に停止または別電源へ移す。",
-        "Battery Test失敗時は結果を保存し、メーカー指示に従い再試験・交換判断・NASの安全停止計画を実施する。"
+        "Battery Test失敗時は結果を保存し、メーカー指示に従い再試験・交換判断・NASの安全停止計画を実施する。",
+        "Battery Test Failed、Replace Battery、Service Battery、Low Battery、UPS output OFFを別イベントとして監視する。",
+        "QNAP標準UPS連携だけにバッテリー交換警告の検出を依存せず、UPS管理カードから外部監視先へ直接通知する。",
+        "交換警告受信後はバッテリー年齢・試験結果・負荷・実測ランタイムを確認し、交換までの運用リスクを明示する。",
+        "Low Battery発生時は残り時間が短い可能性を前提にし、NASの停止猶予を実測・試験する。",
+        "バッテリー交換後は交換日・自己診断結果・交換部品を外部監査ログに記録する。"
       ]
     }
   ],
