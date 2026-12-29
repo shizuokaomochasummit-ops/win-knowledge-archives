@@ -3692,9 +3692,9 @@
     {
       "ledgerId": "AUDIT-QNAP-HBS3-BACKUP-RETENTION-20261229",
       "code": "HBS 3 Backup Job / Version Management / deleted data retention",
-      "status": "監査継続・正式登録保留",
+      "status": "要追加確認",
       "manualAuditStatus": "手動監査済み・要追加確認",
-      "registrationStatus": "下書き調査中・正式データ未登録",
+      "registrationStatus": "保留",
       "sourceUrls": [
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-backup-job-23764430.html",
@@ -3731,7 +3731,10 @@
         "https://www.qnap.com/en/software/snapshots",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-vault-217618F4.html",
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/relinking-a-backup-job-AE21317B.html",
-        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-destination-CFAEE27B.html"
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-destination-CFAEE27B.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/storage-pool-migration-2AB64DC6.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/backing-up-data-2272BBA0.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-980C59FD.html"
       ],
       "findings": [
         "HBS 3.21.x Simple Versioningは保持バージョン数または日数を指定し、上限超過時に古い版を削除。",
@@ -3808,7 +3811,15 @@
         "QNAP HBS 3.21.xにはRelink backup job機能があり、移動されたバックアップデータへ再接続したり、削除済みのバックアップジョブを再作成したりできる。手順ではストレージ領域からバックアップファイルを選択する。",
         "HBS 3のRelink backup jobはHBSのバックアップデータとジョブを再リンクする機能であり、Snapshot ReplicaのSnapshot Vaultを再リンクまたはImportする機能であるとは公式資料に記載されていない。",
         "HBS 3.21.xにはバックアップ先からデータを見つけてRestore jobを作成する機能もあるが、これはHBS backup destinationの復元であり、Snapshot VaultのSnapshotを移植する機能とは別。",
-        "QNAP公式Snapshot解説は、Snapshot Replicaの送信元とバックアップ先NASが同じOS（QTS同士またはQuTS hero同士）であることを要件としている。物理移行後もこのOS互換条件を満たす必要がある。"
+        "QNAP公式Snapshot解説は、Snapshot Replicaの送信元とバックアップ先NASが同じOS（QTS同士またはQuTS hero同士）であることを要件としている。物理移行後もこのOS互換条件を満たす必要がある。",
+        "QNAP公式Snapshot解説は、大容量Snapshotの初回複製について、送信元NASからSnapshotファイルのソースデータを外部ストレージへExportし、外部ストレージを宛先NASへ物理移動・接続した後、Snapshot Replicaをローカルネットワーク経由で実行する方法を案内している。",
+        "この外部ストレージ経由のPhysical migrationはSnapshot Replica初回複製の転送量・時間を減らすためのブートストラップ手段であり、既存Snapshot Vault全体をUSBディスクへ退避して別NASへVault構造ごとImportする機能とは説明されていない。",
+        "QTS 5.2.xでは複製Snapshotは宛先NASのStorage & Snapshots > Data Protection > Snapshot Vaultに保存され、各Replica Jobは独立したVaultを持つ。",
+        "QTS 5.2.xのSnapshot Vault公式手順では、Vault内Snapshotからファイル・フォルダーを別の保存先へ復元できる。元Volumeが暗号化されている場合は暗号化パスワードまたはキーによるVault解除が必要。",
+        "QTS 5.2.xではVault内SnapshotからVolumeをCloneできる。元Volumeが暗号化されている場合はClone前にVaultを解除する必要がある。",
+        "QTS 5.2.xのStorage pool migrationは、対応条件を満たすNAS間でストレージプールを物理移動する機能であり、ファイル・フォルダー、ストレージ構成、Snapshotsが保持される。ただし、これはSnapshot Vaultを外部USBへExport/Importする手順とは別の機能。",
+        "Storage pool migrationでは移行元と移行先のOSを一致させる必要があり、QTSとQuTS hero間の移行は不可。移行先OSは移行元と同じか新しいバージョンである必要がある。",
+        "QTS 5.2.xの一般バックアップ案内は、外部デバイス・リモートNAS等へのファイルバックアップにはHBSを使い、SnapshotはSnapshot Replicaで別ストレージプールまたは別NASへ複製する方式を案内している。"
       ],
       "unresolvedIssues": [
         "Backup Jobの削除ポリシーで削除された宛先データがNetwork Recycle Binに入るか未確認。",
@@ -3859,7 +3870,13 @@
         "物理移行後の初回Replicaで、宛先Snapshot Vaultにどの時点のSnapshotが登録され、保持数上限のカウントにどう反映されるか未確認。",
         "既存Snapshot Vaultそのものを外部ストレージへ完全退避し、別QNAP NASへVault構造・履歴を保持したままImportする公式手順は確認できていない。",
         "HBS 3 Relink backup job機能をSnapshot ReplicaのVaultに適用できる根拠はなく、同機能を代替手段として案内できない。",
-        "外部ストレージ上の物理移行データが中断・破損した場合の再開、再Export、整合性検証の公式手順は未確認。"
+        "外部ストレージ上の物理移行データが中断・破損した場合の再開、再Export、整合性検証の公式手順は未確認。",
+        "既存Snapshot Vault全体を外部ストレージへ完全退避し、別QNAP NASへVault構造・Snapshot履歴を保持したままImportする公式手順は確認できていない。",
+        "Physical migrationで外部ストレージへExportする具体的なUI操作、ファイル形式、必要容量、ファイルシステム、対応USBデバイスの詳細は確認できていない。",
+        "外部ストレージを宛先NASへ接続した後、Snapshot Replicaがローカルデータを検出・取り込む具体的なUI操作と失敗時の再開方法は未確認。",
+        "Physical migration後の初回Replicaで、宛先Snapshot Vaultにどの時点のSnapshotが登録され、保持数上限にどう反映されるか未確認。",
+        "外部ストレージ上のPhysical migrationデータが中断・破損した場合の再Export、整合性検証、再開の公式手順は未確認。",
+        "Storage pool migrationはSnapshotを保持すると説明されるが、QNAP各機種・ディスク構成・暗号化構成における実施可否は個別の互換性確認が必要。"
       ],
       "auditHistory": [
         {
@@ -4225,6 +4242,45 @@
             "既存Snapshot Vaultそのものを外部ストレージへ完全退避し、別QNAP NASへVault構造・履歴を保持したままImportする公式手順は確認できていない。",
             "HBS 3 Relink backup job機能をSnapshot ReplicaのVaultに適用できる根拠はなく、同機能を代替手段として案内できない。",
             "外部ストレージ上の物理移行データが中断・破損した場合の再開、再Export、整合性検証の公式手順は未確認。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SNAPSHOT-VAULT-EXTERNAL-MIGRATION-12",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_recheck",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/en/software/snapshots",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-vault-F6FC6A04.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/storage-pool-migration-2AB64DC6.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/backing-up-data-2272BBA0.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-980C59FD.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-requirements-FE90A2B9.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-vault-217618F4.html"
+          ],
+          "findings": [
+            "QNAP公式Snapshot解説は、大容量Snapshotの初回複製について、送信元NASからSnapshotファイルのソースデータを外部ストレージへExportし、外部ストレージを宛先NASへ物理移動・接続した後、Snapshot Replicaをローカルネットワーク経由で実行する方法を案内している。",
+            "この外部ストレージ経由のPhysical migrationはSnapshot Replica初回複製の転送量・時間を減らすためのブートストラップ手段であり、既存Snapshot Vault全体をUSBディスクへ退避して別NASへVault構造ごとImportする機能とは説明されていない。",
+            "QTS 5.2.xでは複製Snapshotは宛先NASのStorage & Snapshots > Data Protection > Snapshot Vaultに保存され、各Replica Jobは独立したVaultを持つ。",
+            "QTS 5.2.xのSnapshot Vault公式手順では、Vault内Snapshotからファイル・フォルダーを別の保存先へ復元できる。元Volumeが暗号化されている場合は暗号化パスワードまたはキーによるVault解除が必要。",
+            "QTS 5.2.xではVault内SnapshotからVolumeをCloneできる。元Volumeが暗号化されている場合はClone前にVaultを解除する必要がある。",
+            "QTS 5.2.xのStorage pool migrationは、対応条件を満たすNAS間でストレージプールを物理移動する機能であり、ファイル・フォルダー、ストレージ構成、Snapshotsが保持される。ただし、これはSnapshot Vaultを外部USBへExport/Importする手順とは別の機能。",
+            "Storage pool migrationでは移行元と移行先のOSを一致させる必要があり、QTSとQuTS hero間の移行は不可。移行先OSは移行元と同じか新しいバージョンである必要がある。",
+            "QTS 5.2.xの一般バックアップ案内は、外部デバイス・リモートNAS等へのファイルバックアップにはHBSを使い、SnapshotはSnapshot Replicaで別ストレージプールまたは別NASへ複製する方式を案内している。"
+          ],
+          "corrections": [
+            "外部ストレージへのPhysical migrationは初回Snapshot Replica転送のための手段として説明し、既存Vault全体のバックアップ・移行手段とは扱わない。",
+            "Vault内のSnapshotからのファイル復元・Volume Cloneと、Vault自体のExport/Importを明確に区別する。",
+            "Storage pool migrationでSnapshotsが保持される仕様を記載する場合、移行対象のストレージプール自体を物理移動する手順であることを明示し、USBへのVault退避と混同しない。",
+            "QTSとQuTS hero間のStorage pool migrationおよびSnapshot Replicaは非対応。移行先OSのバージョン条件も確認する。"
+          ],
+          "unresolvedIssues": [
+            "既存Snapshot Vault全体を外部ストレージへ完全退避し、別QNAP NASへVault構造・Snapshot履歴を保持したままImportする公式手順は確認できていない。",
+            "Physical migrationで外部ストレージへExportする具体的なUI操作、ファイル形式、必要容量、ファイルシステム、対応USBデバイスの詳細は確認できていない。",
+            "外部ストレージを宛先NASへ接続した後、Snapshot Replicaがローカルデータを検出・取り込む具体的なUI操作と失敗時の再開方法は未確認。",
+            "Physical migration後の初回Replicaで、宛先Snapshot Vaultにどの時点のSnapshotが登録され、保持数上限にどう反映されるか未確認。",
+            "外部ストレージ上のPhysical migrationデータが中断・破損した場合の再Export、整合性検証、再開の公式手順は未確認。",
+            "Storage pool migrationはSnapshotを保持すると説明されるが、QNAP各機種・ディスク構成・暗号化構成における実施可否は個別の互換性確認が必要。"
           ]
         }
       ]
