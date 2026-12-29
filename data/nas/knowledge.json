@@ -25367,6 +25367,344 @@
       "manualAuditStatus": "手動監査済み・合格",
       "caution": "無効時の削除タイミングや既定値は未確認。重要データを保護するため事前にテストする。",
       "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-SYN-SYSTEM-PARTITION-DEGRADED-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "Synology",
+      "product": "Synology NAS / DSM",
+      "code": "System Partition Degraded",
+      "title": "Synology：System Partition Degraded の診断・修復",
+      "description": "DSMのシステムパーティションが一部ドライブでアクセス不能だが、少なくとも1台のドライブでは正常に利用できる縮退状態。",
+      "cause": "Synology公式FAQは、システムパーティションがRAID 1ミラーで保護されており、一部ドライブのシステムパーティションがアクセス不能でも少なくとも1台が正常ならDegradedになると説明している。原因はドライブ故障またはその他の問題。",
+      "solution": "Storage Manager > OverviewのRepairリンクからシステムパーティションを修復し、完了後にHDD/SSDでSystem Partition Failedが残るドライブを確認する。故障が疑われるドライブは、ストレージプール所属状況を確認し、公式手順に沿って一台ずつ交換・修復する。",
+      "steps": [
+        "DSM版・機種・発生時刻とStorage Managerの表示を記録する。",
+        "Storage Manager > OverviewでSystem Partition DegradedとRepairリンクを確認する。他に優先度の高い異常が表示されている場合は、その案内を先に処理する。",
+        "Repairを実行し、完了まで待つ。",
+        "HDD/SSDでSystem Partition Failedが残るドライブを特定し、Drive Healthも確認する。",
+        "交換が必要な場合は、ストレージプール所属ドライブをDeactivateしてから対応し、複数ドライブは一台ずつ修復完了を待つ。",
+        "Overviewの状態に応じてストレージプールまたはシステムパーティションを修復する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "NAS",
+        "調査済み",
+        "公式資料",
+        "Synology",
+        "Synology NAS / DSM",
+        "System Partition Degraded"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "Synology Knowledge Center公式",
+      "sourceUrl": "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed",
+      "sourceUrls": [
+        "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "Synology NAS（DSM 7シリーズ・DSM legacy versions。DSM Enterprise PAS/GSは対象外）"
+      ],
+      "statusClass": "degraded_state",
+      "statusClassLabel": "縮退状態",
+      "resolution": "Synology公式Knowledge Centerの適用範囲と手順を確認済み。実機検証は未実施。",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "distinct_state_record",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "System Partition DegradedとSystem Partition Crashedは同一のシステムパーティション異常に属するが、状態・復旧手順が異なるため別ナレッジとして保持する。数値イベントIDとは扱わない。",
+      "caution": "個別ドライブの故障原因・交換要否はSMART、Drive Health、ログ、実機診断が必要。 / 機種・DSM版によりStorage Managerの画面や修復リンクの表示条件が異なる。 / 実機での修復・交換試験は未実施。 / 先にバックアップの最新性と復元可能性を確認する。 / 修復リンクが表示されない場合は、Overviewに表示される他の緊急異常を先に確認する。 / 複数の不良ドライブを同時に交換せず、一台ずつ修復完了を確認する。 / 実機検証は未実施。機種・DSM版に対応する公式手順を確認する。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "公式FAQ（2026-12-09更新）はDSM 7、DSM legacy、DSM Enterprise PAS/GSに適用すると記載するが、本レコードの手順は一般DSMに限定した。",
+        "Degradedは一部ドライブのシステムパーティションがアクセス不能でも、少なくとも1台が正常な状態。システムは通常どおり利用可能な場合があるが、早期修復が推奨される。",
+        "DSMの修復手順はStorage Manager > OverviewのRepairから開始し、完了後HDD/SSDでSystem Partition Failedが残るドライブを確認する。",
+        "故障ドライブ交換はストレージプール所属状況を確認し、複数ドライブは一台ずつ処理する。"
+      ],
+      "auditCorrections": [
+        "DegradedとCrashedを別レコードに分割し、状態別の手順を混在させないようにした。",
+        "DSM Enterprise PAS/GSの専用手順を一般DSMの操作説明から除外した。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-RAID-GROUP-ERROR-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS / QTS 6.1.x",
+      "code": "RAID Group Error / Pool Inactive",
+      "title": "QNAP QTS 6.1：RAID Group Error／Storage Pool・Volume Inactive（複数ディスク一時切断）",
+      "description": "複数ディスクがRAID Groupから一時的に取り外された、または切断された場合に、RAID GroupがError、関連するStorage Pool/VolumeがInactiveとなり、対象Volume/LUNのデータへアクセスできなくなる状態。",
+      "cause": "QNAP公式ガイドは、誤ったディスク取り外しまたはSATAコネクター障害等による複数ディスクの切断を例示する。Recover RAIDは一時切断後にディスクを再接続したケース向けで、ディスク故障には有効でない。",
+      "solution": "一時切断とドライブ故障を切り分ける。Recover RAIDを行う場合は切断したディスクを必ず元のドライブベイへ戻し、Storage & SnapshotsでInactiveのPool/Volumeを選択し、ErrorのRAID Groupに対してRecover RAIDを実行する。故障が疑われる場合や原因不明の場合は操作を止め、QNAPサポートへ相談する。",
+      "steps": [
+        "対象NASの型番、QTS版、RAID方式、発生時刻、RAID Group/Pool/Volume/LUNの状態を記録する。",
+        "各ディスクの認識状態と、取り外し・切断・エンクロージャ接続異常の有無を確認する。",
+        "一時切断したディスクを戻す場合は、各ディスクを元のドライブベイへ戻す。",
+        "Storage & Snapshots > Storage > Storage/SnapshotsでInactiveのPoolまたはStatic Volumeを選択し、Manageを開く。",
+        "ErrorのRAID Groupを選択し、Manage > Recover RAIDを実行するのは一時切断が確認できる場合に限る。",
+        "ドライブ故障、ディスク順序不明、複数障害の疑いがある場合はRecover RAIDや初期化を試さず、データ保全とQNAPサポートを優先する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "NAS",
+        "調査済み",
+        "公式資料",
+        "QNAP",
+        "QNAP NAS / QTS 6.1.x",
+        "RAID Group Error / Pool Inactive"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "QNAP QTS 6.1.x公式ユーザーガイド",
+      "sourceUrl": "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-an-error-status-7E19C750.html",
+      "sourceUrls": [
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-an-error-status-7E19C750.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/storage-pool-status-4469DFB5.html"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "QNAP QTS 6.1.x（QTS 6.1.x公式ガイドで確認した状態・操作。QuTS heroおよび他のQTS版へ無条件に一般化しない）"
+      ],
+      "statusClass": "inactive_storage_state",
+      "statusClassLabel": "RAID異常・ストレージ非アクティブ",
+      "resolution": "一時切断が原因で、元のドライブベイへ再接続できる条件に限り、QTS公式のRecover RAID手順が適用できる。",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "distinct_state_record",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
+      "caution": "QTS 6.1.xを対象とした文書監査であり、QTS 5.x/QuTS hero/機種別UI差異は個別確認が必要。 / 一時切断かドライブ故障か判定できない場合、または複数ディスクの状態が不明な場合の復旧はQNAPサポートによる個別診断が必要。 / 実機での再現・Recover RAID・データ整合性確認は未実施。 / Recover RAIDの前に各ディスクの状態と元のベイを確認する。 / ディスク故障が疑われる場合はRecover RAIDを実行しない。 / データアクセス不能時は、初期化・RAID再作成・ディスク順変更を避け、バックアップとサポート対応を優先する。 / 実機検証は未実施。QTS 6.1.x公式手順に限定して利用する。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "QTS 6.1.x公式ガイドでは、複数ディスクがRAID Groupから取り外し/切断されるとGroupはError、利用中のVolume/Storage PoolはInactiveとなり、対象Volume/LUNのデータへアクセスできなくなる。",
+        "公式ガイドはRecover RAIDを偶発的なディスク取り外しまたはSATAコネクター障害時の回復機能として説明している。",
+        "Recover RAIDはディスクが一時的に切断され再接続された場合に限られ、ドライブ故障時には役立たない。",
+        "再接続時は各ディスクを元のドライブベイへ戻すことが公式に明記されている。",
+        "QTS 6.1.x公式ガイドの操作はInactiveのPool/Static Volumeを選択し、ErrorのRAID GroupからManage > Recover RAIDを実行する手順。"
+      ],
+      "auditCorrections": [
+        "元の下書きに含まれていたRAID Group Degradedを別レコードへ分離した。",
+        "Recover RAIDは一時切断向けで、ドライブ故障に適用できない制限を強調した。",
+        "QTS 6.1.x公式ガイドの対象に限定し、QuTS heroや全QTS版へ一般化しない。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-SYN-SYSTEM-PARTITION-CRASHED-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "Synology",
+      "product": "Synology NAS / DSM",
+      "code": "System Partition Crashed",
+      "title": "Synology：System Partition Crashed のデータ保全・DSM再インストール",
+      "description": "DSMのシステムパーティションが全ドライブでアクセス不能となり、公式FAQ上は修復不能とされる状態。DSMへアクセスできなくなる場合がある。",
+      "cause": "Synology公式FAQは、全ドライブのシステムパーティションがアクセス不能で修復できない状態をCrashedと定義している。ドライブ故障またはその他の問題が原因候補。",
+      "solution": "まずデータをバックアップする。その後、公式案内のMode 2 resetでDSMを再インストールし、HDD/SSDの状態を確認する。Healthyでないドライブは一台ずつ交換し、Overviewの状態に応じてストレージプールまたはシステムパーティションを修復する。",
+      "steps": [
+        "DSM版・機種・発生時刻、OverviewとHDD/SSDに表示された全ドライブの状態を記録する。",
+        "System Partition Crashedでは通常のDegraded修復手順と混同せず、データのバックアップ・保全を最優先する。",
+        "バックアップが確保できた後、対象DSM版に対応する公式Mode 2 reset手順でDSMを再インストールする。",
+        "再インストール後、Storage Manager > HDD/SSDで各ドライブの状態を確認する。",
+        "Healthyでないドライブは一台ずつ交換し、Overviewの状態に応じてストレージプールまたはシステムパーティションを修復する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "Synology",
+        "Synology NAS / DSM",
+        "System Partition Crashed"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "Synology Knowledge Center公式",
+      "sourceUrl": "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed",
+      "sourceUrls": [
+        "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "Synology NAS（DSM 7シリーズ・DSM legacy versions。DSM Enterprise PAS/GSは対象外）"
+      ],
+      "statusClass": "crashed_state",
+      "statusClassLabel": "クラッシュ状態",
+      "resolution": "Synology公式Knowledge Centerの適用範囲と手順を確認済み。実機検証は未実施。",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "distinct_state_record",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "System Partition DegradedとSystem Partition Crashedは同一のシステムパーティション異常に属するが、状態・復旧手順が異なるため別ナレッジとして保持する。数値イベントIDとは扱わない。",
+      "caution": "Mode 2 resetの具体的なボタン操作はDSM世代・機種ごとの別公式手順を参照する必要があり、この共通ナレッジでは固定手順を記載しない。 / バックアップが取得できない場合や複数ドライブ障害時のデータ復旧可否は個別診断が必要。 / 実機でのデータ保全・DSM再インストール・復旧試験は未実施。 / データのバックアップを確保する前に初期化・再インストールを進めない。 / Mode 2 resetの操作は対象機種とDSM版に対応するSynology公式手順を確認する。 / 複数ドライブの交換・修復は一台ずつ行い、データ保全が不明な場合はSynologyサポートへ相談する。 / 実機検証は未実施。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "公式FAQはCrashedを、全ドライブのシステムパーティションがアクセス不能で修復不能な状態と定義し、DSMへアクセスできない場合があると説明する。",
+        "一般DSMの公式復旧手順は、データをバックアップした後にMode 2 resetでDSMを再インストールする流れ。",
+        "再インストール後はHDD/SSDの状態を確認し、Healthyでないドライブを一台ずつ交換してから、Overviewの状態に応じてプールまたはシステムパーティションを修復する。"
+      ],
+      "auditCorrections": [
+        "DegradedとCrashedを別レコードに分割し、Crashed側にのみバックアップ後のMode 2 reset/DSM再インストール手順を記載した。",
+        "DSM Enterprise PAS/GSの専用手順は一般DSM向けレコードから除外した。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-RAID-GROUP-DEGRADED-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS / QTS 6.1.x",
+      "code": "RAID Group Degraded",
+      "title": "QNAP QTS 6.1：RAID Group Degraded／Rebuild RAID Group",
+      "description": "RAID Group内で1台以上のディスクが故障しているものの、故障台数がRAID方式の許容範囲内にあり、RAID GroupとStorage PoolがDegradedとなっている状態。公式ガイドでは対象データへのアクセスは継続可能とされる。",
+      "cause": "RAID Group内のディスク故障。故障台数がRAID方式の許容範囲を超えると同じ対応は適用できない。",
+      "solution": "Storage & SnapshotsでDegradedのPool/Static VolumeとRAID Groupを確認し、Rebuild RAID Groupから再構築する。QTSが故障台数に応じて必要なディスク数を表示するため、互換性と状態を確認したディスクを指定する。",
+      "steps": [
+        "対象NASの型番、QTS版、RAID方式、Pool/Volumeと各ディスクの状態を記録する。",
+        "Degraded表示がRAID GroupとStorage Poolに出ていること、故障ディスク数がRAID方式の許容範囲内であることを確認する。",
+        "バックアップ状態を確認し、可能な限り重要データを先に退避する。",
+        "Storage & Snapshots > Storage > Storage/SnapshotsでDegradedのPoolまたはStatic Volumeを選択し、Manageを開く。",
+        "DegradedのRAID Groupを選択し、Manage > Rebuild RAID Group > Rebuildを実行する。",
+        "QTSが要求する数の交換用ディスクを選択してApplyし、再構築完了まで状態を監視する。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "QNAP",
+        "QNAP NAS / QTS 6.1.x",
+        "RAID Group Degraded"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "QNAP QTS 6.1.x公式ユーザーガイド",
+      "sourceUrl": "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-a-degraded-status-BCD7BE1D.html",
+      "sourceUrls": [
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-a-degraded-status-BCD7BE1D.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/storage-pool-status-4469DFB5.html"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "QNAP QTS 6.1.x（QTS 6.1.x公式ガイドで確認した状態・操作。QuTS heroおよび他のQTS版へ無条件に一般化しない）"
+      ],
+      "statusClass": "degraded_state",
+      "statusClassLabel": "縮退状態",
+      "resolution": "QTS 6.1.x公式ガイドに基づき、RAID許容範囲内のディスク故障時はRebuild RAID Groupを利用する。",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "distinct_state_record",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "",
+      "caution": "故障台数がRAID方式の許容範囲を超える場合、または追加障害が発生した場合の復旧可否はこの手順の対象外。 / 交換用ディスクの互換性・容量要件はNASモデルとドライブ互換性リストで確認が必要。 / 実機での再構築・所要時間・データ整合性試験は未実施。 / 再構築前にバックアップの状態と故障ディスクの識別を確認する。 / RAID方式の許容範囲を超える故障や複数ディスク異常時は、再構築操作を進めずサポートへ相談する。 / 再構築中は状態を監視し、追加のディスク異常を確認する。 / 実機検証は未実施。QTS 6.1.x公式手順に限定して利用する。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "QTS 6.1.x公式ガイドでは、RAID Group内で1台以上のディスクが故障し、故障台数がRAID方式の許容範囲内の場合、RAID GroupとStorage PoolがDegradedとなる。",
+        "この状態では対象RAID GroupとStorage Poolのデータアクセスは継続可能と説明されている。",
+        "公式手順はDegradedのPool/Static Volumeを選択し、RAID GroupのManage > Rebuild RAID Group > Rebuildから必要台数のディスクを指定する。",
+        "QTSは故障台数に応じて選択すべきディスク数を表示する。"
+      ],
+      "auditCorrections": [
+        "RAID Group Error / Pool Inactiveと分離し、Recover RAIDではなくRebuild RAID Groupを使う状態として独立させた。",
+        "QTS 6.1.xの公式適用範囲に限定した。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-ASU-HEALTH-RECORD-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "ASUSTOR",
+      "product": "ASUSTOR NAS / ADM / Dr. ASUSTOR",
+      "code": "Dr. ASUSTOR Health Record",
+      "title": "ASUSTOR：Dr. ASUSTOR Health Record の取得・共有時の注意",
+      "description": "Dr. ASUSTORが生成する暗号化されたNAS診断レポート。公式資料ではSystem events、NAS kernel messages、Basic settingsを含むと説明されている。",
+      "cause": "Volume DegradedなどNASの問題を調査する際、イベントやカーネルメッセージ、基本設定をサポートへ提供するための診断資料。エラーコードやVolume状態そのものではない。",
+      "solution": "ADMのDr. ASUSTOR > Support ToolsからExport Health Recordを実行する。ADM 4.1以前はADM > System Information > Dr. ASUSTORにある場合がある。出力ファイルは暗号化され、展開パスワードはNASシリアル番号末尾6桁とされるため、ファイルとパスワードを公開場所へ同時に置かない。",
+      "steps": [
+        "ADM版を確認する。",
+        "ADM 4.1より新しい画面ではDr. ASUSTOR > Support Toolsを開く。ADM 4.1以前はSystem Information > Dr. ASUSTORを確認する。",
+        "Export Health Recordを実行し、診断ファイルを安全な場所へ保存する。",
+        "公式説明上、レポートにはSystem events、NAS kernel messages、Basic settingsが含まれる。",
+        "展開パスワードはNASシリアル番号末尾6桁とされるため、ファイルとパスワードの共有先・送信経路を分ける。",
+        "サポートへ送る場合はASUSTOR公式サポート窓口を利用し、公開掲示板や第三者へ未加工の診断ファイルを投稿しない。"
+      ],
+      "windows": [],
+      "server": [],
+      "keywords": [
+        "ASUSTOR",
+        "ASUSTOR NAS / ADM / Dr. ASUSTOR",
+        "Dr. ASUSTOR Health Record"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "ASUSTOR公式FAQ / ASUSTOR College",
+      "sourceUrl": "https://support.asustor.com/knowledgebase.php?article=21",
+      "sourceUrls": [
+        "https://support.asustor.com/knowledgebase.php?article=21"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "ASUSTOR NAS（ADM対応機種。交換・再構築操作は対象機種のホットスワップ対応とADM版を確認）"
+      ],
+      "statusClass": "diagnostic_artifact",
+      "statusClassLabel": "診断レポート",
+      "resolution": "Health Recordの取得場所・含まれる情報・暗号化と展開パスワードの扱いをASUSTOR公式資料で確認。",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "distinct_diagnostic_record",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "",
+      "caution": "ADMの将来版で画面位置やレポート内容が変更される可能性がある。 / 診断レポートに含まれる個別情報はNAS構成に依存し、本監査では実ファイルの内容を確認していない。 / 実機でのエクスポート・展開試験は未実施。 / 診断レポートは公式サポートへの提出用途を基本とする。 / ファイルとシリアル番号由来のパスワードを同じ公開場所へ置かない。 / 診断レポートには構成情報が含まれるため、第三者へ共有する前に宛先と必要性を確認する。 / 実機検証は未実施。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "ASUSTOR公式Knowledge Baseは、Dr. ASUSTOR > Support ToolsからExport Health Recordを実行する手順を案内している。",
+        "ADM 4.1以前はSystem Information > Dr. ASUSTORから取得する案内がある。",
+        "Health RecordにはSystem events、NAS kernel messages、Basic settingsが含まれる。",
+        "エクスポートされたHealth Recordは暗号化され、展開パスワードはNASシリアル番号末尾6桁と公式FAQに記載されている。"
+      ],
+      "auditCorrections": [
+        "Health RecordはVolume Degradedの原因コードではなく、サポート調査用の診断資料として分離した。",
+        "レポートに含まれる情報と、ファイルの暗号化・パスワードの取扱いを明記した。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
     }
   ]
 }
