@@ -13257,6 +13257,63 @@
           "recommendations": 5
         }
       ]
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-HBS3-NAS-SYNC-RECYCLE-BIN-20261229-121",
+      "manufacturer": "QNAP",
+      "product": "QNAP HBS 3 NAS-to-NAS Sync Job / QTS Network Recycle Bin",
+      "modelScope": "HBS 3で2台のQNAP NAS間のSync Jobを実行し、宛先の追加ファイル削除オプションを有効にした構成。QNAP公式FAQ最終更新2025-07-03。宛先共有フォルダーのRecycle Bin設定に依存。",
+      "code": "HBS 3 Sync / destination Recycle Bin / capacity and file-count mismatch",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "registrationStatus": "正式登録候補",
+      "verificationStatus": "verified_by_manufacturer_official",
+      "sourceUrls": [
+        "https://www.qnap.com/en-uk/how-to/faq/article/why-is-the-destination-data-capacity-and-file-count-inconsistent-after-a-sync-job-between-two-nas-devices",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-the-recycle-bin-settings-505038D0.html"
+      ],
+      "findings": [
+        "QNAP公式FAQ（最終更新2025-07-03）は、2台のNAS間のSync Jobで宛先フォルダーのRemove additional filesオプションを有効にした後、宛先の容量とファイル数がソースと一致しなくなる事例を説明している。",
+        "原因は、同期で宛先から削除されたファイルが既定動作では完全削除されず、宛先のRecycle Binへ移動すること。画面上のファイル構成は同期されても、ごみ箱内データは容量を消費し、総ファイル数にも含まれる。",
+        "QNAP公式の対処は、宛先同期フォルダーのRecycle Binを空にするか、宛先フォルダーのRecycle Bin機能を無効にすること。",
+        "この現象は同期先のごみ箱データが原因となるケースの一つであり、FAQ自身が他の原因もあり得ると明記している。"
+      ],
+      "corrections": [
+        "同期後に宛先のファイルが見えないことと、ストレージ領域から完全削除されたことを同一視しない。",
+        "同期対象の削除ファイルが宛先Recycle Binに残るため、表示上のフォルダー構成が一致しても容量・ファイル数が一致しない場合があると明記する。",
+        "対象はNAS間Sync Jobの特定条件であり、HBS Backup Job全般や全ての同期方式に一般化しない。",
+        "Recycle Binを無効化すると同期削除ファイルの復元手段を失うため、運用上の影響を事前確認する注意を追加する。"
+      ],
+      "unresolvedIssues": [
+        "対象NASのQTS/QuTS heroの全バージョン・全機種で同じ既定動作かはFAQだけでは網羅的に確定しない。",
+        "共有フォルダーごとのRecycle Bin設定と管理者権限の差による画面表示の差は個別環境で確認が必要。",
+        "実際に空にする前に復元が必要なファイルがごみ箱に残っていないか確認する必要がある。"
+      ],
+      "recommendations": [
+        "宛先NASの対象共有フォルダーでNetwork Recycle Binを開き、同期削除されたファイルが残っているか確認する。",
+        "必要なファイルがあれば先に復元または別領域へ退避する。",
+        "不要と確認できた場合のみ対象フォルダーのRecycle Binを空にし、空き容量とファイル数を再確認する。",
+        "同期削除を完全削除として扱う運用が必要なら、宛先共有フォルダーのRecycle Binを無効化する。ただし誤削除からの復旧性が低下することを明示する。",
+        "改善しない場合は、宛先の他の共有フォルダー・スナップショット・HBSジョブ履歴等を別途調査する。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-NAS-SYNC-RECYCLE-BIN-121",
+          "date": "2026-12-29",
+          "auditType": "QNAP公式FAQによるNAS間Sync後の容量・ファイル数不一致の再監査",
+          "result": "pass_scoped",
+          "sourcesChecked": [
+            "https://www.qnap.com/en-uk/how-to/faq/article/why-is-the-destination-data-capacity-and-file-count-inconsistent-after-a-sync-job-between-two-nas-devices",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-the-recycle-bin-settings-505038D0.html"
+          ],
+          "findings": 4,
+          "corrections": 4,
+          "unresolvedIssues": 3,
+          "recommendations": 5
+        }
+      ]
     }
   ]
 }
