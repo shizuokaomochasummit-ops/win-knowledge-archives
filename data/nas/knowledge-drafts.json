@@ -1772,7 +1772,12 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-ad-authentication-manually-B297A192.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-samba-microsoft-networking-settings-7447174D.html",
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
-        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/how-the-windows-time-service-works"
+        "https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/how-the-windows-time-service-works",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/cannot-connect-to-network-share",
+        "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cmdkey",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/smb-%E7%B5%8C%E7%94%B1%E3%81%A7-windows-%E3%81%8B%E3%82%89-nas-%E5%85%B1%E6%9C%89%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E3%81%AB%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%81%99%E3%82%8B%E3%81%A8windows-%E3%81%A8-qts-%E3%81%8C%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E5%A4%B1%E6%95%97%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E3%83%A1%E3%83%ッセージを表示するのはなぜですか",
+        "https://www.qnap.com/en/how-to/faq/article/how-to-fix-the-enter-network-credentials-error-when-connecting-to-my-nas-on-windows-10-or-later",
+        "https://www.qnap.com/en/how-to/faq/article/what-cant-i-access-nas-shared-folders-with-windows-file-explorer-smb"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2313,7 +2318,15 @@
         "Microsoft公式Kerberosトラブルシューティングは、クライアントとターゲットサービスの双方が認証・認可・委任のためDCを必要とすると説明し、DC Locator、DNS、Kerberos、LDAP、SMB、RPC、時刻同期の経路を確認するよう案内する。",
         "Microsoft公式はKerberosでDCとクライアント/ターゲットサーバーの時刻差を5分未満にすること、チケットにTTLがあること、DNS/SPN/暗号方式/ポート不通が認証失敗要因になり得ることを説明する。",
         "Microsoftの手順ではDC探索にnltest /dsgetdc:<DomainName> /force /kdc、名前解決にnslookup、チケット調査にklist tickets、キャッシュ消去を含む再試験にklist purge等を使う。これらはWindows側の診断であり、QNAP内部状態の直接証明ではない。",
-        "QTS 5.2のドメインメンバーとしての認証方式が存在することは確認できるが、DC停止時にQNAPが既存SMBセッションを維持する時間、認証済み接続の再接続可否、キャッシュ認証の有無/TTLは公式資料で確認できない。"
+        "QTS 5.2のドメインメンバーとしての認証方式が存在することは確認できるが、DC停止時にQNAPが既存SMBセッションを維持する時間、認証済み接続の再接続可否、キャッシュ認証の有無/TTLは公式資料で確認できない。",
+        "QTS 5.2ではSMB認証方式としてローカルユーザー、ADドメインメンバー、LDAPドメイン認証を選択する。WindowsからNASへ接続するときの資格情報は、このNAS側認証方式と一致する主体を指定する必要がある。",
+        "Windowsは既定で現在のWindowsアカウント資格情報をSMBサーバーへ提示する場合があり、NASアカウントと異なればQNAP側で認証失敗ログが出て資格情報入力を求めることがある。バックグラウンドサービスも接続を試み得る。",
+        "Microsoftは同一Windowsクライアントから同一サーバーへ異なるユーザー名で同時接続することを既定で許可せず、エラー1219を返す動作を仕様として説明している。",
+        "Windows Credential Managerのcmdkeyは保存済みユーザー名・パスワードの一覧・追加・削除を行うコマンドであり、保存資格情報と現在確立中のSMBセッションは別の管理対象である。",
+        "QNAPのトラブルシューティングは、現在のネットワークドライブ接続を解除してから再マッピングする手順を案内し、Windows Credential Manager内のNAS資格情報の確認・削除も案内する。",
+        "QNAPのFAQでは、WindowsがNAS共有を開いていないように見える場合でも、プリンター・ウイルス対策・同期等のバックグラウンド処理がSMB接続を試み、認証失敗ログが発生し得ると説明される。",
+        "Microsoftのエラー1219回避策には、既存接続を切断する方法のほか、IPアドレスとDNSエイリアスを別のサーバー名として使う方法が記載される。ただしこれは接続先識別を分ける回避策であり、NAS側ACLの主体や権限を統合するものではない。",
+        "QTS 5.2公式資料はWindows側の保存資格情報や同一サーバー複数資格情報制限を解除するものではなく、Windowsクライアント側の接続状態と資格情報管理を別途確認する必要がある。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2553,7 +2566,12 @@
         "ADグループ所属変更後のアクセス確認では、Windowsの既存ログオンセッション/チケットとNASの既存SMBセッションを分ける。必要に応じてWindowsからサインアウトし、ネットワークリソースセッションを閉じて新規認証した条件で比較する。",
         "QNAPの「Allow only NTLMv2 authentication」をKerberos有効化/強制設定と誤説明しない。NTLMv2の制限設定であり、Kerberos利用の有無は別途Windows側チケット/通信で確認する。",
         "QTSのAD参加要件に関しては、NAS時刻とAD時刻の差5分以内、AD DNSをプライマリDNSとする条件を優先して確認する。DNS解決不良を単純なパスワード誤りとして扱わない。",
-        "DC障害時のSMBアクセスは「既存セッション」「新規SMB接続」「新規Kerberosチケット取得」「NTLMフォールバック」を分けて検証し、公式仕様がないQNAP側のキャッシュ継続を推測で保証しない。"
+        "DC障害時のSMBアクセスは「既存セッション」「新規SMB接続」「新規Kerberosチケット取得」「NTLMフォールバック」を分けて検証し、公式仕様がないQNAP側のキャッシュ継続を推測で保証しない。",
+        "エラー1219をNAS側のACL拒否やQNAPアカウントロックと即断しない。同一Windowsクライアントに残る既存SMB接続・別ユーザー資格情報の競合を先に確認する。",
+        "Credential Managerから資格情報を削除しても、確立中のSMB接続が必ず切断されるとは扱わない。保存資格情報の削除とnet use等による接続解除を別手順として記録する。",
+        "WindowsがNASへ自動提示する現在のWindows資格情報と、ユーザーが意図して指定したNAS資格情報を区別する。バックグラウンド接続もログ原因になり得る。",
+        "IPアドレスとホスト名を混ぜて接続するとWindows上で別サーバー扱いとなる場合があるため、NASへの接続名を統一し、意図しない複数セッションを作らない。",
+        "QNAPのSMB認証方式設定（Standalone/AD/LDAP）とWindows Credential Managerの保存内容は別の設定領域であり、片方の変更だけで他方が更新されると説明しない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2948,7 +2966,13 @@
         "QNAPのドメインメンバー認証がDC停止中に既存Kerberosサービスチケットを受け入れるか、チケット期限切れ後にどう失敗するか未確認。",
         "QTS 5.2がDC Locator/SRVレコード探索に必要とするDNSレコードの具体的な検証方法と、複数DCの優先/フェイルオーバー順序が未確認。",
         "NAS時刻ずれが既存SMB接続中のI/Oにも影響するか、新規Kerberos認証だけに影響するか、QTS側の挙動は未確認。",
-        "QTS 5.2でNTLMv1を許可する設定の既定値・バージョン差・セキュリティ影響をTS-3030実機で未検証。"
+        "QTS 5.2でNTLMv1を許可する設定の既定値・バージョン差・セキュリティ影響をTS-3030実機で未検証。",
+        "TS-3030/QTS 5.2のQuLog CenterでWindows側の資格情報競合・エラー1219がどのログイベント/理由コードとして記録されるか未確認。",
+        "Windows Credential Managerのターゲット名がNASの短縮ホスト名/FQDN/IP/SMB SPNのどの組み合わせで照合されるか、対象Windowsバージョン別に未検証。",
+        "同一NASに対するIPC$、管理共有、共有フォルダー、プリンター等の接続がエラー1219の競合対象になる範囲は、QTS/Windowsビルドごとに実機未検証。",
+        "Windows Hello/Microsoftアカウント資格情報とNASローカルユーザーを併用した際の優先順位、Windows資格情報プロンプトの表示条件はクライアント構成別に未確認。",
+        "QTS 5.2のSMBセッション管理画面から特定ユーザーのセッションを安全に切断する手順、切断時の開いているファイル/書き込みへの影響は未確認。",
+        "Windowsのnet use * /delete後も残る可能性のあるアプリケーション接続・サービス接続を、再起動せずに特定する公式の包括的手順は未確認。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4421,6 +4445,29 @@
             "NTLMv2限定設定を変更する場合はKerberos利用の有無と分けて扱い、変更前後のクライアント互換性を検証する。",
             "DC障害試験では本番データを使わず、既存SMB接続中の読み書き、新規接続、接続切断後の再接続、チケット期限後の接続を段階的に確認する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SMB-WINDOWS-CREDENTIALS-51",
+          "date": "2026-12-29",
+          "auditType": "QNAP SMB Windows保存資格情報・net use・エラー1219・複数接続監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-samba-microsoft-networking-settings-7447174D.html",
+            "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/cannot-connect-to-network-share",
+            "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cmdkey",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/smb-%E7%B5%8C%E7%94%B1%E3%81%A7-windows-%E3%81%8B%E3%82%89-nas-%E5%85%B1%E6%9C%89%E3%83%95%E3%82%A9%E3%83%AB%E3%83%80%E3%83%BC%E3%81%AB%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%81%99%E3%82%8B%E3%81%A8windows-%E3%81%A8-qts-%E3%81%8C%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E5%A4%B1%E6%95%97%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E3%83%A1%E3%83%ッセージを表示するのはなぜですか",
+            "https://www.qnap.com/en/how-to/faq/article/how-to-fix-the-enter-network-credentials-error-when-connecting-to-my-nas-on-windows-10-or-later",
+            "https://www.qnap.com/en/how-to/faq/article/what-cant-i-access-nas-shared-folders-with-windows-file-explorer-smb"
+          ],
+          "findings": 8,
+          "corrections": 5,
+          "unresolvedIssues": 6,
+          "recommendations": [
+            "資格情報競合時は、まずnet useで接続一覧を確認し、対象NASへの不要な接続を切断してから正しい資格情報で再接続する。",
+            "cmdkey /listでNAS名/IPに紐づく保存資格情報を確認し、必要な対象だけをcmdkey /delete:<targetname>で削除する。削除前に対象を確認し、無関係な資格情報を消さない。",
+            "NASへの接続では短縮名/FQDN/IPをむやみに混在させず、接続先表記を統一する。異なる資格情報を同一クライアントから並行使用する設計は避ける。",
+            "QNAPログイン失敗が出たときは、WindowsのExplorerだけでなくプリンター・AV・バックアップ・同期サービス等のバックグラウンドSMBアクセスも調査する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4585,7 +4632,11 @@
         "ADドメイン参加前後はNASとADの時刻差、NASのプライマリDNS、SRV/DNS解決、DC到達性を確認する。",
         "認証障害の切り分けではWindows側でnltest /dsgetdc:<DomainName> /force /kdc、nslookup、klist ticketsを取得し、NAS側のログと時刻を合わせて保存する。",
         "NTLMv2限定設定を変更する場合はKerberos利用の有無と分けて扱い、変更前後のクライアント互換性を検証する。",
-        "DC障害試験では本番データを使わず、既存SMB接続中の読み書き、新規接続、接続切断後の再接続、チケット期限後の接続を段階的に確認する。"
+        "DC障害試験では本番データを使わず、既存SMB接続中の読み書き、新規接続、接続切断後の再接続、チケット期限後の接続を段階的に確認する。",
+        "資格情報競合時は、まずnet useで接続一覧を確認し、対象NASへの不要な接続を切断してから正しい資格情報で再接続する。",
+        "cmdkey /listでNAS名/IPに紐づく保存資格情報を確認し、必要な対象だけをcmdkey /delete:<targetname>で削除する。削除前に対象を確認し、無関係な資格情報を消さない。",
+        "NASへの接続では短縮名/FQDN/IPをむやみに混在させず、接続先表記を統一する。異なる資格情報を同一クライアントから並行使用する設計は避ける。",
+        "QNAPログイン失敗が出たときは、WindowsのExplorerだけでなくプリンター・AV・バックアップ・同期サービス等のバックグラウンドSMBアクセスも調査する。"
       ]
     }
   ],
