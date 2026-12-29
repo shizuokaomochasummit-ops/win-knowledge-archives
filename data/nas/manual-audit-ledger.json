@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 57,
+  "ledgerVersion": 58,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -12168,6 +12168,66 @@
           "corrections": 6,
           "unresolvedIssues": 7,
           "recommendations": 7
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-VIRTUALIZATION-STATION-VM-START-20261229",
+      "manufacturer": "QNAP",
+      "product": "Virtualization Station",
+      "modelScope": "QTS 5.x以降、QuTS hero h5.x以降、Virtualization Station 4.0.0.256以降（公式FAQの適用範囲）",
+      "code": "QNAP-VS-VM-START-ENCRYPTED-FOLDER-CACHE-NONE",
+      "status": "監査合格・登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "verified_by_official_document",
+      "registrationStatus": "登録候補",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-do-virtual-machines-fail-to-start-when-they-are-stored-in-an-encrypted-folder",
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/virtualization-station-quick-start-guide",
+        "https://www.qnap.com/en/how-to/tutorial/article/how-to-use-virtualization-station-4"
+      ],
+      "findings": [
+        "QNAP公式FAQの対象はQTS 5.x以降、QuTS hero h5.x以降、Virtualization Station 4.0.0.256以降。",
+        "VMをNASの暗号化フォルダー内に作成し、VMディスクキャッシュモードが「なし」の場合、VM起動に失敗することがある。場合により「Exception Occurred」が表示される。",
+        "公式FAQは原因を暗号化フォルダーとキャッシュモード「なし」で必要となるディスクアクセス方式の非互換として説明している。",
+        "公式FAQの回避策はVirtualization Stationの対象VM編集画面からStorageを開き、すべての仮想ディスクのキャッシュモードをWritebackまたはWritethrough等に変更して適用すること。",
+        "Force Writebackは電源障害時のデータ損失リスクが高まる旨が公式FAQに明記されており、単純な推奨設定として扱わない。",
+        "QNAPのクイックスタートガイドではVirtualization StationはQTS 5.1.0/QuTS hero h5.1.0以降を対象とし、対応NAS要件としてx86、CPU仮想化支援、メモリ要件、既存Virtual Switchを示している。これはアプリ全般の前提条件であり、今回の特定起動障害の原因とは分ける。"
+      ],
+      "corrections": [
+        "「暗号化フォルダー内のVMは起動できない」と一般化せず、キャッシュモードが「なし」の条件に限定する。",
+        "Force Writebackを無条件の解決策として勧めない。公式資料が示す電源障害時のデータ損失リスクを併記する。",
+        "QTS/QuTS heroの全バージョン・Virtualization Station全版に拡張せず、FAQ記載の適用範囲を保持する。",
+        "CPU/RAM/Virtual Switch要件を今回の特定不具合の原因として混同しない。"
+      ],
+      "unresolvedIssues": [
+        "実機での再現・解消試験は未実施。公式FAQに記載された条件と対処の文書監査である。",
+        "Writeback/Writethroughの選択はワークロード・電源保護・整合性要件に依存する。対象環境での最適値は個別確認が必要。",
+        "FAQは対象製品版を明示しているが、将来版での修正状況や個別モデル固有の例外は追加リリースノート確認が必要。"
+      ],
+      "recommendations": [
+        "NASの型番、QTS/QuTS hero版、Virtualization Station版、VMの保存先が暗号化フォルダーかを確認する。",
+        "起動失敗VMの各仮想ディスクのキャッシュモードを確認し、「なし」になっているかを記録する。",
+        "条件が一致する場合、VM編集のStorageで全仮想ディスクのキャッシュモードをWritebackまたはWritethroughに変更して適用する。",
+        "Force Writebackを選ぶ場合は、電源障害時のデータ損失リスクを理解し、UPS・バックアップ・復旧要件を確認する。",
+        "変更前の設定とVMバックアップを確保し、起動可否を確認する。起動しない場合はログとサポート情報を取得し、VMディスクの再作成や初期化を急がない。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-VS-VM-START-107",
+          "date": "2026-12-29",
+          "auditType": "QNAP Virtualization Station 暗号化フォルダー内VM起動失敗",
+          "result": "pass",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/why-do-virtual-machines-fail-to-start-when-they-are-stored-in-an-encrypted-folder",
+            "https://www.qnap.com/ja-jp/how-to/tutorial/article/virtualization-station-quick-start-guide",
+            "https://www.qnap.com/en/how-to/tutorial/article/how-to-use-virtualization-station-4"
+          ],
+          "findings": 6,
+          "corrections": 4,
+          "unresolvedIssues": 3,
+          "recommendations": 5
         }
       ]
     }
