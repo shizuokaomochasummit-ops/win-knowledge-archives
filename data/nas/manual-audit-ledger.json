@@ -4581,7 +4581,10 @@
         "https://terminal.sws.cz/prod_img/cyberpower/datasheety/rmcard302_usermanual.pdf",
         "https://www.se.com/jp/ja/download/document/SPD_CCON-AYCEFJ_JA/",
         "https://iportal2.schneider-electric.com/Contents/docs/UPS%20NETWORK%20MANAGEMENT%20CARD%203_USER%20GUIDE.PDF",
-        "https://www.daitron.co.jp/eaton/techblog/00383.html"
+        "https://www.daitron.co.jp/eaton/techblog/00383.html",
+        "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_RMCARD205_305-Firmware-v1.3.3.pdf",
+        "https://media.province-electric.com/xml_apc/2025q4/documents/021f976e1c2808a1ca79dfd2c9d423ec418b53b4.pdf",
+        "https://www.daitron.co.jp/eaton/techblog/00395.html"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4801,7 +4804,22 @@
         "Eaton Network-M2はSNMP V1/V3とWeb通信をサポートし、標準UPS-MIBおよびEaton XUPS MIBによる第三者SNMP監視を案内する。SNMP Getは監視側からの照会、trapはNetwork-M2から受信先への送信であり、両方の宛先/設定/テストが必要。",
         "Eaton Network-M2のメール通知はカードイベントとUPSデバイスイベントを区別して購読でき、重大度やイベントコードで絞り込み、ログ/計測値を添付する設定例がある。カード自身の異常とUPS側異常を別カテゴリで監視する必要がある。",
         "Eaton Network-M2の公式ユーザーガイドはメール通知設定、定期レポート、イベント購読、測定値/ログ添付、設定保存/復元を説明する。ログダウンロード機能も製品の設定資料で案内される。通知対象の選択漏れがあるとイベントが発生してもメール通知されない。",
-        "3社の管理カード/ソフトは、UPS自身がネットワーク接続と電源を維持している間、NASと独立してイベント通知できる構成を提供する。ただしルーター/スイッチ、SMTPサーバー、trap receiver、Syslog receiver、SMS/Pushサービスが停止・断線していれば通知は届かない。"
+        "3社の管理カード/ソフトは、UPS自身がネットワーク接続と電源を維持している間、NASと独立してイベント通知できる構成を提供する。ただしルーター/スイッチ、SMTPサーバー、trap receiver、Syslog receiver、SMS/Pushサービスが停止・断線していれば通知は届かない。",
+        "CyberPower RMCARD205/305のユーザーマニュアルでは、Event LogsとStatus RecordsはFIFOメモリで、最大件数に達すると最古データを新規データで上書きする。件数上限は画面で確認する仕様で、今回参照した資料から固定件数は特定できない。",
+        "CyberPower RMCARD205/305ではEvent Logs、Status Records、Energy Recordsをテキストファイルとして保存できる。Status Recordsは記録間隔を短くすると詳細になる一方、メモリ消費が早くなり保持期間が短くなる。Energy Recordsも記録間隔を設定できる。",
+        "CyberPower RMCARD205/305マニュアルはログのFIFO上書きとエクスポートを説明するが、停電・カード再起動・ファームウェア更新時のログ保持保証、電源断時の書込み整合性は説明していない。",
+        "APC Network Management Card 3 AP9640/AP9641/AP9643の2025年9月ガイドではEvent Logは25～30,000件に設定可能、既定1,500件で、満杯時は最古イベントを上書きする。長期保存にはSyslogサーバーへの転送を推奨する。",
+        "APC NMC 3のEvent Logサイズ変更時には既存イベントがすべて削除されるため、サイズ変更前にSCP/FTPで退避する必要がある。Event Logの保存容量調整は無損失操作ではない。",
+        "APC NMC 3のData LogはUPS/入力電源/周囲温度等の定期測定値を記録し、満杯時は最古データを削除する。Log Intervalを短くすると記録頻度が増え、保存可能日数が減る。",
+        "APC NMC 3はData Log RotationでFTP上の指定ファイルへ追記保存できる。日別ファイル名、アップロード間隔、失敗時の再試行間隔・回数、成功するまで試行する設定がある。これはData Logの外部転送機能であり、Event Logと同一設定ではない。",
+        "APC NMC 3はEvent LogとData LogをSCP/FTPで取得できる。取得ファイルには画面表示以外の情報も含まれ、ログが削除または容量上限で切り詰められるまでの記録が対象となる。",
+        "Eaton Network-M2のData Logsは測定値ログ取得間隔を設定でき、2024年10月版ガイドの画面例では既定60秒、最大3600秒。ダウンロード可能な測定値には入力/出力電圧・周波数、負荷、バッテリー容量・残り時間などがある。",
+        "Eaton Network-M2のAlarm一覧は日付順に表示し、ページング、Export、指定日時以前かつ指定重大度以下のClearが可能。システムログはUpdate/Account/Session/Systemの4種類を個別ダウンロードできる。",
+        "Eaton Network-M2ガイドのNetwork Module Alarm Code 1303は、アラーム数が6,000超になると2,000件を消去してバックアップファイルへ保存した旨を通知する。これはNetwork Module alarm logの閾値動作であり、UPS全機種の全ログに共通する最大件数と解釈しない。",
+        "Eaton Network-M2のアラームコード1302はアラーム数が5,000超となった際にExport/Clearを推奨する。1303の6,000超での2,000件バックアップと合わせ、アラーム件数の増加を監視し定期エクスポートする運用が必要。",
+        "Eaton Network-M2の測定ログはFirmware 3.x向け手順でCSVとしてダウンロードでき、システムログ/アラームログ/測定ログを別々に取得する。測定時刻はUTCで記録されると案内されており、JST集計時は時差変換が必要。",
+        "3社のログ機能は同一ではない。CyberPowerはFIFO上書き型のローカルメモリと手動テキスト保存、APCはイベント上限設定とData LogのFTP Rotation、EatonはアラームExport/Clearと測定ログ/システムログの個別ダウンロードが確認できた。",
+        "今回確認したメーカー資料だけでは、各カードの突然の電源断・強制再起動・ファームウェア更新中のログ書込み整合性や、停電後に必ず全記録が残る保証は確認できない。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -4910,7 +4928,12 @@
         "APC NMCのEvent Log既定表示が直近2日であることを、ログ全体が2日で削除される仕様として説明しない。保存上限・保持・循環動作は対象ファームウェアの完全なマニュアルで確認する。",
         "APCの通知繰返し設定があることを、メール/SNMP/Syslogがネットワーク断中にキューイングされ復旧後に必ず再送される保証として説明しない。",
         "Eatonのメール通知購読でカードイベントとUPSデバイスイベントを区別する。カード障害のみ、またはUPS障害のみを選択して通知漏れを生じさせない。",
-        "メーカー管理カードがNASと独立して動作することを、ネットワーク機器や通知サーバーが無停電であることまで保証する意味で扱わない。"
+        "メーカー管理カードがNASと独立して動作することを、ネットワーク機器や通知サーバーが無停電であることまで保証する意味で扱わない。",
+        "CyberPower RMCARD205/305のFIFO上書きは資料で確認できるが、最大件数の固定値や保持日数は明記されていないため、他モデルの値を流用しない。画面に表示される実際の最大件数とRemaining Timeを記録する。",
+        "APC NMC 3のEvent Logは最大30,000件に設定できるが、容量変更で既存ログが全消去される。変更前のSCP/FTP退避を必須手順として扱う。",
+        "APC NMC 3のData Log RotationはFTPへの追記転送であり、Event LogのSyslog転送と区別する。転送成功・失敗と外部側のバックアップ保全を別途確認する。",
+        "Eaton Network-M2の6,000件超で2,000件をバックアップする仕様はNetwork Module alarm codeの説明であり、全UPSイベントログの普遍的な保存上限と断定しない。",
+        "Eatonの測定ログの60秒既定値と3600秒最大値はガイドのNetwork-M2対象仕様として扱い、Firmware 2.xや旧カード、異なるUPSとの組み合わせへ無条件に適用しない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5065,7 +5088,17 @@
         "Eaton Network-M2のEvent Log/データログの最大件数・保持期間・循環/削除条件、通知経路断時のキュー/再送、カード再起動後の欠落検知は未確認。",
         "Eaton Network-M2のメール通知やイベントコードがUPS型番/ファームウェアによりどう異なるか、電池交換/バッテリーテスト失敗イベントの具体的コードと通知既定値は未確認。",
         "各メーカー管理カードの独立通知を実現するためのスイッチ/ルーターのUPS給電、WAN/メールサービス経路、SMS/Push依存先の可用性を含めたエンドツーエンド試験は未実施。",
-        "管理カードのイベントログをNAS停止中も保持できるか、カードの内蔵ストレージ容量、停電時のカード電源維持時間、再起動後のログ整合性は機種別確認が必要。"
+        "管理カードのイベントログをNAS停止中も保持できるか、カードの内蔵ストレージ容量、停電時のカード電源維持時間、再起動後のログ整合性は機種別確認が必要。",
+        "CyberPower RMCARD205/305の実際のEvent Logs/Status Records/Energy Records最大件数、メモリ容量、保持日数はカード実機・ファームウェア画面で確認が必要。",
+        "CyberPower RMCARD205/305のログが電源断、カード再起動、UPS出力停止、ファームウェア更新でどこまで保持されるか、耐久性・書込み完了条件が未確認。",
+        "CyberPower RMCARDのイベントログと状態記録のエクスポートを自動定期化できるか、標準機能/CLI/API/外部監視での対応可否は未確認。",
+        "APC NMC 3 Event Logの設定値別の実際のフラッシュ/不揮発保存性、再起動・突然の電源断・ファームウェア更新時の整合性は未確認。",
+        "APC NMC 3のEvent Log Syslog転送について、受信側停止時の再送・キュー保持・欠落検知がどこまで保証されるか未確認。Data Log FTP retry設定と混同しない。",
+        "APC NMC 3 Data Log RotationのFTP再試行は資料に設定項目があるが、転送済み/未転送データの境界、重複追記、部分転送後の復旧動作を実機で確認する必要がある。",
+        "Eaton Network-M2のAlarm logの内部最大件数、6,000超時に作られるバックアップファイルの保存場所・保持数・自動削除条件、バックアップファイルの自動外部転送可否が未確認。",
+        "Eaton Network-M2のData Logs/システムログ/アラームログの内部保持期間、満杯時の上書き/削除動作、カード再起動・停電時の記録保持が未確認。",
+        "Eaton Network-M2のFirmware 2.x/3.xでログ仕様・時刻表現・エクスポート動作がどこまで同一か、実機のファームウェア版で照合が必要。",
+        "3社すべてで、ログ取得スケジュールを実行する外部サーバーがUPS停止時にも動作するか、また保存先がNASだけになっていないか、構成設計の確認が必要。"
       ],
       "auditHistory": [
         {
@@ -6333,6 +6366,48 @@
             "NAS停止中の通知を確保するには、UPS管理カードをNASとは別の監視受信先（別ホストのNMS/Syslog/メール）へ送信させる。スイッチ/ルーターもUPS給電し、WAN/SMTP/受信先の障害を別途監視する。",
             "通知のテストボタンだけで完了扱いにせず、実際のバッテリー運転、バッテリー交換警告、セルフテスト失敗、カード通信断を安全な試験条件で発生させ、Event Log・メール・trap・Syslogの到達を照合する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-VENDOR-LOG-RETENTION-27",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_RMCARD205_305-Firmware-v1.3.3.pdf",
+            "https://media.province-electric.com/xml_apc/2025q4/documents/021f976e1c2808a1ca79dfd2c9d423ec418b53b4.pdf",
+            "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-gigabit-network-card/eaton-network-m2-user-guide.pdf",
+            "https://www.daitron.co.jp/eaton/techblog/00395.html"
+          ],
+          "findings": [
+            "CyberPower RMCARD205/305のEvent Logs/Status RecordsはFIFOで最古データを上書きし、テキスト保存可能。保持期間は記録間隔と実際の最大件数に依存。",
+            "APC NMC 3のEvent Logは25～30,000件、既定1,500件で満杯時に最古を上書き。サイズ変更時は既存ログが全削除される。",
+            "APC NMC 3 Data Logは満杯時に古い記録を削除するが、FTP Rotationで外部ファイルへ追記し、失敗時再試行を設定可能。",
+            "Eaton Network-M2は測定ログの取得間隔設定とダウンロード、アラームExport/Clear、4種のシステムログの個別取得を備える。Network Module alarm code 1303は6,000件超で2,000件をバックアップファイルに保存した旨を通知する。",
+            "3社ともログ保持の電源断/再起動時の完全性保証は今回の資料では確認できず、外部保管と実機試験が必要。"
+          ],
+          "corrections": [
+            "CyberPowerのFIFO仕様から固定保持日数を推定しない。",
+            "APC Event Logのサイズ変更はログ消去を伴うため事前退避する。",
+            "APC Data Log FTP RotationとEvent Log Syslog転送を区別する。",
+            "Eaton 6,000件/2,000件の動作を全ログの共通上限としない。"
+          ],
+          "unresolvedIssues": [
+            "CyberPower RMCARD205/305の実際のEvent Logs/Status Records/Energy Records最大件数、メモリ容量、保持日数はカード実機・ファームウェア画面で確認が必要。",
+            "CyberPower RMCARD205/305のログが電源断、カード再起動、UPS出力停止、ファームウェア更新でどこまで保持されるか、耐久性・書込み完了条件が未確認。",
+            "CyberPower RMCARDのイベントログと状態記録のエクスポートを自動定期化できるか、標準機能/CLI/API/外部監視での対応可否は未確認。",
+            "APC NMC 3 Event Logの設定値別の実際のフラッシュ/不揮発保存性、再起動・突然の電源断・ファームウェア更新時の整合性は未確認。",
+            "APC NMC 3のEvent Log Syslog転送について、受信側停止時の再送・キュー保持・欠落検知がどこまで保証されるか未確認。Data Log FTP retry設定と混同しない。",
+            "APC NMC 3 Data Log RotationのFTP再試行は資料に設定項目があるが、転送済み/未転送データの境界、重複追記、部分転送後の復旧動作を実機で確認する必要がある。",
+            "Eaton Network-M2のAlarm logの内部最大件数、6,000超時に作られるバックアップファイルの保存場所・保持数・自動削除条件、バックアップファイルの自動外部転送可否が未確認。",
+            "Eaton Network-M2のData Logs/システムログ/アラームログの内部保持期間、満杯時の上書き/削除動作、カード再起動・停電時の記録保持が未確認。"
+          ],
+          "recommendations": [
+            "CyberPower RMCARDではEvent Logs/Status Recordsの現在件数・最大件数・Remaining Timeを定期確認し、FIFOで上書きされる前にテキストで外部保存する。記録間隔は監視粒度と保持期間の両方を見て決める。",
+            "APC NMC 3ではEvent Logを必要に応じて上限拡大し、変更前に必ずSCP/FTP退避する。Event LogはSyslogへ、Data LogはFTP Rotationへ分けて外部保存し、転送失敗・受信側保存を監視する。",
+            "Eaton Network-M2ではAlarm logを定期Exportし、5,000件超の警告と6,000件超のバックアップ動作を見逃さない。測定ログと4種のシステムログも別途ダウンロードして保管する。",
+            "UPS管理カードのログ保存先とは別の機器に、日付付きファイル名で保管し、ファイル件数・サイズ・SHA-256・最終取得時刻を記録する。ログ転送先がNAS単独にならないようにする。",
+            "実機導入後、ログ容量上限に近づけた試験、エクスポート、転送先停止、カード再起動、UPS出力停止後の復旧を段階的に試験し、欠落/重複/時刻ずれを照合する。"
+          ]
         }
       ],
       "recommendations": [
@@ -6362,7 +6437,12 @@
         "Eaton Network-M2ではCard EventsとDevice Eventsの両方を購読し、Critical/Warningに加え必要なInfoイベントを選ぶ。必要に応じてイベントコード指定とログ/測定値添付を設定し、メールとSNMP trapの両方をテストする。",
         "NAS停止中の通知を確保するには、UPS管理カードをNASとは別の監視受信先（別ホストのNMS/Syslog/メール）へ送信させる。スイッチ/ルーターもUPS給電し、WAN/SMTP/受信先の障害を別途監視する。",
         "通知のテストボタンだけで完了扱いにせず、実際のバッテリー運転、バッテリー交換警告、セルフテスト失敗、カード通信断を安全な試験条件で発生させ、Event Log・メール・trap・Syslogの到達を照合する。",
-        "有料サービスを使わず運用する場合、UPS内蔵カードのローカルWeb UI/メール/SNMP trap/Syslogと、無料で維持できるローカルNMS/ログ受信先を優先し、契約型クラウド監視を必須にしない。"
+        "有料サービスを使わず運用する場合、UPS内蔵カードのローカルWeb UI/メール/SNMP trap/Syslogと、無料で維持できるローカルNMS/ログ受信先を優先し、契約型クラウド監視を必須にしない。",
+        "CyberPower RMCARDではEvent Logs/Status Recordsの現在件数・最大件数・Remaining Timeを定期確認し、FIFOで上書きされる前にテキストで外部保存する。記録間隔は監視粒度と保持期間の両方を見て決める。",
+        "APC NMC 3ではEvent Logを必要に応じて上限拡大し、変更前に必ずSCP/FTP退避する。Event LogはSyslogへ、Data LogはFTP Rotationへ分けて外部保存し、転送失敗・受信側保存を監視する。",
+        "Eaton Network-M2ではAlarm logを定期Exportし、5,000件超の警告と6,000件超のバックアップ動作を見逃さない。測定ログと4種のシステムログも別途ダウンロードして保管する。",
+        "UPS管理カードのログ保存先とは別の機器に、日付付きファイル名で保管し、ファイル件数・サイズ・SHA-256・最終取得時刻を記録する。ログ転送先がNAS単独にならないようにする。",
+        "実機導入後、ログ容量上限に近づけた試験、エクスポート、転送先停止、カード再起動、UPS出力停止後の復旧を段階的に試験し、欠落/重複/時刻ずれを照合する。"
       ]
     }
   ]
