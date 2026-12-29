@@ -3734,7 +3734,12 @@
         "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-destination-CFAEE27B.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/storage-pool-migration-2AB64DC6.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/backing-up-data-2272BBA0.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-980C59FD.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-980C59FD.html",
+        "https://www.qnap.com/en/nas-migration",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/what-should-i-do-if-migrated-disks-are-not-shown-as-storage-pool-qnap-nas",
+        "https://www.qnap.com/en-ca/how-to/faq/article/how-to-migrate-from-a-2-bay-nas-to-a-4-bay-nas",
+        "https://www.qnap.com/en-as/how-to/faq/article/how-do-i-install-and-configure-m2-ssd-as-the-system-drive-on-my-new-nas-and-migrate-the-data-pool-from-old-nas-to-new-nas",
+        "https://www.qnap.com/th-th/how-to/tutorial/article/how-to-use-self-encrypting-drives-seds-on-your-qnap-nas"
       ],
       "findings": [
         "HBS 3.21.x Simple Versioningは保持バージョン数または日数を指定し、上限超過時に古い版を削除。",
@@ -3819,7 +3824,20 @@
         "QTS 5.2.xではVault内SnapshotからVolumeをCloneできる。元Volumeが暗号化されている場合はClone前にVaultを解除する必要がある。",
         "QTS 5.2.xのStorage pool migrationは、対応条件を満たすNAS間でストレージプールを物理移動する機能であり、ファイル・フォルダー、ストレージ構成、Snapshotsが保持される。ただし、これはSnapshot Vaultを外部USBへExport/Importする手順とは別の機能。",
         "Storage pool migrationでは移行元と移行先のOSを一致させる必要があり、QTSとQuTS hero間の移行は不可。移行先OSは移行元と同じか新しいバージョンである必要がある。",
-        "QTS 5.2.xの一般バックアップ案内は、外部デバイス・リモートNAS等へのファイルバックアップにはHBSを使い、SnapshotはSnapshot Replicaで別ストレージプールまたは別NASへ複製する方式を案内している。"
+        "QTS 5.2.xの一般バックアップ案内は、外部デバイス・リモートNAS等へのファイルバックアップにはHBSを使い、SnapshotはSnapshot Replicaで別ストレージプールまたは別NASへ複製する方式を案内している。",
+        "QTS 5.2.x Storage Pool Migrationは、ストレージプールを安全にDetachして別QNAP NASへ移し、ファイル・フォルダー、ストレージ構成、Snapshotを保持する機能として説明されている。",
+        "Storage Pool MigrationのOS要件は、移行元・移行先がともにQTS、またはともにQuTS heroであること。QTSとQuTS hero間の移行は不可。",
+        "移行先のQTS/QuTS heroは移行元と同じか新しいバージョンである必要がある。",
+        "公式手順は移行元でAction > Safely Detach Poolを実行し、完了後に対象ドライブを取り外して移行先へ装着し、Disks/VJBODからRecover > Attach and Recover Storage Poolを実行する流れ。",
+        "SED暗号化ストレージプールでは、移行先で暗号化パスワードを入力する必要がある。暗号化キー・パスワードを事前に確保しない移行は復旧不能リスクがある。",
+        "QNAPのNAS System Migration Compatibilityツールは、移行元・移行先の機種組合せを事前確認するよう案内し、必要なベイ数、ドライブ互換性、同一OSを条件としている。",
+        "機種の機能差によって移行できない場合があり、例として移行先がStorage Pool非対応なら、Storage Poolを構成したドライブは移行できない。",
+        "移行前にSSD cacheを無効化することが推奨され、拡張ユニット/JBODが接続されている場合は移行先の互換性確認が必要。移行後にQtierやSSD caching、ネットワーク・Virtual Switch設定等が変化する場合がある。",
+        "移行先NASのRAMが移行元より少ない場合、Snapshots等の機能やアプリがサポートされない可能性がある。",
+        "移行先でStorage Poolが表示されない場合、ドライブが正しいスロット順に挿入されているか、全ドライブが正常検出されているか、移行先のファームウェアがQTS 5.0.0以降か、機種互換性があるかを確認する。",
+        "移行先でRecoverを実行してもStorage Poolが表示されない場合、QNAP公式FAQはドライブスロット・ディスク状態を確認し、NAS再起動後にRecoverを再試行し、それでも解決しない場合は機種名・ファームウェア・画面情報を添えてサポートへ連絡するよう案内している。",
+        "移行先でStorage Poolが認識されない場合、初期化や新規プール作成を実行しない。公式FAQはディスク初期化を行わず、復旧操作とサポート確認を優先するよう案内している。",
+        "RAID構成を保持したままの移行は、単純なディスク移動ではなく、QNAPが互換と認める機種間で全ドライブセットを移すシステム/ストレージ移行として扱う。"
       ],
       "unresolvedIssues": [
         "Backup Jobの削除ポリシーで削除された宛先データがNetwork Recycle Binに入るか未確認。",
@@ -3876,7 +3894,12 @@
         "外部ストレージを宛先NASへ接続した後、Snapshot Replicaがローカルデータを検出・取り込む具体的なUI操作と失敗時の再開方法は未確認。",
         "Physical migration後の初回Replicaで、宛先Snapshot Vaultにどの時点のSnapshotが登録され、保持数上限にどう反映されるか未確認。",
         "外部ストレージ上のPhysical migrationデータが中断・破損した場合の再Export、整合性検証、再開の公式手順は未確認。",
-        "Storage pool migrationはSnapshotを保持すると説明されるが、QNAP各機種・ディスク構成・暗号化構成における実施可否は個別の互換性確認が必要。"
+        "Storage pool migrationはSnapshotを保持すると説明されるが、QNAP各機種・ディスク構成・暗号化構成における実施可否は個別の互換性確認が必要。",
+        "TS3030等の具体的な移行元機種と候補移行先機種の互換性は、QNAP Migration Compatibilityで機種ペアを指定して個別確認する必要があり、今回の調査では全機種の対応表を網羅していない。",
+        "Storage Pool Migrationの対応可否はNAS機種・拡張カード・ディスク種別・RAID構成に依存する場合がある。各機種の互換性一覧と最新リリースノートで追加確認が必要。",
+        "移行後に個々のSnapshot Replica Vaultがどのように認識されるか、Replica Job設定・スケジュール・接続先情報が保持されるかは、Storage Pool Migrationの一般説明だけでは確定できない。",
+        "暗号化方式ごとの回復キー・SEDパスワードの保管・再設定条件は、対象NASと暗号化方式ごとの確認が必要。",
+        "移行後のアプリ、ライセンス、ネットワーク設定、Qtier/SSD cache等の差異は機種ペアごとの詳細確認が必要。"
       ],
       "auditHistory": [
         {
@@ -4281,6 +4304,49 @@
             "Physical migration後の初回Replicaで、宛先Snapshot Vaultにどの時点のSnapshotが登録され、保持数上限にどう反映されるか未確認。",
             "外部ストレージ上のPhysical migrationデータが中断・破損した場合の再Export、整合性検証、再開の公式手順は未確認。",
             "Storage pool migrationはSnapshotを保持すると説明されるが、QNAP各機種・ディスク構成・暗号化構成における実施可否は個別の互換性確認が必要。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-STORAGE-POOL-MIGRATION-COMPATIBILITY-13",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_recheck",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/storage-pool-migration-2AB64DC6.html",
+            "https://www.qnap.com/en/nas-migration",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/what-should-i-do-if-migrated-disks-are-not-shown-as-storage-pool-qnap-nas",
+            "https://www.qnap.com/en-ca/how-to/faq/article/how-to-migrate-from-a-2-bay-nas-to-a-4-bay-nas",
+            "https://www.qnap.com/en-as/how-to/faq/article/how-do-i-install-and-configure-m2-ssd-as-the-system-drive-on-my-new-nas-and-migrate-the-data-pool-from-old-nas-to-new-nas",
+            "https://www.qnap.com/th-th/how-to/tutorial/article/how-to-use-self-encrypting-drives-seds-on-your-qnap-nas"
+          ],
+          "findings": [
+            "QTS 5.2.x Storage Pool Migrationは、ストレージプールを安全にDetachして別QNAP NASへ移し、ファイル・フォルダー、ストレージ構成、Snapshotを保持する機能として説明されている。",
+            "Storage Pool MigrationのOS要件は、移行元・移行先がともにQTS、またはともにQuTS heroであること。QTSとQuTS hero間の移行は不可。",
+            "移行先のQTS/QuTS heroは移行元と同じか新しいバージョンである必要がある。",
+            "公式手順は移行元でAction > Safely Detach Poolを実行し、完了後に対象ドライブを取り外して移行先へ装着し、Disks/VJBODからRecover > Attach and Recover Storage Poolを実行する流れ。",
+            "SED暗号化ストレージプールでは、移行先で暗号化パスワードを入力する必要がある。暗号化キー・パスワードを事前に確保しない移行は復旧不能リスクがある。",
+            "QNAPのNAS System Migration Compatibilityツールは、移行元・移行先の機種組合せを事前確認するよう案内し、必要なベイ数、ドライブ互換性、同一OSを条件としている。",
+            "機種の機能差によって移行できない場合があり、例として移行先がStorage Pool非対応なら、Storage Poolを構成したドライブは移行できない。",
+            "移行前にSSD cacheを無効化することが推奨され、拡張ユニット/JBODが接続されている場合は移行先の互換性確認が必要。移行後にQtierやSSD caching、ネットワーク・Virtual Switch設定等が変化する場合がある。",
+            "移行先NASのRAMが移行元より少ない場合、Snapshots等の機能やアプリがサポートされない可能性がある。",
+            "移行先でStorage Poolが表示されない場合、ドライブが正しいスロット順に挿入されているか、全ドライブが正常検出されているか、移行先のファームウェアがQTS 5.0.0以降か、機種互換性があるかを確認する。",
+            "移行先でRecoverを実行してもStorage Poolが表示されない場合、QNAP公式FAQはドライブスロット・ディスク状態を確認し、NAS再起動後にRecoverを再試行し、それでも解決しない場合は機種名・ファームウェア・画面情報を添えてサポートへ連絡するよう案内している。",
+            "移行先でStorage Poolが認識されない場合、初期化や新規プール作成を実行しない。公式FAQはディスク初期化を行わず、復旧操作とサポート確認を優先するよう案内している。",
+            "RAID構成を保持したままの移行は、単純なディスク移動ではなく、QNAPが互換と認める機種間で全ドライブセットを移すシステム/ストレージ移行として扱う。"
+          ],
+          "corrections": [
+            "Storage Pool Migrationの成功条件に機種互換性・ベイ数・ドライブ互換性を追加し、QTS/QuTS heroの同一OSだけで移行可能と誤解させない。",
+            "暗号化プールは移行先でパスワード/キーが必要。事前にキーを確保してから実施する。",
+            "SSD cacheは事前に無効化し、拡張ユニットやJBODの互換性を確認する。",
+            "移行後にストレージ・ネットワーク設定や機能利用可否が変わる可能性を注意事項に追加する。",
+            "移行先でプールが認識されない場合、ディスクの順序・検出状態・機種互換性・ファームウェアを確認し、初期化や新規プール作成を行わない。"
+          ],
+          "unresolvedIssues": [
+            "TS3030等の具体的な移行元機種と候補移行先機種の互換性は、QNAP Migration Compatibilityで機種ペアを指定して個別確認する必要があり、今回の調査では全機種の対応表を網羅していない。",
+            "Storage Pool Migrationの対応可否はNAS機種・拡張カード・ディスク種別・RAID構成に依存する場合がある。各機種の互換性一覧と最新リリースノートで追加確認が必要。",
+            "移行後に個々のSnapshot Replica Vaultがどのように認識されるか、Replica Job設定・スケジュール・接続先情報が保持されるかは、Storage Pool Migrationの一般説明だけでは確定できない。",
+            "暗号化方式ごとの回復キー・SEDパスワードの保管・再設定条件は、対象NASと暗号化方式ごとの確認が必要。",
+            "移行後のアプリ、ライセンス、ネットワーク設定、Qtier/SSD cache等の差異は機種ペアごとの詳細確認が必要。"
           ]
         }
       ]
