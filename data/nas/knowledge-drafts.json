@@ -8643,23 +8643,23 @@
     {
       "id": "NAS-RESEARCH-20261229-QNAP-NFS-001",
       "type": "nas_issue",
-      "title": "QNAP NAS：NFS接続・マウント・アクセス権限のトラブル",
+      "title": "QNAP NAS：NFSサービス・共有フォルダーのアクセス設定と接続確認",
       "code": "QNAP-NAS-NFS-MOUNT-ACCESS-PERMISSIONS",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "QNAP NASのNFSサービス、共有フォルダーのNFS host access、NFSv3/v4のexport path、クライアントUID/GID・Squash・ACLの不整合による接続/マウント/読み書き問題を切り分ける。",
-      "cause": "NFSサービス未有効、共有単位のNFS host access未設定、接続元IP不一致、NFSv3/v4のパス誤り、UID/GIDや匿名ID/Squash不一致、ACL/クライアント実装差など。",
-      "solution": "NASのNFSサービス・バージョン・共有単位のホスト許可を確認し、クライアントのマウント方式とexport pathを一致させる。書き込み不可はUID/GID・Squash・ACLを確認し、機種/OS別の公式手順に従う。",
+      "description": "QNAP NASでLinux/UNIXクライアントからNFS共有へ接続できない場合の基本確認。QNAP公式FAQはNFSサービスの有効化、NFSバージョン選択、共有フォルダー単位のNFS host access、接続元Host/IP/Networkとアクセス権設定、クライアント側showmount -eによる確認を案内している。",
+      "cause": "NFSサービスが無効、必要なNFSバージョンが未選択、共有フォルダーのNFS host accessが未設定、接続元IP/ネットワークが許可ルールに含まれない、またはネットワーク到達性に問題がある場合に接続できない。",
+      "solution": "QTS/QuTS heroでNFSサービスと対象バージョンを有効化し、共有フォルダーごとにNFS host accessのHost/IP/NetworkとRead Only/Read Write権限を設定する。Linuxクライアントからshowmount -eで公開共有を確認し、ネットワーク到達性を切り分ける。",
       "steps": [
-        "NASの型番、QTS/QuTS heroバージョン、NFSバージョン、クライアントOS/版、発生時刻を記録する。",
-        "NFSサービスが有効で、必要なNFSバージョンが選択されているか確認する。",
-        "対象共有フォルダーのNFS host accessが有効で、接続元IP/ネットワークとRead Only/Read Write権限が正しいか確認する。",
-        "Linux等ではshowmount -e NAS_IPでexport一覧を確認し、NFSv3ならNAS_IP:/share/ShareName、NFSv4ならNAS_IP:/ShareNameのパスを使用する。",
-        "マウント後に読み取り・作成・上書き・削除を個別確認し、所有者/グループ表示とUID/GIDを照合する。",
-        "書き込み不可ならSquash Option、Anonymous UID/GID、補助グループ、サブフォルダーACL、クライアント側NFS実装を順に確認する。",
-        "設定変更は一項目ずつ行い、変更前の値を記録する。root squash無効化や全ユーザー匿名化など影響の大きい変更は安易に実施しない。"
+        "NAS型番、QTS/QuTS hero版、クライアントOS/版、NFSバージョン、発生時刻を記録する。",
+        "Control Panel > Network & File Services > Win/Mac/NFS > NFS ServiceでNFSサービスと必要なNFSバージョンが有効か確認する。",
+        "Control Panel > Privilege > Shared Foldersで対象共有フォルダーの権限編集を開き、NFS host accessを選択する。",
+        "接続元のHost/IP/NetworkとRead Only/Read Write等のアクセス権を確認し、必要なルールを設定する。",
+        "Linux/UNIXクライアントでshowmount -e NAS_IPを実行し、共有フォルダーが公開されているか確認する。",
+        "共有が表示されない場合はNFS権限とネットワーク接続を確認し、設定変更は一項目ずつ実施する。",
+        "接続後の所有権・UID/GID・サブフォルダーACL・NFSv3/v4のパス差は別途対象OSとQTS/QuTS hero版の公式資料で確認する。"
       ],
-      "status": "未確認",
+      "status": "正式登録済み",
       "resolution": "",
       "resolutionCodes": [],
       "windows": [
@@ -8675,18 +8675,13 @@
       "sourceUrl": "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-know-whether-the-nas-shared-folder-is-opened-for-access-via-nfs",
       "sourceUrls": [
         "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-know-whether-the-nas-shared-folder-is-opened-for-access-via-nfs",
-        "https://www.qnap.com/en-us/how-to/faq/article/how-to-access-files-on-nas-via-nfs-from-unixlinux-clients",
-        "https://www.qnap.com/en-as/how-to/faq/article/how-to-mount-a-qnap-nas-shared-folder-on-a-linux-client",
-        "https://docs.qnap.com/operating-system/quts-hero/5.2.x/ja-jp/nfs-%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%AE%E8%A8%AD%E5%AE%9A-4A850D3A.html",
-        "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/editing-shared-folder-permissions-82267ECC.html",
-        "https://www.qnap.com/en-us/how-to/faq/article/how-to-configure-sub-folders-acl-for-nfs-clients",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-nfs-service-settings-4A850D3A.html",
-        "https://www.qnap.com/ja-jp/how-to/faq/article/why-cant-i-overwrite-files-on-a-qnap-nas-when-accessing-it-via-client-for-nfs-on-a-windows-server"
+        "https://www.qnap.com/en/how-to/faq/article/how-to-access-files-on-nas-via-nfs-from-unixlinux-clients",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-nfs-service-settings-4A850D3A.html"
       ],
       "reliability": "official_source_checked",
-      "verificationStatus": "unverified",
-      "reviewStatus": "要追加確認",
-      "manualAuditStatus": "手動監査済み・要追加確認",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "QNAP",
         "NAS",
@@ -8720,65 +8715,45 @@
         "NFS client"
       ],
       "sameCodeReviewNote": "NFSプロトコル固有の設定・権限・クライアント差を対象とする。SMB認証/共有権限の監査とは分離。型番・OS・NFS版の適用範囲と既存ナレッジ重複は追加確認が必要。",
-      "auditResult": "needs_more_evidence",
+      "auditResult": "pass",
       "auditFindings": [
-        "QTS/QuTS heroではNFSサービスを有効化し、使用するNFSバージョンを選択する必要がある。サービス有効化だけでは共有フォルダーの公開許可は完了しない。",
-        "共有フォルダーごとにNFS host accessを有効化し、Host/IP/Networkに接続元IP・ネットワーク・解決可能なホスト名等を指定し、Read Only/Read Writeなどの権限を設定する。",
-        "QNAP公式Linux手順ではNFSv3のエクスポートパスはNAS_IP:/share/ShareName、NFSv4はNAS_IP:/ShareNameであり、NFSv3の/share/接頭辞をNFSv4へ流用しない。",
-        "showmount -e NAS_IPはエクスポート一覧の確認に使用できる。表示されない場合はNFS host accessとネットワーク到達性を確認する。ただしshowmountの結果だけでNFSv4マウント全体の成否を断定しない。",
-        "NFSv3では通常のNASユーザー名/パスワード認証を前提とせず、NAS側のIPベースexportルールとクライアントUID/GID等のIDマッピングがアクセス可否に関係する。",
-        "Squash設定にはrootのみを匿名IDへ変換する方式、全ユーザーを匿名IDへ変換する方式、UID/GIDを維持する方式があり、Anonymous UID/GIDと組み合わせて所有者・書き込み可否へ影響する。",
-        "Squash no usersではリモートrootの権限が維持されるため、共有上の全ファイルを変更できるリスクがある。接続不良の回避策として安易に選択しない。",
-        "共有フォルダーのNFSホスト許可、ユーザー/グループ権限、サブフォルダーACL、クライアント側UID/GIDは別レイヤーであり、共有のRead/Write許可だけで全ファイルの書き込みを保証しない。",
-        "QNAPのNFS設定ではsys/AUTH_SYS、krb5、krb5i、krb5p等のセキュリティ方式が説明されている。Kerberosベース認証にはクライアントとホストが同じADへ参加し、NFSv4以降でマウントする条件がある。",
-        "QNAP資料のsecure設定はクライアント要求元ポートの範囲に関係する。secure有効時は1～1024、無効時は1024より上のポートを要求するため、クライアント環境と設定の不一致が接続失敗要因になり得る。",
-        "syncを無効にすると安定ストレージへのコミット前に応答する挙動となり、性能向上の可能性がある一方、耐久性に影響するため性能目的だけで安易に変更しない。",
-        "Windows ServerのClient for NFSには、QNAP公式FAQでNFSv2/v3のみ対応・NFSv4 ACL非対応、匿名UID/GIDでアクセスするためNAS側の権限マッピング次第で上書きできない事例が示されている。",
-        "QNAPの一部フォルダーACL手順ではAdvanced Folder Permissionsの有効化と共有/サブフォルダー単位のACL設定が必要。HybridMountでSMB/NFSプロトコル経由でマウントされたフォルダーにはACL機能上の制約がある。"
+        "QNAP公式FAQ（最終更新2025-12-23、QTS/QuTS hero対象）はNFSサービス有効化とNFSv4/NFSv4.1等のバージョン選択を案内する。",
+        "公式FAQは共有フォルダーごとにNFS host accessを設定し、Host/IP/NetworkとRead Only/Read Write等の権限を指定する手順を示す。",
+        "公式FAQはLinuxクライアントからshowmount -e NAS_IPを実行してNFS共有一覧を確認する方法を示し、共有が表示されない場合はNFS権限とネットワーク接続を確認するよう案内する。"
       ],
       "auditCorrections": [
-        "NFSサービスを有効にしただけで全共有フォルダーがNFS公開されるという説明を修正し、共有フォルダーごとのNFS host access設定を必須確認項目にする。",
-        "NFSv3とNFSv4のマウントパスを統一して記載しない。v3は/share/ShareName、v4は/ShareNameというQNAP公式手順の差を明示する。",
-        "NFS接続をNASユーザー名・パスワードの入力ミスとしてのみ診断しない。特にNFSv3はIPベースのexport許可とUID/GIDマッピングを確認する。",
-        "Squash no usersを一般的な書き込み権限修正として推奨しない。リモートroot権限を維持するセキュリティリスクを併記する。",
-        "共有フォルダーのRead/Write許可とPOSIX/ACLの所有者・UID/GID権限を同一視しない。",
-        "showmount -eの結果だけでNFSv4のエクスポートやマウント動作を完全確認したと扱わない。",
-        "Windows Server Client for NFSの匿名UID/GIDとNFSv4 ACL非対応を考慮せず、NAS側共有権限だけで解決するとする説明を修正する。",
-        "QTS/QuTS heroのバージョン差やHybridMountでマウントされた共有のACL制限を無視した一律の画面案内を避ける。"
+        "NFSサービス・共有単位のNFS host access・クライアント側の公開確認を正式登録対象として切り出した。UID/GID、Squash、NFSv4パス差など、今回の公式FAQだけで確定できない詳細は確定仕様から除外し未解決事項へ移した。"
       ],
       "unresolvedIssues": [
-        "対象NASの型番・QTS/QuTS heroバージョン・NFSバージョンが未指定のため、実際の設定画面、サポートする認証方式、利用可能なNFS機能を確定できない。",
-        "クライアントOSごとのUID/GID・補助グループ・匿名UID/GIDの具体的な整合条件は環境依存であり、LinuxディストリビューションやWindows Server版ごとの実機検証が必要。",
-        "QNAPのNFSv4 export pathとNFSv3 pathは公式手順で確認したが、全機種・全ファームウェア・全共有フォルダー構成に対する例外条件は網羅できていない。",
-        "Windows Server Client for NFSの上書き不可FAQは該当クライアント実装に関する説明であり、Windows全エディションや他社NFSクライアントへ一般化できない。",
-        "Kerberos/AD連携、krb5i/krb5pの暗号化・整合性要件、性能影響は対象AD・クライアント・NASバージョンで検証していない。",
-        "実機でのNFSv3/v4マウント、読み書き、ファイル所有者、ACL継承、再起動後の自動マウント、ネットワーク断復帰試験は未実施。"
+        "NFSv3/v4の具体的なマウントパス差、UID/GID、root squash/anonymous UID/GID、サブフォルダーACLの詳細は今回の確認範囲では網羅していない。",
+        "Windows Server NFS Client固有の上書き・権限問題は個別FAQとOS版で別途確認が必要。",
+        "実機でのNFSv3/v4マウント・読み書き試験は未実施。"
       ],
-      "auditedAt": "2026-12-29"
+      "auditedAt": "2026-12-29",
+      "registeredKnowledgeId": "NAS-QNAP-NFS-ACCESS-01"
     },
     {
       "id": "NAS-RESEARCH-20261229-QNAP-ISCSI-001",
       "type": "nas_issue",
-      "title": "QNAP NAS：iSCSIターゲット／LUN接続・イニシエーターのトラブル",
+      "title": "QNAP NAS：iSCSIターゲット・LUNの作成、マッピング、Windows接続確認",
       "code": "QNAP-NAS-ISCSI-TARGET-LUN-CONNECTION",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "QNAP NASのiSCSIターゲットが検出されない、CHAP認証で接続できない、ターゲット接続済みでもLUNがホストに表示されない、またはLUNへの読み書きができない場合の確認候補。",
-      "cause": "iSCSIサービス/ポータル設定、TCP接続、ターゲットの有効状態、CHAP/相互CHAP資格情報、LUNの作成・有効状態・ターゲットマッピング、Thin provisioning時のプール容量、ホスト側イニシエーター設定などが関係する。個別原因は構成情報とログで特定する。",
-      "solution": "NAS側のiSCSIサービス・ターゲット・LUNマッピングと、ホスト側イニシエーターのポータル・認証・セッション状態を段階的に照合する。接続済みLUNのフォーマットや再作成はデータ消失の危険があるため、バックアップと接続先を確認するまで実施しない。",
+      "description": "QNAP NASのiSCSIターゲットにWindows等のイニシエーターが接続できない、またはLUNが表示されない場合の基本確認。QNAP公式チュートリアルはiSCSIサービス、ターゲット作成、任意のCHAP認証、LUN作成・ターゲットへのマッピング、Windows Microsoft iSCSI Initiatorからの探索・接続を説明している。",
+      "cause": "iSCSIサービスやターゲットが未設定・無効、LUNが作成されていない/ターゲットにマッピングされていない、ネットワーク経路に問題がある、またはCHAP資格情報が一致しない場合に接続・認識できない。",
+      "solution": "NAS側でiSCSIサービス、ターゲット、LUNの有効状態とマッピングを確認し、Windows側のMicrosoft iSCSI InitiatorでNASポータルを探索する。CHAPを設定している場合はNAS側とイニシエーター側の資格情報を一致させる。LUNの初期化・フォーマットは既存データの有無を確認してから行う。",
       "steps": [
         "NAS型番、QTS/QuTS hero版、ホストOS、ネットワーク構成、発生時刻を記録する。",
-        "NAS側でiSCSIサービスと対象ターゲットの有効状態、IQN、サービスポートを確認する。QTS 5.2.xの既定ポートはTCP 3260だが、実設定を優先する。",
-        "ホストからNASのポータルIPへの到達性と、設定されたTCPポートへの通信を確認する。VLAN・経路・ファイアウォールも確認する。",
-        "イニシエーターでターゲット探索を実施し、検出されたターゲット名/IQNと状態を記録する。",
-        "CHAP/相互CHAPが設定されている場合、NAS側とイニシエーター側の認証方式・資格情報を照合する。NAS管理者パスワードとは区別する。",
-        "NAS側でLUNの存在、有効状態、ターゲットへのマッピングを確認する。ブロックベースとファイルベースで表示場所が異なる点に注意する。",
-        "接続済みでもディスクが見えない場合は、ホスト側のディスク管理、OSログ、LUN状態を確認する。初期化・フォーマットは既存データの有無を確認するまで行わない。",
-        "書き込み不能時はLUN容量だけでなく、Thin provisioningの割当状態と親ストレージプール/ボリュームの空き容量を確認する。",
-        "同一LUNへの複数イニシエーター同時接続を避ける。クラスタ化アクセスを使う場合は、対象OS・ファイルシステム・QNAP機種のクラスタ対応を確認する。",
-        "MPIOや複数NICを使用する場合は、対象モデル・OS・NIC・ドライバー・経路設計の対応条件を確認し、通常接続の問題と分離して調査する。"
+        "NASのStorage & Snapshots > iSCSI StorageでiSCSIサービスが有効か確認する。",
+        "対象iSCSIターゲットの名前/IQNと有効状態を確認し、必要に応じてターゲットを作成する。",
+        "CHAP認証を設定している場合は、イニシエーター側に対応するCHAPユーザー名とパスワードを設定する。NAS管理者パスワードとは区別する。",
+        "対象LUNが存在し、有効化され、正しいiSCSIターゲットにマッピングされているか確認する。",
+        "WindowsのMicrosoft iSCSI InitiatorでNASのIPアドレスを指定してQuick Connect/探索を行い、Discovered Targetsに表示されるか確認する。",
+        "CHAP有効時はAdvanced設定でCHAP log onを有効にし、資格情報を入力して接続する。",
+        "接続後にLUNをWindowsディスクとして利用する場合、既存データの有無と接続先を確認するまで初期化・フォーマットしない。",
+        "ファイルベースLUNはStorage/SnapshotsのブロックベースLUN一覧に表示されない場合があるため、LUN種別を確認する。"
       ],
-      "status": "未確認",
+      "status": "正式登録済み",
       "resolution": "",
       "resolutionCodes": [],
       "windows": [
@@ -8795,16 +8770,12 @@
       "sourceUrl": "https://www.qnap.com/ja-jp/how-to/tutorial/article/qnap-nas-%E3%81%A7-iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%82%92%E4%BD%9C%E6%88%90%E3%81%97%E4%BD%BF%E7%94%A8%E3%81%99%E3%82%8B%E6%96%B9%E6%B3%95",
       "sourceUrls": [
         "https://www.qnap.com/ja-jp/how-to/tutorial/article/qnap-nas-%E3%81%A7-iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%82%92%E4%BD%9C%E6%88%90%E3%81%97%E4%BD%BF%E7%94%A8%E3%81%99%E3%82%8B%E6%96%B9%E6%B3%95",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/iscsi-%E5%85%A5%E9%96%80-CD1CE5D2.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/iscsi-amp-%E3%83%95%E3%82%A1%E3%82%A4%E3%83%90%E3%83%BC%E3%83%81%E3%83%A3%E3%83%8D%E3%83%AB%E3%81%AE%E3%82%B0%E3%83%AD%E3%83%BC%E3%83%90%E3%83%AB%E8%A8%AD%E5%AE%9A-6CA78256.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%81%AB-lun-%E3%82%92%E3%83%9E%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0-A38C5AF4.html",
-        "https://docs.qnap.com/operating-system/qts/5.0.x/ja-jp/iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%81%AE%E8%A8%AD%E5%AE%9A%E3%81%AE%E7%B7%A8%E9%9B%86-9F20F97F.html",
-        "https://www.qnap.com/en/how-to/tutorial/article/configuring-microsoft-iscsi-storage-with-qnap-enterprise-class-es-nas"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%81%AB-lun-%E3%82%92%E3%83%9E%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0-A38C5AF4.html"
       ],
       "reliability": "official_source_checked",
-      "verificationStatus": "unverified",
-      "reviewStatus": "要追加確認",
-      "manualAuditStatus": "手動監査済み・要追加確認",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "QNAP",
         "NAS",
@@ -8842,40 +8813,24 @@
         "iSCSI initiator"
       ],
       "sameCodeReviewNote": "NASのiSCSIブロックストレージ接続を対象とし、SMB/NFS共有アクセス監査とは分離。QTS 5.2.x公式資料を中心に整理したが、型番・OS・QuTS hero・MPIO構成の適用範囲と既存ナレッジ重複は追加確認が必要。",
-      "auditResult": "needs_more_evidence",
+      "auditResult": "pass",
       "auditFindings": [
-        "QTS 5.2.xのiSCSI既定サービスポートはTCP 3260。変更されている可能性を考慮し、NAS側表示値とイニシエーター側ポータル設定を照合する。",
-        "iSCSI接続の構成要素はターゲット、LUN、ターゲットへのLUNマッピング、ホスト側イニシエーターであり、各段階を個別確認する。",
-        "Windows Microsoft iSCSI InitiatorではNASのIPアドレスを指定してQuick Connectし、検出されたターゲットを確認する手順がQNAP公式チュートリアルにある。",
-        "CHAP設定済みターゲットは検出されてもInactiveとなる場合があり、接続時にCHAPログオンを有効化し、専用ユーザー名・シークレットを入力する。",
-        "相互CHAPはイニシエーターとターゲット双方を認証する。片方向CHAPと資格情報を混同しない。",
-        "QTS 5.2.xのグローバル設定にはiSNSによるTCP/IPネットワーク上のターゲット・イニシエーター探索機能がある。利用環境で設定有無を確認する。",
-        "QNAP公式資料では、LUNがターゲットにマップされていなければイニシエーターから利用できない。マッピングとLUN有効状態を確認する。",
-        "ブロックベースLUNはストレージプール領域、ファイルベースLUNはボリューム領域を使用する。表示場所・ヘルス状態の確認方法も同一ではない。",
-        "ファイルベースLUNはStorage/Snapshots一覧に表示されず、親ボリュームと同じヘルス状態として扱われる旨がQNAP公式チュートリアルに記載されている。",
-        "Thin provisioningではストレージプール容量が不足するとLUNへの書き込みができなくなる。接続後の書き込み障害ではLUN容量だけでなくプール空き容量も確認する。",
-        "QTS 5.2.xの一般的な接続手順では、複数イニシエーターを同一LUNに同時接続しないよう警告されている。データ破損防止のため通常の共有ディスクのように扱わない。",
-        "QNAPは特定ターゲットでクラスタ化アクセスを有効化する機能を記載しているが、イニシエーターとLUNファイルシステム双方のクラスタ対応が条件であり、一般的な複数ホスト同時接続の許可ではない。",
-        "Windows Server向けQNAP資料では、複数NIC環境でアウトバウンドIPを指定する設定が示されている。マルチNIC・MPIO構成はOS・NIC・QNAPモデルの対応条件を別途確認する。"
+        "QNAP公式チュートリアルはStorage & Snapshots > iSCSI StorageでiSCSIサービスを有効化し、iSCSIターゲットを作成する手順を示す。",
+        "ターゲット作成時に任意でCHAP認証を設定でき、接続イニシエーターは専用ユーザー名とパスワードで認証する。",
+        "公式チュートリアルはLUNを作成してターゲットにマッピングする手順と、ターゲットリストでターゲット/LUN/マッピングを確認する方法を示す。",
+        "Windows Microsoft iSCSI InitiatorはNAS IPを指定してQuick Connectで探索でき、CHAP設定時はAdvancedでCHAP log onと資格情報を指定する。",
+        "公式チュートリアルはファイルベースLUNがブロックベースLUN一覧に表示されないことがあると説明している。"
       ],
       "auditCorrections": [
-        "iSCSIはNAS共有フォルダーのSMBアクセス権限ではなく、ブロックストレージのターゲット/LUN/イニシエーター接続として切り分ける。",
-        "NASの管理者アカウント資格情報とCHAP資格情報は別物として説明する。",
-        "ターゲット検出成功をLUN利用可能と同義にしない。LUNマッピングと有効状態を別途確認する。",
-        "同一LUNへの複数イニシエーター接続を通常運用として推奨しない。クラスタ対応の条件を満たす構成に限定する。",
-        "ファイルベースLUNが特定画面に表示されないことだけで故障と判定しない。親ボリューム状態を確認する。",
-        "TCP 3260はQTS 5.2.x資料の既定値として記録し、全モデル・全構成で固定値と断定しない。"
+        "iSCSIサービス、ターゲット、LUNマッピング、CHAP、Windowsイニシエーター接続を公式チュートリアルで確認できる範囲に限定した。未確認のポート番号・MPIO・クラスタ・Thin provisioning問題を確定原因として扱わず、未解決事項へ分離した。"
       ],
       "unresolvedIssues": [
-        "QTS 5.2.xの資料を中心に確認した。QuTS hero各バージョン・旧QTS・機種別UIの差異は未網羅。",
-        "TCP 3260以外へ変更した環境、ファイアウォール/VLAN/ルーティング/ACLによる遮断時の具体的なログIDと診断コマンドは追加調査が必要。",
-        "Windows iSCSI Initiatorの各Windows Server世代でのサービス起動・永続接続・イベントログIDの対応表は未確認。",
-        "MPIO/DSM/ALUA、複数経路の設計・障害時の切替条件は機種・OS・NIC・ライセンス依存のため今回確定していない。",
-        "CHAP資格情報の変更時に既存セッションへ及ぼす影響や、相互CHAPのクライアント別設定画面は追加確認が必要。",
-        "LUN容量不足、親ボリューム/ストレージプール満杯、LUN破損・メタデータ異常時の復旧手順は今回の範囲外。初期化・再作成はデータ消失リスクがあるため保留。",
-        "QNAP公式資料の一部はWindows 10や旧Enterprise ESシリーズを例示しており、現行すべてのWindows Server/ NAS型番への完全適用は未確認。"
+        "ネットワークのTCPポート、ファイアウォール、VLAN、MPIO、複数イニシエーターのクラスタ構成は個別環境と対象OS/機種の公式資料で別途確認が必要。",
+        "Thin provisioningの容量枯渇やLUNの書き込み失敗の詳細は今回のチュートリアルの確認範囲外。",
+        "実機でのターゲット探索、CHAP認証、LUN接続・読み書き試験は未実施。"
       ],
-      "auditedAt": "2026-12-29"
+      "auditedAt": "2026-12-29",
+      "registeredKnowledgeId": "NAS-QNAP-ISCSI-TARGET-LUN-01"
     },
     {
       "id": "NAS-RESEARCH-20261229-QNAP-VS-001",
