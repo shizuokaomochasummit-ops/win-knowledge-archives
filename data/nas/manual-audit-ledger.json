@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 65,
+  "ledgerVersion": 66,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -12691,6 +12691,107 @@
           "findings": 4,
           "corrections": 2,
           "unresolvedIssues": 2,
+          "recommendations": 4
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-SYNOLOGY-SYSTEM-PARTITION-DEGRADED-20261229",
+      "manufacturer": "Synology",
+      "product": "Synology NAS DSM system partition",
+      "modelScope": "Synology NAS（DSM 7シリーズ・DSM legacy versions。DSM Enterprise PAS/GSは対象外）",
+      "code": "System Partition Degraded",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "verified_by_official_document",
+      "registrationStatus": "正式登録候補",
+      "sourceUrls": [
+        "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed"
+      ],
+      "findings": [
+        "公式FAQ（2026-12-09更新）はDSM 7、DSM legacy、DSM Enterprise PAS/GSに適用すると記載するが、本レコードの手順は一般DSMに限定した。",
+        "Degradedは一部ドライブのシステムパーティションがアクセス不能でも、少なくとも1台が正常な状態。システムは通常どおり利用可能な場合があるが、早期修復が推奨される。",
+        "DSMの修復手順はStorage Manager > OverviewのRepairから開始し、完了後HDD/SSDでSystem Partition Failedが残るドライブを確認する。",
+        "故障ドライブ交換はストレージプール所属状況を確認し、複数ドライブは一台ずつ処理する。"
+      ],
+      "corrections": [
+        "DegradedとCrashedを別レコードに分割し、状態別の手順を混在させないようにした。",
+        "DSM Enterprise PAS/GSの専用手順を一般DSMの操作説明から除外した。"
+      ],
+      "unresolvedIssues": [
+        "個別ドライブの故障原因・交換要否はSMART、Drive Health、ログ、実機診断が必要。",
+        "機種・DSM版によりStorage Managerの画面や修復リンクの表示条件が異なる。",
+        "実機での修復・交換試験は未実施。"
+      ],
+      "recommendations": [
+        "先にバックアップの最新性と復元可能性を確認する。",
+        "修復リンクが表示されない場合は、Overviewに表示される他の緊急異常を先に確認する。",
+        "複数の不良ドライブを同時に交換せず、一台ずつ修復完了を確認する。",
+        "実機検証は未実施。機種・DSM版に対応する公式手順を確認する。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-SYNOLOGY-SYSTEM-PARTITION-DEGRADED-115",
+          "date": "2026-12-29",
+          "auditType": "Synology System Partition Degraded 公式Knowledge Center最終監査",
+          "result": "pass",
+          "sourcesChecked": [
+            "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed"
+          ],
+          "findings": 4,
+          "corrections": 2,
+          "unresolvedIssues": 3,
+          "recommendations": 4
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-SYNOLOGY-SYSTEM-PARTITION-CRASHED-20261229",
+      "manufacturer": "Synology",
+      "product": "Synology NAS DSM system partition",
+      "modelScope": "Synology NAS（DSM 7シリーズ・DSM legacy versions。DSM Enterprise PAS/GSは対象外）",
+      "code": "System Partition Crashed",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "verified_by_official_document",
+      "registrationStatus": "正式登録候補",
+      "sourceUrls": [
+        "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed"
+      ],
+      "findings": [
+        "公式FAQはCrashedを、全ドライブのシステムパーティションがアクセス不能で修復不能な状態と定義し、DSMへアクセスできない場合があると説明する。",
+        "一般DSMの公式復旧手順は、データをバックアップした後にMode 2 resetでDSMを再インストールする流れ。",
+        "再インストール後はHDD/SSDの状態を確認し、Healthyでないドライブを一台ずつ交換してから、Overviewの状態に応じてプールまたはシステムパーティションを修復する。"
+      ],
+      "corrections": [
+        "DegradedとCrashedを別レコードに分割し、Crashed側にのみバックアップ後のMode 2 reset/DSM再インストール手順を記載した。",
+        "DSM Enterprise PAS/GSの専用手順は一般DSM向けレコードから除外した。"
+      ],
+      "unresolvedIssues": [
+        "Mode 2 resetの具体的なボタン操作はDSM世代・機種ごとの別公式手順を参照する必要があり、この共通ナレッジでは固定手順を記載しない。",
+        "バックアップが取得できない場合や複数ドライブ障害時のデータ復旧可否は個別診断が必要。",
+        "実機でのデータ保全・DSM再インストール・復旧試験は未実施。"
+      ],
+      "recommendations": [
+        "データのバックアップを確保する前に初期化・再インストールを進めない。",
+        "Mode 2 resetの操作は対象機種とDSM版に対応するSynology公式手順を確認する。",
+        "複数ドライブの交換・修復は一台ずつ行い、データ保全が不明な場合はSynologyサポートへ相談する。",
+        "実機検証は未実施。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-SYNOLOGY-SYSTEM-PARTITION-CRASHED-115",
+          "date": "2026-12-29",
+          "auditType": "Synology System Partition Crashed 公式Knowledge Center最終監査",
+          "result": "pass",
+          "sourcesChecked": [
+            "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed"
+          ],
+          "findings": 3,
+          "corrections": 2,
+          "unresolvedIssues": 3,
           "recommendations": 4
         }
       ]
