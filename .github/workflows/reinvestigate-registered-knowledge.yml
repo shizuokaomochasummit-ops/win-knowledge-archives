@@ -484,10 +484,9 @@ jobs:
           records = [
               x for x in main.get("knowledge", [])
               if isinstance(x, dict) and x.get("id")
-              and x.get("type") in ("stopcode", "eventid")
           ]
           if not records:
-              raise SystemExit("正式Stop Code／Event IDが0件のため中止しました")
+              raise SystemExit("正式Windowsナレッジが0件のため中止しました")
           rejected_doc = read_json(REJECTED, {"knowledge": []})
           rejected_records = [
               x for x in rejected_doc.get("knowledge", [])
@@ -963,7 +962,7 @@ jobs:
               "cycleProgress": {"attempted": cycle_attempted, "total": len(ids)},
               "batchSize": BATCH_SIZE,
               "rejectedBatchSize": REJECTED_BATCH_SIZE,
-              "formalRecordTypesRechecked": ["stopcode", "eventid"],
+              "formalRecordTypesRechecked": sorted({str(x.get("type", "")) for x in records if x.get("type")}),
               "draftRecheckScheduled": False,
               "nasRecheckScheduled": False,
               "checkedThisRun": checked,
