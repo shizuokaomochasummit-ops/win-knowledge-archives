@@ -4728,7 +4728,11 @@
         "https://support.microsoft.com/en-gb/office/collab-files/file-is-locked-by-another-user-and-commands-are-grayed-out",
         "https://support.microsoft.com/en-us/word/unlock-a-file-that-has-been-locked-for-editing",
         "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-collect-samba-smb-debug-logs-for-problem-diagnostics",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=145"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf#page=145",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/e7046961-3318-4350-be2a-a8d69bb59ce8",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/f1d9b40d-e335-45fc-9d0b-199a31ede4c3",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/ae543f57-d993-4905-bce0-3cfc446c1fbb",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/does-linux-support-smb-transparent-failover-in-ha-clusters"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5270,7 +5274,16 @@
         "Microsoftは、Excelファイルが自分自身によりロックされている可能性がある場合、すべてのデバイスで閉じ、サーバーがロック解放を反映するまで数分待つことを案内している。NAS上のロックが必ず一定時間で解放される保証ではない。",
         "Microsoftは、Officeファイルを共有場所から開いて他ユーザーがデスクトップ版Officeで編集中の場合、他ユーザーが閉じるまで読み取り専用となり編集できない場合があると説明している。Microsoft 365/Office Onlineの共同編集可否は対応アプリ・バージョン・保存場所の条件に依存する。",
         "QNAPはSMB接続や転送の問題に対し、Sambaデバッグログを採取して診断する方法を公開している。QTS/QuTS hero 5.2.x以前ではログの保存場所が動作モード等により異なるため、固定パスを全機種・全構成に適用しない。",
-        "QNAPのQTS 5.2共有フォルダー設定ではOplocksが既定で有効で、複数ユーザーが同一ファイルへ同時アクセスするネットワークでは無効にするよう説明されている。これは共有フォルダー設定の推奨であり、Excelの共同編集機能やロック競合の全てを解決する保証ではない。"
+        "QNAPのQTS 5.2共有フォルダー設定ではOplocksが既定で有効で、複数ユーザーが同一ファイルへ同時アクセスするネットワークでは無効にするよう説明されている。これは共有フォルダー設定の推奨であり、Excelの共同編集機能やロック競合の全てを解決する保証ではない。",
+        "Robocopy /Z は再開可能モードであり、コピーが中断された場合にファイル全体を最初からコピーせず中断位置から再開できる。これはRobocopyが行うコピー処理の再開機能で、任意のアプリケーションが開いているファイルの整合性やNAS上の全ての書き込み完了を保証する機能ではない。",
+        "Robocopy /R:n は失敗コピーの再試行回数、/W:n は再試行間隔を指定する。既定値は/R:1000000、/W:30秒であり、運用時は無制限に近い既定再試行を避け、障害対応時間に合わせて明示設定する。",
+        "Robocopy /ZB は再開可能モードを使い、アクセス拒否時にバックアップモードへ切り替える。/Bはファイル/フォルダー権限を上書きしてアクセスするため、ACL移行監査ではアクセス経路と権限の扱いを別途評価する。",
+        "SMB2ではファイルへの書き込みはWRITE要求として送信され、FILEIDで対象openを識別する。書き込み要求の応答や切断時の再送処理はプロトコル状態に依存し、単にネットワークが戻っただけで全アプリケーションの未完了書き込みが安全に再開されるとは限らない。",
+        "SMB2のPersistent/Durable Handleは切断後にopenを再接続するための仕組みである。SMB2_FILEIDのPersistent部分は切断後にopenが再接続された際に維持され得るが、対象サーバー・クライアント・Dialect・設定の対応が必要。",
+        "MicrosoftのSMB2ネットワーク切断処理仕様では、SMB 3.xのマルチチャネル等の条件に応じて要求再送が定義されている。これは特定のプロトコル条件下の動作であり、全てのQNAP機種・単一SMB接続・全アプリケーションで同じ再開保証があるとは言えない。",
+        "QNAPの公式FAQは、QTS/QuTS heroのSMB転送中断時にSamba debug log採取が診断に有効と説明する。QTS/QuTS hero 5.2.x以前ではログパスがStandalone/AD member/DC等の動作モードで異なるため、固定パスを全構成へ適用しない。",
+        "QNAPはHAクラスタのSMB Transparent FailoverとPersistent Handlesについて、機能はWindowsクライアントで動作しLinuxクライアントはフェイルオーバー中の転送が中断し自動再開しないと説明している。このHA機能の説明を単体NASの通常ネットワーク断へそのまま適用できない。",
+        "転送後の完全性確認は、コピーコマンドの終了コードだけでなく、コピー元・コピー先のファイルサイズと暗号学的ハッシュを比較する必要がある。ハッシュ一致は比較時点の内容一致を示すが、将来の媒体故障やアプリケーション整合性までは保証しない。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5527,7 +5540,12 @@
         "エラー32と33を単に「ファイル使用中」と一括せず、共有違反とバイト範囲ロック違反に分けて記録する。",
         "Get-SmbConnectionはWindowsクライアントで実行する接続確認手段として案内し、QNAP NASのopen-file一覧やサーバー側ロック管理コマンドと説明しない。",
         "Excelのロック表示だけでNAS側のOplocks不具合と断定しない。別PC・別デバイス・バックグラウンドプロセス・Officeバージョン・共同編集要件を先に切り分ける。",
-        "Officeの共同編集はMicrosoft 365の対応条件と、一般的なSMBネットワーク共有での従来型ファイルロックを区別する。NAS共有に置けば自動的にリアルタイム共同編集になるとは案内しない。"
+        "Officeの共同編集はMicrosoft 365の対応条件と、一般的なSMBネットワーク共有での従来型ファイルロックを区別する。NAS共有に置けば自動的にリアルタイム共同編集になるとは案内しない。",
+        "Robocopy /Zを「ファイル破損防止」「NAS側書き込み保証」と説明しない。中断したコピーの再開を支援するオプションと位置付ける。",
+        "/Rと/Wの既定値は非常に長時間の再試行につながり得るため、NAS移行・バックアップ作業では回数と待機を明示してログを残す。",
+        "/ZBのバックアップモード切替はACLアクセスを迂回し得るため、通常の権限検証と混同しない。権限監査のためのコピーでは安易に採用しない。",
+        "Persistent/Durable HandleやSMB3 Multichannelの仕様を、TS-3030/QTS 5.2の単体NASが全条件でサポートする根拠として扱わない。",
+        "コピー成功表示だけで移行完了とせず、ファイル数・サイズ・ハッシュ・アプリケーションからの読み込み確認を別工程にする。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5949,7 +5967,14 @@
         "QNAP側で開いているファイルとロック所有クライアントを特定する正式なGUI/CLI手段が存在するか。Online UsersとSamba debug logのみでは個別ファイルの一覧性が未確認。",
         "Excelの一時ロックファイルや所有者情報の生成・削除条件はOfficeバージョン/保存方式で異なり、QNAP固有のファイル名・残存時間・安全な削除条件は未確認。",
         "TS-3030上のExcel/Wordファイルで、正常終了・アプリ強制終了・PCクラッシュ・ネットワーク断・NAS側切断後のロック解放時間とデータ整合性を実機で確認する。",
-        "SMB共有上のExcelファイルがMicrosoft 365共同編集の対象となる条件と、QNAP上のSMB共有でサポートされるかは、Officeのバージョン・アカウント・共有プロトコル条件を含め個別確認が必要。"
+        "SMB共有上のExcelファイルがMicrosoft 365共同編集の対象となる条件と、QNAP上のSMB共有でサポートされるかは、Officeのバージョン・アカウント・共有プロトコル条件を含め個別確認が必要。",
+        "TS-3030の正確なQTSビルド・SMB Dialect・Samba構成でDurable Handle v1/v2、Persistent Handle、SMB3 Multichannelをサポートするか。",
+        "単体TS-3030/QTS 5.2でLAN断・スイッチ再起動・NAS再起動それぞれの際、Windowsクライアントのopen handleと未完了WRITEがどのように復旧するか。",
+        "Robocopy /ZでQNAP共有へ大容量ファイルをコピー中に切断した際、部分ファイルの一時状態・再開位置・再試行ログ・最終サイズ/ハッシュがどうなるか。",
+        "SMB WRITE応答・FLUSH・Closeの完了と、QNAPのディスクキャッシュ/RAIDキャッシュ/物理媒体への永続化境界を、TS-3030の公式資料から確認できていない。",
+        "QNAP Samba debug logの有効化方法・採取範囲・性能影響・ログローテーションは、対象QTSビルドと運用モードで確認が必要。",
+        "コピー元ファイルがコピー中に更新される場合、Robocopy /Zやハッシュ照合だけでスナップショット整合性を保証できない。静止点・アプリケーション停止・VSS等の要否を用途ごとに確認する。",
+        "大量ファイル移行時のRobocopy終了コード、再試行、スキップ、共有違反、ネットワーク切断の実ログをTS-3030で採取していない。"
       ],
       "auditHistory": [
         {
@@ -7968,6 +7993,30 @@
             "QNAP側の原因が疑われる場合は、発生時刻・NASモデル/QTSビルド・SMB Dialect・クライアント名/IP・エラーコードを揃え、QNAP公式手順に沿ってSamba debug logを採取する。",
             "本番データを使わず検証用共有で、同一Excelファイルの同時オープン、読み取り専用化、保存競合、アプリ異常終了、通信断後の再オープンを試し、ハッシュと内容を比較する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SMB-DISCONNECT-RESUME-INTEGRITY-55",
+          "date": "2026-12-29",
+          "auditType": "SMB接続断・Robocopy再開・Durable/Persistent Handle・完全性検証",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy",
+            "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/e7046961-3318-4350-be2a-a8d69bb59ce8",
+            "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/f1d9b40d-e335-45fc-9d0b-199a31ede4c3",
+            "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/ae543f57-d993-4905-bce0-3cfc446c1fbb",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-collect-samba-smb-debug-logs-for-problem-diagnostics",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/does-linux-support-smb-transparent-failover-in-ha-clusters"
+          ],
+          "findings": 9,
+          "corrections": 5,
+          "unresolvedIssues": 7,
+          "recommendations": [
+            "大容量ファイルの移行では、検証用共有でRobocopy /Z /R:5 /W:10 /LOG+:copy.log等を用い、意図的なLAN断を挟んで再開・ログ・最終ハッシュを確認する。本番データで初回検証しない。",
+            "コピー元データを更新停止または静止点に置いてからコピーし、終了後にファイル数・サイズ・SHA-256を比較する。稼働中DBやOfficeファイルはアプリケーション対応バックアップを優先する。",
+            "Robocopyの終了コードとログ内のFAILED/EXTRA/MISMATCH/SKIPPEDを確認し、エラーがあれば移行完了扱いにしない。再試行回数と待機時間を明示する。",
+            "ネットワーク断が再現したら発生時刻、クライアント名/IP、NAS QTSビルド、SMB Dialect、Robocopyログ、QNAP Samba debug logを組み合わせて原因を絞る。",
+            "復旧後は対象ファイルをNASから別のローカル領域へ読み戻してハッシュ照合し、アプリケーションで実際に開けることも確認する。ハッシュ一致とアプリ整合性確認は別項目として記録する。"
+          ]
         }
       ],
       "recommendations": [
@@ -8148,7 +8197,12 @@
         "エラー32/33が出た場合は、対象ファイルを開いている全PC/全Officeアプリを確認し、バックグラウンドExcelプロセスや別デバイスのセッションを閉じてから再試行する。",
         "読み取り専用で開ける場合は、他ユーザーの編集終了を待つか、別名コピーで作業して後で差分を統合する。元ファイルへの上書きを急がない。",
         "QNAP側の原因が疑われる場合は、発生時刻・NASモデル/QTSビルド・SMB Dialect・クライアント名/IP・エラーコードを揃え、QNAP公式手順に沿ってSamba debug logを採取する。",
-        "本番データを使わず検証用共有で、同一Excelファイルの同時オープン、読み取り専用化、保存競合、アプリ異常終了、通信断後の再オープンを試し、ハッシュと内容を比較する。"
+        "本番データを使わず検証用共有で、同一Excelファイルの同時オープン、読み取り専用化、保存競合、アプリ異常終了、通信断後の再オープンを試し、ハッシュと内容を比較する。",
+        "大容量ファイルの移行では、検証用共有でRobocopy /Z /R:5 /W:10 /LOG+:copy.log等を用い、意図的なLAN断を挟んで再開・ログ・最終ハッシュを確認する。本番データで初回検証しない。",
+        "コピー元データを更新停止または静止点に置いてからコピーし、終了後にファイル数・サイズ・SHA-256を比較する。稼働中DBやOfficeファイルはアプリケーション対応バックアップを優先する。",
+        "Robocopyの終了コードとログ内のFAILED/EXTRA/MISMATCH/SKIPPEDを確認し、エラーがあれば移行完了扱いにしない。再試行回数と待機時間を明示する。",
+        "ネットワーク断が再現したら発生時刻、クライアント名/IP、NAS QTSビルド、SMB Dialect、Robocopyログ、QNAP Samba debug logを組み合わせて原因を絞る。",
+        "復旧後は対象ファイルをNASから別のローカル領域へ読み戻してハッシュ照合し、アプリケーションで実際に開けることも確認する。ハッシュ一致とアプリ整合性確認は別項目として記録する。"
       ]
     }
   ]
