@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 40,
+  "ledgerVersion": 41,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4906,7 +4906,10 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/エラー状態の-raid-グループを回復させる-7E19C750.html",
         "https://www.qnap.com/en/how-to/faq/article/how-to-scan-for-bad-blocks",
         "https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-i-see-a-host-disk-x-medium-error-message",
-        "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-determine-the-cause-of-a-dropped-disk"
+        "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-determine-the-cause-of-a-dropped-disk",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/what-to-do-if-rebuilding-does-not-start-when-new-drive-plugged-in-degraded-mode",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/what-happens-when-a-disk-fails-in-different-raid-configurations",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/誤って-qnap-nas-からディスクを-1-台-または複数台-抜いてしまったら"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -6077,7 +6080,38 @@
         "同じRAIDグループで複数ディスクが異常、プールInactive、データアクセス不能、同時多発I/Oエラー、再構築失敗反復、頻繁な切断再接続、NASクラッシュ、検証済みバックアップなしの場合は調査を止めてサポートへ連絡する。",
         "ディスクファームウェアは互換性リストと現行バージョンを確認し、切断トラブルの対処だけを目的に安易に更新しない。",
         "SMART値・ログ単語・Bad Block Scanのいずれか一つだけで、ディスク本体・ベイ・バックプレーンの故障を断定しない。",
-        "本監査は公式資料の文書調査であり、実機のSMART値確認、Bad Block Scan、ディスク/ベイ交差試験は実施していない。"
+        "本監査は公式資料の文書調査であり、実機のSMART値確認、Bad Block Scan、ディスク/ベイ交差試験は実施していない。",
+        "QNAPの予防的ディスク交換ガイド（2026-01-28更新）は、ホットスワップ対応モデルでRAID状態がNormalかつ警告がないことを前提に、ディスク移行とRAID再構築を行う手順を示す。",
+        "予防的交換では重要データを事前バックアップし、交換ディスクは互換性リスト掲載品で、RAIDグループ内の最大容量ディスクと同容量以上を用意する。",
+        "予防的交換は対象ディスクのLocateでベイを特定し、対象ベイのディスクだけを交換し、再構築が自動開始したことを確認してから進捗を監視する。",
+        "RAID再構築中は他のディスクを取り外さず、NASを再起動せず、別のディスク交換など追加操作を避ける。",
+        "再構築には相当な時間がかかる場合があり、QNAPはStorage & Snapshotsのタスク/状態画面で進捗を監視するよう案内している。",
+        "再構築完了の確認は進捗タスクの終了だけでなく、RAIDグループがNormal、ストレージプール/ボリュームが正常状態に戻ったことを確認する。",
+        "再構築後、影響を受けたボリュームのファイルシステムエラー確認が必要となるケースがあり、誤抜去復旧FAQはボリュームのCheck File System手順を案内する。",
+        "再構築完了後は重要ファイルを実際に開けること、共有フォルダーへアクセスできること、バックアップが正常であることを別途確認する。RAID状態Normalだけをデータ完全性の保証とみなさない。",
+        "故障ディスクの交換手順はQTS 4.5以降およびQuTS hero h4.5以降を対象にしたQNAP FAQがあり、モデル・ファームウェアに応じた画面操作が異なる。",
+        "故障ディスク交換前にNASデータをバックアップし、ホットスワップ非対応モデルでは電源を切ってからディスクを取り外す。",
+        "故障ディスク交換時は同じベイに新しいディスクを装着し、Storage & Snapshots > Disks/VJBODで検出とディスク状態を確認する。",
+        "新ディスク状態がRebuildingになった場合は完了まで待ち、進捗を監視する。",
+        "新ディスクが検出されてもRebuildingにならない場合、対象RAIDがDegradedで障害耐性内にあることを確認したうえで、QNAPが案内するSpare Disk設定を検討する。",
+        "2026-08-11更新のQNAP手順では、交換ディスクは既存RAIDメンバー各ディスク以上の容量であること、SMART警告や不良ブロックがないこと、インターフェースとモデルが互換であることを確認する。",
+        "交換ディスクをSpareとして選択できない場合は、容量・SMART/Bad Block・互換性を確認し、解消しなければSystem Dump Logsを取得してQNAP Supportへ連絡する。",
+        "RAIDがInactiveまたはOfflineの場合、Degraded時のSpare設定/通常再構築手順をそのまま適用しない。QNAPはInactive RAID向けの別復旧手順を指定している。",
+        "RAIDの障害耐性を超えている場合、またはボリュームがアクセス不能の場合、追加ディスク交換・初期化・フォーマット・再作成・再構築の反復を避け、元ディスクとベイ順を維持してサポート/専門復旧へ相談する。",
+        "RAID0/Single/JBODなど冗長性のない構成では、故障ディスクを新品に交換しただけで元データが復元するとは限らず、バックアップからの復元が必要となる。",
+        "非ホットスワップモデルのRAID1故障交換では、NAS停止後に同容量以上のディスクへ交換し、起動後の再構築を監視する。非対応機で通電中の抜去を指示しない。",
+        "非ホットスワップ機で容量拡張を目的にRAID1のディスクを1台ずつ交換する方法は使えず、QNAP FAQは全ディスク交換後に新規RAID作成・バックアップ復元を案内する。",
+        "予防的交換の容量条件は最大容量メンバー以上、劣化RAIDの再構築FAQでは既存メンバー各ディスク以上と記載される。目的・手順の違いを保ち、単一の曖昧な容量条件にまとめない。",
+        "QNAPの2026-08-11再構築FAQは、Degraded状態かつ障害耐性内であることを適用条件とし、Inactive/Offline状態には適用しないと明記する。",
+        "誤ってディスクを抜いた場合、元のベイへ戻すことを基本とするQNAPの復旧手順があり、ディスクを別ベイへ移動して順序を変えない。",
+        "誤抜去後のRAIDグループ復旧完了後、影響ボリュームのファイルシステムチェックを実施するようQNAPは案内する。",
+        "旧FAQには機種を限定しないHot Swap記述があるが、現行の個別FAQはホットスワップ対応有無・型番・ファームウェアに従うことを要求しているため、古い一般記述を全モデルへ適用しない。",
+        "RAID再構築中にRead-onlyへ移行する、または再構築が繰り返しスキップされる場合は、別ディスク異常の可能性があり、データボリュームがマウントされている間にファイルを退避するようQNAPのDisk Drops FAQが案内する。",
+        "再構築完了後、同じベイで短期間に故障エラーが再発した場合、ディスク診断ツールで媒体状態を確認し、診断がGoodでも問題が続けばQNAPサポートへ追加評価を依頼する。",
+        "再構築が完了したという状態表示だけで、全データの整合性・全ファイルの可読性・バックアップ可能性まで保証されたとは判断しない。",
+        "再構築進捗の表示場所はQTS/QuTS heroの版やUIによって異なる可能性があり、画面名は対象バージョンに合わせて案内する。",
+        "再構築時間の固定値・進捗率からの残り時間推定式・全機種共通の性能低下量は、今回確認した公式資料から確定できない。",
+        "本監査は公式資料の文書調査であり、実機でのディスク交換・再構築・ファイルシステムチェック・復元テストは実施していない。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -6563,7 +6597,15 @@
         "ディスク切断後に即時再起動・抜き差し・ランダムなディスク交換を行う案内を避け、先に発生情報と診断ログを保存する。",
         "複数ディスク同時切断は個々のHDD故障の寄せ集めとみなさず、共通電源・コントローラー・バックプレーン・拡張接続の可能性を加える。",
         "ログの解析結果は原因確定ではなく調査方向として記載し、最終判定はQNAPサポート解析と区別する。",
-        "SMART WarningとSMART Error、Medium errorとInvalid data errorを同じ意味として混同せず、公式FAQごとの説明に沿って区別する。"
+        "SMART WarningとSMART Error、Medium errorとInvalid data errorを同じ意味として混同せず、公式FAQごとの説明に沿って区別する。",
+        "再構築開始を交換作業の完了とみなす記述を修正し、Rebuilding状態・進捗完了・RAID/Pool/Volume正常復帰を別々に確認する。",
+        "再構築完了をデータ完全性の保証とみなす誤解を修正し、ファイルシステムチェック・ファイルの実読込・バックアップ確認を追加。",
+        "DegradedとInactive/Offlineを同一の再構築手順で扱う誤りを修正。Inactive/Offlineは別復旧経路とし、追加操作を停止する。",
+        "ホットスワップ可否を全QNAP共通とする記述を修正し、型番別対応を確認し、非対応機は電源OFFで交換する。",
+        "交換ディスクの容量条件を一律化せず、予防的交換では最大容量以上、故障後の再構築では対象FAQの既存メンバー条件を区別する。",
+        "再構築中の再起動・他ディスク抜去・別作業を推奨する表現を削り、完了まで操作を避ける。",
+        "再構築が始まらない場合に直ちに初期化・再作成する案内を避け、Degraded状態・容量・SMART・不良ブロック・互換性・Spare設定の順で確認する。",
+        "再構築失敗やRead-only化を単一ディスクの交換だけで解決すると断定せず、別メンバー異常・ログ・データ退避・サポート相談を追加。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -7292,7 +7334,16 @@
         "Medium errorが単発で消失した場合の一律交換基準と、再発回数による閾値は未確認。",
         "ディスク・トレイ・バックプレーン・電源の最終故障判定は、機種別構成と診断ログ、切り分け結果に依存し、文書だけでは確定できない。",
         "別ベイへの移動やPC接続によるメーカー診断は、RAID構成・機種・ホットスワップ可否に依存するため、全モデル共通の利用者向け手順としては未確定。",
-        "今回の監査は文書調査のみであり、QNAP実機での再現性、SMART値、Bad Block Scan結果、ログ相関の実証は未実施。"
+        "今回の監査は文書調査のみであり、QNAP実機での再現性、SMART値、Bad Block Scan結果、ログ相関の実証は未実施。",
+        "機種・ファームウェアごとの再構築進捗画面や状態名称の差分は全型番分を網羅できていない。",
+        "再構築時間の予測式、ディスク容量・RAIDレベル・負荷別の標準所要時間は公式共通値として確認できない。",
+        "再構築中の許容I/O負荷や、SMBサービス等を停止すべき条件の共通基準は未確認。",
+        "RAID再構築後にファイルシステムチェックを必ず行うべきかは、ファームウェア・RAID状態・障害原因に依存し、全ケース共通とは確定できない。",
+        "予防的交換時にディスク移行機能が利用できる具体的な型番・RAIDレベルの全範囲は、今回の資料だけでは網羅できていない。",
+        "故障交換後に新ディスクが検出されない場合の再起動・再挿入手順はFAQに記載があるが、障害状況によって安全性が異なるため一般化できない。",
+        "再構築が繰り返し失敗する場合の診断ログ内の全エラーコードと個別対処は未調査。",
+        "再構築完了後の完全なデータ整合性確認方法・検証ツールはモデル/ファームウェア別に追加確認が必要。",
+        "物理試験を行っていないため、実際の再構築挙動・画面遷移・所要時間は未検証。"
       ],
       "auditHistory": [
         {
@@ -10322,6 +10373,34 @@
             "UNC/Medium Error/ATA bus error/Command timeout等は前後のKernel LogとEvent Log、ディスク番号、SMART、Bad Block Scanを時刻で相関させる。",
             "利用者向けナレッジでは、原因候補と確定故障を明確に分け、単一ログ語句による部品交換指示をしない。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-DISK-REPLACEMENT-REBUILD-RECOVERY-90",
+          "date": "2026-12-29",
+          "auditType": "QNAPディスク交換後の再構築・完了確認・再構築失敗時の復旧監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/en/how-to/faq/article/preventive-disk-replacement-guide",
+            "https://www.qnap.com/en/how-to/faq/article/how-do-i-replace-a-faulty-disk-in-a-raid-group",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/what-to-do-if-rebuilding-does-not-start-when-new-drive-plugged-in-degraded-mode",
+            "https://www.qnap.com/en/how-to/faq/article/how-do-i-replace-hard-drives-for-a-qnap-nas-that-does-not-support-hot-swapping",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/what-happens-when-a-disk-fails-in-different-raid-configurations",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/誤って-qnap-nas-からディスクを-1-台-または複数台-抜いてしまったら",
+            "https://www.qnap.com/en/how-to/faq/article/why-is-my-disk-labeled-as-unsuitable-for-rebuilding-the-raid-group",
+            "https://www.qnap.com/en/how-to/faq/article/what-should-i-do-if-the-disk-drops"
+          ],
+          "findings": 31,
+          "corrections": 8,
+          "unresolvedIssues": 9,
+          "recommendations": [
+            "交換前にバックアップの完了と重要ファイルの復元可能性を確認し、NAS型番・ファームウェア・RAIDレベル・対象ベイを記録する。",
+            "交換ディスクの互換性・容量・SMART・不良ブロック状態を事前確認し、ホットスワップ対応可否を型番別に確認する。",
+            "交換後は新ディスク検出、Rebuilding開始、進捗、RAID/Pool/VolumeのNormal復帰を順番に確認する。",
+            "再構築中はNAS再起動・他ディスク抜去・追加交換を避け、長時間かかる可能性を考慮して監視する。",
+            "再構築が始まらない場合はDegradedかつ障害耐性内かを確認し、容量・SMART・不良ブロック・互換性・他処理の競合を確認してから公式Spare設定手順を検討する。",
+            "Inactive/Offline、複数ディスク異常、Read-only化、再構築反復失敗、データアクセス不能では操作を止め、元ディスクとベイ順を維持してログを保存しQNAPサポートへ相談する。",
+            "再構築後はRAID/Pool/Volumeの状態だけで完了扱いにせず、必要なファイルシステムチェック、重要ファイルの読込、バックアップの再取得を確認する。"
+          ]
         }
       ],
       "recommendations": [
@@ -10770,7 +10849,14 @@
         "同一ディスクがベイをまたいで異常を起こすか、異なるディスクが同一ベイで異常を起こすかを、サポート指示と安全条件のもとで切り分ける。",
         "複数ディスク同時異常、プールInactive、データアクセス不能、RAID劣化中の追加異常ではテスト・交換・再構築を止め、データ保護とQNAPサポートを優先する。",
         "UNC/Medium Error/ATA bus error/Command timeout等は前後のKernel LogとEvent Log、ディスク番号、SMART、Bad Block Scanを時刻で相関させる。",
-        "利用者向けナレッジでは、原因候補と確定故障を明確に分け、単一ログ語句による部品交換指示をしない。"
+        "利用者向けナレッジでは、原因候補と確定故障を明確に分け、単一ログ語句による部品交換指示をしない。",
+        "交換前にバックアップの完了と重要ファイルの復元可能性を確認し、NAS型番・ファームウェア・RAIDレベル・対象ベイを記録する。",
+        "交換ディスクの互換性・容量・SMART・不良ブロック状態を事前確認し、ホットスワップ対応可否を型番別に確認する。",
+        "交換後は新ディスク検出、Rebuilding開始、進捗、RAID/Pool/VolumeのNormal復帰を順番に確認する。",
+        "再構築中はNAS再起動・他ディスク抜去・追加交換を避け、長時間かかる可能性を考慮して監視する。",
+        "再構築が始まらない場合はDegradedかつ障害耐性内かを確認し、容量・SMART・不良ブロック・互換性・他処理の競合を確認してから公式Spare設定手順を検討する。",
+        "Inactive/Offline、複数ディスク異常、Read-only化、再構築反復失敗、データアクセス不能では操作を止め、元ディスクとベイ順を維持してログを保存しQNAPサポートへ相談する。",
+        "再構築後はRAID/Pool/Volumeの状態だけで完了扱いにせず、必要なファイルシステムチェック、重要ファイルの読込、バックアップの再取得を確認する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
