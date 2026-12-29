@@ -1803,7 +1803,12 @@
         "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/e7046961-3318-4350-be2a-a8d69bb59ce8",
         "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/f1d9b40d-e335-45fc-9d0b-199a31ede4c3",
         "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/ae543f57-d993-4905-bce0-3cfc446c1fbb",
-        "https://www.qnap.com/ja-jp/how-to/faq/article/does-linux-support-smb-transparent-failover-in-ha-clusters"
+        "https://www.qnap.com/ja-jp/how-to/faq/article/does-linux-support-smb-transparent-failover-in-ha-clusters",
+        "https://learn.microsoft.com/ja-jp/windows/win32/fileio/naming-a-file",
+        "https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb/9d3b4c7a-0f7a-4d45-8c2c-6e2c5e4f1a6a",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/共有フォルダーを作成する-961E8DD8.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/what-folder-names-are-not-allowed-when-creating-a-shared-folder-or-lun"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2383,7 +2388,16 @@
         "MicrosoftのSMB2ネットワーク切断処理仕様では、SMB 3.xのマルチチャネル等の条件に応じて要求再送が定義されている。これは特定のプロトコル条件下の動作であり、全てのQNAP機種・単一SMB接続・全アプリケーションで同じ再開保証があるとは言えない。",
         "QNAPの公式FAQは、QTS/QuTS heroのSMB転送中断時にSamba debug log採取が診断に有効と説明する。QTS/QuTS hero 5.2.x以前ではログパスがStandalone/AD member/DC等の動作モードで異なるため、固定パスを全構成へ適用しない。",
         "QNAPはHAクラスタのSMB Transparent FailoverとPersistent Handlesについて、機能はWindowsクライアントで動作しLinuxクライアントはフェイルオーバー中の転送が中断し自動再開しないと説明している。このHA機能の説明を単体NASの通常ネットワーク断へそのまま適用できない。",
-        "転送後の完全性確認は、コピーコマンドの終了コードだけでなく、コピー元・コピー先のファイルサイズと暗号学的ハッシュを比較する必要がある。ハッシュ一致は比較時点の内容一致を示すが、将来の媒体故障やアプリケーション整合性までは保証しない。"
+        "転送後の完全性確認は、コピーコマンドの終了コードだけでなく、コピー元・コピー先のファイルサイズと暗号学的ハッシュを比較する必要がある。ハッシュ一致は比較時点の内容一致を示すが、将来の媒体故障やアプリケーション整合性までは保証しない。",
+        "WindowsのWin32ファイル名規則では、< > : \" / \\ | ? * とNUL、制御文字1～31をファイル名に使用できない。CON、PRN、AUX、NUL、COM1～COM9、LPT1～LPT9等の予約名は拡張子付きでも予約扱いとなる。",
+        "Windowsの通常のパス長制限はMAX_PATHの260文字だが、Windows 10 version 1607以降はレジストリ設定とアプリケーション側のlongPathAware対応により長いパスを扱える。OS設定だけでは未対応アプリの制限は解消しない。",
+        "Robocopyの/256は256文字より長いパスのサポートを無効にするオプションである。長いパスが必要な移行では/256を付けない。ただし、Robocopyのバージョン・Windows設定・宛先SMBサーバー側のパス制限は別途検証が必要。",
+        "QTS 5.2共有フォルダー名は1～64文字で、先頭/末尾スペース、連続スペース、指定された予約文字等を含められない。共有フォルダー名の制約であり、その配下の個々のファイル名制約と混同しない。",
+        "QTS 5.2共有フォルダー名の編集規則には、末尾ピリオド、_sn_/_sn_bkで始まる名前等の制約が追加されている。作成画面と編集画面の規則を同一と決めつけない。",
+        "QNAPの予約共有フォルダー名/プレフィックスは大文字小文字を区別しない。Web/web/WEBなどの変形も予約名扱いになる。",
+        "SMBファイルシステム属性にはFILE_CASE_SENSITIVE_SEARCH、FILE_CASE_PRESERVED_NAMES、FILE_UNICODE_ON_DISK等が定義されている。名前の大文字小文字を保持することと、大文字小文字を区別して検索することは別の属性であり、NASの実際の共有設定・ファイルシステム動作を確認する必要がある。",
+        "Windows標準のファイルシステム動作は通常、大文字小文字を区別せずFOO.txtとfoo.txtを同一名として扱う。Linux側で両方を別ファイルとして保持しているデータをWindows SMBクライアントへ移す場合、同名衝突の可能性がある。",
+        "Windowsは末尾のASCIIスペースやピリオドを通常のWin32名前空間で扱えず、保存時に除去される場合がある。移行元と移行先で名前が正規化・変換されると、ファイル名衝突や取りこぼしが起こり得る。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2643,7 +2657,12 @@
         "/Rと/Wの既定値は非常に長時間の再試行につながり得るため、NAS移行・バックアップ作業では回数と待機を明示してログを残す。",
         "/ZBのバックアップモード切替はACLアクセスを迂回し得るため、通常の権限検証と混同しない。権限監査のためのコピーでは安易に採用しない。",
         "Persistent/Durable HandleやSMB3 Multichannelの仕様を、TS-3030/QTS 5.2の単体NASが全条件でサポートする根拠として扱わない。",
-        "コピー成功表示だけで移行完了とせず、ファイル数・サイズ・ハッシュ・アプリケーションからの読み込み確認を別工程にする。"
+        "コピー成功表示だけで移行完了とせず、ファイル数・サイズ・ハッシュ・アプリケーションからの読み込み確認を別工程にする。",
+        "QTS共有フォルダー名の64文字制限を、配下の全ファイル名/相対パスの最大長として流用しない。",
+        "Windows長いパス対応はOS設定だけで完結すると説明しない。アプリケーションのlongPathAware対応、API、Robocopyのバージョン、SMBサーバー側の制約を切り分ける。",
+        "Linux/Unix由来の大文字小文字違いファイルをWindowsへ移す場合、コピー前に大小文字を無視した衝突検査を行う。単純なコピーで両方が保持されると保証しない。",
+        "禁止文字や末尾スペース/ピリオドの変換を無視して移行を実行しない。変換前後の相対パス対応表を保存し、同名化・欠落を確認する。",
+        "QTSの共有フォルダー名の規則と、個々のファイル/サブフォルダーの規則、SMBプロトコル上のファイルシステム属性を区別する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -3067,7 +3086,13 @@
         "SMB WRITE応答・FLUSH・Closeの完了と、QNAPのディスクキャッシュ/RAIDキャッシュ/物理媒体への永続化境界を、TS-3030の公式資料から確認できていない。",
         "QNAP Samba debug logの有効化方法・採取範囲・性能影響・ログローテーションは、対象QTSビルドと運用モードで確認が必要。",
         "コピー元ファイルがコピー中に更新される場合、Robocopy /Zやハッシュ照合だけでスナップショット整合性を保証できない。静止点・アプリケーション停止・VSS等の要否を用途ごとに確認する。",
-        "大量ファイル移行時のRobocopy終了コード、再試行、スキップ、共有違反、ネットワーク切断の実ログをTS-3030で採取していない。"
+        "大量ファイル移行時のRobocopy終了コード、再試行、スキップ、共有違反、ネットワーク切断の実ログをTS-3030で採取していない。",
+        "TS-3030/QTS 5.2の実ファイルシステム・Samba設定で、配下のファイル名の最大長、パス長、Unicode正規化、予約文字、末尾スペース/ピリオドの扱いがどのように実装されるか。",
+        "TS-3030/QTS 5.2のSMB共有が大文字小文字の保持/検索属性をどの値で通知するか。Linuxファイルシステム上のFoo/foo同名ファイルをWindowsクライアントがどう列挙・アクセスするか。",
+        "日本語の濁点/半濁点、NFC/NFD等のUnicode正規化違いが、Windows・QNAP・移行ツール間で同一名判定や衝突にどう影響するか。",
+        "Robocopyで長いパス、予約名、禁止文字、末尾ドット/スペース、大小文字だけ異なる名前が含まれる場合の終了コード・ログ・スキップ/上書き動作をTS-3030で実測していない。",
+        "QNAP File Station、SMB、HBS 3、rsync間でファイル名の許容範囲や正規化が同一か未確認。",
+        "ファイル名変換を必要とする場合の可逆的な変換ルール、衝突時の扱い、元の相対パスを保持する台帳形式が未決定。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4661,6 +4686,32 @@
             "ネットワーク断が再現したら発生時刻、クライアント名/IP、NAS QTSビルド、SMB Dialect、Robocopyログ、QNAP Samba debug logを組み合わせて原因を絞る。",
             "復旧後は対象ファイルをNASから別のローカル領域へ読み戻してハッシュ照合し、アプリケーションで実際に開けることも確認する。ハッシュ一致とアプリ整合性確認は別項目として記録する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SMB-FILENAME-PATH-CASE-56",
+          "date": "2026-12-29",
+          "auditType": "Windows/QTSファイル名制約・長いパス・Unicode・大小文字衝突",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/ja-jp/windows/win32/fileio/naming-a-file",
+            "https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation",
+            "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy",
+            "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb/9d3b4c7a-0f7a-4d45-8c2c-6e2c5e4f1a6a",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/共有フォルダーを作成する-961E8DD8.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/editing-shared-folder-properties-BC0493DE.html",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/what-folder-names-are-not-allowed-when-creating-a-shared-folder-or-lun"
+          ],
+          "findings": 9,
+          "corrections": 5,
+          "unresolvedIssues": 6,
+          "recommendations": [
+            "移行前にファイル一覧をCSV化し、相対パス長・ファイル名長・Windows予約名・禁止文字・末尾スペース/ピリオド・大小文字だけ異なる衝突を検査する。",
+            "Linux由来のデータは大小文字を無視したキーでも重複検査し、同じキーに複数ファイルがあれば自動コピー前に要対応として隔離する。",
+            "日本語名は文字列の見た目だけでなくUnicodeコードポイント/正規化形式を記録し、NFC/NFD差異をテストする。",
+            "Robocopy実行前に/256が付いていないことを確認し、長いパスを含むテストツリーでコピー結果・ログ・ハッシュを確認する。",
+            "禁止文字等を変換する場合は、元パス・変換後パス・理由・ハッシュを一覧化し、移行後に逆引き可能にする。",
+            "本番移行前に、実際のTS-3030/QTSビルドで代表的な日本語名・長いパス・予約名・末尾ドット・大小文字衝突を使った検証を行う。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4847,7 +4898,13 @@
         "コピー元データを更新停止または静止点に置いてからコピーし、終了後にファイル数・サイズ・SHA-256を比較する。稼働中DBやOfficeファイルはアプリケーション対応バックアップを優先する。",
         "Robocopyの終了コードとログ内のFAILED/EXTRA/MISMATCH/SKIPPEDを確認し、エラーがあれば移行完了扱いにしない。再試行回数と待機時間を明示する。",
         "ネットワーク断が再現したら発生時刻、クライアント名/IP、NAS QTSビルド、SMB Dialect、Robocopyログ、QNAP Samba debug logを組み合わせて原因を絞る。",
-        "復旧後は対象ファイルをNASから別のローカル領域へ読み戻してハッシュ照合し、アプリケーションで実際に開けることも確認する。ハッシュ一致とアプリ整合性確認は別項目として記録する。"
+        "復旧後は対象ファイルをNASから別のローカル領域へ読み戻してハッシュ照合し、アプリケーションで実際に開けることも確認する。ハッシュ一致とアプリ整合性確認は別項目として記録する。",
+        "移行前にファイル一覧をCSV化し、相対パス長・ファイル名長・Windows予約名・禁止文字・末尾スペース/ピリオド・大小文字だけ異なる衝突を検査する。",
+        "Linux由来のデータは大小文字を無視したキーでも重複検査し、同じキーに複数ファイルがあれば自動コピー前に要対応として隔離する。",
+        "日本語名は文字列の見た目だけでなくUnicodeコードポイント/正規化形式を記録し、NFC/NFD差異をテストする。",
+        "Robocopy実行前に/256が付いていないことを確認し、長いパスを含むテストツリーでコピー結果・ログ・ハッシュを確認する。",
+        "禁止文字等を変換する場合は、元パス・変換後パス・理由・ハッシュを一覧化し、移行後に逆引き可能にする。",
+        "本番移行前に、実際のTS-3030/QTSビルドで代表的な日本語名・長いパス・予約名・末尾ドット・大小文字衝突を使った検証を行う。"
       ]
     }
   ],
