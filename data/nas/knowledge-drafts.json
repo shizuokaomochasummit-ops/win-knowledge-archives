@@ -705,7 +705,10 @@
         "https://www.qnap.com/en-us/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups",
         "https://www.qnap.com/ja-jp/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups",
         "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-en-us.pdf",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/スナップショットレプリカジョブを作成する-E02CA7EE.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/スナップショットレプリカジョブを作成する-E02CA7EE.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/cloning-a-volume-from-a-snapshot-vault-4AB2E194.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/cloning-a-block-based-lun-from-a-snapshot-vault-04D5DE4E.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-lun-using-a-remote-snapshot-314621F6.html"
       ],
       "reliability": "official_source_checked",
       "verificationStatus": "unverified",
@@ -796,7 +799,17 @@
         "QTS 5.2.xのSnapshot Replica作成手順では、宛先NASに保持する複製Snapshot数を作成フロー中に指定する。指定数到達後は新しいSnapshotを複製するたび最古のSnapshotを削除する。",
         "QTS 5.2.x公式管理資料からは、既存Replica JobのEdit画面で保持数を変更できるか、変更した場合に既存Snapshotを即時削除するか、次回複製時に削除するかは確認できない。",
         "通常Volume/LUN Snapshotの保持ポリシーは作成後・変更後に既存Snapshotにも適用され、より厳しい条件へ変更すると既存Snapshotが削除される。これは通常Snapshotの仕様でありSnapshot Vaultへ転用できない。",
-        "QTS 5.2.xのSnapshot Replica Jobは独立したVaultを持つ。Job管理画面のEdit操作があることだけでは、保持数編集機能や編集時のVault内Snapshot削除動作を証明しない。"
+        "QTS 5.2.xのSnapshot Replica Jobは独立したVaultを持つ。Job管理画面のEdit操作があることだけでは、保持数編集機能や編集時のVault内Snapshot削除動作を証明しない。",
+        "QTS 5.2.xではSnapshot VaultからVolumeをCloneできる。Storage & Snapshots > Data Protection > Snapshot Vaultで対象Storage PoolとVaultを開き、必要なら暗号化Vaultを解除し、Snapshotを選択してClone、Volume aliasを指定する。完了後、Volumeと共有フォルダーの複製が作成される。",
+        "元のソースVolumeが暗号化されている場合、Snapshot Vaultからファイル復元またはVolume Cloneを行う前に、元Volumeの暗号化パスワードまたは暗号化キーでVaultをUnlockする必要がある。",
+        "QTS 5.2.xではSnapshot Vault内のブロックベースLUNもCloneできる。VaultからSnapshotを選びCloneし、LUN名を指定する。必要に応じてiSCSI targetを選択すると、複製LUNがそのTargetへマッピングされる。",
+        "Snapshot Vaultからのファイル復元は、Vault内Snapshotを選択し対象ファイル/フォルダーを選んでRestore Files Toを実行する。復元先を指定するため、元の場所を上書きせず別の場所へ退避できる。",
+        "リモートSnapshotからファイルを元の場所へRestore Filesすると、既存ファイルは古いSnapshotの内容で上書きされ、Snapshot取得後の変更は失われる。Restore Files Toなら別のNAS内パス、リモートマウント先、または単一共有フォルダーを新しい共有フォルダーとして復元できる。",
+        "リモートSnapshotからVolume全体をRevertすると、Snapshot取得時点へVolume/LUN全体を戻す。ファイル単位の復元より速いが、Snapshot取得後の変更は削除される。",
+        "Remote Revert前にTake a new snapshot before revertingを有効にすると、Revert開始前の現状を新しいSnapshotとして保存できる。",
+        "Remote Revert中にネットワーク接続が切断されたり、ソース/宛先NASのストレージ構成が変化したりすると、Volumeがアクセス不能になる可能性がある。Revert中は対象Volumeへのアクセスが停止される。",
+        "ブロックベースLUNをRemote Revertする場合、iSCSI initiatorを切断しLUNにアクセスされない状態にすることが最も安全とQNAPは説明している。Revert中のアクセスはデータ損失につながる可能性がある。",
+        "QTS 5.2.xのSnapshot Vault Cloneは、保持上限の変更やReplica Job削除の代替として復旧コピーを別Volume/LUNへ作成できる。ただしClone先の容量、Storage Pool、暗号化解除、iSCSIマッピングを事前確認する必要がある。"
       ],
       "auditCorrections": [
         "旧下書きではBackup JobのRemove additional filesのみを扱っていたが、HBS 3.21.x公式ヘルプで削除ポリシーが複数あることを確認したため再整理。",
@@ -825,7 +838,11 @@
         "初回ReplicaはVolume/LUN全体を転送するため、初回転送時の空き容量チェックと継続運用時のVault保持数設定を分けて記載。",
         "「Snapshot Replica Jobの保持数を後から変更できる」と断定しない。管理画面にEdit操作があることと、保持数が編集対象かどうかは別。",
         "通常Snapshotの保持ポリシー変更で既存Snapshotが削除される仕様を、Snapshot Vaultの複製保持数変更にも適用しない。",
-        "保持数変更の実機検証が済むまでは、既存Vault Snapshotを残したまま設定変更できるとは案内しない。"
+        "保持数変更の実機検証が済むまでは、既存Vault Snapshotを残したまま設定変更できるとは案内しない。",
+        "「VaultからCloneできる」と「Cloneが別NAS/別Poolへ独立バックアップとして退避される」を混同しない。QTSの手順上、VaultのClone先は選択されたStorage Poolであり、容量・配置条件を確認する。",
+        "暗号化Volume由来のVaultではUnlockが必要。パスワード/キーがなければ復元・Cloneできると案内しない。",
+        "復旧前の安全策として、まず別の場所へのRestore Files ToまたはCloneを優先し、元データへの直接上書き/Remote Revertは影響範囲を確認してから実施する。",
+        "Remote Revertは高速でもSnapshot以降の変更を失う破壊的操作。Take a new snapshot before revertingの有効化を検討する。"
       ],
       "unresolvedIssues": [
         "Remove deleted data from the destinationとDeleted file retentionの適用条件・宛先種別別の差異を追加確認する。",
@@ -865,7 +882,12 @@
         "既存Snapshot Replica JobのEdit画面に保持Snapshot数の項目が表示されるか未確認。",
         "保持数を減らせる場合、設定保存直後に上限超過分の古いSnapshotが削除されるか、次回の新規複製時にのみ削除されるか未確認。",
         "保持数を増やした場合、既存Snapshotが維持されるか、次回複製以降に新しい保持上限が適用されるか未確認。",
-        "保持数変更中にReplica Jobが実行中の場合の競合・停止・再開条件は未確認。"
+        "保持数変更中にReplica Jobが実行中の場合の競合・停止・再開条件は未確認。",
+        "VaultからCloneしたVolumeのClone後の容量消費（シン/シック割当、実データ増加時のPool消費）と、元Vault Snapshotとのブロック共有/独立性は今回の公式手順だけでは詳細未確認。",
+        "VaultからCloneしたVolumeが元Snapshot Replica JobやVaultの削除・保持数整理の影響を受けずに存続する条件を、QTS 5.2.x公式資料で明示的に確認できていない。",
+        "Snapshot Vault Cloneの対象Volume/LUNがTS-3030など別メーカーNASや他社製iSCSI環境で直接利用可能かは対象外。QNAP/QTS固有機能である。",
+        "Clone先Storage Poolに必要な最低空き容量・Thin/Thick設定別の要件は該当手順に明記されていないため、実機のStorage & Snapshots表示とモデル仕様の確認が必要。",
+        "Vault Clone作成中にReplica Jobが同時実行された場合のロック・競合条件は未確認。"
       ],
       "auditedAt": "2026-12-29"
     },
