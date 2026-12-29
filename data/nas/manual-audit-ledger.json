@@ -3719,7 +3719,8 @@
         "https://www.qnap.com/en-us/how-to/faq/article/how-to-delete-and-deactivate-and-snapshots-free-up-snapshot-space",
         "https://www.qnap.com/en-us/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups",
         "https://www.qnap.com/ja-jp/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-en-us.pdf"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-en-us.pdf",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/スナップショットレプリカジョブを作成する-E02CA7EE.html"
       ],
       "findings": [
         "HBS 3.21.x Simple Versioningは保持バージョン数または日数を指定し、上限超過時に古い版を削除。",
@@ -3765,7 +3766,12 @@
         "QTS 5.2.xのSnapshot Global SettingsではSmart Snapshot Space Managementがストレージプールの空き容量32GB未満でSnapshotを古い順に削除し40GB以上へ戻す。ただしSnapshot Vaultの上限設定は独立しているため、この通常Snapshotの説明をVaultにそのまま適用しない。",
         "QTS 5.2.xのSnapshot Replica Job作成時、宛先NASへの接続テストで十分なストレージ空き容量があるかを確認する。初回実行は対象Volume/LUNの全データを転送するため、初回転送用の空き容量を確保する必要がある。",
         "QTS 5.2.xのReplica Jobでは、ローカルSnapshot作成ごとの実行、スケジュール実行、手動実行を選べる。スケジュール実行は前回以降に作成されたSnapshotを複製し、新しいSnapshotがなければデータを転送しない。",
-        "QNAP公式のSnapshot/Backup解説は、QTSのSnapshot保持可能数はCPUとメモリに依存し、例としてIntel/AMDでRAM 4GB以上の場合にNASあたり最大1,024、Volumeあたり最大256と説明している。これは機種・構成条件付きの例であり、すべてのQTS NASへ一律適用しない。"
+        "QNAP公式のSnapshot/Backup解説は、QTSのSnapshot保持可能数はCPUとメモリに依存し、例としてIntel/AMDでRAM 4GB以上の場合にNASあたり最大1,024、Volumeあたり最大256と説明している。これは機種・構成条件付きの例であり、すべてのQTS NASへ一律適用しない。",
+        "QTS 5.2.xのSnapshot Replica管理画面には各ジョブのEdit settings操作が存在し、ジョブ設定を編集できる。ただし公式管理ページは編集画面で変更可能な項目の全一覧を掲載していない。",
+        "QTS 5.2.xのSnapshot Replica作成手順では、宛先NASに保持する複製Snapshot数を作成フロー中に指定する。指定数到達後は新しいSnapshotを複製するたび最古のSnapshotを削除する。",
+        "QTS 5.2.x公式管理資料からは、既存Replica JobのEdit画面で保持数を変更できるか、変更した場合に既存Snapshotを即時削除するか、次回複製時に削除するかは確認できない。",
+        "通常Volume/LUN Snapshotの保持ポリシーは作成後・変更後に既存Snapshotにも適用され、より厳しい条件へ変更すると既存Snapshotが削除される。これは通常Snapshotの仕様でありSnapshot Vaultへ転用できない。",
+        "QTS 5.2.xのSnapshot Replica Jobは独立したVaultを持つ。Job管理画面のEdit操作があることだけでは、保持数編集機能や編集時のVault内Snapshot削除動作を証明しない。"
       ],
       "unresolvedIssues": [
         "Backup Jobの削除ポリシーで削除された宛先データがNetwork Recycle Binに入るか未確認。",
@@ -3795,7 +3801,11 @@
         "QTS 5.2.xのSmart Snapshot Space ManagementがSnapshot Vault内の複製Snapshotを削除対象に含めるかは公式資料の表現だけでは確定できない。通常Volume/LUN SnapshotとVault Snapshotを区別して実機確認が必要。",
         "Snapshot Replica Jobの保持数を後から変更した場合、変更時点で既存Vault Snapshotが即時削除されるか、次回複製時に整理されるかは未確認。",
         "QTS 5.2.xで指定可能なSnapshot Replica保持数の最小値・最大値は今回確認した公式ページ本文からは判明しない。",
-        "QNAP公式解説の最大Snapshot数（NAS 1,024/Volume 256）はCPU/RAM等の条件例であり、TS3030等の他社NASの仕様には適用できない。"
+        "QNAP公式解説の最大Snapshot数（NAS 1,024/Volume 256）はCPU/RAM等の条件例であり、TS3030等の他社NASの仕様には適用できない。",
+        "既存Snapshot Replica JobのEdit画面に保持Snapshot数の項目が表示されるか未確認。",
+        "保持数を減らせる場合、設定保存直後に上限超過分の古いSnapshotが削除されるか、次回の新規複製時にのみ削除されるか未確認。",
+        "保持数を増やした場合、既存Snapshotが維持されるか、次回複製以降に新しい保持上限が適用されるか未確認。",
+        "保持数変更中にReplica Jobが実行中の場合の競合・停止・再開条件は未確認。"
       ],
       "auditHistory": [
         {
@@ -4015,6 +4025,36 @@
             "Snapshot Replica Jobの保持数を後から変更した場合、変更時点で既存Vault Snapshotが即時削除されるか、次回複製時に整理されるかは未確認。",
             "QTS 5.2.xで指定可能なSnapshot Replica保持数の最小値・最大値は今回確認した公式ページ本文からは判明しない。",
             "QNAP公式解説の最大Snapshot数（NAS 1,024/Volume 256）はCPU/RAM等の条件例であり、TS3030等の他社NASの仕様には適用できない。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-REPLICA-RETENTION-EDIT-08",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_recheck",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-management-CD12317B.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/creating-a-snapshot-replica-job-E02CA7EE.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-a-snapshot-retention-policy-E1DDBD3C.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/スナップショットレプリカジョブを作成する-E02CA7EE.html"
+          ],
+          "findings": [
+            "QTS 5.2.xのSnapshot Replica管理画面には各ジョブのEdit settings操作が存在し、ジョブ設定を編集できる。ただし公式管理ページは編集画面で変更可能な項目の全一覧を掲載していない。",
+            "QTS 5.2.xのSnapshot Replica作成手順では、宛先NASに保持する複製Snapshot数を作成フロー中に指定する。指定数到達後は新しいSnapshotを複製するたび最古のSnapshotを削除する。",
+            "QTS 5.2.x公式管理資料からは、既存Replica JobのEdit画面で保持数を変更できるか、変更した場合に既存Snapshotを即時削除するか、次回複製時に削除するかは確認できない。",
+            "通常Volume/LUN Snapshotの保持ポリシーは作成後・変更後に既存Snapshotにも適用され、より厳しい条件へ変更すると既存Snapshotが削除される。これは通常Snapshotの仕様でありSnapshot Vaultへ転用できない。",
+            "QTS 5.2.xのSnapshot Replica Jobは独立したVaultを持つ。Job管理画面のEdit操作があることだけでは、保持数編集機能や編集時のVault内Snapshot削除動作を証明しない。"
+          ],
+          "corrections": [
+            "「Snapshot Replica Jobの保持数を後から変更できる」と断定しない。管理画面にEdit操作があることと、保持数が編集対象かどうかは別。",
+            "通常Snapshotの保持ポリシー変更で既存Snapshotが削除される仕様を、Snapshot Vaultの複製保持数変更にも適用しない。",
+            "保持数変更の実機検証が済むまでは、既存Vault Snapshotを残したまま設定変更できるとは案内しない。"
+          ],
+          "unresolvedIssues": [
+            "既存Snapshot Replica JobのEdit画面に保持Snapshot数の項目が表示されるか未確認。",
+            "保持数を減らせる場合、設定保存直後に上限超過分の古いSnapshotが削除されるか、次回の新規複製時にのみ削除されるか未確認。",
+            "保持数を増やした場合、既存Snapshotが維持されるか、次回複製以降に新しい保持上限が適用されるか未確認。",
+            "保持数変更中にReplica Jobが実行中の場合の競合・停止・再開条件は未確認。"
           ]
         }
       ]
