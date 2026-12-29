@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 54,
+  "ledgerVersion": 55,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -5003,7 +5003,15 @@
         "https://www.qnap.com/en/how-to/faq/article/how-to-export-access-logs-from-qulog-center",
         "https://www.qnap.com/en/how-to/faq/article/how-to-view-and-export-event-log-or-access-log",
         "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/local-access-logs-8761937.html",
-        "https://www.qnap.com/en-us/how-to/tutorial/article/qulog-center-quick-start-guide"
+        "https://www.qnap.com/en-us/how-to/tutorial/article/qulog-center-quick-start-guide",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/what-is-the-difference-between-the-different-ups-support-options",
+        "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/configuring-ups-settings.html",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-does-the-nas-react-when-the-ups-battery-is-low",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-to-configure-the-nas-to-automatically-turn-on-after-a-power-outage",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-power-recovery-settings.html",
+        "https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-the-volume-is-not-clean-after-an-unexpected-shutdown",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-to-configure-the-ups-master-and-slave-settings",
+        "https://www.qnap.com/en-us/compatibility/?category=ups"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -6512,7 +6520,16 @@
         "アクセスログ/イベントログとHelpdeskから取得するシステムデバッグログは別物であり、一方のエクスポートで他方を代替できない。",
         "調査時は事象の日時・タイムゾーンを記録し、可能なら再現直後に対象期間のログを出力する。複数NASのログを突合する際は時刻同期・タイムゾーンの整合が重要。",
         "QuLog Centerは通知ルール・フィルターを設定できるが、ログを記録していること自体はリアルタイム侵害検知や自動封じ込めを保証しない。",
-        "NAS本体だけにログを保管すると、管理者侵害や装置故障でログも失うリスクがある。別ホストのSyslog/QuLog受信先へ転送し、転送先側で保護・バックアップする設計が有効。"
+        "NAS本体だけにログを保管すると、管理者侵害や装置故障でログも失うリスクがある。別ホストのSyslog/QuLog受信先へ転送し、転送先側で保護・バックアップする設計が有効。",
+        "UPS接続方式にはUSB・SNMP・ネットワークUPS等があり、利用可否と設定項目はNAS機種、OS、UPS型番、管理カードに依存する。導入前にQNAP互換性リストで型番を照合する。",
+        "USB接続はNASとUPSを直接接続する方式、SNMP/ネットワークUPSはネットワーク経由で状態を取得する方式であり、同じ手順・監視項目が全方式に共通するわけではない。",
+        "自動保護（Auto-protection）とNASのシャットダウンは同義ではない。自動保護では共有サービス停止やボリュームのアンマウント等を先行させ、設定された停止動作へ移行する。",
+        "低バッテリー処理は設定と機種/OSに依存する。参照資料にはUPS電力15%未満で30秒後に保護処理へ進む説明があるが、全モデル共通の閾値として一般化しない。",
+        "復電後のPower Recovery設定には、前回の電源状態を復元する、自動的に電源を入れる、電源オフ状態を維持する等の選択肢がある。選択肢と動作は機種・OSで確認する。",
+        "UPSマスター/スレーブ構成では通信断によりスレーブがUPS通知を受信できない可能性がある。通信断時の代替シャットダウン動作を保証済みと扱わない。",
+        "HA構成では各ノードに独立UPSを用意することが推奨される。単一UPS構成を全HA構成で安全とみなさず、対象モデル/HA構成の公式要件を確認する。",
+        "予期しない電源断後にボリュームがnot cleanと表示される場合、QNAPはファイルシステムチェックを案内している。正常マウントだけで整合性確認済みと判断しない。",
+        "復電後の自動起動はNASのPower Recovery設定に従う。UPSの復電通知、NASの起動設定、BIOS/ハードウェア電源復旧動作を混同せず機種別に確認する。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -7099,7 +7116,11 @@
         "「NAS上のログがあれば侵害後も改ざんされない」は誤り。管理者権限侵害やNAS故障の影響を受けるため、別ホストへの転送と転送先保護が必要。",
         "「ログ保持期間は無制限」は誤り。最大件数・保持期間・容量に制約があり、アーカイブ設定と定期確認が必要。",
         "「HelpdeskデバッグログとQuLogのイベント/アクセスログは同じ」は誤り。調査依頼に応じて必要な種類を別々に取得する。",
-        "「ログに異常が見つからなければ侵害されていない」は誤り。記録対象外・保存期限切れ・転送失敗・ログ消去などで証跡が欠落し得る。"
+        "「ログに異常が見つからなければ侵害されていない」は誤り。記録対象外・保存期限切れ・転送失敗・ログ消去などで証跡が欠落し得る。",
+        "UPS互換性をメーカー名だけで判断せず、NAS型番・UPS型番・接続方式の組み合わせで確認する。",
+        "Auto-protectionを単なるシャットダウンタイマーとして説明せず、サービス停止・ボリュームアンマウント等の保護段階と最終停止動作を分けて記載する。",
+        "15%/30秒の低バッテリー処理を全QNAP機種共通の固定仕様として記載しない。参照OS/資料の範囲を明記する。",
+        "復電後の動作を必ず自動起動とせず、Power Recoveryの選択値とモデル/OS差に従う。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -7938,7 +7959,12 @@
         "通知ルールで検知できるイベントと通知遅延、通知経路の冗長性、通知失敗時の再送条件はNAS機種・アプリ版・設定の追加確認が必要。",
         "時刻同期がずれた場合のログ時刻の保存形式・補正方法は機種/バージョンごとの確認が必要。調査対象NASのNTP状態は未確認。",
         "QuLog Centerが動作するアプリケーションボリューム要件や、容量不足時の挙動は機種・OS版で確認が必要。",
-        "本監査は公式文書の机上調査のみ。ログ欠落・転送断・保存先容量不足・管理者によるログ削除を実機で試験していない。"
+        "本監査は公式文書の机上調査のみ。ログ欠落・転送断・保存先容量不足・管理者によるログ削除を実機で試験していない。",
+        "対象NASの型番・QTS/QuTS heroバージョンが未確定のため、UPS互換性リスト上の個別対応、設定画面、閾値を確定できない。",
+        "15%未満・30秒後の処理が対象NAS/OS/UPS接続方式に適用されるか、他の閾値やタイマーとの優先順位を実機確認していない。",
+        "UPSマスター/スレーブ間の通信断時に、スレーブNASが通知を受け取れない場合の代替動作・待機タイムアウト・通信復旧後の再通知/再接続は確定できていない。",
+        "復電後の起動がUPS出力復帰、NAS Power Recovery、BIOS/ハードウェア設定のどれに依存するかは機種別の実機試験が必要。",
+        "停電中の安全な停止、UPS電池劣化時、バッテリー交換後、通信断時の一連の動作は実機試験していない。"
       ],
       "auditHistory": [
         {
@@ -11378,6 +11404,33 @@
             "CSV/HTML出力は1回最大1万件の制約を考慮し、期間・フィルターを分割して取得し、欠落期間がないか確認する。",
             "ログには個人情報・IP・ユーザー名が含まれるため、保管・共有先を限定し、パスワード付き圧縮等を利用して安全に受け渡す。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-UPS-POWER-RECOVERY-104",
+          "date": "2026-12-29",
+          "auditType": "QNAP NAS 停電・UPS連携・安全なシャットダウン・電源復旧",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/what-is-the-difference-between-the-different-ups-support-options",
+            "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/configuring-ups-settings.html",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-does-the-nas-react-when-the-ups-battery-is-low",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-to-configure-the-nas-to-automatically-turn-on-after-a-power-outage",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-power-recovery-settings.html",
+            "https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-the-volume-is-not-clean-after-an-unexpected-shutdown",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-to-configure-the-ups-master-and-slave-settings",
+            "https://www.qnap.com/en-us/compatibility/?category=ups"
+          ],
+          "findings": 9,
+          "corrections": 4,
+          "unresolvedIssues": 5,
+          "recommendations": [
+            "UPS導入前にQNAP互換性リストでNAS型番・UPS型番・接続方式を確認する。",
+            "UPSの電源断・低バッテリー・通信断を想定し、Auto-protectionと停止タイマーの動作を対象OSの資料と設定画面で確認する。",
+            "復電後のPower Recoveryを運用要件に合わせて選択し、前回状態復元/自動起動/オフ維持を実機検証する。",
+            "UPSマスター/スレーブ構成では通信経路断試験を行い、スレーブNASの停止動作を個別確認する。",
+            "HA構成では各ノードに独立UPSを用意する設計を基本とし、機種固有の公式要件を確認する。",
+            "予期しない電源断後はボリューム状態を確認し、not clean等の表示があれば公式手順に従いFile System Checkを実施して結果を記録する。"
+          ]
         }
       ],
       "recommendations": [
@@ -11931,7 +11984,13 @@
         "通知ルールを設定し、メール等の通知先が実際に届くか定期的にテストする。通知の不達も監視する。",
         "インシデント時は事象日時・タイムゾーン・NAS時刻/NTP状態を記録し、イベントログ、アクセスログ、Helpdeskデバッグログを必要に応じ個別にエクスポートする。",
         "CSV/HTML出力は1回最大1万件の制約を考慮し、期間・フィルターを分割して取得し、欠落期間がないか確認する。",
-        "ログには個人情報・IP・ユーザー名が含まれるため、保管・共有先を限定し、パスワード付き圧縮等を利用して安全に受け渡す。"
+        "ログには個人情報・IP・ユーザー名が含まれるため、保管・共有先を限定し、パスワード付き圧縮等を利用して安全に受け渡す。",
+        "UPS導入前にQNAP互換性リストでNAS型番・UPS型番・接続方式を確認する。",
+        "UPSの電源断・低バッテリー・通信断を想定し、Auto-protectionと停止タイマーの動作を対象OSの資料と設定画面で確認する。",
+        "復電後のPower Recoveryを運用要件に合わせて選択し、前回状態復元/自動起動/オフ維持を実機検証する。",
+        "UPSマスター/スレーブ構成では通信経路断試験を行い、スレーブNASの停止動作を個別確認する。",
+        "HA構成では各ノードに独立UPSを用意する設計を基本とし、機種固有の公式要件を確認する。",
+        "予期しない電源断後はボリューム状態を確認し、not clean等の表示があれば公式手順に従いFile System Checkを実施して結果を記録する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
