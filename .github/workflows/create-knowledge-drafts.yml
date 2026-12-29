@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 # Serialize all workflows that write shared Windows knowledge data.
 concurrency:
@@ -23,10 +24,37 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Skip stale review-run events
+        id: latest_review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          latest_run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check-review-queue.yml/runs?per_page=100" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main")] | sort_by(.created_at) | last | .id')"
+
+          echo "Triggering review run: $SOURCE_RUN_ID"
+          echo "Latest successful review run: $latest_run_id"
+
+          if [ -n "$latest_run_id" ] && [ "$SOURCE_RUN_ID" = "$latest_run_id" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "最新のレビュー成功イベントです。下書き作成を実行します。"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "古いレビューイベントのため、安全にスキップします。"
+          fi
+
       - name: Checkout repository
+        if: steps.latest_review.outputs.run == 'true'
         uses: actions/checkout@v4
 
       - name: Create knowledge drafts
+        if: steps.latest_review.outputs.run == 'true'
         run: |
           python - <<'PY'
           import json
@@ -5470,6 +5498,7 @@ jobs:
           print("未確認・未検証の属性を維持。不完全な下書きは保持。")
           PY
       - name: Commit draft data
+        if: steps.latest_review.outputs.run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
