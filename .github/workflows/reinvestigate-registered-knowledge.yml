@@ -66,7 +66,7 @@ jobs:
           import os
           import re
           import time
-          from datetime import datetime, timezone
+          from datetime import datetime, timezone, timedelta
           from html.parser import HTMLParser
           from pathlib import Path
           from urllib.parse import urlparse, urlencode, parse_qs
@@ -81,8 +81,10 @@ jobs:
           STATE = Path("data/windows/reinvestigation-state.json")
           CANDIDATES = Path("data/windows/knowledge-update-candidates.json")
           REPORT = Path("data/windows/reinvestigation-report.json")
-          BATCH_SIZE = 30
-          REJECTED_BATCH_SIZE = 20
+          BATCH_SIZE = 20
+          DRAFT_BATCH_SIZE = 10
+          REJECTED_BATCH_SIZE = 5
+          FORMAL_MINIMUM = 5
           MAX_SOURCES_PER_RECORD = 3
           MAX_SEARCH_RESULTS_PER_RECORD = 2
           MAX_BYTES = 24 * 1024 * 1024
@@ -537,8 +539,57 @@ jobs:
                       raise SystemExit(f"試験対象IDが正式ナレッジにありません: {test_record_id}")
                   print(f"正式ナレッジ試験モード: {test_record_id} のみを再調査。通常巡回の進捗は変更しません。")
           else:
-              # Unresolved source issues are revisited ahead of the normal rotation,
-              # even when the record was already checked in the current cycle.
+              # Priority order: unreviewed drafts, due rejected records, then formal records.
+              def entry_for(record):
+                  return state["records"].get(str(record["id"]), {})
+
+              draft_records.sort(key=lambda x: (
+                  0 if not entry_for(x).get("lastCheckedAt") else 1,
+                  0 if entry_for(x).get("lastStatus") in ("fetch_error", "verification_unavailable") else 1,
+                  entry_for(x).get("lastCheckedAt", ""),
+                  str(x["id"])
+              ))
+              draft_batch = draft_records[:DRAFT_BATCH_SIZE]
+
+              def rejected_interval_days(record, entry):
+                  note = str(record.get("manualAuditNote", "")).casefold()
+                  if any(term in note for term in (
+                      "対象外", "一般的な", "操作マニュアル", "固定された障害コード",
+                      "個別コード検索用データとしては不採用", "重複"
+                  )):
+                      return 365
+                  attempts = max(1, int(entry.get("attemptCount", 0)))
+                  if entry.get("lastStatus") in ("fetch_error", "verification_unavailable"):
+                      return min(90, 7 * attempts)
+                  if record.get("causeEvidenceStatus") == "not_explicit_in_extracted_source":
+                      return min(90, 30 * attempts)
+                  return min(90, 14 * attempts)
+
+              now_dt = datetime.now(timezone.utc)
+              rejected_due = []
+              rejected_deferred = []
+              for item in rejected_records:
+                  next_review = entry_for(item).get("nextReviewAt", "")
+                  due = True
+                  if next_review:
+                      try:
+                          due = datetime.fromisoformat(next_review.replace("Z", "+00:00")) <= now_dt
+                      except Exception:
+                          due = True
+                  (rejected_due if due else rejected_deferred).append(item)
+              rejected_due.sort(key=lambda x: (
+                  0 if entry_for(x).get("lastStatus") in ("fetch_error", "verification_unavailable") else 1,
+                  entry_for(x).get("nextReviewAt", ""),
+                  entry_for(x).get("lastCheckedAt", ""),
+                  str(x["id"])
+              ))
+              rejected_slots = min(
+                  REJECTED_BATCH_SIZE,
+                  max(0, BATCH_SIZE - len(draft_batch) - FORMAL_MINIMUM)
+              )
+              rejected_batch = rejected_due[:rejected_slots]
+
+              # Recover unresolved formal source URLs before the ordinary formal rotation.
               unresolved_record_ids = {
                   str(issue.get("recordId", ""))
                   for issue in state["unresolvedSourceIssues"].values()
@@ -546,14 +597,12 @@ jobs:
               }
               recovery_pending = [x for x in records if str(x["id"]) in unresolved_record_ids]
               recovery_pending.sort(key=lambda x: (
-                  0 if state["records"].get(str(x["id"]), {}).get("lastStatus") in ("fetch_error", "verification_unavailable") else 1,
-                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
+                  0 if entry_for(x).get("lastStatus") in ("fetch_error", "verification_unavailable") else 1,
+                  entry_for(x).get("lastCheckedAt", ""),
                   str(x["id"])
               ))
-
-              # A cycle means every registered record has been attempted once.
               pending = [x for x in records
-                         if state["records"].get(str(x["id"]), {}).get("checkedCycle") != cycle
+                         if entry_for(x).get("checkedCycle") != cycle
                          and str(x["id"]) not in unresolved_record_ids]
               if not pending:
                   cycle += 1
@@ -573,14 +622,11 @@ jobs:
                   )
 
               pending.sort(key=lambda x: (
-                  0 if state["records"].get(str(x["id"]), {}).get("lastStatus") == "fetch_error" else 1,
+                  0 if entry_for(x).get("lastStatus") == "fetch_error" else 1,
                   0 if needs_priority_review(x) else 1,
-                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
+                  entry_for(x).get("lastCheckedAt", ""),
                   str(x["id"])
               ))
-              # Several records can cite the same blocked or obsolete URL.
-              # Recheck one representative per distinct unresolved URL in each run
-              # to avoid repeatedly downloading identical pages for many records.
               unresolved_urls_by_record = {}
               for issue in state["unresolvedSourceIssues"].values():
                   if isinstance(issue, dict) and issue.get("recordId") and issue.get("sourceUrl"):
@@ -596,29 +642,11 @@ jobs:
                       continue
                   recovery_batch.append(record)
                   covered_unresolved_urls.update(record_urls)
-                  if len(recovery_batch) >= min(20, BATCH_SIZE):
+                  if len(recovery_batch) >= BATCH_SIZE:
                       break
-
-              # Keep at least 10 slots for forward progress through the formal rotation.
-              normal_slots = BATCH_SIZE - len(recovery_batch)
-              formal_batch = recovery_batch + pending[:normal_slots]
-              # 不採用データは午前・午後の各実行で優先再調査。正式データへ自動復帰させない。
-              rejected_unresolved_ids = {
-                  str(issue.get("recordId", ""))
-                  for issue in state["unresolvedSourceIssues"].values()
-                  if isinstance(issue, dict) and issue.get("recordId")
-              }
-              rejected_records.sort(key=lambda x: (
-                  0 if str(x["id"]) in rejected_unresolved_ids else 1,
-                  0 if state["records"].get(str(x["id"]), {}).get("lastStatus") in ("fetch_error", "verification_unavailable") else 1,
-                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
-                  str(x["id"])
-              ))
-              rejected_batch = rejected_records[:REJECTED_BATCH_SIZE]
-
-              # 午前・午後の定時再調査は、不採用データと正式Stop Code/Event IDだけを対象にする。
-              # 下書きの再調査・手動監査状態の変更・正式登録への昇格は行わない。
-              batch = rejected_batch + formal_batch
+              formal_slots = max(0, BATCH_SIZE - len(draft_batch) - len(rejected_batch))
+              formal_batch = (recovery_batch + pending)[:formal_slots]
+              batch = draft_batch + rejected_batch + formal_batch
           update_candidates = read_json(CANDIDATES, {
               "schemaVersion": 1, "updatedAt": NOW, "candidates": []
           })
@@ -913,6 +941,12 @@ jobs:
                       "changedSourceCount": record_changed,
                       "errors": record_errors
                   })
+                  if is_rejected:
+                      interval_days = rejected_interval_days(record, entry)
+                      entry["lastRejectedReviewAt"] = NOW
+                      entry["rejectedReviewIntervalDays"] = interval_days
+                      entry["nextReviewAt"] = (datetime.now(timezone.utc) + timedelta(days=interval_days)).isoformat()
+                      entry["rejectedReviewReason"] = str(record.get("manualAuditNote", ""))[:500]
               checked += 1
               batch_results.append({
                   "id": rid, "recordClass": "draft" if is_draft else ("rejected" if is_rejected else "formal"), "type": record.get("type", ""), "status": status,
@@ -957,14 +991,21 @@ jobs:
               "cycleAttemptComplete": cycle_complete,
               "cycleProgress": {"attempted": cycle_attempted, "total": len(ids)},
               "batchSize": BATCH_SIZE,
+              "draftBatchLimit": DRAFT_BATCH_SIZE,
+              "draftsCheckedThisRun": sum(1 for x in batch_results if x.get("recordClass") == "draft"),
               "rejectedBatchSize": REJECTED_BATCH_SIZE,
+              "rejectedDueCount": len(rejected_due) if not test_mode else 0,
+              "rejectedDeferredCount": len(rejected_deferred) if not test_mode else 0,
+              "formalBatchCount": sum(1 for x in batch_results if x.get("recordClass") == "formal"),
               "formalRecordTypesRechecked": sorted({str(x.get("type", "")) for x in records if x.get("type")}),
-              "draftRecheckScheduled": False,
+              "draftRecheckScheduled": True,
+              "rejectedCooldownPolicy": "不採用理由に応じ7/14/30日を基準に再調査間隔を延長し最大90日。明確な対象外・一般手順・重複は365日後に再確認。",
               "nasRecheckScheduled": False,
               "checkedThisRun": checked,
               "rejectedRecordsTotal": len(rejected_records),
               "rejectedSourcesRecheckedThisRun": sum(1 for x in batch_results if x.get("recordClass") == "rejected"),
               "rejectedRecordsPending": sum(1 for x in rejected_records if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt")),
+              "rejectedNextReview": [{"id": str(x["id"]), "nextReviewAt": state["records"].get(str(x["id"]), {}).get("nextReviewAt", "")} for x in rejected_records],
               "draftManualAuditStatusUnchanged": True,
               "sourceChangesDetectedThisRun": changed,
               "recordsWithFetchErrorsThisRun": failures,
