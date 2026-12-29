@@ -700,7 +700,9 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-remote-snapshot-226F2E83.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-management-CD12317B.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-requirements-FE90A2B9.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/protection-levels-B80C270B.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/protection-levels-B80C270B.html",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-to-delete-and-deactivate-and-snapshots-free-up-snapshot-space",
+        "https://www.qnap.com/en-us/reference/snapshots-or-backups-the-difference-between-snapshots-and-backups"
       ],
       "reliability": "official_source_checked",
       "verificationStatus": "unverified",
@@ -770,7 +772,15 @@
         "QTS 5.2.xではリモートSnapshot内のファイル/フォルダーを元の場所・別の場所・リモートマウント領域・新しい共有フォルダーへ復元、またはZIPでPCへダウンロードできる。",
         "QTS 5.2.xのSnapshot Vaultは複製先NAS側からも管理・復元でき、元NASが利用できない災害時にも複製先で復旧する手段が用意されている。",
         "QTS 5.2.xではリモートSnapshotを使ったボリュームRevertが可能。ただし対象ボリュームはSnapshot Replica Jobのソースである必要があり、Revert後はSnapshot取得後の変更が削除される。",
-        "QTS 5.2.xのSnapshot Replica初回実行時はボリューム/LUNの全データを複製先へ転送する。以後は前回以降に作成されたSnapshotを複製する。"
+        "QTS 5.2.xのSnapshot Replica初回実行時はボリューム/LUNの全データを複製先へ転送する。以後は前回以降に作成されたSnapshotを複製する。",
+        "QTS 5.2.x Snapshot Replica管理画面では、スケジュール有効/無効、Start、Stop、Revert、Edit、Log、Deleteが別操作として提供される。Stopはジョブ停止、Disable scheduleは次回以降の定期実行停止であり、Deleteとは別操作。",
+        "QTS 5.2.xのSnapshot Replica Timeout既定値は600秒。ジョブが中断された場合、指定秒数待ってからジョブをキャンセルしFailedとして記録する。",
+        "QTS 5.2.xのNumber of retries既定値は3。ジョブ失敗時に設定回数だけ再実行する。失敗時はReplica JobのLogを確認できる。",
+        "QTS 5.2.xのSnapshot VaultはReplica Jobごとに独立している。Global Settingsの通常Snapshot最大数動作（最古を上書き/作成停止）はSnapshot Vaultには適用されず、Vaultの最大Snapshot数はReplica Job作成時に設定する。",
+        "QTS 5.2.x公式のSnapshot Replica管理ページはDelete操作の存在を示すが、Job削除後にVault内の既存複製Snapshotが残るか消えるかを説明していない。Job削除とVaultデータ削除を同一視しない。",
+        "QTS 5.2.xのSnapshot Replicaは同一OSのQNAP NAS間で使用する。QTSからQuTS hero、またはQuTS heroからQTSへの複製はサポートされない。",
+        "QNAP公式FAQ（2025-10-26）は、通常Snapshotを削除すると復元ポイントが失われると警告し、削除前に重要データをバックアップするよう案内している。これはSnapshot Replica Job削除の挙動を示す資料ではない。",
+        "QNAP公式資料はSnapshot ReplicaをバックアップNAS上のSnapshot Vaultへ複製し、元NASが故障した場合にバックアップNAS上で復元・クローンできると説明する。"
       ],
       "auditCorrections": [
         "旧下書きではBackup JobのRemove additional filesのみを扱っていたが、HBS 3.21.x公式ヘルプで削除ポリシーが複数あることを確認したため再整理。",
@@ -788,7 +798,11 @@
         "Thin Volume Space Reclaim、古いSnapshot削除、保証済みSnapshot領域の縮小を別の容量回復操作として整理。",
         "元NASの通常Snapshot保持ポリシーと、Snapshot Replicaの複製先保持数は別設定として説明する。複製先保持数上限では、新規複製ごとに複製先の最古Snapshotが削除される。",
         "Snapshot Replica構成時、元NASのSnapshot自動削除後も複製先にSnapshotが残ると一律には断定しない。複製先Vaultの現存Snapshotを確認する。",
-        "災害時の復元は、元NASからremote NASを選ぶ手順と、複製先NASのSnapshot Vaultから復元する手順を分ける。"
+        "災害時の復元は、元NASからremote NASを選ぶ手順と、複製先NASのSnapshot Vaultから復元する手順を分ける。",
+        "Snapshot ReplicaのStop、Disable schedule、Deleteを区別し、停止/スケジュール無効化だけで複製済みSnapshotが削除されるとは記載しない。",
+        "失敗時のTimeout 600秒・Retries 3回はQTS 5.2.xの既定値として記載し、管理者が変更可能な設定値として扱う。",
+        "Snapshot Vaultの最大数設定は通常SnapshotのGlobal Settingsと独立。Vaultに通常Snapshotの上書き/停止ポリシーを当てはめない。",
+        "Job削除時のVault保持/削除は公式記述が不足しているため断定禁止。削除前にVault内Snapshotを別途確認し、必要データを復元/別媒体へ退避する注意を付す。"
       ],
       "unresolvedIssues": [
         "Remove deleted data from the destinationとDeleted file retentionの適用条件・宛先種別別の差異を追加確認する。",
@@ -813,7 +827,13 @@
         "複製先NASのSnapshot Vault内Snapshotを手動削除した場合の元NAS側Replica Jobへの影響は未確認。",
         "Snapshot Replica Job自体を削除した場合に、複製先Vaultの既存Snapshotが残るか自動削除されるかは今回の公式資料では未確認。",
         "Snapshot Replica複製先の保持数とSnapshot Vaultの容量逼迫時の動作・自動整理の優先順位は未確認。",
-        "TS3030など個別BUFFALO NAS機種がQTS Snapshot Replicaのソース/宛先に対応するわけではない。QNAP QTS同士の機能であり、他社NASとの互換性は対象外。"
+        "TS3030など個別BUFFALO NAS機種がQTS Snapshot Replicaのソース/宛先に対応するわけではない。QNAP QTS同士の機能であり、他社NASとの互換性は対象外。",
+        "QTS 5.2.xでSnapshot Replica JobをDeleteした際、対応するSnapshot Vaultと既存複製Snapshotが自動削除されるか、孤立Vaultとして残るかは公式ガイドに明記されていない。",
+        "Replica JobをStopまたはDisable scheduleにした後、既存Vault内Snapshotが保持される期間・削除条件は公式ガイドで未確認。",
+        "失敗後の自動Retryがすべて失敗した場合、次回スケジュールでどのSnapshotから再開し、差分整合性をどう検証するかは詳細未確認。",
+        "Timeout 600秒の計時開始条件とネットワーク断・NAS再起動・宛先容量不足それぞれのエラーコード/復旧手順は未確認。",
+        "複製先Snapshot Vaultの最大数到達時に最古Snapshotを削除するタイミングと、Replica Job失敗時の保持動作の詳細は追加確認が必要。",
+        "Job削除前にVault内Snapshotを別VolumeへClone/復元して保護する具体的な運用手順は機種・OS・容量条件別に確認が必要。"
       ],
       "auditedAt": "2026-12-29"
     },
