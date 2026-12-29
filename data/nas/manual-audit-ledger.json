@@ -3723,7 +3723,11 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/スナップショットレプリカジョブを作成する-E02CA7EE.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/cloning-a-volume-from-a-snapshot-vault-4AB2E194.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/cloning-a-block-based-lun-from-a-snapshot-vault-04D5DE4E.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-lun-using-a-remote-snapshot-314621F6.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-lun-using-a-remote-snapshot-314621F6.html",
+        "https://www.qnap.com/en/how-to/tutorial/article/save-snapshots-to-other-qnap-nas-with-snapshot-replica",
+        "https://docs.qnap.com/operating-system/qts/4.2.x/cat2/en-us/snapshot.htm",
+        "https://docs.qnap.com/operating-system/quts-hero/5.3.x/quts-hero5.3.x-ug-en-us.pdf",
+        "https://www.qnap.com/en-us/software/snapshots"
       ],
       "findings": [
         "HBS 3.21.x Simple Versioningは保持バージョン数または日数を指定し、上限超過時に古い版を削除。",
@@ -3784,7 +3788,15 @@
         "Remote Revert前にTake a new snapshot before revertingを有効にすると、Revert開始前の現状を新しいSnapshotとして保存できる。",
         "Remote Revert中にネットワーク接続が切断されたり、ソース/宛先NASのストレージ構成が変化したりすると、Volumeがアクセス不能になる可能性がある。Revert中は対象Volumeへのアクセスが停止される。",
         "ブロックベースLUNをRemote Revertする場合、iSCSI initiatorを切断しLUNにアクセスされない状態にすることが最も安全とQNAPは説明している。Revert中のアクセスはデータ損失につながる可能性がある。",
-        "QTS 5.2.xのSnapshot Vault Cloneは、保持上限の変更やReplica Job削除の代替として復旧コピーを別Volume/LUNへ作成できる。ただしClone先の容量、Storage Pool、暗号化解除、iSCSIマッピングを事前確認する必要がある。"
+        "QTS 5.2.xのSnapshot Vault Cloneは、保持上限の変更やReplica Job削除の代替として復旧コピーを別Volume/LUNへ作成できる。ただしClone先の容量、Storage Pool、暗号化解除、iSCSIマッピングを事前確認する必要がある。",
+        "QTS 5.2.xのSnapshot Replica管理画面にはジョブ単位のDelete操作がある。ただし管理ガイドのDelete説明は操作の存在を示すだけで、削除後に宛先Snapshot Vaultや格納済みSnapshotが残るか消えるかは明記していない。",
+        "QTS 5.2.xでは、Snapshot Replicaの宛先NASに複製SnapshotがSnapshot Vaultとして保存され、Replica Jobごとに独立したVaultが作成される。",
+        "QTS 5.2.xの作成手順では、保持数に達した後の最古Snapshot削除は新しいSnapshotを複製するたびに実行される。これは保持数ポリシーの動作であり、ジョブDelete時のVault削除を説明するものではない。",
+        "QNAP公式のSnapshot説明では、Snapshot Replicaは複製SnapshotをバックアップNAS上のSnapshot Vaultへ保存し、SnapshotデータはバックアップNAS側で直接復旧・利用できると説明されている。",
+        "旧QTS 4.2.x公式文書ではSnapshot Vaultの一覧からsnapshot replicationをRemoveする手順があるが、QTS 5.2.xとは世代・画面・操作定義が異なるため、現行QTSのジョブDeleteの結果を示す根拠として使用しない。",
+        "QTS 5.3.x QuTS hero User Guideでは通常CloneとInstant Cloneを区別し、通常Clone後は元Snapshotを削除できる一方、Instant Cloneは関連する共有フォルダー/LUNを削除するまでSnapshotを削除できないと説明している。これはQuTS hero 5.3.xの仕様でありQTS 5.2.xのVault Cloneにそのまま適用しない。",
+        "QNAPの一般Snapshot削除FAQは、Snapshot削除が恒久的で復旧ポイントを失うと警告するが、通常Snapshotの説明でありSnapshot Replica Jobの削除やVaultの削除動作を直接説明していない。",
+        "QTS 5.2.xのRemote RevertはSnapshot以降の変更を削除し、通信断やストレージ構成変更でVolumeがアクセス不能になる可能性がある。ジョブ削除前の復旧手段として直接Revertを安易に実行しない。"
       ],
       "unresolvedIssues": [
         "Backup Jobの削除ポリシーで削除された宛先データがNetwork Recycle Binに入るか未確認。",
@@ -3823,7 +3835,13 @@
         "VaultからCloneしたVolumeが元Snapshot Replica JobやVaultの削除・保持数整理の影響を受けずに存続する条件を、QTS 5.2.x公式資料で明示的に確認できていない。",
         "Snapshot Vault Cloneの対象Volume/LUNがTS-3030など別メーカーNASや他社製iSCSI環境で直接利用可能かは対象外。QNAP/QTS固有機能である。",
         "Clone先Storage Poolに必要な最低空き容量・Thin/Thick設定別の要件は該当手順に明記されていないため、実機のStorage & Snapshots表示とモデル仕様の確認が必要。",
-        "Vault Clone作成中にReplica Jobが同時実行された場合のロック・競合条件は未確認。"
+        "Vault Clone作成中にReplica Jobが同時実行された場合のロック・競合条件は未確認。",
+        "QTS 5.2.xでReplica JobをDeleteした直後に宛先Snapshot Vaultが自動削除されるか、VaultとSnapshotが残るか、公式資料では確認できない。",
+        "Job削除後に同じVaultを再利用・再接続できるか、または同じ名前のJobを再作成した際に既存Vaultを認識するか未確認。",
+        "QTS 5.2.xのSnapshot VaultからCloneしたVolume/LUNが、元Replica JobまたはVaultの削除後も独立して存続する条件は未確認。",
+        "QTS 5.2.xでVaultの個別Snapshotだけを削除する操作と、Replica Job全体を削除する操作の画面上の区別・警告文は未確認。",
+        "Job削除前にVault内Snapshotを外部ストレージへエクスポート/移行できる正式手順と、移行後に新しいVaultへImportできる条件は未確認。QuTS hero 5.3.xのImport手順はQTS 5.2.xの裏付けにならない。",
+        "QTS 5.2.xでRegular Clone/Instant Cloneに相当する選択肢がSnapshot VaultのVolume/LUN Clone画面に存在するか未確認。"
       ],
       "auditHistory": [
         {
@@ -4111,6 +4129,47 @@
             "Snapshot Vault Cloneの対象Volume/LUNがTS-3030など別メーカーNASや他社製iSCSI環境で直接利用可能かは対象外。QNAP/QTS固有機能である。",
             "Clone先Storage Poolに必要な最低空き容量・Thin/Thick設定別の要件は該当手順に明記されていないため、実機のStorage & Snapshots表示とモデル仕様の確認が必要。",
             "Vault Clone作成中にReplica Jobが同時実行された場合のロック・競合条件は未確認。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-REPLICA-JOB-DELETE-10",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_recheck",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-management-CD12317B.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-vault-F6FC6A04.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/creating-a-snapshot-replica-job-E02CA7EE.html",
+            "https://www.qnap.com/en/how-to/tutorial/article/save-snapshots-to-other-qnap-nas-with-snapshot-replica",
+            "https://docs.qnap.com/operating-system/qts/4.2.x/cat2/en-us/snapshot.htm",
+            "https://docs.qnap.com/operating-system/quts-hero/5.3.x/quts-hero5.3.x-ug-en-us.pdf",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-to-delete-and-deactivate-and-snapshots-free-up-snapshot-space",
+            "https://www.qnap.com/en-us/software/snapshots"
+          ],
+          "findings": [
+            "QTS 5.2.xのSnapshot Replica管理画面にはジョブ単位のDelete操作がある。ただし管理ガイドのDelete説明は操作の存在を示すだけで、削除後に宛先Snapshot Vaultや格納済みSnapshotが残るか消えるかは明記していない。",
+            "QTS 5.2.xでは、Snapshot Replicaの宛先NASに複製SnapshotがSnapshot Vaultとして保存され、Replica Jobごとに独立したVaultが作成される。",
+            "QTS 5.2.xの作成手順では、保持数に達した後の最古Snapshot削除は新しいSnapshotを複製するたびに実行される。これは保持数ポリシーの動作であり、ジョブDelete時のVault削除を説明するものではない。",
+            "QNAP公式のSnapshot説明では、Snapshot Replicaは複製SnapshotをバックアップNAS上のSnapshot Vaultへ保存し、SnapshotデータはバックアップNAS側で直接復旧・利用できると説明されている。",
+            "旧QTS 4.2.x公式文書ではSnapshot Vaultの一覧からsnapshot replicationをRemoveする手順があるが、QTS 5.2.xとは世代・画面・操作定義が異なるため、現行QTSのジョブDeleteの結果を示す根拠として使用しない。",
+            "QTS 5.3.x QuTS hero User Guideでは通常CloneとInstant Cloneを区別し、通常Clone後は元Snapshotを削除できる一方、Instant Cloneは関連する共有フォルダー/LUNを削除するまでSnapshotを削除できないと説明している。これはQuTS hero 5.3.xの仕様でありQTS 5.2.xのVault Cloneにそのまま適用しない。",
+            "QNAPの一般Snapshot削除FAQは、Snapshot削除が恒久的で復旧ポイントを失うと警告するが、通常Snapshotの説明でありSnapshot Replica Jobの削除やVaultの削除動作を直接説明していない。",
+            "QTS 5.2.xのRemote RevertはSnapshot以降の変更を削除し、通信断やストレージ構成変更でVolumeがアクセス不能になる可能性がある。ジョブ削除前の復旧手段として直接Revertを安易に実行しない。"
+          ],
+          "corrections": [
+            "Replica JobのDelete操作とSnapshot Vaultの削除を同一視しない。QTS 5.2.xの公式資料では削除後のVault保持動作が未記載。",
+            "Replica Jobごとに独立Vaultがあるという仕様は確認済みだが、Job削除後にVaultが孤立して残るか、自動削除されるかは未確認。",
+            "旧QTS 4.2.xのRemove snapshot replication操作、通常Snapshot削除FAQ、QuTS hero 5.3.xのClone仕様をQTS 5.2.xのJob Delete動作の根拠にしない。",
+            "Clone済みVolume/LUNの独立性はClone方式に依存する可能性がある。QTS 5.2.xでRegular/Instant相当の方式や依存関係を確認できるまで、Vault削除後も必ずCloneが残ると案内しない。",
+            "復旧点を保護するため、Job削除前にVaultのSnapshotを確認し、必要なデータを別の共有フォルダー/Volume/LUNへ復元・Cloneして読出し検証する運用を推奨候補とする。ただしJob削除後の残存保証とは分ける。"
+          ],
+          "unresolvedIssues": [
+            "QTS 5.2.xでReplica JobをDeleteした直後に宛先Snapshot Vaultが自動削除されるか、VaultとSnapshotが残るか、公式資料では確認できない。",
+            "Job削除後に同じVaultを再利用・再接続できるか、または同じ名前のJobを再作成した際に既存Vaultを認識するか未確認。",
+            "QTS 5.2.xのSnapshot VaultからCloneしたVolume/LUNが、元Replica JobまたはVaultの削除後も独立して存続する条件は未確認。",
+            "QTS 5.2.xでVaultの個別Snapshotだけを削除する操作と、Replica Job全体を削除する操作の画面上の区別・警告文は未確認。",
+            "Job削除前にVault内Snapshotを外部ストレージへエクスポート/移行できる正式手順と、移行後に新しいVaultへImportできる条件は未確認。QuTS hero 5.3.xのImport手順はQTS 5.2.xの裏付けにならない。",
+            "QTS 5.2.xでRegular Clone/Instant Cloneに相当する選択肢がSnapshot VaultのVolume/LUN Clone画面に存在するか未確認。"
           ]
         }
       ]
