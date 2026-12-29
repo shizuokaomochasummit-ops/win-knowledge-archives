@@ -1742,7 +1742,11 @@
         "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbshybrid-backup-sync%E3%82%AF%E3%82%A4%E3%83%83%E3%82%AF%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%88%E3%82%AC%E3%82%A4%E3%83%89",
         "https://www.qnap.com/en/how-to/faq/article/how-to-replicate-the-permission-on-a-hbs3-sync-job",
         "https://www.qnap.com/en-uk/how-to/faq/article/how-do-i-include-extended-attributes-in-hbs-backup-and-sync-jobs",
-        "https://www.qnap.com/en/how-to/tutorial/article/hbs-hybrid-backup-sync-quick-start-guide"
+        "https://www.qnap.com/en/how-to/tutorial/article/hbs-hybrid-backup-sync-quick-start-guide",
+        "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.security/get-acl",
+        "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/icacls",
+        "https://www.qnap.com/en/how-to/faq/article/how-can-i-configure-nas-shared-folder-permissions-in-windows",
+        "https://www.qnap.com/en-us/how-to/faq/article/should-i-enable-advanced-folder-permissions-or-windows-acl-support"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2226,7 +2230,19 @@
         "Microsoft Robocopy sparse-state preservation defaults to enabled in current documentation; destination filesystem and SMB server behavior must be tested.",
         "QNAP HBS 3 Replicate ACL and extended attributes option is separate from Robocopy's NTFS security flags; HBS requires compatible ACL settings and matching identity mapping.",
         "QNAP HBS migration tutorial documents permission migration using HBS option, but its QTS-to-QuTS hero matrix has protocol/job-specific limits; do not assume all HBS job types behave the same.",
-        "QNAP's official HBS FAQ says ACL replication does not replicate shared-folder permissions; destination share-root permissions must be configured separately."
+        "QNAP's official HBS FAQ says ACL replication does not replicate shared-folder permissions; destination share-root permissions must be configured separately.",
+        "Microsoft Get-Acl returns a security descriptor; default output includes owner and DACL, and Format-List exposes Group, Audit (SACL) and Sddl properties.",
+        "Microsoft Get-Acl -Audit explicitly retrieves audit data from the SACL; permission failure must be recorded as an acquisition error, not interpreted as an empty SACL.",
+        "Microsoft icacls /save stores DACLs for later /restore; it is not a complete security descriptor export for owner and SACL.",
+        "Microsoft icacls documentation describes /verify as checking noncanonical ACLs or ACE-count length inconsistencies; it is not an end-to-end access test.",
+        "QNAP QTS Windows ACL support configures subfolder/file permissions through Windows File Explorer; Advanced Folder Permissions and Windows ACL have distinct behavior and UI paths.",
+        "QNAP says when Windows ACL is enabled but Advanced Folder Permissions are disabled, those subfolder/file permissions take effect only through Windows File Explorer; FTP/AFP/File Station users are governed by share-level permissions.",
+        "QNAP says enabling both Windows ACL and Advanced Folder Permissions changes the behavior of Advanced Folder Permissions and may prevent configuring them through NAS UI; the two settings should not be assumed independent.",
+        "QNAP QTS shared-folder permission conflict hierarchy prioritizes No Access/Deny over Read/Write and Read Only; group/user conflict rules can therefore change effective access.",
+        "Microsoft Robocopy return codes 0-7 do not indicate a copy failure; values >=8 indicate at least one failure. A log file is recommended for post-run review.",
+        "Robocopy /B overrides file/folder ACL checks; /ZB switches to backup mode after access denied. These flags do not prove that destination NAS retains source NTFS security metadata.",
+        "QNAP current Windows ACL FAQ instructs enabling Windows ACL support, SMB service and mapping the share from Windows before configuring subfolder ACLs.",
+        "ACL verification must compare both descriptor metadata and actual access behavior; identical-looking DACL entries alone do not prove the same effective rights across SMB clients/protocols."
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2438,7 +2454,13 @@
         "Use /L for a dry-run comparison first, then a non-production test share; log all operations and review Robocopy exit status and errors.",
         "Use a staged copy then controlled delta passes; avoid /MOVE or /MOV until source and destination content, permissions and application access are validated.",
         "Even with /COPY:U or /COPYALL, do not assume SACL is supported by QNAP SMB storage; test on the exact QTS firmware, HBS/SMB settings and target folder.",
-        "Keep HBS and Robocopy as distinct migration methods: HBS's ACL/extended-attribute option is not equivalent to the Windows NTFS /COPYALL flag set."
+        "Keep HBS and Robocopy as distinct migration methods: HBS's ACL/extended-attribute option is not equivalent to the Windows NTFS /COPYALL flag set.",
+        "Do not use icacls /save as proof of owner or SACL preservation; it saves DACLs.",
+        "Use Get-Acl -Audit to inspect SACL, and record privilege/access errors separately from an empty Audit list.",
+        "Do not interpret Robocopy exit code 1 as the only success code; Microsoft documents 0-7 as no copy failure and >=8 as at least one failure.",
+        "Do not treat Robocopy /B or /ZB as an ACL migration option; they bypass access restrictions for reading/copying, not guarantee target ACL semantics.",
+        "Verify QNAP Windows ACL support and Advanced Folder Permissions configuration before testing; the two modes affect how permissions are configured and applied across SMB vs FTP/AFP/File Station.",
+        "Test effective access from Windows SMB and any other client protocol separately because QNAP documents different permission effects across protocols."
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2780,7 +2802,15 @@
         "QNAP target model, QTS version, SMB dialect, HBS version and source Windows Server version are not yet specified; no definitive command should be recommended for production.",
         "Robocopy's /MIR destination directory security side effect must be assessed against QNAP share root and inherited ACL before any mirror job.",
         "Whether a later Robocopy delta run with /SECFIX repairs all required security metadata on QNAP is unverified.",
-        "Application-level open handles, locked files, EFS encryption, alternate streams and reparse points need separate handling and test coverage."
+        "Application-level open handles, locked files, EFS encryption, alternate streams and reparse points need separate handling and test coverage.",
+        "Whether QNAP TS-3030/QTS SMB exposes SACL data to Get-Acl -Audit with sufficient Windows privileges remains untested.",
+        "Whether Get-Acl Owner and SDDL round-trip faithfully through the exact QNAP SMB target remains untested.",
+        "Whether QNAP SMB supports Windows audit ACE inheritance flags and audit success/failure semantics remains unverified.",
+        "Whether QNAP SMB preserves ADS on the target firmware and share configuration remains unverified.",
+        "PowerShell Get-Item -Stream * may enumerate default stream and named streams differently on SMB targets; validate exact behavior and errors.",
+        "QNAP Windows ACL support's advertised NTFS permissions do not by themselves prove every NTFS security descriptor field (owner, SACL, mandatory labels, resource attributes) is supported.",
+        "Effective access tests must account for share-level permissions, user/group memberships, deny precedence, SMB session credential caching and ACL inheritance.",
+        "Exact TS-3030 QTS build and SMB configuration have not been recorded; conclusions remain general QTS guidance pending target details."
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4113,6 +4143,32 @@
             "HBS 3を使う場合もACL複製オプションを有効にし、共有フォルダーのルート権限は移行先で別設定する。",
             "コピー前後でGet-Acl、icacls、ADS、ファイルハッシュ、実アクセス（許可/拒否）を比較し、復元後も同じ試験を繰り返す。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SMB-ACL-VALIDATION-METHODS-45",
+          "date": "2026-12-29",
+          "auditType": "QNAP SMB上のWindows ACL・所有者・SACL・ADSの検証方法監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.security/get-acl",
+            "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/icacls",
+            "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy",
+            "https://www.qnap.com/en/how-to/faq/article/how-can-i-configure-nas-shared-folder-permissions-in-windows",
+            "https://www.qnap.com/en/how-to/faq/article/how-do-i-set-up-shared-folders-and-the-permission-on-the-nas-running-qts",
+            "https://www.qnap.com/en-us/how-to/faq/article/should-i-enable-advanced-folder-permissions-or-windows-acl-support",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-en-us.pdf"
+          ],
+          "findings": 12,
+          "corrections": 6,
+          "unresolvedIssues": 8,
+          "recommendations": [
+            "移行元・移行先の双方でGet-Aclを実行し、Owner、Access、SDDLを記録する。",
+            "SACLの検証ではGet-Acl -Auditを使用し、取得失敗・アクセス拒否・空の監査リストを区別して記録する。",
+            "icacls /saveはDACL保存用の補助記録として使い、所有者・SACLの検証には代用しない。",
+            "Robocopy終了コードは0～7と8以上を区別し、ログ・ファイルハッシュ・属性差分を併せて確認する。",
+            "QNAPのWindows ACLとAdvanced Folder Permissionsの設定状態を記録し、SMB以外のプロトコルでアクセスする場合は別途実効権限を確認する。",
+            "移行試験には許可・拒否・継承・共有ルート権限・異なるユーザー資格情報を含める。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4245,7 +4301,13 @@
         "ディレクトリ拡張属性が必要な場合は /DCOPY:E を別途検討し、/COPYALLだけで網羅したと思わない。",
         "本番移行前に /MIR の削除・ディレクトリセキュリティ上書きの影響を確認する。初回は /MIR を避け、ログと退避コピーを確保する。",
         "HBS 3を使う場合もACL複製オプションを有効にし、共有フォルダーのルート権限は移行先で別設定する。",
-        "コピー前後でGet-Acl、icacls、ADS、ファイルハッシュ、実アクセス（許可/拒否）を比較し、復元後も同じ試験を繰り返す。"
+        "コピー前後でGet-Acl、icacls、ADS、ファイルハッシュ、実アクセス（許可/拒否）を比較し、復元後も同じ試験を繰り返す。",
+        "移行元・移行先の双方でGet-Aclを実行し、Owner、Access、SDDLを記録する。",
+        "SACLの検証ではGet-Acl -Auditを使用し、取得失敗・アクセス拒否・空の監査リストを区別して記録する。",
+        "icacls /saveはDACL保存用の補助記録として使い、所有者・SACLの検証には代用しない。",
+        "Robocopy終了コードは0～7と8以上を区別し、ログ・ファイルハッシュ・属性差分を併せて確認する。",
+        "QNAPのWindows ACLとAdvanced Folder Permissionsの設定状態を記録し、SMB以外のプロトコルでアクセスする場合は別途実効権限を確認する。",
+        "移行試験には許可・拒否・継承・共有ルート権限・異なるユーザー資格情報を含める。"
       ]
     }
   ],
