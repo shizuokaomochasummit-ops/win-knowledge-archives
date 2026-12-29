@@ -1009,18 +1009,20 @@
     {
       "id": "NAS-RESEARCH-20261228-ASU-002",
       "type": "nas_issue",
-      "title": "ASUSTOR Remote Sync：Rsync Server・暗号化接続要件",
+      "title": "ASUSTOR Remote Sync：Rsync接続・SSH暗号化の設定要件",
       "code": "Remote Sync / Rsync connection",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "ASUSTOR Remote Syncでは、NASをバックアップ元または宛先として利用できる。ASUSTOR NAS同士で使用する場合は宛先NASのRsync Serverを有効にする。暗号化転送ではRsyncアカウント情報に加えて相手側のSSH接続情報が必要。",
-      "cause": "宛先側Rsync Serverが無効、Rsyncアカウント情報の誤り、または暗号化転送に必要なSSH接続情報の不足。",
-      "solution": "宛先NASのServices > Rsync Serverを有効化し、Rsyncアカウント情報を確認する。暗号化転送ではSSH接続先情報も確認する。",
+      "description": "ASUSTOR Remote Sync（Rsync）でASUSTOR NASをバックアップ元または保存先として利用する際の接続設定要件。ASUSTOR NASを保存先にする場合は保存先側のRsync Serverを有効にし、必要に応じてRsync専用アカウントとバックアップモジュールを設定する。暗号化転送ではSSH接続情報も必要となる。",
+      "cause": "接続先NASのRsync Server未有効、バックアップモジュール未作成、Rsync専用ユーザー/認証設定の不一致、または暗号化転送用SSHサービス・ポート・管理者接続情報の不足。ADMのシステムアカウントとRsyncアカウントは別である。",
+      "solution": "保存先ASUSTOR NASでServices > Rsync Serverを有効にし、バックアップモジュールと必要なRsync専用ユーザーを設定する。暗号化転送を使う場合はサーバー側でSSH経由の暗号化転送を許可し、クライアント側でSSH接続ポートと接続先管理者の認証情報を正しく指定する。",
       "steps": [
-        "宛先ASUSTOR NASでRsync Serverが有効か確認する。",
-        "接続先アドレスとRsyncアカウント情報を確認する。",
-        "暗号化転送を選択した場合はSSH接続情報も確認する。",
-        "One on one folder backupの同期先動作は別項目で確認し、接続エラーと混同しない。"
+        "保存先NASのServices > Rsync ServerでRsync Serverが有効か確認する。",
+        "保存先にバックアップモジュールが作成されているか、モジュールの保存先パスと認証設定を確認する。",
+        "認証が必要な場合はRsync専用ユーザーを使用する。ADMの通常ユーザー名・パスワードをRsync認証に流用しない。",
+        "暗号化転送を使用する場合は、保存先側でSSH経由の暗号化転送を有効にし、SSHサービスが有効であることを確認する。接続元ではSSHポートとリモートRsyncサーバーの管理者認証情報を確認する。",
+        "接続先アドレス（LAN IP/WAN IP/DDNS）、ポート、モジュール名、認証方式を照合し、テスト用フォルダーで小規模な転送を確認する。",
+        "One on one folder backupは保存先フォルダー内容をソースと同期する別機能であり、接続設定の問題と混同しない。"
       ],
       "status": "未確認",
       "resolution": "",
@@ -1030,14 +1032,15 @@
       "manufacturer": "ASUSTOR",
       "sourceType": "manufacturer_official",
       "sourceLabel": "メーカー公式（Microsoft含む）",
-      "sourceUrl": "https://www.asustor.com/online/online_help_V5?id=44&lan=en",
+      "sourceUrl": "https://www.asustor.com/ja/online/online_help_V5?id=44",
       "sourceUrls": [
-        "https://www.asustor.com/online/online_help_V5?id=44&lan=en",
-        "https://www.asustor.com/online/College_topic?lan=eng&topic=259"
+        "https://www.asustor.com/ja/online/online_help_V5?id=44",
+        "https://www.asustor.com/ja/online/online_help?id=25&lan=jpn",
+        "https://www.asustor.com/ja/online/College_topic?topic=259"
       ],
       "reliability": "official_source_checked",
-      "verificationStatus": "verified",
-      "reviewStatus": "確認済み（接続要件）",
+      "verificationStatus": "verified_by_official_document",
+      "reviewStatus": "正式登録候補",
       "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "NAS",
@@ -1059,18 +1062,27 @@
       "eventLevels": [],
       "executionEnvironment": [],
       "serverRole": [],
-      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
+      "sameCodeReviewNote": "ASUSTOR ADM 5のRemote Sync/Rsync接続要件に限定した設定トラブルシューティング項目。共通の数値エラーコードではなく、特定の接続失敗コードを示すものでもない。1対1フォルダー同期の削除・同期動作は別テーマとして分離。実機検証は未実施。",
       "auditResult": "pass",
       "auditFindings": [
-        "ADM 5公式Online Helpは、Remote SyncをNASから別ASUSTOR NASまたはRsync互換サーバーへのバックアップ、およびNASを宛先とする運用に対応と説明。",
-        "ASUSTOR NAS同士では宛先NASのRsync Server機能を有効にする必要がある。",
-        "暗号化転送ではRsyncアカウント情報に加えて相手側のSSH接続情報が必要。"
+        "ASUSTOR ADM 5公式ヘルプはRemote SyncをNASのバックアップ元/保存先として利用でき、ASUSTOR NAS同士ではリモート側のRsync Serverを有効にする必要があると説明。",
+        "公式Rsync ServerヘルプはRsyncサーバーを有効にすると他のASUSTOR NASまたはRsync互換サーバーからのバックアップ先になり、バックアップモジュールとRsyncユーザーを設定できると説明。",
+        "RsyncアカウントはADMシステムアカウントと独立している。Rsync認証が必要な場合は専用ユーザーを作成・割当てする。",
+        "暗号化転送はSSH経由で行い、サーバー側で暗号化転送を許可するとSSHサービスが自動的に有効になると公式ヘルプに記載。",
+        "ASUSTOR College日本語公式手順は暗号化転送時にSSH接続ポートとリモートRsyncサーバー管理者のユーザー名・パスワードを入力すること、接続先アドレスとしてLAN IP/WAN IP/DDNSが使えることを説明。",
+        "One on one folder backupは保存先フォルダーの内容をソースフォルダーと同期して両者を同一内容にする機能であり、通常の複数項目バックアップとは動作が異なる。"
       ],
       "auditCorrections": [
-        "One on one folder backupの宛先同期・余分ファイル保持設定は接続要件と別レコードへ分離。",
-        "ADM 5公式ヘルプを主出典とし、古い一般ヘルプの表記を主根拠にしない。"
+        "ADM 5日本語公式ヘルプを主出典に更新し、古い一般ヘルプに依存しない構成にした。",
+        "RsyncアカウントとADMシステムアカウントが別である点、バックアップモジュールの設定を追加した。",
+        "暗号化転送時のSSHポート・リモート管理者認証情報、およびサーバー側のSSH暗号化許可を明記した。",
+        "One on one folder backupの同期動作は接続要件から分離し、誤操作防止の注意として残した。"
       ],
-      "unresolvedIssues": [],
+      "unresolvedIssues": [
+        "ADMのバージョン・NAS機種により画面表示や設定項目が異なる可能性があり、対象機種の実画面は未確認。",
+        "ネットワーク経路、ファイアウォール、NAT、ポート転送、DNS/DDNSの個別障害は本項目の公式設定要件だけでは特定できない。",
+        "実機での接続・転送・復旧試験は未実施。"
+      ],
       "auditedAt": "2026-12-29"
     },
     {
