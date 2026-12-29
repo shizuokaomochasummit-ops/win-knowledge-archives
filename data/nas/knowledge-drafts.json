@@ -522,14 +522,15 @@
       "code": "Restore Only / backup target found broken",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "Hyper Backupのバックアップ整合性チェックで保存先データの破損が検出されると、タスク状態がRestore Onlyとなる。データ保護のため新規バックアップと既存世代の削除が停止される。",
-      "cause": "保存先バックアップデータの破損。Synology公式はハードウェア問題・ドライブ故障等を原因候補としている。送信元NASだけでなく、リモートNAS保存先の場合は保存先側も診断対象。",
-      "solution": "Restore Only状態を維持して既存世代を保全する。送信元と保存先のハードウェア・ドライブ等の原因を特定して修正し、その後に公式手順に従ってバックアップタスクを再作成する。保存先のファイルを直接変更・削除しない。",
+      "description": "Hyper Backupのバックアップ整合性チェックで保存先バックアップデータの破損が検出されると、タスク状態が「Restore Only」となり、追加のバックアップ書き込みが停止される。",
+      "cause": "保存先バックアップデータの破損。Synology公式はハードウェア問題・ドライブ故障等を原因候補としている。リモートNASが保存先の場合は送信元だけでなく保存先側も診断対象。",
+      "solution": "既存のバックアップデータを保全し、公式案内に従って原因を調査・修正する。.hbkファイルを直接編集・移動・削除しない。ファイルを変更してしまった場合は元の場所に戻してタスクを再リンクし、整合性チェックを行う。原因修正後、保存先の種類に応じて公式手順でバックアップタスクを再作成する。",
       "steps": [
         "タスク状態、整合性チェックのログ原文、保存先、Hyper Backup/Hyper Backup Vaultのバージョンを記録する。",
-        "送信元Synologyで公式案内の診断テストを実施し、リモートNAS保存先なら保存先側でも実施する。",
-        "既存のバックアップ世代を削除・上書きせず、復元可能なデータを別途確認する。",
-        "原因を修正した後、公式手順に従ってタスクを再作成し、バックアップと復元可能性を確認する。"
+        "送信元Synologyでメモリテスト（DSM/DSM Enterprise PASでは3回）、異常終了履歴、対象ストレージプールのデータスクラブを確認する。リモートNAS保存先の場合は保存先側でも診断する。",
+        "保存先の.hbkファイルが編集・移動・削除されていないか確認する。変更されていた場合は元の場所に戻し、タスクを再リンクしてから整合性チェックを実施する。",
+        "USB保存先の場合はSynology製品互換性リストへの掲載を確認する。",
+        "原因を修正した後、保存先の種類に対応する公式手順でタスクを再作成し、バックアップと復元可能性を確認する。"
       ],
       "status": "未確認",
       "resolution": "",
@@ -539,14 +540,14 @@
       "manufacturer": "Synology",
       "sourceType": "manufacturer_official",
       "sourceLabel": "メーカー公式（Microsoft含む）",
-      "sourceUrl": "https://kb.synology.com/en-id/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only",
+      "sourceUrl": "https://kb.synology.com/en-sg/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only",
       "sourceUrls": [
-        "https://kb.synology.com/en-id/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only",
-        "https://kb.synology.com/en-ro/DSM/tutorial/What_is_backup_integrity_check_for_Hyper_Backup_tasks"
+        "https://kb.synology.com/en-sg/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only",
+        "https://kb.synology.com/en-in/DSM/tutorial/What_is_backup_integrity_check_for_Hyper_Backup_tasks"
       ],
       "reliability": "official_source_checked",
-      "verificationStatus": "unverified",
-      "reviewStatus": "確認済み",
+      "verificationStatus": "verified_by_official_document",
+      "reviewStatus": "正式登録候補",
       "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "NAS",
@@ -568,20 +569,26 @@
       "eventLevels": [],
       "executionEnvironment": [],
       "serverRole": [],
-      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
+      "sameCodeReviewNote": "Synology Hyper Backupの整合性チェック後に表示される状態名と公式診断手順を対象とする。『The backup target is found broken』は公式ログ例の文言で、一般的な数値イベントコードではない。既存世代の削除停止は確認資料から断定できないため記載しない。実機検証は未実施。",
       "auditResult": "pass",
       "auditFindings": [
-        "Synology公式FAQ（2026-09-18更新）はDSM 7、DSM legacy、DSM Enterprise (PAS)を適用対象とし、整合性チェック後のRestore Onlyを保存先バックアップデータの破損と定義。",
-        "原因候補はハードウェア問題・ドライブ故障等。リモートNASが保存先の場合は保存先側でも診断する。",
-        "Synology公式FAQは原因修正後のバックアップタスク再作成を案内。",
-        "Hyper Backup公式ヘルプは整合性チェックで問題が見つかったタスクでは新規バックアップが停止し、既存世代を削除できないこと、保存先ファイルの直接変更/削除が破損を招くことを明記。"
+        "Synology公式FAQ（2026-12-07更新）はDSM 7、旧DSM、DSM Enterprise PAS/GSを適用対象として、整合性チェック後にRestore Onlyとなる症状を説明している。",
+        "公式FAQは保存先バックアップデータの破損を原因とし、ハードウェア問題・ドライブ故障等を原因候補としている。",
+        "Restore Onlyではデータへの追加書き込みを防ぐため、Hyper Backupが以後のバックアップを停止する。既存世代の削除可否については今回確認した公式資料から断定しない。",
+        "公式FAQは送信元側のメモリテスト、異常終了履歴、データスクラブ等の診断を案内し、リモートNAS保存先では保存先側でも診断するよう示している。メモリテスト3回はDSM/DSM Enterprise PAS向けと明記されている。",
+        "保存先の.hbkファイルが編集・移動・削除されるとHyper Backupが読み取れなくなる場合があり、公式FAQは元の場所への復帰、タスク再リンク、整合性チェックを案内している。",
+        "USB保存先ではSynology製品互換性リストの確認を案内し、原因修正後は保存先種別に応じてバックアップタスクを再作成する。"
       ],
       "auditCorrections": [
-        "元の説明にあった「原因修正後のタスク再作成」を公式手順に合わせて明確化。",
-        "保存先データを直接編集・削除しない注意と、送信元/保存先双方の診断を追加。"
+        "「既存世代の削除も停止される」という裏付けが不足する断定を削除し、公式に明記された追加バックアップ書き込み停止に限定した。",
+        "診断項目を公式FAQに合わせて具体化し、メモリテスト3回の適用範囲（DSM/DSM Enterprise PAS）を明記した。",
+        ".hbkファイルが変更されていた場合の復帰・再リンク・整合性チェック手順と、USB保存先の互換性確認を追加した。",
+        "Restore Onlyという状態と、ログ例「The backup target is found broken」を区別し、数値イベントコードとして扱わないことを明記した。"
       ],
       "unresolvedIssues": [
-        "個別環境で必要となる4種類の診断テストの実行結果はユーザー環境依存のため、このナレッジでは特定しない。"
+        "個別環境で必要となる診断結果（メモリテスト、異常終了履歴、データスクラブ、.hbkファイルの変更有無）は実機・ログ依存であり、このナレッジでは特定しない。",
+        "DSM Enterprise GSでのメモリテスト適用可否など、FAQが明記していない細部は機種・OS版ごとに確認が必要。",
+        "実機での再現・復旧・復元試験は未実施。"
       ],
       "auditedAt": "2026-12-29"
     },
