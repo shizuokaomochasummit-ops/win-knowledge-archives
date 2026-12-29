@@ -1634,7 +1634,9 @@
         "https://networkupstools.org/docs/man/ups.conf.html",
         "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-gigabit-network-card/eaton-network-m2-user-guide.pdf#page=41",
         "https://www.se.com/us/en/faqs/FA296541/",
-        "https://www.se.com/us/en/faqs/FAQ000242964/"
+        "https://www.se.com/us/en/faqs/FAQ000242964/",
+        "https://www.daitron.co.jp/eaton/techblog/00276.html",
+        "https://adhesivenetworks.com/wp-content/uploads/2025/06/APC-NMC-AP9617-AP9618-AP9619-1.pdf#page=104"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -1847,7 +1849,18 @@
         "Eaton Network-M2の管理画面は、対応UPSに応じて容量残量、ランタイム、推奨交換日、State of Health、電圧、電流、温度、サイクル数、BMS状態等を表示し、交換通知を設定できる。これはメーカー管理カード側の監視能力の例であり、QTS画面に同じ項目が現れる証拠ではない。",
         "APCのNetwork Management Cardは、機種・ファームウェアに応じてバッテリー設置/交換日やBattery AgeをSNMP経由で管理ソフトに提供する例がある。Schneider ElectricのData Center Expert資料ではNMCからSNMPでBattery Ageを取得するが、QTSが同じ情報を読むかは未確認。",
         "APC Smart-UPSの一部モデルではNetwork Management CardのWeb画面からUPSセルフテストを実行し、結果を確認できる。セルフテスト/交換判定をQTSが取り込むとは確認できないため、メーカー管理カード側の結果を独立した監視証跡として扱う。",
-        "USB HID通信やSNMPのいずれでも、実際に取得できる変数はUPS型番・通信プロトコル実装・ファームウェア・ドライバーに依存する。QTSでの取得項目は対象機種を指定した実機確認なしに一般化できない。"
+        "USB HID通信やSNMPのいずれでも、実際に取得できる変数はUPS型番・通信プロトコル実装・ファームウェア・ドライバーに依存する。QTSでの取得項目は対象機種を指定した実機確認なしに一般化できない。",
+        "QNAP QTS 5.2のUPS設定ではUSB接続、SNMP接続、Network UPS Slaveを別モードとして構成し、USB接続時のみNetwork UPS Masterを有効化して停電通知先IPを指定できる。検証マトリクスでは各モードの設定・通信・停電通知を別々の試験対象とする。",
+        "QNAP公式FAQは互換UPSをNAS型番別のCompatibility Listで確認するよう案内し、USB/SNMPの接続例と設定後の試験を説明している。互換性リストの対象モデル確認を試験開始前の必須条件とし、別NAS機種の結果を流用しない。",
+        "QNAP公式FAQは設定テストとしてUPSの電源を外し、NASがバッテリー運転を検出すること、設定した遅延後にシャットダウンを開始すること、電源喪失/シャットダウンのログまたは通知を受信することを確認するよう案内する。実施時はデータ保全と保守時間を確保し、通常負荷を止めてから行う。",
+        "QTS 5.2の自動保護モードではNASが全サービスを停止し、全ボリュームをアンマウントする。試験では単にNASの画面が応答しなくなることを成功判定にせず、サービス停止・アンマウント・電源復旧後の再起動とボリューム正常性を記録する。",
+        "USB UPS接続時のNetwork UPS Masterは停電通知先IPを指定できるが、SNMP UPS接続時には同じマスター設定項目が提示されない。スレーブNAS連動試験はUSBマスター構成とNetwork UPS Slave構成を独立して実施する。",
+        "QNAP FAQではUSB接続UPSマスターが最大20台のUPSスレーブ接続をサポートするとされる。上限内の実際の接続台数、通知到達、スレーブ側の停止順序やタイミングは別途実機確認が必要。",
+        "Eaton Network-M2のSNMP監視ではUPS情報をSNMP managerがGetで取得し、SNMP trapはカードからtrap receiverへ送信する別方向の仕組みである。試験ではポーリング値の取得成功とtrap通知の受信成功を分けて記録する。",
+        "APC Network Management Cardの旧世代公式マニュアルはセルフテスト、停電切替シミュレーション、ランタイム校正、最後のテスト結果参照を別の診断機能として説明する。通信疎通テストだけでこれらの診断機能を検証済みとしない。",
+        "UPS監視試験の合格は少なくとも、①互換性/型番一致、②通信確立、③停電状態検知、④QTSログ記録、⑤通知到達、⑥設定した保護動作、⑦復電後の復帰、⑧メーカー側電池診断、の個別結果で判定する必要がある。",
+        "試験中は時刻同期を確認し、QTSイベントログ、Notification Center履歴、UPS LCD、メーカー管理カード/NMSの画面・ログを同一時刻軸で採取する。通知送信テストは実イベントの発生・選択・配送を証明しないため、実際のUPS状態変化で検証する。",
+        "停電模擬は、UPSの商用入力を安全に切り離せる保守環境で、NAS・ネットワーク機器の負荷と残り時間を把握して行う。初回はシャットダウン遅延を短くしすぎず、NAS停止完了前にUPSの低バッテリー遮断へ到達させない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -1938,7 +1951,12 @@
         "「USB UPSならQTSがバッテリー残量・劣化度・交換日・自己診断結果をすべて取得する」と説明しない。QTS公式設定手順で確認できるのは接続方式と電源障害時の保護設定であり、個別テレメトリの取得範囲は未確定。",
         "「SNMP対応UPSならRFC 1628の全UPS-MIB項目をQTSが取得する」と説明しない。UPSがMIBオブジェクトを実装すること、QTSがそのOIDをポーリング/保存すること、Notification Centerで通知化することは別々の条件。",
         "QTSのSNMPサービス（NASがNMSへNASイベントを送る機能）と、QTSのSNMP UPS接続（NASがUPSのIP/コミュニティを指定する機能）を同じ監視経路として扱わない。",
-        "NUTの変数一覧やEaton/APC管理カードの画面項目をQTSの標準UI項目として記載しない。NUT/メーカー管理ソフトは比較対象・別系統監視の参考資料とする。"
+        "NUTの変数一覧やEaton/APC管理カードの画面項目をQTSの標準UI項目として記載しない。NUT/メーカー管理ソフトは比較対象・別系統監視の参考資料とする。",
+        "UPS互換性確認だけでQTSの電池健全性情報取得まで合格としない。接続互換性、状態検知、診断情報、通知、シャットダウンを別々の合否項目にする。",
+        "QNAP FAQの「UPSの電源を外す」試験は停電切替を確認するためのものであり、バッテリーを使い切る試験や電池容量校正を意味しない。長時間放電・深放電を避ける。",
+        "SNMPポーリング（Get）とSNMP trap受信は別機能である。UPSカードがtrapを送れることだけで、QTSがそのtrapを受信・処理すると推定しない。",
+        "USB UPSマスターとSNMP UPS接続を同一のスレーブ配信構成として扱わない。QTS公式手順ではNetwork UPS Master設定はUSB接続時のみ選択可能とされる。",
+        "停電検知やシャットダウン通知が届いたことを、電池劣化警告・交換通知・セルフテスト結果の監視成功とみなさない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2063,7 +2081,15 @@
         "QNAP互換性リストの対象UPSごとに、USB/HIDとSNMPそれぞれの取得項目・通知名・ログ記録・QTSビルド条件を確認できていない。NAS機種とUPS型番が未指定のため、個別対応表は未完成。",
         "Eaton Network-M2、APC NMC、CyberPower RMCARD等のメーカー管理カードから取得できる電池健全性情報が、QTSへ転送/連携できるか未確認。独立したメーカー監視ソフトまたはNMSで別監視する構成との比較が必要。",
         "QTSのUPS監視とメーカー管理カード監視を併用した場合、同一イベントの重複通知、通知遅延、NAS停止中の通知経路、管理カード側のSMTP/SNMP trap受信先の要件が未確認。",
-        "USB接続時にQTSが取得できるBattery Replace/セルフテスト失敗情報と、SNMP接続時に取得できる情報の差は、同一UPSを用いた比較試験がなく未確定。"
+        "USB接続時にQTSが取得できるBattery Replace/セルフテスト失敗情報と、SNMP接続時に取得できる情報の差は、同一UPSを用いた比較試験がなく未確定。",
+        "対象NAS型番、QTSビルド、UPS型番、USB/SNMP方式が未指定のため、試験対象機器ごとの互換性リスト照合と具体的な試験値・期待値は未確定。",
+        "QTS 5.2.xで停電・復電・UPS通信断・バッテリー低下・バッテリー交換警告・セルフテスト失敗がそれぞれどのイベント名/ID/重大度でQuLogとNotification Centerに記録されるか、実機証跡がない。",
+        "USB接続とSNMP接続でQTSが表示する充電率、推定残り時間、低バッテリー状態、電池交換警告の差は未検証。",
+        "QTSがUPS SNMP trapを受信するか、UPSカードから送信したテストtrapや実警報trapをイベント化できるか未確認。",
+        "Network UPS Master/Slave構成で、通信断時にスレーブがどのようなフェイルセーフ動作をするか、通信復旧後に状態通知が再送されるか、停止順序・時間差がどうなるか未確認。",
+        "UPSの停電模擬試験で、QTSの設定遅延、実際のNASシャットダウン所要時間、UPS残り時間、スイッチ/ルーターを含むネットワーク維持時間を測定していない。",
+        "メーカー管理カードのSNMP Get/trap、SMTP通知、セルフテスト結果をNAS停止中にも受信できるか、管理カード自体の給電・ネットワーク経路を含めた実証がない。",
+        "試験中のQTS/QuLogログ欠落、時刻ずれ、通知履歴の保存期間、停電後のDB整合性について実機検証がない。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -2749,6 +2775,46 @@
             "USB接続を採用する場合、対象UPS型番とQTSバージョンを固定し、停電状態・バッテリー残量変化・低バッテリー・セルフテスト失敗・USB切断/再接続時のQTS表示とQuLog/通知を記録する。",
             "UPSメーカー管理カードを導入する場合、NASとは独立した監視先にも通知を送る設計を検討し、NAS自体がシャットダウンした後も交換警告やUPS異常を受信できることを確認する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-UPS-TEST-MATRIX-24",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-the-ups-settings-2AD2FE5E.html",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-use-a-ups-with-my-qnap-nas",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-many-ups-slave-connections-does-my-nas-support",
+            "https://www.daitron.co.jp/eaton/techblog/00276.html",
+            "https://adhesivenetworks.com/wp-content/uploads/2025/06/APC-NMC-AP9617-AP9618-AP9619-1.pdf#page=104"
+          ],
+          "findings": [
+            "QNAP公式手順とFAQに基づき、USB/SNMP/Network UPS Slaveごとの試験項目を分離した。",
+            "QNAP公式FAQの試験はUPS入力喪失時の検知・シャットダウン・ログ/通知確認であり、電池を使い切る試験ではない。",
+            "SNMP GetによるポーリングとSNMP trap受信は別機能であり、メーカー管理カードの送信能力からQTSのtrap受信能力を推定しない。",
+            "QTSの自動保護モードではサービス停止とボリュームアンマウントが行われるため、復電後の再起動・ボリューム正常性まで試験範囲に含める。"
+          ],
+          "corrections": [
+            "互換性確認・通信確立だけで電池健全性監視まで合格としない。",
+            "USB UPSマスターとSNMP UPS接続のスレーブ配信能力を混同しない。",
+            "停電切替試験とランタイム校正/深放電試験を分離する。"
+          ],
+          "unresolvedIssues": [
+            "対象NAS型番、QTSビルド、UPS型番、USB/SNMP方式が未指定のため、試験対象機器ごとの互換性リスト照合と具体的な試験値・期待値は未確定。",
+            "QTS 5.2.xで停電・復電・UPS通信断・バッテリー低下・バッテリー交換警告・セルフテスト失敗がそれぞれどのイベント名/ID/重大度でQuLogとNotification Centerに記録されるか、実機証跡がない。",
+            "USB接続とSNMP接続でQTSが表示する充電率、推定残り時間、低バッテリー状態、電池交換警告の差は未検証。",
+            "QTSがUPS SNMP trapを受信するか、UPSカードから送信したテストtrapや実警報trapをイベント化できるか未確認。",
+            "Network UPS Master/Slave構成で、通信断時にスレーブがどのようなフェイルセーフ動作をするか、通信復旧後に状態通知が再送されるか、停止順序・時間差がどうなるか未確認。",
+            "UPSの停電模擬試験で、QTSの設定遅延、実際のNASシャットダウン所要時間、UPS残り時間、スイッチ/ルーターを含むネットワーク維持時間を測定していない。"
+          ],
+          "recommendations": [
+            "検証前準備：NAS型番/QTSビルド、UPS型番/ファームウェア、接続方式、メーカー互換性リスト、USBケーブル/ネットワーク経路、設定したシャットダウン遅延、接続負荷、電池交換日を記録する。",
+            "USB接続試験：QTSがUPSを認識すること、商用入力喪失を検知すること、QuLog/Notification Center記録、指定遅延後のNAS保護動作、復電後の再起動を個別に確認する。Network UPS Masterを使う場合は登録した各スレーブの受信と停止も確認する。",
+            "SNMP接続試験：UPS IP/コミュニティによる接続成功を確認した後、停電状態検知・QTSログ・通知・シャットダウンを確認する。別途SNMP managerから対象UPSの標準/メーカーMIBを照会し、QTS表示項目と比較する。",
+            "Network UPS Slave試験：マスター正常時の停電通知とシャットダウン、マスター/スレーブ間LAN断、LAN復旧、マスターNAS停止の各条件を分ける。通信断時のスレーブ保護動作は保証済みとせず、実測する。",
+            "メーカー管理カード試験：SNMP Getで電池状態・ランタイム・テスト結果を取得し、trap receiverへのテストtrapと実イベントtrapを別々に確認する。SMTP/外部通知はNASを停止した状態でも届くか検証する。",
+            "電池診断試験：メーカー手順に従いセルフテスト結果と交換警告を確認する。ランタイム校正や深放電試験は通常の停電切替試験に混ぜず、必要性・負荷条件・保守時間を確認して別途扱う。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -2757,7 +2823,16 @@
         "UPSのSNMP接続を採用する場合、対象UPSのRFC 1628対応OID一覧とメーカー拡張MIBを確認し、充電率・残り時間・Battery Replace・テスト結果の実値をSNMP walk等で確認する。QTS画面の表示・ログ化は別途実機検証する。",
         "USB接続を採用する場合、対象UPS型番とQTSバージョンを固定し、停電状態・バッテリー残量変化・低バッテリー・セルフテスト失敗・USB切断/再接続時のQTS表示とQuLog/通知を記録する。",
         "UPSメーカー管理カードを導入する場合、NASとは独立した監視先にも通知を送る設計を検討し、NAS自体がシャットダウンした後も交換警告やUPS異常を受信できることを確認する。",
-        "監査記録にはQTS表示、UPS本体表示、管理カード/NMS表示を別フィールドで記録し、同じ「バッテリー残量」でも取得元・単位・取得時刻・推定値か実測値かを区別する。"
+        "監査記録にはQTS表示、UPS本体表示、管理カード/NMS表示を別フィールドで記録し、同じ「バッテリー残量」でも取得元・単位・取得時刻・推定値か実測値かを区別する。",
+        "検証前準備：NAS型番/QTSビルド、UPS型番/ファームウェア、接続方式、メーカー互換性リスト、USBケーブル/ネットワーク経路、設定したシャットダウン遅延、接続負荷、電池交換日を記録する。",
+        "USB接続試験：QTSがUPSを認識すること、商用入力喪失を検知すること、QuLog/Notification Center記録、指定遅延後のNAS保護動作、復電後の再起動を個別に確認する。Network UPS Masterを使う場合は登録した各スレーブの受信と停止も確認する。",
+        "SNMP接続試験：UPS IP/コミュニティによる接続成功を確認した後、停電状態検知・QTSログ・通知・シャットダウンを確認する。別途SNMP managerから対象UPSの標準/メーカーMIBを照会し、QTS表示項目と比較する。",
+        "Network UPS Slave試験：マスター正常時の停電通知とシャットダウン、マスター/スレーブ間LAN断、LAN復旧、マスターNAS停止の各条件を分ける。通信断時のスレーブ保護動作は保証済みとせず、実測する。",
+        "メーカー管理カード試験：SNMP Getで電池状態・ランタイム・テスト結果を取得し、trap receiverへのテストtrapと実イベントtrapを別々に確認する。SMTP/外部通知はNASを停止した状態でも届くか検証する。",
+        "電池診断試験：メーカー手順に従いセルフテスト結果と交換警告を確認する。ランタイム校正や深放電試験は通常の停電切替試験に混ぜず、必要性・負荷条件・保守時間を確認して別途扱う。",
+        "ログ採取：QTS QuLog、Notification Centerの送信/失敗履歴、UPS LCD、メーカー管理カード/NMSの取得値・trap・メールを時刻同期して保存し、各イベントの発生時刻・受信時刻・遅延・欠落を比較する。",
+        "合格条件：通信接続だけでは合格にせず、停電検知・ログ・通知・保護動作・復電復帰・電池診断・NAS停止中の外部通知を個別に合否判定する。未試験項目は「未確認」として残す。",
+        "本番環境での試験は、バックアップ確認、利用者への周知、保守時間確保、NASとネットワーク機器の負荷把握、復旧担当者の待機を条件とし、UPSを完全放電させない。"
       ]
     }
   ],
