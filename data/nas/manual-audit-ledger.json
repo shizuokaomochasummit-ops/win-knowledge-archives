@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 50,
+  "ledgerVersion": 51,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4977,7 +4977,13 @@
         "https://www.qnap.com/ja-jp/how-to/faq/article/nas-firmware-recovery-guide",
         "https://www.qnap.com/en/how-to/faq/article/what-does-each-hardware-reset-mode-restore-how-do-i-recover-my-settings",
         "https://docs.qnap.com/operating-system/quts-hero/5.3.x/quts-hero5.3.x-ug-en-us.pdf",
-        "https://www.qnap.com/en-us/how-to/faq/article/why-is-my-nas-not-accessible-or-not-visible-in-qfinder-pro-after-a-power-outage"
+        "https://www.qnap.com/en-us/how-to/faq/article/why-is-my-nas-not-accessible-or-not-visible-in-qfinder-pro-after-a-power-outage",
+        "https://www.qnap.com/en-us/how-to/faq/article/does-a-hbs-backup-do-a-full-backup-every-time",
+        "https://www.qnap.com/en-in/how-to/faq/article/how-to-i-back-up-to-an-external-storage-device-in-hbs",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-i-cant-backup-to-external-disk-in-hbs",
+        "https://www.qnap.com/en-us/how-to/faq/article/why-did-my-hbs-job-fail-with-a-folder-pairs-are-invalid-or-inaccessible-error-when-backing-up-or-syncing-to-an-external-device",
+        "https://www.qnap.com/en-us/how-to/faq/article/why-does-hbs-3-apply-qudedup-deduplication-automatically-in-some-backup-jobs",
+        "https://www.qnap.com/en/how-to/tutorial/article/cloud-seeding-with-hbs-3"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -6427,7 +6433,33 @@
         "QNAPの復旧ガイドはDOM/Flashの破損と、ディスク内システムパーティション/設定ファイルの問題を区別している。",
         "復旧作業中にディスクを初期化したりRAID構成を再作成したりすると、データアクセス不能・損失を招く恐れがあるため、データ保全を優先する。",
         "QNAPの公式ガイドは、手動復旧対象外モデルでは物理修理・認定技術者による対応を求める。",
-        "ファームウェア更新後の起動不能と、起動はするがWeb UIへアクセスできないネットワーク問題は別の診断経路にする。"
+        "ファームウェア更新後の起動不能と、起動はするがWeb UIへアクセスできないネットワーク問題は別の診断経路にする。",
+        "HBS 3はQTSおよびQuTS heroで利用でき、ローカルQNAP NAS、リモートNAS、外部デバイス、クラウドストレージ間のバックアップ・復元・同期を提供する。",
+        "QNAPのHBS 3 Quick Start GuideはHBS 3 v17以降を対象としているため、UI手順を旧版へそのまま適用しない。",
+        "QNAPは3-2-1バックアップ戦略として、データ3コピー、異なる2種類の媒体、1コピーをオフサイトに保持することを推奨する。",
+        "HBSの初回バックアップは既定でフルバックアップ、以降の実行は新規・変更ファイルのみを転送する増分バックアップとなる。",
+        "QuDedup有効時は初回バックアップが.qdff形式で保存され、以降はブロック単位で重複排除された増分データが格納される。",
+        "QuDedupは保存容量を節約できる一方、高速ネットワーク環境ではバックアップスループットを低下させる場合がある。",
+        "QNAPはQuDedupを使用する場合、複数の復元ポイントを確保するためマルチバージョン管理を推奨している。",
+        "HBS 3のデータ整合性チェックはv16以降で利用でき、バックアップの分析と破損データの修復を試みる機能である。",
+        "Quick Checkはファイルの存在・サイズ・更新時刻・ハッシュ値などを比較し、Content Checkはジョブ種別に応じてデータを一時取得しハッシュ値を比較する。",
+        "Content Checkはバックアップジョブ設定で事前に有効化する必要があり、クラウド宛てではダウンロード通信量に追加料金が発生する場合がある。",
+        "データ整合性チェックはシステム資源を多く使用し、完了まで長時間かかる場合がある。",
+        "HBSはバックアップジョブ実行中に手動・スケジュールの整合性チェックが重なるとチェックをスキップする。",
+        "Content CheckとQuick Checkが同時刻に設定されている場合、Content Checkのみが実行される。",
+        "自動修復はQuDedup無効のNAS-to-NASバックアップジョブでは利用できない。",
+        "バージョン管理が有効な場合、整合性チェックはハッシュ履歴がある過去バージョンも検査するが、破損修復できるのは条件を満たすバージョンに限られる。",
+        "外部USBストレージへのバックアップでは、外部ドライブがマウントされ、実行ユーザーに適切なアクセス権がある必要がある。",
+        "外部ドライブのラベル/名前をバックアップジョブ作成後に変更すると、HBSジョブに保存されたパスと不一致になりFolder pairs are invalid or inaccessibleエラーが発生する。",
+        "外部ドライブ名を変更した後は、新しいジョブを作成するか、ジョブ作成時の名前へ戻す必要がある。既存ジョブのソース/宛先デバイス自体は後から編集できない。",
+        "HBSのバックアップ成功表示はジョブが完了したことを示すが、整合性チェックや実際の復元試験が完了した証拠ではない。",
+        "復元前にはバックアップ先・復元元・対象フォルダー・上書き/競合ポリシーを確認し、元データへの上書き事故を防ぐ必要がある。",
+        "クラウドシーディングの再リンクでは、バージョン管理を使う場合にQuDedupも有効化する必要がある。",
+        "バージョン管理を有効にしQuDedupを無効にしたジョブで作成したバックアップは、QNAPのCloud Seeding再リンクに対応しない。",
+        "リモートNASバックアップでは宛先NAS側HBSバージョンや整合性チェック対応条件により利用可能な検証機能が変わる。",
+        "HBS 3のバックアップ、同期、USB One Touch Copyは用途が異なる。同期ジョブは削除・変更を反映し得るため、独立した世代バックアップと同じ保護とみなさない。",
+        "QuDedup保存先は通常のファイル名が見えない.qdff形式になる場合があり、復元にはHBSまたはQuDedup Extract Tool等の対応手段が必要。",
+        "QNAPの公式資料は外部ドライブ互換性をモデル別Compatibility Listで確認するよう案内している。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -6989,7 +7021,15 @@
         "3秒基本リセットと高度リセットを混同せず、10秒/15秒の条件をCPUアーキテクチャ別に明記する。",
         "システム設定BINの復元をデータバックアップ復元と同じものとして扱わない。",
         "SSHを用いた古い手動復旧コマンドを一般ユーザー向け標準手順として提示しない。",
-        "復旧のためにディスク初期化・RAID再作成を先行する手順を禁止し、データ保全とモデル別サポート確認を優先する。"
+        "復旧のためにディスク初期化・RAID再作成を先行する手順を禁止し、データ保全とモデル別サポート確認を優先する。",
+        "バックアップジョブのSuccessだけで復元可能性まで確認済みと扱わない。整合性チェックとテスト復元を別工程にする。",
+        "バックアップと同期を混同せず、同期先の削除反映が世代バックアップの保持を保証しないと明記する。",
+        "QuDedupの.qdff形式を通常のファイル/フォルダー構造として扱わない。",
+        "QuDedupによる高速化を常に保証せず、ネットワーク速度やCPU負荷によって転送速度が低下する可能性を追記する。",
+        "外部ドライブ名変更後のHBSエラーを直ちにデータ破損と判定せず、保存済みパスとの不一致を確認する。",
+        "整合性チェックが全ジョブで同じ機能・修復能力を持つという誤解を修正し、QuDedup・NAS-to-NAS・HBSバージョン条件を明記する。",
+        "クラウドContent Checkの実行で追加ダウンロード費用が発生する可能性を説明する。",
+        "Cloud Seedingの再リンク条件を、バージョン管理とQuDedupの組み合わせに基づいて明確化する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -7799,7 +7839,16 @@
         "ドライブなし起動試験の際のホットスワップ可否・電源断手順は機種別確認が必要。",
         "設定BINのQTS/QuTS hero間・異なるメジャーバージョン間・異なるNASモデル間の互換性条件は追加確認が必要。",
         "復旧中にデータボリュームが認識されない場合の安全なサポート主導復旧手順は未確認。",
-        "実機によるファームウェア更新中断・DOM復旧・設定復元テストは実施していない。"
+        "実機によるファームウェア更新中断・DOM復旧・設定復元テストは実施していない。",
+        "HBS 3 v17以降の各小バージョンで画面名・復元ウィザードの項目がどう変化したかは全版横断で未確認。",
+        "各クラウドプロバイダー・各ストレージクラスのContent Check通信費用とAPI制限は宛先サービス別確認が必要。",
+        "QuDedup Extract Toolの対応OS・対応アーキテクチャ・復元可能な.qdffバージョンの最新一覧は追加確認が必要。",
+        "NAS-to-NAS整合性チェックと自動修復の可否は送信元/宛先HBSバージョン・QuDedup設定の組み合わせ確認が必要。",
+        "バックアップ先のファイルシステム・暗号化・ACL・拡張属性の保持条件はプロトコル/宛先別に追加確認が必要。",
+        "バックアップ暗号化パスワード紛失時の復旧可能性と全宛先の鍵管理仕様は未確認。",
+        "復元先に同名ファイルが存在する場合の上書き・スキップ・リネーム動作はHBSバージョンとジョブ種別別に確認が必要。",
+        "USB One Touch Copyの対応機種・ボタン動作・コピー方向・上書き条件は機種別確認が必要。",
+        "実機によるバックアップ破損注入・整合性修復・完全復元テストは実施していない。"
       ],
       "auditHistory": [
         {
@@ -11119,6 +11168,36 @@
             "設定復元前にBINの対象モデル・OS互換性を確認し、ユーザー/グループの上書き影響を把握する。",
             "データを保持したままの復旧を優先し、初期化・RAID再作成・ディスク消去は明確な根拠とバックアップなしに行わない。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-BACKUP-RESTORE-INTEGRITY-100",
+          "date": "2026-12-29",
+          "auditType": "QNAP HBS 3 backup/restore / QuDedup / external storage / data integrity",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/en/how-to/tutorial/article/hbs-hybrid-backup-sync-quick-start-guide",
+            "https://www.qnap.com/en-us/how-to/faq/article/does-a-hbs-backup-do-a-full-backup-every-time",
+            "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbs-3-%E3%81%AB%E3%81%8A%E3%81%91%E3%82%8B%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E6%95%B4%E5%90%88%E6%80%A7%E3%83%81%E3%82%A7%E3%83%83%E3%82%AF",
+            "https://www.qnap.com/en-in/how-to/faq/article/how-to-i-back-up-to-an-external-storage-device-in-hbs",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/why-i-cant-backup-to-external-disk-in-hbs",
+            "https://www.qnap.com/en-us/how-to/faq/article/why-did-my-hbs-job-fail-with-a-folder-pairs-are-invalid-or-inaccessible-error-when-backing-up-or-syncing-to-an-external-device",
+            "https://www.qnap.com/en-us/how-to/faq/article/why-does-hbs-3-apply-qudedup-deduplication-automatically-in-some-backup-jobs",
+            "https://www.qnap.com/en/how-to/tutorial/article/cloud-seeding-with-hbs-3"
+          ],
+          "findings": 26,
+          "corrections": 8,
+          "unresolvedIssues": 9,
+          "recommendations": [
+            "バックアップ成功後にQuick Checkまたは対応するContent Checkを実行し、定期的に別フォルダー/検証環境へテスト復元する。",
+            "バックアップ世代を確保し、同期ジョブだけに依存しない3-2-1構成を設計する。",
+            "QuDedup有効時は.qdff形式・復元ツール・鍵/パスワード・バージョン管理設定を記録する。",
+            "外部USBドライブのラベルを変更しない運用とし、変更した場合はHBSジョブの保存先パスを確認して新規ジョブ作成を検討する。",
+            "外部ストレージが認識されない場合はマウント状態・モデル互換性・実行ユーザー権限を確認する。",
+            "整合性チェックはバックアップ実行時間と競合しないようスケジュールし、NAS負荷とクラウド転送費用を考慮する。",
+            "復元前に復元先・対象・上書き方針を確認し、可能なら元データと異なる場所へ復元する。",
+            "リモートNAS間で機能差がある場合は両端のHBSバージョンとQuDedup設定を記録してから診断する。",
+            "バックアップ完了通知だけで安心せず、定期的な実データ復元試験を運用に含める。"
+          ]
         }
       ],
       "recommendations": [
@@ -11641,7 +11720,16 @@
         "Firmware Recoveryは対象条件が揃った場合だけ実施し、対象外モデルや判定不明ならQNAPサポート/販売店へ依頼する。",
         "リセットボタンを使用する前に3秒基本リセットと高度リセットの影響を確認し、押下時間を厳守する。",
         "設定復元前にBINの対象モデル・OS互換性を確認し、ユーザー/グループの上書き影響を把握する。",
-        "データを保持したままの復旧を優先し、初期化・RAID再作成・ディスク消去は明確な根拠とバックアップなしに行わない。"
+        "データを保持したままの復旧を優先し、初期化・RAID再作成・ディスク消去は明確な根拠とバックアップなしに行わない。",
+        "バックアップ成功後にQuick Checkまたは対応するContent Checkを実行し、定期的に別フォルダー/検証環境へテスト復元する。",
+        "バックアップ世代を確保し、同期ジョブだけに依存しない3-2-1構成を設計する。",
+        "QuDedup有効時は.qdff形式・復元ツール・鍵/パスワード・バージョン管理設定を記録する。",
+        "外部USBドライブのラベルを変更しない運用とし、変更した場合はHBSジョブの保存先パスを確認して新規ジョブ作成を検討する。",
+        "外部ストレージが認識されない場合はマウント状態・モデル互換性・実行ユーザー権限を確認する。",
+        "整合性チェックはバックアップ実行時間と競合しないようスケジュールし、NAS負荷とクラウド転送費用を考慮する。",
+        "復元前に復元先・対象・上書き方針を確認し、可能なら元データと異なる場所へ復元する。",
+        "リモートNAS間で機能差がある場合は両端のHBSバージョンとQuDedup設定を記録してから診断する。",
+        "バックアップ完了通知だけで安心せず、定期的な実データ復元試験を運用に含める。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
