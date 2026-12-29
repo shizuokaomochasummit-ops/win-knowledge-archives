@@ -1862,7 +1862,12 @@
         "https://www.qnap.com/en/nas-migration",
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ストレージプールの移行-2AB64DC6.html",
         "https://www.qnap.com/en/how-to/faq/article/i-bought-a-new-qnap-nas-how-do-i-move-my-data-over-from-the-old-one",
-        "https://www.qnap.com/en-us/how-to/faq/article/what-is-the-difference-between-system-migration-and-disk-migration"
+        "https://www.qnap.com/en-us/how-to/faq/article/what-is-the-difference-between-system-migration-and-disk-migration",
+        "https://www.qnap.com/en/how-to/faq/article/what-should-i-do-if-my-nas-reports-file-system-is-not-clean",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/raid-スクラビング-0BE980D3.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/storage-global-settings-AB743D00.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/診断ツール-C90E2509.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ディスク情報-F42ACC3D.html"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2593,7 +2598,17 @@
         "ライセンスはすべて移行可能ではなく、QNAP License Managerで移転可否を事前確認し、移転可能なライセンスは旧NASで非アクティブ化するよう推奨されている。",
         "暗号化共有フォルダー/ボリュームは移行先の暗号化対応状況に依存する。暗号化キーを安全に別保管しなければデータへアクセスできなくなる危険がある。",
         "システム移行後にmyQNAPcloud名が引き継がれない場合がある。外部アクセスや名前解決は移行後に再確認する。",
-        "System MigrationとRAID Migrationは異なる。前者はNAS間のディスク/構成移動、後者は同一NAS内でRAIDレベル変更や容量拡張を行う操作である。"
+        "System MigrationとRAID Migrationは異なる。前者はNAS間のディスク/構成移動、後者は同一NAS内でRAIDレベル変更や容量拡張を行う操作である。",
+        "QNAP公式FAQ（2025-08-12更新）では、File system is not clean警告の主な契機として異常/強制シャットダウン、停止処理されなかったサービス、NASの反復再起動を挙げている。",
+        "QTS 5.2のVolume File System Checkはシック、シン、静的ボリュームのファイルシステムをスキャンし、検出したエラーを自動修復する機能。",
+        "ファイルシステムチェック中は対象ボリュームがアンマウントされ、共有フォルダーやiSCSI LUNへアクセスできなくなる。容量やファイル数により長時間かかる。",
+        "手動ファイルシステムチェックはQTSがエラーを検出していないボリュームにも実行できる。スケジュールチェックはエラー検出済みボリュームのみ実行する仕様。",
+        "QTS 5.2のRAID ScrubbingはRAID 5/6グループのセクターを走査し、検出されたエラーを修復する。実行中は読み書き速度が低下する。",
+        "RAID ScrubbingとVolume File System Checkは対象レイヤーが異なる。RAIDスクラビングを実施してもファイルシステムチェックの代替にはならない。",
+        "QTS 5.2のストレージ設定にはRAID Resync Priorityがあり、Service First/Default/Resync Firstで再同期等の速度とサービス性能の優先度を調整する。",
+        "QTS診断ツールはシステムカーネル記録のエクスポート、ファイルシステム・ハードドライブ・RAMの検査を提供する。",
+        "QTSのディスク情報画面ではディスクの正常性状態、製造元、モデル、容量などを確認できる。ディスク単体の状態確認とボリュームのFS検査は別。",
+        "QNAPは予期しないクラッシュ、停電、ハードウェア障害やファイル破損/I/Oエラーの兆候がある場合にファイルシステムチェックを推奨している。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2919,7 +2934,12 @@
         "QTSとQuTS heroを同じQNAP製品系列だから移行可能とみなさない。直接移行は非対応で、データ移行方式を選ぶ。",
         "ストレージプール移行では、単純に稼働中ディスクを抜かない。QTS 5.2ガイドの安全なプール取り外し手順を使う。",
         "直接システム移行とHBS等によるデータ移行を区別する。データ移行方式では設定やアプリは保持されない。",
-        "移行後に設定・ネットワーク・キャッシュ・アプリ・ライセンスが完全一致するとは限らない。個別に再点検する。"
+        "移行後に設定・ネットワーク・キャッシュ・アプリ・ライセンスが完全一致するとは限らない。個別に再点検する。",
+        "RAID状態が正常であることだけで、ファイルシステムも正常と判断しない。RAID冗長性とボリュームFS整合性は別々に確認する。",
+        "電源復旧直後に反復再起動やディスク異常がある場合、繰り返し強制再起動しない。まず電源・UPS・ディスク状態・システムログを確認する。",
+        "File System Checkは無停止のバックグラウンド検査ではない。対象ボリュームがアンマウントされ、共有/Iscsiが利用不可になるためメンテナンス時間を確保する。",
+        "RAID Scrubbingを全RAIDレベルで実行できると案内しない。QTS 5.2の説明ではRAID 5/6が対象。",
+        "ファイルシステムチェックの自動修復をデータ復旧・バックアップの代替とみなさない。重要データの独立バックアップと状態確認を優先する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -3463,7 +3483,16 @@
         "移行後のNIC名、VLAN、仮想スイッチ、ボンディング、固定IP、DNSの再構成内容は実機未確認。",
         "移行元よりRAMが少ない場合の各アプリ・スナップショット機能の制限は、移行先モデルとアプリバージョン別に確認が必要。",
         "ライセンスの移転可否・故障交換時の救済はライセンス種別ごとに異なるため個別照会が必要。",
-        "互換性リストの更新時点とTS-3030の販売終了後のサポート条件は別途確認が必要。"
+        "互換性リストの更新時点とTS-3030の販売終了後のサポート条件は別途確認が必要。",
+        "TS-3030の現行QTS 5.2ビルドで、異常終了後に表示される警告・自動チェック開始条件・ログ内容は実機未確認。",
+        "TS-3030のRAIDレベルとストレージ構成が未確定のため、RAID Scrubbingの適用可否は個別確認が必要。",
+        "ファイルシステムチェック中に電源断が再発した場合の復旧状態・再実行要否は公式資料から確定できない。",
+        "チェックが停止・失敗した場合の再試行、ログ採取、SSH/fsckの手動操作可否は今回のQTS 5.2資料だけでは確定できない。",
+        "不良ブロックやI/Oエラーが見つかった場合のディスク交換判断・RAID再構築とFSチェックの実施順序は、障害状態ごとにQNAPサポート確認が必要。",
+        "RAID 1/10/50/60や単一ディスク/静的ボリュームに対するスクラビング可否・代替検査はモデルとQTSバージョンごとに未確認。",
+        "TS-3030のUPS連携設定、停電時シャットダウン猶予、バッテリー低下イベント後の動作は実機未検証。",
+        "ファイルシステムチェックの実行時間はボリューム容量だけでなくファイル数、RAID、CPU等に左右され、TS-3030の所要時間は未測定。",
+        "ファイルシステムチェック後にファイル単位の内容破損を検出する仕組みや、バックアップとの照合方法は別途設計が必要。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -5441,6 +5470,33 @@
             "移行後はRAID/プール/ボリューム状態、スナップショット、共有フォルダー、SMB、ACL、アプリ、ネットワーク、通知を点検する。",
             "直接移行非対応なら、初期化後の新NASへHBS等でデータ移行する方式を選び、設定とアプリは再構築する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-POWERLOSS-FILESYSTEM-RECOVERY-70",
+          "date": "2026-12-29",
+          "auditType": "停電・異常終了後のファイルシステム整合性と復旧",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ボリュームファイルシステムのチェック-6FFF0524.html",
+            "https://www.qnap.com/en/how-to/faq/article/what-should-i-do-if-my-nas-reports-file-system-is-not-clean",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/raid-スクラビング-0BE980D3.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/storage-global-settings-AB743D00.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/診断ツール-C90E2509.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ディスク情報-F42ACC3D.html"
+          ],
+          "findings": 10,
+          "corrections": 5,
+          "unresolvedIssues": 9,
+          "recommendations": [
+            "異常終了後は、まず電源/UPS、ディスク健康状態、RAID/プール状態、イベントログを確認し、再起動を繰り返さない。",
+            "File system is not cleanが出た場合、独立バックアップの有無とストレージ状態を確認したうえで、保守時間帯にVolume File System Checkを実行する。",
+            "FSチェック中は共有フォルダーとiSCSI LUNが利用できないことを事前周知し、処理中に電源を切らない。",
+            "RAID 5/6では別途RAID Scrubbingのスケジュールを設定し、FSチェックとは別の保守項目として管理する。",
+            "検査前後のRAID状態、ディスクSMART/健康状態、イベントログ、FSチェック結果を記録し、異常があればQNAPサポートへ提出する。",
+            "診断ツールでシステムカーネル記録やディスク/メモリ検査を取得する場合、元ログと時刻情報を保持する。",
+            "チェック完了後はボリューム状態、共有アクセス、SMB、iSCSI、アプリ、バックアップジョブを段階的に確認する。",
+            "定期バックアップを別媒体/別NASに保管し、FS修復がデータ復旧を保証しないことを運用手順に明記する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -5722,7 +5778,15 @@
         "暗号化キー、ライセンス情報、ネットワーク設定、アプリ一覧、HBSジョブ情報を事前に別保管する。",
         "ストレージプール移行ではQTS 5.2ガイドに従って安全にプールを取り外し、移行先でAttach and Recover Storage Poolを実施する。",
         "移行後はRAID/プール/ボリューム状態、スナップショット、共有フォルダー、SMB、ACL、アプリ、ネットワーク、通知を点検する。",
-        "直接移行非対応なら、初期化後の新NASへHBS等でデータ移行する方式を選び、設定とアプリは再構築する。"
+        "直接移行非対応なら、初期化後の新NASへHBS等でデータ移行する方式を選び、設定とアプリは再構築する。",
+        "異常終了後は、まず電源/UPS、ディスク健康状態、RAID/プール状態、イベントログを確認し、再起動を繰り返さない。",
+        "File system is not cleanが出た場合、独立バックアップの有無とストレージ状態を確認したうえで、保守時間帯にVolume File System Checkを実行する。",
+        "FSチェック中は共有フォルダーとiSCSI LUNが利用できないことを事前周知し、処理中に電源を切らない。",
+        "RAID 5/6では別途RAID Scrubbingのスケジュールを設定し、FSチェックとは別の保守項目として管理する。",
+        "検査前後のRAID状態、ディスクSMART/健康状態、イベントログ、FSチェック結果を記録し、異常があればQNAPサポートへ提出する。",
+        "診断ツールでシステムカーネル記録やディスク/メモリ検査を取得する場合、元ログと時刻情報を保持する。",
+        "チェック完了後はボリューム状態、共有アクセス、SMB、iSCSI、アプリ、バックアップジョブを段階的に確認する。",
+        "定期バックアップを別媒体/別NASに保管し、FS修復がデータ復旧を保証しないことを運用手順に明記する。"
       ]
     }
   ],
