@@ -1813,7 +1813,10 @@
         "https://learn.microsoft.com/en-us/windows/win32/fileio/file-integrity",
         "https://www.qnap.com/en/how-to/tutorial/article/how-to-use-hybrid-backup-sync-to-back-up-data-to-another-nas",
         "https://www.qnap.com/en/how-to/faq/article/how-to-replicate-acls-and-extended-attributes-using-hbs-3",
-        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/acl-and-extended-attributes-8B4D2C21.html"
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/acl-and-extended-attributes-8B4D2C21.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-destination-CFAEE27B.html",
+        "https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-71CA59DE-FD11-40BF-988F-1B63532F3561.html",
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbs-3-%E3%81%AB%E3%81%8A%E3%81%91%E3%82%8B%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E6%95%B4%E5%90%88%E6%80%A7%E3%83%81%E3%82%A7%E3%83%83%E3%82%AF"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2431,7 +2434,19 @@
         "QNAP公式FAQではHBS同期はACLを複製できるが共有フォルダー権限そのものは複製しない。宛先ルート共有権限やAdvanced Folder Permissionsは別途設定が必要となる場合がある。",
         "QTSとQuTS hero間ではACL設定に互換性がなく、競合時はWindows ACLが優先される。同期とバックアップで対応ジョブ種別が異なり、クラウド同期ではACL移行非対応の記載がある。",
         "Robocopy /COPYALLとHBS 3 ACL複製は同等機能ではない。HBS 3公開説明だけではWindows所有者SID・SACL監査ACE・ADSをすべて移行できると確認できない。",
-        "移行合否はファイル内容だけでなく、所有者SID、DACL ACE/継承、SACL ACE、共有フォルダー権限、拡張属性、ADSを個別に採取して比較する必要がある。"
+        "移行合否はファイル内容だけでなく、所有者SID、DACL ACE/継承、SACL ACE、共有フォルダー権限、拡張属性、ADSを個別に採取して比較する必要がある。",
+        "HBS 3のバックアップから復元ジョブを作成するには、バックアップジョブが少なくとも1回正常終了している必要がある。",
+        "バージョン管理を有効にしたバックアップでは、復元時にバックアップバージョンを選択できる。バージョン管理が無効の場合、この選択肢は表示されない。",
+        "HBS 3復元先は元の場所または指定した場所を選択できる。既存ファイルとの競合ポリシーはRename local files、Replace local files、Skip filesから選択できる。",
+        "復元ジョブにはSkip deleted dataの選択肢があり、削除済みとして記録されたデータは復元対象から除外される。誤設定すると必要なファイルが戻らない可能性がある。",
+        "HBS 3の復元設定にはReplicate ACL and extended attributesがある。QTSとQuTS heroのACL設定は互換でなく、競合時はWindows ACLが優先される。ユーザー名とユーザーIDを一致させるか、同一AD/LDAPサーバーで認証する条件が示されている。",
+        "ACL複製オプションの存在は、所有者SID・SACL監査ACE・ADS・全拡張属性がすべて復元される保証ではない。各メタデータを個別に検証する必要がある。",
+        "HBS 3 Data Integrity CheckにはQuick CheckとContent Checkがある。Quick Checkはファイルの存在・サイズ・変更時刻・および/またはハッシュを比較し、Content Checkはファイル内容のハッシュ比較を行う。",
+        "Content Checkはバックアップジョブ作成時に有効化が必要。全ファイルを一時取得してハッシュ計算するジョブ種別もあり、時間・ネットワーク・システム負荷に注意する。",
+        "バージョン管理が有効で過去のハッシュ記録がある場合、HBS 3は複数バックアップバージョンの整合性も確認する。ただし自動修復できるのは最新と同一内容のバージョンに限られ、古い異なる内容の破損は報告のみとなる場合がある。",
+        "バックアップジョブ実行中は手動/スケジュール整合性チェックがスキップされる。バックアップと整合性チェックが重なる場合はチェックが一時停止して後で再開するなど、ジョブ競合ポリシーがある。",
+        "HBS 3のSimple Versioningは保持世代数または保持日数を指定し、Smart Versioningは時間・日・週・月単位の世代保持を設定できる。保持上限到達時や保存容量不足時に古い世代が削除される条件を設計で確認する必要がある。",
+        "QNAPの公開資料はHBS 3の復元・ACL複製・データ整合性検査機能を説明するが、TS-3030/QTS 5.2の実機でOwner/DACL/SACL/ADS/拡張属性の全復元成功を保証する記述は確認できない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2711,7 +2726,13 @@
         "/COPYALLならQNAPへNTFSセキュリティ情報が完全移行できるとは断定しない。Microsoftの指定はコピー対象の定義であり、QNAP側の保存・SID解決・SACL対応を保証しない。",
         "HBS 3のACL複製で共有フォルダー権限も複製されるという扱いを修正。共有フォルダー権限は別設定で、サブフォルダー権限も構成により手動設定が必要。",
         "HBS 3とRobocopyはACL/メタデータ移行で同等ではない。コピー元・宛先・転送プロトコル・ジョブ種別・ACLモードごとに検証する。",
-        "ADS、SACL、所有者情報、拡張属性は別項目。いずれかの成功をもって他項目も保持されたと判断しない。"
+        "ADS、SACL、所有者情報、拡張属性は別項目。いずれかの成功をもって他項目も保持されたと判断しない。",
+        "「バックアップが成功したので復元も可能」と扱わない。HBS 3の復元ジョブ作成条件、選択したバージョン、復元先、競合ポリシーを別々に確認する。",
+        "「復元時にSkip deleted dataを有効にしても全ファイルが戻る」と誤認しない。削除扱いデータを復元したい場合は設定を確認する。",
+        "「ACL複製オプションでOwner/SACL/ADSまで完全復元できる」と断定しない。QNAP公開説明のACL/拡張属性の範囲とWindowsセキュリティ記述子の各要素を分ける。",
+        "「Quick Checkだけでファイル内容の破損が完全検出できる」と扱わない。Content Checkの有効化・ハッシュ記録・対象ジョブ種別を確認する。",
+        "「整合性チェックで過去の全世代が自動修復される」と扱わない。QNAP資料上、修復可能な過去バージョンには条件がある。",
+        "「世代管理は無期限保存」と扱わない。Simple/Smart Versioningの保持数・日数・周期と古い世代の削除条件を明示する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -3160,7 +3181,15 @@
         "QTS 5.2の共有フォルダー権限とWindows ACL併用時のルート/サブフォルダー実効権限が未確認。",
         "拡張属性とWindows ADSがHBS 3でどのように扱われ、ファイルシステム/SMB間で保持されるか未確認。",
         "QNAP宛てRobocopy /COPYALLに必要な権限・特権と、拒否時のログ/終了コードの詳細が未確認。",
-        "ACL移行後の削除・名前変更・継承変更・監査イベント記録を含む運用試験が未実施。"
+        "ACL移行後の削除・名前変更・継承変更・監査イベント記録を含む運用試験が未実施。",
+        "TS-3030/QTS 5.2で使用できるHBS 3の正確なバージョンと、復元ジョブの画面・機能差が未確認。",
+        "QNAPローカルユーザー・ADユーザー・孤立SIDを含む復元後のOwner SID/DACL実効権限が未確認。",
+        "復元時のSACL監査ACE、ADS、Windows拡張属性の保持可否が未確認。",
+        "復元元と異なるQTS/QuTS hero、異なる共有フォルダーACLモードへの復元結果が未確認。",
+        "Quick CheckとContent Checkの実際のハッシュアルゴリズム、NAS-to-NAS/QuDedup条件が対象機器のHBSバージョンでどう適用されるか未確認。",
+        "破損した古い世代と最新世代が異なる場合の具体的な復旧手順、別世代からの手動復元手順が未確認。",
+        "復元中のSMBアクセス・ファイル上書き・利用中ファイルの扱いと、アプリケーション整合性が未確認。",
+        "バックアップ世代の保持数/日数と保存容量の関係、世代削除が起きた際の通知・監査ログの詳細が未確認。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4850,6 +4879,32 @@
             "HBS 3では宛先共有フォルダー権限を事前設定し、ACL複製オプション、転送方式、同一ドメイン/ユーザーID条件を記録する。",
             "結果台帳ではファイル内容、DACL、所有者SID、SACL、共有フォルダー権限、拡張属性、ADSを別々に合否判定する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-RESTORE-VERSION-INTEGRITY-59",
+          "date": "2026-12-29",
+          "auditType": "HBS 3バックアップ復元・世代管理・データ整合性検査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-backup-job-23764430.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-destination-CFAEE27B.html",
+            "https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-71CA59DE-FD11-40BF-988F-1B63532F3561.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+            "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbs-3-%E3%81%AB%E3%81%8A%E3%81%91%E3%82%8B%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E6%95%B4%E5%90%88%E6%80%A7%E3%83%81%E3%82%A7%E3%83%83%E3%82%AF",
+            "https://www.qnap.com/en/how-to/tutorial/article/hbs-hybrid-backup-sync-quick-start-guide"
+          ],
+          "findings": 12,
+          "corrections": 6,
+          "unresolvedIssues": 8,
+          "recommendations": [
+            "復元試験は本番共有へ直接戻さず、別の検証共有または別NAS上の隔離先へ行う。",
+            "復元前にバックアップバージョン、Skip deleted data、競合ポリシー、復元先を二人目確認相当のチェックリストで照合する。",
+            "復元後にファイル数・サイズ・SHA-256を照合し、アプリケーションで実際に開けることを確認する。",
+            "ACL試験はOwner SID、DACL ACE/継承、SACL ACE、共有フォルダー権限、ADS、拡張属性を別項目で比較し、ユーザー別に読み書き/削除/名前変更を試す。",
+            "Content Checkを有効にしたうえで定期チェックを計画し、実行時間・負荷・失敗結果・修復対象世代を記録する。",
+            "Simple/Smart Versioningの保持ルールを文書化し、容量不足時に必要な世代が削除されないか試算・テストする。",
+            "少なくとも一度、別機器/別共有への全体復元とファイル単位復元を実施し、復元手順書と所要時間を記録する。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -5059,7 +5114,14 @@
         "テストデータに通常ACL、明示的拒否、継承無効、異なる所有者、SACL監査ACE、ADS、拡張属性を含める。",
         "Robocopy /COPYALLは本番一括適用前に/Lで計画確認し、小規模検証後に読取/書込/削除/名前変更を確認する。",
         "HBS 3では宛先共有フォルダー権限を事前設定し、ACL複製オプション、転送方式、同一ドメイン/ユーザーID条件を記録する。",
-        "結果台帳ではファイル内容、DACL、所有者SID、SACL、共有フォルダー権限、拡張属性、ADSを別々に合否判定する。"
+        "結果台帳ではファイル内容、DACL、所有者SID、SACL、共有フォルダー権限、拡張属性、ADSを別々に合否判定する。",
+        "復元試験は本番共有へ直接戻さず、別の検証共有または別NAS上の隔離先へ行う。",
+        "復元前にバックアップバージョン、Skip deleted data、競合ポリシー、復元先を二人目確認相当のチェックリストで照合する。",
+        "復元後にファイル数・サイズ・SHA-256を照合し、アプリケーションで実際に開けることを確認する。",
+        "ACL試験はOwner SID、DACL ACE/継承、SACL ACE、共有フォルダー権限、ADS、拡張属性を別項目で比較し、ユーザー別に読み書き/削除/名前変更を試す。",
+        "Content Checkを有効にしたうえで定期チェックを計画し、実行時間・負荷・失敗結果・修復対象世代を記録する。",
+        "Simple/Smart Versioningの保持ルールを文書化し、容量不足時に必要な世代が削除されないか試算・テストする。",
+        "少なくとも一度、別機器/別共有への全体復元とファイル単位復元を実施し、復元手順書と所要時間を記録する。"
       ]
     }
   ],
