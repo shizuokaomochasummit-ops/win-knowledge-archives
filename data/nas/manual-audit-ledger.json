@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 66,
+  "ledgerVersion": 67,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -12790,6 +12790,114 @@
             "https://kb.synology.com/en-ca/DSM/tutorial/What_to_do_when_system_partition_failed"
           ],
           "findings": 3,
+          "corrections": 2,
+          "unresolvedIssues": 3,
+          "recommendations": 4
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-RAID-GROUP-ERROR---POOL-INACTIVE-20261229",
+      "manufacturer": "QNAP",
+      "product": "QTS 6.1.x Storage & Snapshots / RAID",
+      "modelScope": "QNAP QTS 6.1.x（QTS 6.1.x公式ガイドで確認した状態・操作。QuTS heroおよび他のQTS版へ無条件に一般化しない）",
+      "code": "RAID Group Error / Pool Inactive",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "verified_by_official_document",
+      "registrationStatus": "正式登録候補",
+      "sourceUrls": [
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-an-error-status-7E19C750.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/storage-pool-status-4469DFB5.html"
+      ],
+      "findings": [
+        "QTS 6.1.x公式ガイドでは、複数ディスクがRAID Groupから取り外し/切断されるとGroupはError、利用中のVolume/Storage PoolはInactiveとなり、対象Volume/LUNのデータへアクセスできなくなる。",
+        "公式ガイドはRecover RAIDを偶発的なディスク取り外しまたはSATAコネクター障害時の回復機能として説明している。",
+        "Recover RAIDはディスクが一時的に切断され再接続された場合に限られ、ドライブ故障時には役立たない。",
+        "再接続時は各ディスクを元のドライブベイへ戻すことが公式に明記されている。",
+        "QTS 6.1.x公式ガイドの操作はInactiveのPool/Static Volumeを選択し、ErrorのRAID GroupからManage > Recover RAIDを実行する手順。"
+      ],
+      "corrections": [
+        "元の下書きに含まれていたRAID Group Degradedを別レコードへ分離した。",
+        "Recover RAIDは一時切断向けで、ドライブ故障に適用できない制限を強調した。",
+        "QTS 6.1.x公式ガイドの対象に限定し、QuTS heroや全QTS版へ一般化しない。"
+      ],
+      "unresolvedIssues": [
+        "QTS 6.1.xを対象とした文書監査であり、QTS 5.x/QuTS hero/機種別UI差異は個別確認が必要。",
+        "一時切断かドライブ故障か判定できない場合、または複数ディスクの状態が不明な場合の復旧はQNAPサポートによる個別診断が必要。",
+        "実機での再現・Recover RAID・データ整合性確認は未実施。"
+      ],
+      "recommendations": [
+        "Recover RAIDの前に各ディスクの状態と元のベイを確認する。",
+        "ディスク故障が疑われる場合はRecover RAIDを実行しない。",
+        "データアクセス不能時は、初期化・RAID再作成・ディスク順変更を避け、バックアップとサポート対応を優先する。",
+        "実機検証は未実施。QTS 6.1.x公式手順に限定して利用する。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-RAID-GROUP-ERROR---POOL-INACTIVE-116",
+          "date": "2026-12-29",
+          "auditType": "QNAP RAID Group Error / Pool Inactive QTS 6.1.x公式ガイド最終監査",
+          "result": "pass",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-an-error-status-7E19C750.html",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/storage-pool-status-4469DFB5.html"
+          ],
+          "findings": 5,
+          "corrections": 3,
+          "unresolvedIssues": 3,
+          "recommendations": 4
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-RAID-GROUP-DEGRADED-20261229",
+      "manufacturer": "QNAP",
+      "product": "QTS 6.1.x Storage & Snapshots / RAID",
+      "modelScope": "QNAP QTS 6.1.x（QTS 6.1.x公式ガイドで確認した状態・操作。QuTS heroおよび他のQTS版へ無条件に一般化しない）",
+      "code": "RAID Group Degraded",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "verified_by_official_document",
+      "registrationStatus": "正式登録候補",
+      "sourceUrls": [
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-a-degraded-status-BCD7BE1D.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/storage-pool-status-4469DFB5.html"
+      ],
+      "findings": [
+        "QTS 6.1.x公式ガイドでは、RAID Group内で1台以上のディスクが故障し、故障台数がRAID方式の許容範囲内の場合、RAID GroupとStorage PoolがDegradedとなる。",
+        "この状態では対象RAID GroupとStorage Poolのデータアクセスは継続可能と説明されている。",
+        "公式手順はDegradedのPool/Static Volumeを選択し、RAID GroupのManage > Rebuild RAID Group > Rebuildから必要台数のディスクを指定する。",
+        "QTSは故障台数に応じて選択すべきディスク数を表示する。"
+      ],
+      "corrections": [
+        "RAID Group Error / Pool Inactiveと分離し、Recover RAIDではなくRebuild RAID Groupを使う状態として独立させた。",
+        "QTS 6.1.xの公式適用範囲に限定した。"
+      ],
+      "unresolvedIssues": [
+        "故障台数がRAID方式の許容範囲を超える場合、または追加障害が発生した場合の復旧可否はこの手順の対象外。",
+        "交換用ディスクの互換性・容量要件はNASモデルとドライブ互換性リストで確認が必要。",
+        "実機での再構築・所要時間・データ整合性試験は未実施。"
+      ],
+      "recommendations": [
+        "再構築前にバックアップの状態と故障ディスクの識別を確認する。",
+        "RAID方式の許容範囲を超える故障や複数ディスク異常時は、再構築操作を進めずサポートへ相談する。",
+        "再構築中は状態を監視し、追加のディスク異常を確認する。",
+        "実機検証は未実施。QTS 6.1.x公式手順に限定して利用する。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-RAID-GROUP-DEGRADED-116",
+          "date": "2026-12-29",
+          "auditType": "QNAP RAID Group Degraded QTS 6.1.x公式ガイド最終監査",
+          "result": "pass",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/recovering-a-raid-group-with-a-degraded-status-BCD7BE1D.html",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/storage-pool-status-4469DFB5.html"
+          ],
+          "findings": 4,
           "corrections": 2,
           "unresolvedIssues": 3,
           "recommendations": 4
