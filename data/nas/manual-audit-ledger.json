@@ -4588,7 +4588,13 @@
         "https://docs.rsyslog.com/doc/reference/parameters/omfile-file.html",
         "https://man.openbsd.org/scp",
         "https://www.freedesktop.org/software/systemd/man/254/systemd.timer.html",
-        "https://github.com/restic/restic/blob/master/doc/man/restic-check.1"
+        "https://github.com/restic/restic/blob/master/doc/man/restic-check.1",
+        "https://www.cyberpower.com/EU/EN/product/sku/rmcard205",
+        "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_RMCARD400%20v104.pdf",
+        "https://download.se.com/files?p_Doc_Ref=SPD_CCON-AYCEFJ_EN",
+        "https://ckm-content.se.com/ckmContent/sfc/servlet.shepherd/document/download/069Kj00000RlngPIAR",
+        "https://www.se.com/us/en/faqs/FA156131/",
+        "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/network-management-card-g2/eaton-network-management-card-g2-user-guide-en-us.pdf"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4837,7 +4843,19 @@
         "systemd timerのPersistent=trueはOnCalendar型タイマーが停止中に実行予定を逃した場合、復帰時に少なくとも1回サービスを起動する。停止中に複数回分を全て再実行する仕組みではない。",
         "resticは暗号化リポジトリへ複数世代のバックアップを保存でき、restic check --read-dataで実データの読出し検証ができる。バックアップ検証と別途の実リストア試験は異なる目的として実施する。",
         "推奨構成は、QNAP/UPS管理カードからTCP SyslogをNAS外のLinux rsyslogへ送信し、送信元IP別のローカルファイルへ保存、別のディスクキュー付き転送先またはバックアップ先へ複製し、restic等で世代管理する方式。",
-        "Syslog受信側のディスクキューは、送信元から受信する前にネットワーク上で失われたUDP/TCPデータを復元できない。送信元に再送キューがない場合、送信元・ネットワーク・受信側それぞれの欠落検知と定期ログ照合が必要。"
+        "Syslog受信側のディスクキューは、送信元から受信する前にネットワーク上で失われたUDP/TCPデータを復元できない。送信元に再送キューがない場合、送信元・ネットワーク・受信側それぞれの欠落検知と定期ログ照合が必要。",
+        "CyberPower RMCARD205公式仕様はSyslog対応とイベント通知（メール・SNMP trap・Syslog・SMS）を明記する。Syslog設定画面のマニュアルでは送信先IP・UDPポート・Facility・Severity・テストメッセージが示され、当該マニュアル記載のSyslog送信はUDP方式である。",
+        "CyberPower RMCARD205/305の製品ページはSNMPv1/v3、TLS、Syslogを列挙するが、これらの列挙だけではSyslog over TLS対応を意味しない。Syslog設定マニュアルではUDPポート指定が確認でき、TCP/TLSのSyslog送信は未確認。",
+        "CyberPower RMCARD400の公式仕様はSyslog・SNMP trap等を列挙する。今回確認できたSyslog設定マニュアルはRMCARD400用でUDPポートを明記しており、同マニュアル範囲でTCP/TLS送信は確認できない。",
+        "APC NMC3（AP9640/AP9641/AP9643）の公式ガイドはSyslog通知をサポートし、Syslogサーバーは最大4台。サーバーごとにUDP/TCPを選択できる旧来設定説明がある。",
+        "APC NMC3のファームウェアv2.4資料はSyslogをRFC5424準拠に更新し、RFC5425に定義されたTLSによるセキュア送信に対応したと記載する。対応はカード型番・UPSファミリー・ファームウェア条件を確認する必要がある。",
+        "APC NMC3はEvent LogとData Logを持ち、イベント通知方法としてSyslog・メール・SNMP trapを提供する。ログファイルの取得方法としてEvent/Data/config/debug等のダウンロードが公式FAQに記載される。",
+        "Eaton Network-M2公式ガイドはSyslogサーバーを最大2台設定できるとし、UDP/TCPを選択可能。TCPではOctet CountingまたはNon-transparent framingを選べる。",
+        "Eaton Network-M2のガイドにはSyslogサーバー証明書・TLS関連の設定項目が存在する版がある。少なくともガイド記載版ではSSL/TLS設定と証明書検証が可能であり、ファームウェア版と画面の差異を実機で確認する。",
+        "Eaton Network-M2のファームウェア情報では、デバイスアラームをSyslog送信できるようになった版がある。古いファームウェアではUPSアラーム以外のNetwork Moduleアラーム送信範囲が異なる可能性がある。",
+        "3社のSyslog設定・通知対応は同一ではない。CyberPowerの確認マニュアルはUDP、APC NMC3はUDP/TCPおよび条件付きTLS、Eaton Network-M2はUDP/TCPおよびガイド版によりTLS設定が確認できる。",
+        "管理カードがUPS本体の通信スロットから給電される構成では、NASが停止してもUPSとカードが稼働している間はカード側の監視・通知が動作し得る。ただしネットワークスイッチ、ルーター、メール/Syslog受信先まで電源保護されていることが必要で、全経路の動作保証は別途試験が必要。",
+        "SyslogのTest Messageや送信設定は、通常イベントの完全転送、受信側保存、通信断後の再送を保証しない。送信元・受信先のログを突合し、停電・LAN断・受信サーバー停止を分けて試験する必要がある。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -4958,7 +4976,11 @@
         "queue.saveOnShutdownは通常の停止処理時の保存に関係する設定であり、突然の電源断・ストレージ障害時の完全な永続性を保証しない。checkpointIntervalとsyncQueueFilesにも性能/耐久性のトレードオフがある。",
         "copytruncateはログ複製とtruncateの間に書込みがあると欠落し得る。rsyslogはHUPでファイルを再オープンできるため、create+postrotate HUP方式を優先する。",
         "systemd Persistent=trueは停止中に逃したOnCalendar実行を復帰後に一度補う機能であり、停止期間中の全スケジュールを再実行する機能ではない。",
-        "restic check --read-dataはバックアップリポジトリ内データの読出し検証であり、実際のファイル復元が業務要件を満たすことの証明ではない。定期的な隔離先へのrestore試験が必要。"
+        "restic check --read-dataはバックアップリポジトリ内データの読出し検証であり、実際のファイル復元が業務要件を満たすことの証明ではない。定期的な隔離先へのrestore試験が必要。",
+        "CyberPower製品ページにTLSという語があることを根拠に、Syslog over TLS対応と断定しない。TLSはWeb/SMTP/SSH等の他プロトコルに使われる可能性があり、Syslog個別設定で確認する。",
+        "APC NMC3のTLS対応を全NMC世代・全ファームウェアへ一般化しない。v2.4以降の該当UPSファミリー向けリリース情報とカード互換性を条件として記録する。",
+        "Eaton Network-M2のUDP/TCP対応とTLS設定は、同一のファームウェア・マニュアル版で実機確認する。古い版の仕様を新しいカードへ無条件に適用しない。",
+        "3社ともSyslog対応だけでは送信保証・再送保証・受信側永続化保証を意味しない。保証のない機能は未確認のまま保持する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5135,7 +5157,16 @@
         "restic check --read-dataの頻度、全データ検証の所要時間、隔離復元試験の頻度はログ量と保存容量に合わせた運用設計が必要。",
         "Syslog受信ログの時刻同期、UTC/JST、NTP逸脱、時計巻き戻り、同一秒の複数イベント順序、イベントID/メッセージIDを使った重複・欠落判定の具体的スキーマが未確定。",
         "Syslogはイベントを送る方式で、UPS管理カードが送信を止めたこと自体を受信側が自動で検知できるとは限らない。定期heartbeatまたはSNMP pollingと最終受信時刻監視の実装可否が未確認。",
-        "Syslog TCP受信の成功応答とファイルへの永続書込み完了が同一ではない。rsyslog/OS/ストレージのsync条件、停電時のデータ保持を含むend-to-end保証は未確認。"
+        "Syslog TCP受信の成功応答とファイルへの永続書込み完了が同一ではない。rsyslog/OS/ストレージのsync条件、停電時のデータ保持を含むend-to-end保証は未確認。",
+        "CyberPower RMCARD205/305/400の型番別ファームウェアでSyslog TCP/TLSが実装されているか、UDP以外の送信方法があるか。",
+        "CyberPower RMCARDのSyslogイベント対象範囲、Severity別フィルター、送信先数、ログ形式（RFC3164/RFC5424）を全型番で確認する。",
+        "APC NMC3のSyslog TLS対応開始ファームウェア、対応UPSファミリー、TLSバージョン・証明書検証・相互認証条件。",
+        "APC NMC3でTCP/TLS通信断後の再接続・バッファリング・再送・重複排除が行われるか。",
+        "Eaton Network-M2のTLS設定が利用可能な正確なファームウェア範囲、TLSバージョン、証明書検証条件。",
+        "Eaton Network-M2のSyslog送信対象イベントとUPSアラーム／Network Moduleアラームの区別、重大度フィルターの範囲。",
+        "3社の管理カードがNAS停止後も動作する際、UPSバッテリー枯渇までの実動作時間とネットワーク機器の給電条件。",
+        "Syslog送信先停止・ネットワーク断・DNS障害・時刻同期失敗の各ケースで、カード内キュー、再送、ログ欠落通知が存在するか。",
+        "各メーカーの現行後継カード（CyberPower現行カード、APC NMC世代、Eaton Network-M3）との機能差および既存UPS互換性。"
       ],
       "auditHistory": [
         {
@@ -6499,6 +6530,30 @@
             "ローテーションはrsyslogのHUP再オープンを使う通常のrename/create方式を優先し、copytruncateは監査ログで避ける。ローテーション後に新旧ファイルの件数/サイズを検証する。",
             "定期取得ジョブはsystemd timer OnCalendarとPersistent=trueを使えるが、復帰時のcatch-upは逃した全回数ではなく一度の起動である。ジョブ実行履歴、終了コード、取得件数、最終成功時刻を記録する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SYSLOG-PROTOCOL-MATRIX-29",
+          "date": "2026-12-29",
+          "auditType": "メーカー管理カードのSyslog通信方式・転送対象・TLS対応の型番別照合",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.cyberpower.com/EU/EN/product/sku/rmcard205",
+            "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_RMCARD400%20v104.pdf",
+            "https://download.se.com/files?p_Doc_Ref=SPD_CCON-AYCEFJ_EN",
+            "https://ckm-content.se.com/ckmContent/sfc/servlet.shepherd/document/download/069Kj00000RlngPIAR",
+            "https://www.se.com/us/en/faqs/FA156131/",
+            "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-gigabit-network-card/eaton-network-m2-user-guide.pdf",
+            "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/network-management-card-g2/eaton-network-management-card-g2-user-guide-en-us.pdf"
+          ],
+          "findings": 12,
+          "corrections": 4,
+          "unresolvedIssues": 9,
+          "recommendations": [
+            "QNAPとUPS管理カードの送信設定は型番・ファームウェア別に管理し、UDP/TCP/TLSを推測で補完しない。",
+            "受信サーバー側は対応可能ならTLSを優先し、送信元がUDPのみの場合は専用VLAN等でネットワーク範囲を限定する。",
+            "UPS管理カード、スイッチ、ルーター、受信サーバーの電源系統を分離して停電時の通知経路を実地試験する。",
+            "Test Messageに加え、商用電源断・UPSバッテリー運転・NAS停止・LAN断・受信先停止・復旧後のログ突合を試験する。"
+          ]
         }
       ],
       "recommendations": [
@@ -6542,7 +6597,11 @@
         "ローテーションはrsyslogのHUP再オープンを使う通常のrename/create方式を優先し、copytruncateは監査ログで避ける。ローテーション後に新旧ファイルの件数/サイズを検証する。",
         "定期取得ジョブはsystemd timer OnCalendarとPersistent=trueを使えるが、復帰時のcatch-upは逃した全回数ではなく一度の起動である。ジョブ実行履歴、終了コード、取得件数、最終成功時刻を記録する。",
         "restic等で暗号化世代バックアップを別媒体/別ホストへ保存し、定期的にcheck --read-dataと隔離先restore試験を実施する。バックアップ先を受信サーバーの単一ディスクに閉じない。",
-        "欠落検知には受信ログの最終受信時刻だけでなく、定期heartbeat、送信元のイベント件数/ログ件数、SNMP監視、定期エクスポートとの照合を組み合わせる。"
+        "欠落検知には受信ログの最終受信時刻だけでなく、定期heartbeat、送信元のイベント件数/ログ件数、SNMP監視、定期エクスポートとの照合を組み合わせる。",
+        "QNAPとUPS管理カードの送信設定は型番・ファームウェア別に管理し、UDP/TCP/TLSを推測で補完しない。",
+        "受信サーバー側は対応可能ならTLSを優先し、送信元がUDPのみの場合は専用VLAN等でネットワーク範囲を限定する。",
+        "UPS管理カード、スイッチ、ルーター、受信サーバーの電源系統を分離して停電時の通知経路を実地試験する。",
+        "Test Messageに加え、商用電源断・UPSバッテリー運転・NAS停止・LAN断・受信先停止・復旧後のログ突合を試験する。"
       ]
     }
   ]
