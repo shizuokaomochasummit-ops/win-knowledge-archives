@@ -1822,11 +1822,15 @@ jobs:
               and not is_non_issue_support_draft(item)
               and not is_generic_faq_draft(item)
           ]
-          # 既存のWindows障害情報下書きは保持するが、新規自動収集はStop Code/Event IDに限定する。
+          # 2026-12-29時点で存在した対象外下書きだけを維持する固定基準。
+          # 古い待機中ワークフローが後から別種の下書きを追加しても、次回実行で再除外できる。
+          scope_baseline_path = Path("data/windows/legacy-out-of-scope-draft-ids.json")
+          if not scope_baseline_path.exists():
+              raise SystemExit("対象外下書きの固定基準ファイルがありません。安全のため下書き更新を中止します。")
+          scope_baseline = json.loads(scope_baseline_path.read_text(encoding="utf-8"))
           previous_draft_ids = {
-              clean(item.get("id", ""))
-              for item in previous_drafts
-              if clean(item.get("id", ""))
+              str(item_id) for item_id in scope_baseline.get("ids", [])
+              if str(item_id).strip()
           }
           drafts = [
               item for item in drafts
