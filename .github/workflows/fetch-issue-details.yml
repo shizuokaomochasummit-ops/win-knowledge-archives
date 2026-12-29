@@ -766,12 +766,6 @@ jobs:
 
           candidates = sorted(candidates, key=candidate_priority)
 
-          # NAS公式障害情報がWindows候補に押し出されないよう、1回の取得枠に8件を確保する。
-          nas_candidates = [x for x in candidates if x.get("deviceCategory") == "nas"]
-          candidates = [x for x in candidates if x.get("deviceCategory") != "nas"]
-          NAS_BATCH_SIZE = 8
-          WINDOWS_PAGE_LIMIT = MAX_PAGES - min(NAS_BATCH_SIZE, len(nas_candidates))
-
           # Win32公式コード表は同一ドメインに集中しているため、
           # 通常のドメイン均等化より先に全範囲を選び、取りこぼしを防ぐ。
           win32_catalog_candidates = [
@@ -834,21 +828,18 @@ jobs:
                   and (item.get("url") or "").strip() not in event_urls
               )
           ]
-          selected = win32_catalog_candidates[:WINDOWS_PAGE_LIMIT]
-          if len(selected) < WINDOWS_PAGE_LIMIT:
-              selected.extend(recovery_candidates[:WINDOWS_PAGE_LIMIT - len(selected)])
-          if len(selected) < WINDOWS_PAGE_LIMIT:
-              selected.extend(event_candidates[:WINDOWS_PAGE_LIMIT - len(selected)])
-          if len(selected) < WINDOWS_PAGE_LIMIT:
+          selected = win32_catalog_candidates[:MAX_PAGES]
+          if len(selected) < MAX_PAGES:
+              selected.extend(recovery_candidates[:MAX_PAGES - len(selected)])
+          if len(selected) < MAX_PAGES:
+              selected.extend(event_candidates[:MAX_PAGES - len(selected)])
+          if len(selected) < MAX_PAGES:
               selected.extend(
                   select_balanced(
                       other_candidates,
-                      WINDOWS_PAGE_LIMIT - len(selected)
+                      MAX_PAGES - len(selected)
                   )
               )
-          # Windows優先枠を確保した後、NAS公式候補を最大8件追加する。
-          nas_selected = select_balanced(nas_candidates, min(NAS_BATCH_SIZE, MAX_PAGES - len(selected)))
-          selected.extend(nas_selected)
           # 優先枠間で同じURLが重複した場合は最初の1件だけ残す。
           selected = list({
               (item.get("url") or "").strip(): item
@@ -896,9 +887,6 @@ jobs:
                   ),
                   "manufacturer": manufacturer,
                   "deviceCategory": item.get("deviceCategory", ""),
-                  "candidateCategory": item.get("candidateCategory", ""),
-                  "discoveryReason": item.get("discoveryReason", ""),
-                  "matchedSignals": item.get("matchedSignals", []),
                   "reliability": "unassessed",
                   "verificationStatus": "unverified",
                   "sections": [],
@@ -1009,10 +997,6 @@ jobs:
                                   urlparse(link["url"]).hostname or ""
                               ),
                               "manufacturer": manufacturer,
-                              "deviceCategory": item.get("deviceCategory", ""),
-                              "candidateCategory": item.get("candidateCategory", ""),
-                              "discoveryReason": item.get("discoveryReason", ""),
-                              "matchedSignals": item.get("matchedSignals", []),
                               "parentUrl": final_url,
                               "linkText": link["text"]
                           })
@@ -1087,10 +1071,6 @@ jobs:
                   "sourceType": item["sourceType"],
                   "sourceDomain": item["sourceDomain"],
                   "manufacturer": item["manufacturer"],
-                  "deviceCategory": item.get("deviceCategory", ""),
-                  "candidateCategory": item.get("candidateCategory", ""),
-                  "discoveryReason": item.get("discoveryReason", ""),
-                  "matchedSignals": item.get("matchedSignals", []),
                   "parentUrl": item["parentUrl"],
                   "linkText": item["linkText"],
                   "reliability": "unassessed",
