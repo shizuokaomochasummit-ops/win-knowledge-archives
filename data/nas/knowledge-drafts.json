@@ -656,18 +656,19 @@
     {
       "id": "NAS-RESEARCH-20261228-QNAP-003",
       "type": "nas_issue",
-      "title": "QNAP HBS 3：Backup Jobの削除保持とRemove additional files",
-      "code": "Backup Job / Remove additional files",
+      "title": "QNAP HBS 3：Backup Jobの削除ポリシーと保持期間",
+      "code": "Backup Job / Remove deleted data / Deleted file retention / Remove additional files",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "HBS 3の通常Backup Jobは、ソース側で削除されたファイルも宛先に保持するのが既定。Backup JobのRules > Policies > Advanced settingsでRemove additional files in destination folderを有効にすると、次回実行時にソースに存在しない宛先ファイルが削除される。リアルタイムジョブでは同オプションが有効かつ変更不可となる場合があり、ソース削除が宛先へ伝播する。",
-      "cause": "Backup Jobの保持動作とRemove additional files設定の違い、またはリアルタイム実行方式による削除伝播。",
-      "solution": "ジョブの種類・スケジュール・Remove additional filesの状態を確認する。宛先の余分なファイル削除を有効にする前に削除対象を確認し、別系統のバックアップを確保する。ソース削除後に宛先保持が必要ならリアルタイムジョブを避け、設定を確認する。",
+      "description": "HBS 3.21.xのBackup Jobには、削除済みデータを宛先から削除するRemove deleted data from the destination、Deleted file retention (days)、宛先フォルダーのソース外データを削除するRemove additional files in destination folderがある。これらは別のポリシーであり、バックアップ保持とミラー動作の違いを理解して設定する必要がある。通常のBackup Jobは既定で宛先バックアップを保持する。なお、これらのBackup Job削除ポリシーで削除した宛先データがNetwork Recycle Binへ入るかは確認できていない。",
+      "cause": "Backup Jobの削除ポリシー・保持日数・宛先余分ファイル削除の混同。削除データの保持期間を短く設定すると、復元可能な期間が短くなる。",
+      "solution": "Backup JobのPoliciesでRemove deleted data from the destination、Deleted file retention (days)、Remove additional files in destination folderを個別に確認する。設定変更前にバックアップ世代、保持期間、宛先データを確認し、必要な復元ポイントが残るようにする。",
       "steps": [
-        "HBS 3のBackup & Restoreで対象Backup Jobを開く。",
-        "Rules > Policies > Advanced settingsのRemove additional files in destination folderを確認する。",
-        "リアルタイムジョブの場合は同設定が有効・グレーアウトとなる可能性を確認する。",
-        "設定変更前に宛先の既存データと別バックアップを保全する。"
+        "HBS 3 > Backup & Restoreで対象Backup Jobを編集する。",
+        "Rules > PoliciesでRemove deleted data from the destinationの状態を確認する。",
+        "Deleted file retention (days)の値を確認し、必要な復元期間と照合する。",
+        "Remove additional files in destination folderは別設定として確認し、ソースにない宛先データが削除される影響を評価する。",
+        "設定変更前に別媒体・別NAS等の独立バックアップと復元可能性を確認する。"
       ],
       "status": "未確認",
       "resolution": "",
@@ -677,15 +678,16 @@
       "manufacturer": "QNAP",
       "sourceType": "manufacturer_official",
       "sourceLabel": "メーカー公式（Microsoft含む）",
-      "sourceUrl": "https://www.qnap.com/en-uk/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
+      "sourceUrl": "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
       "sourceUrls": [
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
         "https://www.qnap.com/en-uk/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
-        "https://www.qnap.com/da-dk/how-to/faq/article/why-i-cant-disableremove-additional-files-in-destination-folder-on-hbs3-for-real-time-jobs"
+        "https://www.qnap.com/en-us/how-to/faq/article/why-i-cant-disableremove-additional-files-in-destination-folder-on-hbs3-for-real-time-jobs"
       ],
       "reliability": "official_source_checked",
-      "verificationStatus": "verified",
-      "reviewStatus": "確認済み（機能仕様）",
-      "manualAuditStatus": "手動監査済み・合格",
+      "verificationStatus": "unverified",
+      "reviewStatus": "要追加確認",
+      "manualAuditStatus": "手動監査済み・要追加確認",
       "matchedKeywords": [
         "NAS",
         "調査済み",
@@ -695,8 +697,7 @@
       "candidateCategory": "nas",
       "category": "nas",
       "modelScope": [
-        "QNAP NAS / HBS 3 Backup Job",
-        "HBS 3 real-time jobs: FAQ applies NAS series with firmware 4.4.1 or later; confirm current firmware/UI"
+        "QNAP HBS 3.21.x Backup Job; policy options and exact UI vary by HBS version and destination type"
       ],
       "statusClass": "diagnostic_state",
       "statusClassLabel": "状態・診断候補",
@@ -708,22 +709,23 @@
       "executionEnvironment": [],
       "serverRole": [],
       "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
-      "auditResult": "pass",
+      "auditResult": "needs_more_evidence",
       "auditFindings": [
-        "QNAP公式FAQ（2023-12-07更新）は通常Backup Jobではソース削除後も宛先コピーを保持するのが既定と説明。",
-        "Remove additional files in destination folderを有効にすると、次回実行時にソースに存在しない宛先ファイルが削除される。",
-        "QNAP公式FAQ（2022-03-30更新）はリアルタイムジョブで同設定が有効かつグレーアウトし、ソース側削除を宛先へ反映すると説明。適用範囲は全NASシリーズ・Firmware 4.4.1以上と記載。",
-        "QNAP公式FAQ（2023-12-07更新）はBackup Jobの既定動作では宛先のバックアップファイルを削除せず、Remove additional files in destination folderを有効にすると次回実行時にソースに存在しない宛先ファイルを削除すると説明。",
-        "今回確認できた公式資料では、Backup JobのRemove additional filesによる宛先削除がNetwork Recycle Binへ移動するか、完全削除されるかは明記されていない。"
+        "HBS 3.21.x公式ヘルプのBackup Job設定にはRemove deleted data from the destination、Deleted file retention (days)、Remove additional files in destination folderが別々のポリシーとして記載。",
+        "Remove deleted data from the destinationはソースで削除・除去されたデータを宛先から削除する設定。",
+        "Deleted file retention (days)は宛先に保持された削除データを指定日数後に削除する設定。",
+        "Remove additional files in destination folderはソースフォルダーに存在しない宛先データを削除し、ソース側の変更を宛先にミラーする設定。",
+        "QNAP公式FAQ（2023-12-07更新）はBackup Jobの既定動作では宛先バックアップを削除せず、Remove additional filesを有効にすると次回実行時にソースにない宛先ファイルを削除すると説明。",
+        "今回確認した資料では、Backup Jobの各削除ポリシーで削除された宛先データがNetwork Recycle Binへ移動するか、完全削除されるかは明記されていない。"
       ],
       "auditCorrections": [
-        "Sync JobのMirror/Copy/Moveを本レコードから分離し、Backup Jobの設定だけを扱う。",
-        "リアルタイムジョブのFAQは更新日が古いため、Firmware 4.4.1以上という明記範囲を保持し、現行全バージョンへ無条件に一般化しない。",
-        "Backup Jobの削除動作とNAS間Sync Jobのごみ箱移動は別条件として保持。"
+        "旧下書きではBackup JobのRemove additional filesのみを扱っていたが、HBS 3.21.x公式ヘルプで削除ポリシーが複数あることを確認したため再整理。",
+        "Sync Jobで確認されたNetwork Recycle Bin移動の挙動をBackup Jobへ一般化しない。"
       ],
       "unresolvedIssues": [
-        "現行HBS 3最新版での画面名称・設定配置の差分は、対象NAS/Firmwareで追加確認が必要。",
-        "Backup JobのRemove additional filesで削除された宛先ファイルがNetwork Recycle Binへ入るか、完全削除されるかは公式根拠未確認。Sync Jobの仕様を流用しない。"
+        "Remove deleted data from the destinationとDeleted file retentionの適用条件・宛先種別別の差異を追加確認する。",
+        "Backup Job削除ポリシーで削除された宛先ファイルがNetwork Recycle Binに入るかは公式資料未確認。",
+        "HBS 3.21.x以降の現行UIと旧版のポリシー名・動作差を確認する。"
       ],
       "auditedAt": "2026-12-29"
     },
@@ -969,7 +971,8 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/recycle-bin-management-FB1ADB5C.html",
         "https://www.qnap.com/ja-jp/how-to/faq/article/why-doesnt-free-space-increase-after-deleting-files",
         "https://docs.qnap.com/operating-system/quts-hero/5.2.x/en-us/recycle-bin-management-FB1ADB5C.html",
-        "https://docs.qnap.com/operating-system/quts-hero/5.1.x/quts-hero5.1.x-ug-en-us.pdf"
+        "https://docs.qnap.com/operating-system/quts-hero/5.1.x/quts-hero5.1.x-ug-en-us.pdf",
+        "https://www.qnap.com/en-me/how-to/faq/article/how-to-set-network-recycle-bin-to-clear-automatically"
       ],
       "reliability": "official_source_checked",
       "verificationStatus": "unverified",
@@ -1010,11 +1013,13 @@
         "QNAP公式FAQはごみ箱に残るファイルが容量を消費し、Emptyまたは自動クリーンアップ後に容量が戻ると説明。",
         "QuTS hero 5.1.x/5.2.x公式資料にも、Recycle BinがFile Station・FTP・Sambaクライアント経由の削除ファイルを保持し、保持期間の既定値が180日と記載。",
         "QTS 5.2.x公式ガイドではRecycle Binの保持期間は既定180日で、Daily check timeに保持期間を照合する。",
-        "QTS 5.2.x公式ガイドではRecycle Bin全体をEmptyにすると中の全ファイルが削除される。"
+        "QTS 5.2.x公式ガイドではRecycle Bin全体をEmptyにすると中の全ファイルが削除される。",
+        "QNAP公式FAQ（2022-06-24更新）はNetwork Recycle BinのFile retention time (days)を設定し、例として30日・60日・90日を挙げ、期限を過ぎた古い削除データを自動整理する方法を説明。"
       ],
       "auditCorrections": [
         "HBS 3 Sync Jobの宛先削除はNetwork Recycle Binへ残る可能性があるが、通常削除・復元の一般説明から分離しQNAP-006に独立。",
-        "旧QTS 4.2.xの削除経路を現行QTS 5.2.xへ流用せず、5.2.x公式ユーザーガイドを採用。"
+        "旧QTS 4.2.xの削除経路を現行QTS 5.2.xへ流用せず、5.2.x公式ユーザーガイドを採用。",
+        "QTS 5.2.xの既定180日は標準値であり、管理者が保持日数を短縮・延長できる。自動整理は設定した保持日数とDaily check timeに依存する。"
       ],
       "unresolvedIssues": [
         "HBS 3 Backup JobのRemove additional filesがごみ箱へ送る条件は未確認。",
@@ -1104,13 +1109,15 @@
         "一般的なFile Station削除の復元方法から独立し、HBS 3 NAS間Syncの容量・件数不一致シナリオとして分離。",
         "Network Recycle Bin無効化は復元保護を失う操作なので、単なる容量対策として無条件に推奨しない。",
         "ソース側Recycle BinのHBS除外設定と、宛先Sync削除後のRecycle Bin移動を混同しない。",
-        "HBS 3のExclude system-generated temp filesによるソースごみ箱除外と、宛先ごみ箱への削除データ保持を別々に説明。"
+        "HBS 3のExclude system-generated temp filesによるソースごみ箱除外と、宛先ごみ箱への削除データ保持を別々に説明。",
+        "HBS 3.21.x Backup Jobには独立した削除ポリシーとDeleted file retentionが存在するため、Sync JobとBackup Jobを別々の監査対象として扱う。"
       ],
       "unresolvedIssues": [
         "QNAP公式FAQの具体的なHBS 3/QTS/QuTS heroバージョン適用範囲が明記されていないため、全バージョンへ一般化しない。",
         "Backup JobのRemove additional filesによる削除が同じくごみ箱へ移動するかは別途確認が必要。",
         "QNAP-006のFAQはHBS 3とNAS間Sync Jobの具体的バージョンを明記していない。対象OS・HBS 3版で差異がないか追加確認する。",
-        "QNAP公式資料で確認できたRecycle Bin移動はNAS間Sync Jobのシナリオ。Backup JobのRemove additional filesへ一般化しない。"
+        "QNAP公式資料で確認できたRecycle Bin移動はNAS間Sync Jobのシナリオ。Backup JobのRemove additional filesへ一般化しない。",
+        "HBS 3.21.xのBackup JobにあるRemove deleted data from the destination / Deleted file retentionがNetwork Recycle Binとどう連携するかを確認する。"
       ],
       "auditedAt": "2026-12-29"
     }
