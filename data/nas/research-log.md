@@ -2492,3 +2492,13 @@
 - Windows用とNAS用は状態・候補・レポートファイルを分離。
 - すべての書き込みワークフローは既存の共有concurrency groupを使用し、同時更新を避ける。
 - 有料API・外部有料検索サービスは使用しない。既存の無料Bing RSS／DuckDuckGo検索と公式サイト取得を使用。
+
+
+## NAS定時再調査ワークフロー検証 #140（2026-12-29）
+
+- NAS専用 `.github/workflows/reinvestigate-nas-knowledge.yml` がGitHub Actions上で `active` として登録されたことを確認。
+- JST 06:30／17:30のスケジュール、30件/回、未確認優先、未解決URL優先、公式ドメイン別の代替URL検索、正式データ自動上書き禁止を設定。
+- Windows側の新規候補収集はJST 09:17／21:17へ変更。Windows既存ナレッジ再調査は従来どおりJST 06:00／17:00。
+- GitHub検証ワークフローにWindows/NAS再調査スクリプトの構文検査を追加し、両スクリプトのPython構文検査・NASデータ検査・JavaScript/PWA検査が成功。
+- 共有concurrency groupにより、Windows/NASの書き込みジョブは直列化。今回の保存時点ではNAS専用定期ジョブの初回実行はまだ未到来のため、実データ30件の再調査結果は初回スケジュール実行後に確認する。
+- 注意：新規NAS候補の発見・取得は既存Windows用Discoveryから分離されている。既存770件の再調査経路は追加済み。NAS新規候補を自動で下書き化する独立パイプラインは次工程。
