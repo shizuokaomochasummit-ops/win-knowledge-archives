@@ -4606,7 +4606,12 @@
         "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_SM_PPP_en_v11.pdf",
         "https://www.qnap.com/en-us/how-to/faq/article/which-uninterruptible-power-supply-ups-events-are-handled-by-a-qnap-nas-running-on-qts-or-quts-hero-operating-systems",
         "https://www.qnap.com/en/how-to/faq/article/how-do-i-use-a-ups-with-my-qnap-nas",
-        "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_OL5KRTHD.pdf"
+        "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_OL5KRTHD.pdf",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/power-506BFE6B.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/power-506BFE6B.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/nas-behavior-during-a-power-outage-3208A061.html",
+        "https://www.qnap.com/en/how-to/faq/article/which-uninterruptible-power-supply-ups-events-can-qts-or-quts-hero-handle",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-avoid-sudden-shutdown-from-power-outage"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4918,7 +4923,19 @@
         "QNAPの標準UPS連携だけでは、管理カードのBattery Test Failed・Replace Battery・Battery Service等を受けてNASの停止猶予を短縮する保証は確認できない。これらはUPSメーカー管理カードの独立通知として扱い、NAS停止方針は別途設計する必要がある。",
         "UPSバッテリー試験失敗後もUPSがAC給電を継続し、NASへOB/LOWBATT/OFFが送られなければ、NASは通常運転を続ける可能性がある。外部監視で失敗を検知し、交換手配と保守停止計画を発動する運用が必要。",
         "UPS管理カードがBattery Test Failedを検知しても、バッテリーが直ちに使用不能とは限らない一方、停電時の保持時間が保証されない。交換判断はメーカーのアラーム指示、バッテリー年齢、自己診断、負荷試験を組み合わせる。",
-        "停電・バッテリー故障が重なるとUPSのLow Battery警告から停止までの猶予が短い。Eaton資料は約2～3分の残りランタイムでLow Battery警告が出る場合を示し、通常のNAS停止順序を実施できない可能性を指摘している。"
+        "停電・バッテリー故障が重なるとUPSのLow Battery警告から停止までの猶予が短い。Eaton資料は約2～3分の残りランタイムでLow Battery警告が出る場合を示し、通常のNAS停止順序を実施できない可能性を指摘している。",
+        "QTS 5.2 Power Recoveryは停電後のNAS電源状態をRestore previous NAS power state、Turn on NAS automatically、Keep NAS turned offから選択する。UPS出力復帰とNAS起動は別段階である。",
+        "QTS 5.2ではEuP modeを有効にするとPower Recovery、Wake-on-LAN、Power Scheduleが無効になる。自動復旧を期待するNASではEuP設定を事前確認する必要がある。",
+        "QNAPの停電動作は3段階。待機時間内に復電すればNASは稼働継続し、Auto-protection中に復電すればNASは再起動して以前の状態へ戻る。NASが完全シャットダウン済みならPhase 2で復電しても電源OFFを維持し、UPS電池枯渇後に復電した場合はPower Recovery設定に従う。",
+        "QNAPはUPS残量15%未満を検出すると、設定した待機時間に関係なく30秒後にシャットダウンまたはAuto-protectionへ移行する。15%境界はUPSの実残り時間保証ではなく、QNAP側の検知値に基づく動作条件である。",
+        "QNAP公式FAQは、Auto-protection中にサービスを停止し共有フォルダーとiSCSI LUNをアクセス不能にすること、復電時には再起動して以前の状態を再開することを説明している。",
+        "QNAP公式の2026-01-06障害予防案内は、予期しない電源断後にボリューム状態を確認し、File Systemがnot cleanの場合はStorage & SnapshotsからFile System Checkを実行するよう案内する。",
+        "Eaton Network-M2 Gen2の復電設定には、シャットダウンシーケンス完了後に強制再起動する設定と、バッテリー容量が指定閾値を超えてからUPSを自動再起動する設定がある。後者では出力再開時のバッテリー容量しきい値を設定できる。",
+        "Eaton Network-M2 Gen2はPrimary、Group 1、Group 2の出力開始順序と遅延を設定できる。ストレージ、データベース、アプリケーション等を段階起動させ、起動時の突入負荷を抑える設計が可能である。",
+        "Eatonの復電時Forced rebootは、シャットダウンシーケンス中に復電した場合にシーケンスを完了してUPS出力を再投入する用途であり、NAS側のPower Recovery設定や機種のAC復帰起動対応と組み合わせて確認する必要がある。",
+        "UPSの出力が復帰してもNASが自動起動しない場合がある。NASのPower RecoveryがKeep NAS turned off、EuPが有効、UPSの出力再投入が未実行、またはNASが電源断前に完全シャットダウンしている等、原因を分離して調べる必要がある。",
+        "予期しない電源断が発生した場合、NASの自動起動成功だけではストレージの正常性を保証しない。ボリューム状態、RAID状態、ファイルシステム状態、共有サービス、iSCSI、バックアップ先への接続を復旧チェック項目として扱う。",
+        "UPSのコンセントグループを使う場合、ネットワーク機器・NAS・サーバーの起動順序と遅延を設計する。NASが起動する前にスイッチやネットワークUPS管理経路が利用可能か確認する。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5063,7 +5080,13 @@
         "EatonのBattery replacement notificationとLow battery warning threshold、UPS Restart thresholdを一つの交換警報設定として混同しない。",
         "QNAPがOBTを通常状態として扱う仕様から、バッテリー診断失敗を自動的に検出・NAS停止するとは推定しない。",
         "CyberPowerのBattery Failure、Replace Battery、Service Batteryの意味はマニュアル記載モデルの定義として扱い、全シリーズ共通の固定アラーム定義へ拡張しない。",
-        "Communication recoveredイベントを、切断期間中の全ログ再送・通知欠落なしの証拠にしない。"
+        "Communication recoveredイベントを、切断期間中の全ログ再送・通知欠落なしの証拠にしない。",
+        "「停電復旧時はNASが自動起動する」と一律に記載しない。Power Recoveryの3設定、EuP、UPS出力再投入、停電時のNAS状態を条件として明記する。",
+        "Auto-protection中の復電と、NAS完全シャットダウン後の復電を区別する。前者は再起動・状態再開、後者はPower Recovery設定依存となる。",
+        "UPS残量15%未満での30秒動作は、UPSメーカーのLow Battery閾値や実測ランタイムと同じ意味として扱わない。",
+        "復電後のNAS起動をもって復旧完了としない。ボリューム/RAID/ファイルシステム/共有/iSCSI/バックアップの健全性確認を追加する。",
+        "EatonのForced rebootとAuto restartは異なる復電局面の設定として記録し、QNAP Power Recoveryとは別設定として扱う。",
+        "UPSの出力グループ順序は、NASの起動依存関係を確認して設定する。スイッチ・ネットワーク機器の電源をNASより後にしない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5289,7 +5312,16 @@
         "UPSがバッテリー故障状態でも商用電源が正常な間、QNAPは通常運転を継続するか。故障状態をNASへ通知するプロトコルと挙動を実機確認する。",
         "Battery Test Failed発生後の安全な運用方針（NASを即時停止するか、短縮したUPS停止タイマーを使うか、監視者が手動で停止するか）を負荷・交換時間・電源品質別に決める。",
         "UPSがLow Batteryを通知する閾値とQNAPが30秒停止へ移行する閾値の関係をメーカー・接続方式別に確認する。",
-        "UPSのバッテリー交換後に交換日・履歴・自己診断状態を正しくリセットし、外部監査ログへ交換記録を残す手順を3社の現行機種で確認する。"
+        "UPSのバッテリー交換後に交換日・履歴・自己診断状態を正しくリセットし、外部監査ログへ交換記録を残す手順を3社の現行機種で確認する。",
+        "QNAP TS-3030シリーズ等、対象NAS機種・QTS版でPower Recoveryの3設定とEuP制約が同一か、実機画面と型番別仕様を確認する。",
+        "UPSのForced reboot/Auto restartとQNAPのPower Recoveryを組み合わせた場合の各停電タイミング別動作を、Eaton/CyberPower/APCの対象機種で実機検証する。",
+        "復電直後にNASが起動した場合、RAID再同期・ボリュームチェック・ファイルシステム検査が必要となる条件と自動実行範囲を確認する。",
+        "QNAPのFile System CheckがRAID再同期中、スナップショット処理中、バックアップ/レプリケーション中に実行可能か、停止・延期条件を確認する。",
+        "UPSの出力グループを順次投入する場合、NASの起動完了検出やネットワーク機器の起動待ちをUPS単体で保証できるか確認する。",
+        "復電後にNASが起動しなかった場合の通知経路（UPS管理カード、QNAP Notification Center、外部監視）と、手動介入が必要な条件を確認する。",
+        "電源復帰後のNAS起動が成功しても、共有サービス/iSCSI/SMBアクセス/バックアップ先が正常化したことを外部監視で判定する方法を確定する。",
+        "停電復旧時にRAIDがDegraded、Rebuilding、Not Ready等となった場合の通知・自動処置・安全な復旧順序を対象QNAP機種別に確認する。",
+        "QNAPのPower Recovery設定と電源スケジュール、EuP、Wake-on-LANが競合した場合の優先順位を対象QTS版で確認する。"
       ],
       "auditHistory": [
         {
@@ -6776,6 +6808,32 @@
             "Low Battery発生時は残り時間が短い可能性を前提にし、NASの停止猶予を実測・試験する。",
             "バッテリー交換後は交換日・自己診断結果・交換部品を外部監査ログに記録する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-POWER-RESTORE-RECOVERY-34",
+          "date": "2026-12-29",
+          "auditType": "UPS復電・NAS自動起動・ストレージ正常性確認監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/power-506BFE6B.html",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/power-506BFE6B.html",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/nas-behavior-during-a-power-outage-3208A061.html",
+            "https://www.qnap.com/en/how-to/faq/article/which-uninterruptible-power-supply-ups-events-can-qts-or-quts-hero-handle",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-avoid-sudden-shutdown-from-power-outage",
+            "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-gigabit-network-card/eaton-network-m2-user-guide.pdf",
+            "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/UPS_Network_Management_Card_Network-M2_User_Guide_2-0-5.pdf"
+          ],
+          "findings": 12,
+          "corrections": 6,
+          "unresolvedIssues": 9,
+          "recommendations": [
+            "NASのPower Recoveryを意図した運用（Restore previous stateまたはTurn on automatically）に設定し、EuPが無効であることを確認する。",
+            "UPSの復電時出力再投入とバッテリー容量しきい値を設定し、スイッチ→NAS→サーバー等の起動順序・遅延を構成する。",
+            "停電時の待機時間、Auto-protection移行、完全シャットダウン、復電タイミングを分けた試験表を作成する。",
+            "復電後はNAS起動だけで完了扱いにせず、RAID・ボリューム・ファイルシステム・共有・iSCSI・バックアップの状態を監視する。",
+            "Unexpected shutdown後はボリュームがnot cleanか確認し、QNAPの案内に従ってFile System Checkを実施する。",
+            "電源復旧試験は業務停止時間を確保し、UPSとNASの双方のログ、外部監視の通知、起動順序を記録する。"
+          ]
         }
       ],
       "recommendations": [
@@ -6843,7 +6901,13 @@
         "QNAP標準UPS連携だけにバッテリー交換警告の検出を依存せず、UPS管理カードから外部監視先へ直接通知する。",
         "交換警告受信後はバッテリー年齢・試験結果・負荷・実測ランタイムを確認し、交換までの運用リスクを明示する。",
         "Low Battery発生時は残り時間が短い可能性を前提にし、NASの停止猶予を実測・試験する。",
-        "バッテリー交換後は交換日・自己診断結果・交換部品を外部監査ログに記録する。"
+        "バッテリー交換後は交換日・自己診断結果・交換部品を外部監査ログに記録する。",
+        "NASのPower Recoveryを意図した運用（Restore previous stateまたはTurn on automatically）に設定し、EuPが無効であることを確認する。",
+        "UPSの復電時出力再投入とバッテリー容量しきい値を設定し、スイッチ→NAS→サーバー等の起動順序・遅延を構成する。",
+        "停電時の待機時間、Auto-protection移行、完全シャットダウン、復電タイミングを分けた試験表を作成する。",
+        "復電後はNAS起動だけで完了扱いにせず、RAID・ボリューム・ファイルシステム・共有・iSCSI・バックアップの状態を監視する。",
+        "Unexpected shutdown後はボリュームがnot cleanか確認し、QNAPの案内に従ってFile System Checkを実施する。",
+        "電源復旧試験は業務停止時間を確保し、UPSとNASの双方のログ、外部監視の通知、起動順序を記録する。"
       ]
     }
   ]
