@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 58,
+  "ledgerVersion": 59,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -12228,6 +12228,73 @@
           "corrections": 4,
           "unresolvedIssues": 3,
           "recommendations": 5
+        }
+      ]
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-VS-VM-BACKUP-RESTORE-108",
+      "manufacturer": "QNAP",
+      "product": "Virtualization Station",
+      "modelScope": "Virtualization Station現行製品FAQ/クイックスタートとQTS 5.2スナップショット資料。旧ローカルVMバックアップ動作は現行版適用未確認",
+      "code": "QNAP-VS-VM-BACKUP-RESTORE-LOCAL-REMOTE",
+      "status": "要追加確認",
+      "manualAuditStatus": "手動監査済み・要追加確認",
+      "autoAuditStatus": "未確認",
+      "verificationStatus": "unverified",
+      "registrationStatus": "保留",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/virtualization-station-quick-start-guide",
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/virtualization-station-%E3%82%92%E4%BD%BF%E7%94%A8%E3%81%99%E3%82%8B%E3%81%AB%E3%81%AF",
+        "https://www.qnap.com/ja-jp/software/virtualization-station",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%9C%E3%83%AA%E3%83%A5%E3%83%BC%E3%83%A0%E3%82%92%E5%BE%A9%E5%85%83%E3%81%99%E3%82%8B-B3B887DD.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%82%B9%E3%83%8A%E3%83%83%E3%83%97%E3%82%B7%E3%83%A7%E3%83%83%E3%83%88-6BCA4F60.html"
+      ],
+      "findings": [
+        "Virtualization StationのVMスナップショットはVMの特定時点の状態を記録し、以前の状態へのロールバックやクローン等に利用できる。",
+        "Virtualization Stationのデータ保護プランではVMバックアップのスケジュール設定、バックアップファイルからのVM復元、プランの監視・管理が案内されている。",
+        "QNAPの旧Virtualization Stationチュートリアルでは、ローカルNASのVMバックアップはVMとして直接起動できるが、そのバックアップ自体を復旧操作で復元することはできないという動作差が記載されている。現行版での継続適用は未確認。",
+        "同旧チュートリアルでは、リモートNASとのバックアップ/復旧タスクを別タスクとして作成し、リモートNAS情報を保存できるとしている。",
+        "QNAPの現行Virtualization Station製品FAQでは、互換性のある別QNAP NASへのVMバックアップ復元とクロスデバイス災害復旧を案内している。",
+        "QTS 5.2のボリューム/LUNスナップショット復元は、復元時点以降の変更を削除し、復元処理中は対象ボリュームへのアクセスを無効にする。VMスナップショット/VMバックアップ復元とは別機能である。",
+        "QTSのファイルベースLUNでは親ボリュームのスナップショットを利用する。VMバックアップの復元とLUN/ボリュームスナップショット復元を混同しない。"
+      ],
+      "corrections": [
+        "VMスナップショット、VMバックアップ、NASボリューム/LUNスナップショットは別機能として扱う。",
+        "バックアップVMを直接起動できることと、バックアップから通常のVMとして復元できることを同義にしない。",
+        "ローカルバックアップの直接起動・復元不可という旧資料の仕様を、現行Virtualization Station全版に一般化しない。",
+        "スナップショット復元は対象ボリューム/LUNの復元時点以降の変更を失う破壊的操作であることを明示する。"
+      ],
+      "unresolvedIssues": [
+        "ローカルVMバックアップを直接起動できるが復元できないという説明は旧チュートリアル由来。現行Virtualization Station 4.xのUI・仕様で同じか追加確認が必要。",
+        "現行Virtualization Stationのバックアップ形式、世代管理、保持数上限、暗号化、整合性確認、失敗時の再開条件は今回の公式資料だけでは網羅できない。",
+        "異なるNASモデル/CPUアーキテクチャ/Virtualization Station版への移行互換性と、ゲストOSライセンス・仮想ハードウェア差は個別確認が必要。",
+        "実機でのバックアップ・復元・別NAS移行試験は未実施。"
+      ],
+      "recommendations": [
+        "VM保護ではスナップショットだけに依存せず、別NAS等へのバックアップと復元手順を用意する。",
+        "バックアッププランの実行履歴・最終成功時刻・保存先容量を定期確認する。",
+        "復元前に対象VM、復元ポイント、保存先、既存VMとの名前/IP重複、停止要否を確認する。",
+        "別NASへ復元する場合は両NASのVirtualization Station対応、CPU/メモリ/ネットワーク構成、利用可能容量を確認する。",
+        "VMスナップショット復元とQTSボリューム/LUNスナップショット復元を区別し、後者では復元時点以降の変更が消えることを確認する。",
+        "旧資料にあるローカルバックアップ直接起動の挙動は、実機版の画面・現行ヘルプで確認してから手順化する。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-VS-VM-BACKUP-RESTORE-108",
+          "date": "2026-12-29",
+          "auditType": "QNAP Virtualization Station VMバックアップ・復元・別NAS移行",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/tutorial/article/virtualization-station-quick-start-guide",
+            "https://www.qnap.com/ja-jp/how-to/tutorial/article/virtualization-station-%E3%82%92%E4%BD%BF%E7%94%A8%E3%81%99%E3%82%8B%E3%81%AB%E3%81%AF",
+            "https://www.qnap.com/ja-jp/software/virtualization-station",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%9C%E3%83%AA%E3%83%A5%E3%83%BC%E3%83%A0%E3%82%92%E5%BE%A9%E5%85%83%E3%81%99%E3%82%8B-B3B887DD.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%82%B9%E3%83%8A%E3%83%83%E3%83%97%E3%82%B7%E3%83%A7%E3%83%83%E3%83%88-6BCA4F60.html"
+          ],
+          "findings": 7,
+          "corrections": 4,
+          "unresolvedIssues": 4,
+          "recommendations": 6
         }
       ]
     }
