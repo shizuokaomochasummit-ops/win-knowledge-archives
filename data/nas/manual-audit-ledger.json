@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 7,
+  "ledgerVersion": 8,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -5322,7 +5322,16 @@
         "HBS 3の共有フォルダー権限そのものは複製対象ではなく、宛先共有フォルダーの共有権限は宛先側で別途設定する必要がある。フォルダー内のACLと共有フォルダーアクセス権を混同しない。",
         "QNAPのHBS 3 ACL複製は、送信元/送信先のQTS/QuTS heroのACL方式や共有フォルダー設定の違いによって互換性制約がある。Windows ACLと高度なフォルダー権限の優先順位や両方の有効化状態を確認する必要がある。",
         "RobocopyとHBS 3のどちらも、移行後に所有者SID、DACL、SACL、継承フラグ、ADS、拡張属性が全て元通りであることをコマンド成功だけで証明できない。移行要件ごとに元/先のセキュリティ記述子・属性を比較する必要がある。",
-        "RobocopyはWindows側のファイルコピー制御・セキュリティコピー指定が詳細であり、HBS 3はQNAP側のバックアップ/同期ジョブとしてACL・拡張属性オプションを提供する。両者の差はNASとのプロトコルや権限変換、宛先側のACL方式によって左右され、単純に一方が常に完全とは言えない。"
+        "RobocopyはWindows側のファイルコピー制御・セキュリティコピー指定が詳細であり、HBS 3はQNAP側のバックアップ/同期ジョブとしてACL・拡張属性オプションを提供する。両者の差はNASとのプロトコルや権限変換、宛先側のACL方式によって左右され、単純に一方が常に完全とは言えない。",
+        "Robocopy /COPYの既定値はDATで、データ・属性・時刻のみ。NTFS ACL(S)、所有者(O)、監査情報(U)は既定ではコピー対象外。",
+        "Robocopy /COPYALLは/COPY:DATSOU相当。ただし宛先QNAPのSMB実装、Windows ACL設定、SID解決、必要権限が対応するかは別途検証が必要。",
+        "Robocopy /COPY Xは代替データストリームをスキップする指定。ADS保持要件がある場合、指定と宛先側の保持可否を検証する。",
+        "Robocopy /DCOPY:Eはディレクトリの拡張属性を対象に含める指定であり、ファイルADSやNTFS ACLと同じ属性群ではない。",
+        "HBS 3の「Replicate ACL and extended attributes」はACLと拡張属性の複製機能。宛先側で同じACL機能を有効化し、同一ドメイン参加またはユーザー名/ユーザーID一致が必要となる条件がある。",
+        "QNAP公式FAQではHBS同期はACLを複製できるが共有フォルダー権限そのものは複製しない。宛先ルート共有権限やAdvanced Folder Permissionsは別途設定が必要となる場合がある。",
+        "QTSとQuTS hero間ではACL設定に互換性がなく、競合時はWindows ACLが優先される。同期とバックアップで対応ジョブ種別が異なり、クラウド同期ではACL移行非対応の記載がある。",
+        "Robocopy /COPYALLとHBS 3 ACL複製は同等機能ではない。HBS 3公開説明だけではWindows所有者SID・SACL監査ACE・ADSをすべて移行できると確認できない。",
+        "移行合否はファイル内容だけでなく、所有者SID、DACL ACE/継承、SACL ACE、共有フォルダー権限、拡張属性、ADSを個別に採取して比較する必要がある。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5600,7 +5609,11 @@
         "/COPYALLを指定すればQNAP側で所有者/SACLが必ず保持されるとは説明しない。宛先ACL方式・Samba対応・実行権限の検証を必須とする。",
         "HBS 3でACL複製を有効にしただけで共有フォルダー権限や全ての拡張属性が自動移行すると説明しない。共有権限は宛先で別設定し、拡張属性オプションも確認する。",
         "同名ローカルユーザーだけでSIDが同一になると扱わない。ドメインアカウントの同一性、ローカルUID/GIDの一致、SIDの保持を分けて検証する。",
-        "RobocopyとHBS 3を比較する際、コピー速度や操作性だけでなく、DACL/Owner/SACL/ADS/拡張属性/共有権限/ユーザー識別子の保持範囲を別々に評価する。"
+        "RobocopyとHBS 3を比較する際、コピー速度や操作性だけでなく、DACL/Owner/SACL/ADS/拡張属性/共有権限/ユーザー識別子の保持範囲を別々に評価する。",
+        "/COPYALLならQNAPへNTFSセキュリティ情報が完全移行できるとは断定しない。Microsoftの指定はコピー対象の定義であり、QNAP側の保存・SID解決・SACL対応を保証しない。",
+        "HBS 3のACL複製で共有フォルダー権限も複製されるという扱いを修正。共有フォルダー権限は別設定で、サブフォルダー権限も構成により手動設定が必要。",
+        "HBS 3とRobocopyはACL/メタデータ移行で同等ではない。コピー元・宛先・転送プロトコル・ジョブ種別・ACLモードごとに検証する。",
+        "ADS、SACL、所有者情報、拡張属性は別項目。いずれかの成功をもって他項目も保持されたと判断しない。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -6047,7 +6060,14 @@
         "RobocopyとHBS 3の双方で、SID履歴、所有者SID、DACL ACE順序、継承状態、SACL監査ACEが移行前後で一致するか実測していない。",
         "代替データストリーム(ADS)、拡張属性、ハードリンク、スパース属性、圧縮/暗号化属性などの保持範囲が、TS-3030/QTS 5.2との組み合わせで未確定。",
         "QNAP共有フォルダー権限、Windows ACL、Linux POSIX ACLの変換/優先順位により、RobocopyとHBS 3の結果が異なる条件を網羅できていない。",
-        "HBS 3のバックアップ/同期モード別に、ACL/拡張属性を復元する際の既存宛先ACLの置換・マージ・継承の挙動が未検証。"
+        "HBS 3のバックアップ/同期モード別に、ACL/拡張属性を復元する際の既存宛先ACLの置換・マージ・継承の挙動が未検証。",
+        "TS-3030/QTS 5.2.xでRobocopy /COPYALLがDACL、所有者SID、SACLをどこまで保持できるか実機未確認。",
+        "QNAPローカルユーザー・ADユーザー・孤立SIDを含むACL移行時のSID解決とアクセス結果が未確認。",
+        "HBS 3の対象バージョン・ジョブ種別・転送方式ごとの所有者SID・SACL・ADS保持可否が未確認。",
+        "QTS 5.2の共有フォルダー権限とWindows ACL併用時のルート/サブフォルダー実効権限が未確認。",
+        "拡張属性とWindows ADSがHBS 3でどのように扱われ、ファイルシステム/SMB間で保持されるか未確認。",
+        "QNAP宛てRobocopy /COPYALLに必要な権限・特権と、拒否時のログ/終了コードの詳細が未確認。",
+        "ACL移行後の削除・名前変更・継承変更・監査イベント記録を含む運用試験が未実施。"
       ],
       "auditHistory": [
         {
@@ -8163,6 +8183,29 @@
             "実データ移行ではなくテスト共有で、許可/拒否ACE、継承無効、所有者変更、監査ACE、ドメインユーザー、ローカルユーザーを含むテストケースを使う。",
             "正式な移行方式は、TS-3030/QTS 5.2で必要なメタデータが保持されることを実証した後に選択し、確認できない項目は移行対象外/手動再設定として明記する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-ROBOCOPY-HBS3-METADATA-COMPARE-58",
+          "date": "2026-12-29",
+          "auditType": "RobocopyとHBS 3のACL・所有者・SACL・拡張属性・ADS移行能力比較",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy",
+            "https://www.qnap.com/en/how-to/faq/article/how-to-replicate-the-permission-on-a-hbs3-sync-job",
+            "https://www.qnap.com/en-us/how-to/tutorial/article/how-to-migrate-data-folder-permissions-between-qts-and-quts-hero-with-hbs3",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html"
+          ],
+          "findings": 9,
+          "corrections": 4,
+          "unresolvedIssues": 7,
+          "recommendations": [
+            "検証用共有でRobocopy /COPYALLとHBS 3 ACL複製を別々に実行し、同一条件で比較する。",
+            "テストデータに通常ACL、明示的拒否、継承無効、異なる所有者、SACL監査ACE、ADS、拡張属性を含める。",
+            "Robocopy /COPYALLは本番一括適用前に/Lで計画確認し、小規模検証後に読取/書込/削除/名前変更を確認する。",
+            "HBS 3では宛先共有フォルダー権限を事前設定し、ACL複製オプション、転送方式、同一ドメイン/ユーザーID条件を記録する。",
+            "結果台帳ではファイル内容、DACL、所有者SID、SACL、共有フォルダー権限、拡張属性、ADSを別々に合否判定する。"
+          ]
         }
       ],
       "recommendations": [
@@ -8366,8 +8409,16 @@
         "HBS 3を使う場合、ジョブのACL/拡張属性複製設定を確認し、送受信側のACL機能、AD/LDAP環境、ローカルUID/GID整合性を先に確認する。",
         "同一テストデータをRobocopyとHBS 3で別々に移行し、ファイル内容ハッシュ・Owner SID・DACL ACE・継承・SACL・ADS・拡張属性・共有権限を比較する。",
         "実データ移行ではなくテスト共有で、許可/拒否ACE、継承無効、所有者変更、監査ACE、ドメインユーザー、ローカルユーザーを含むテストケースを使う。",
-        "正式な移行方式は、TS-3030/QTS 5.2で必要なメタデータが保持されることを実証した後に選択し、確認できない項目は移行対象外/手動再設定として明記する。"
-      ]
+        "正式な移行方式は、TS-3030/QTS 5.2で必要なメタデータが保持されることを実証した後に選択し、確認できない項目は移行対象外/手動再設定として明記する。",
+        "検証用共有でRobocopy /COPYALLとHBS 3 ACL複製を別々に実行し、同一条件で比較する。",
+        "テストデータに通常ACL、明示的拒否、継承無効、異なる所有者、SACL監査ACE、ADS、拡張属性を含める。",
+        "Robocopy /COPYALLは本番一括適用前に/Lで計画確認し、小規模検証後に読取/書込/削除/名前変更を確認する。",
+        "HBS 3では宛先共有フォルダー権限を事前設定し、ACL複製オプション、転送方式、同一ドメイン/ユーザーID条件を記録する。",
+        "結果台帳ではファイル内容、DACL、所有者SID、SACL、共有フォルダー権限、拡張属性、ADSを別々に合否判定する。"
+      ],
+      "auditedAt": "2026-12-29",
+      "auditResult": "needs_more_evidence",
+      "reviewStatus": "要追加確認"
     }
   ]
 }
