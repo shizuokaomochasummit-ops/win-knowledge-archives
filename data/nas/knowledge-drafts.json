@@ -656,18 +656,18 @@
     {
       "id": "NAS-RESEARCH-20261228-QNAP-003",
       "type": "nas_issue",
-      "title": "QNAP HBS 3：Mirror/Moveとバックアップの削除伝播",
-      "code": "Mirror / Move / Remove additional files",
+      "title": "QNAP HBS 3：Backup Jobの削除保持とRemove additional files",
+      "code": "Backup Job / Remove additional files",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "QNAP HBS 3のBackup JobとSync Jobでは、ソース削除の宛先反映が異なる。Backup Jobは既定で宛先に既存コピーを保持するが、Remove additional files設定で削除伝播を有効にできる。SyncのMirrorは宛先余分データを削除し、Moveは同期後にソースデータを削除する。",
-      "cause": "BackupとSyncの動作差、または削除伝播設定の有効化。",
-      "solution": "ジョブ種別、同期方向、削除オプションを確認する。Mirror/MoveやRemove additional filesを有効化する前に対象範囲を確認し、別の世代管理バックアップを維持する。",
+      "description": "HBS 3の通常Backup Jobは、ソース側で削除されたファイルも宛先に保持するのが既定。Backup JobのRules > Policies > Advanced settingsでRemove additional files in destination folderを有効にすると、次回実行時にソースに存在しない宛先ファイルが削除される。リアルタイムジョブでは同オプションが有効かつ変更不可となる場合があり、ソース削除が宛先へ伝播する。",
+      "cause": "Backup Jobの保持動作とRemove additional files設定の違い、またはリアルタイム実行方式による削除伝播。",
+      "solution": "ジョブの種類・スケジュール・Remove additional filesの状態を確認する。宛先の余分なファイル削除を有効にする前に削除対象を確認し、別系統のバックアップを確保する。ソース削除後に宛先保持が必要ならリアルタイムジョブを避け、設定を確認する。",
       "steps": [
-        "Backup JobかSync Jobかを確認する。",
-        "ソース/宛先方向とMirror/Copy/Moveのモードを確認する。",
-        "宛先余分ファイル削除の設定と削除対象を確認する。",
-        "誤削除が疑われる場合はジョブを停止し、宛先データ/スナップショットを保全する。"
+        "HBS 3のBackup & Restoreで対象Backup Jobを開く。",
+        "Rules > Policies > Advanced settingsのRemove additional files in destination folderを確認する。",
+        "リアルタイムジョブの場合は同設定が有効・グレーアウトとなる可能性を確認する。",
+        "設定変更前に宛先の既存データと別バックアップを保全する。"
       ],
       "status": "未確認",
       "resolution": "",
@@ -677,15 +677,15 @@
       "manufacturer": "QNAP",
       "sourceType": "manufacturer_official",
       "sourceLabel": "メーカー公式（Microsoft含む）",
-      "sourceUrl": "https://www.qnap.com/en/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
+      "sourceUrl": "https://www.qnap.com/en-uk/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
       "sourceUrls": [
-        "https://www.qnap.com/en/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
-        "https://www.qnap.com/en-us/how-to/tutorial/article/scenarios-for-using-active-sync-in-hbs-3"
+        "https://www.qnap.com/en-uk/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
+        "https://www.qnap.com/da-dk/how-to/faq/article/why-i-cant-disableremove-additional-files-in-destination-folder-on-hbs3-for-real-time-jobs"
       ],
       "reliability": "official_source_checked",
-      "verificationStatus": "unverified",
-      "reviewStatus": "要修正",
-      "manualAuditStatus": "手動監査済み・要分割",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み（機能仕様）",
+      "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "NAS",
         "調査済み",
@@ -695,7 +695,8 @@
       "candidateCategory": "nas",
       "category": "nas",
       "modelScope": [
-        "QNAP HBS 3 Backup/Sync Job"
+        "QNAP NAS / HBS 3 Backup Job",
+        "HBS 3 real-time jobs: FAQ applies NAS series with firmware 4.4.1 or later; confirm current firmware/UI"
       ],
       "statusClass": "diagnostic_state",
       "statusClassLabel": "状態・診断候補",
@@ -707,38 +708,36 @@
       "executionEnvironment": [],
       "serverRole": [],
       "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
-      "auditResult": "needs_revision",
+      "auditResult": "pass",
       "auditFindings": [
-        "QNAP公式FAQは通常のBackup Jobではソースから削除されたファイルを宛先に保持するのが既定と説明。",
-        "Backup JobのRemove additional files in destination folderを有効にすると、次回実行時にソースに存在しない宛先ファイルが削除される。",
-        "One-way SyncのMirrorは宛先をソースと同一にし余分な宛先データを削除、Copyはソース削除を宛先へ反映せず、Moveは転送完了後にソースファイルを削除。",
-        "リアルタイムジョブではRemove additional files設定が有効かつグレーアウトし、ソース側削除が宛先へ伝播する場合がある。"
+        "QNAP公式FAQ（2023-12-07更新）は通常Backup Jobではソース削除後も宛先コピーを保持するのが既定と説明。",
+        "Remove additional files in destination folderを有効にすると、次回実行時にソースに存在しない宛先ファイルが削除される。",
+        "QNAP公式FAQ（2022-03-30更新）はリアルタイムジョブで同設定が有効かつグレーアウトし、ソース側削除を宛先へ反映すると説明。適用範囲は全NASシリーズ・Firmware 4.4.1以上と記載。"
       ],
       "auditCorrections": [
-        "Backup Jobの削除オプションとSync JobのMirror/Copy/Moveは別機能なので、正式登録前に別レコードへ分割する。",
-        "QTS/HBS 3のバージョン差を保持し、QTS 4.5.xのUI仕様をすべてのバージョンへ一般化しない。"
+        "Sync JobのMirror/Copy/Moveを本レコードから分離し、Backup Jobの設定だけを扱う。",
+        "リアルタイムジョブのFAQは更新日が古いため、Firmware 4.4.1以上という明記範囲を保持し、現行全バージョンへ無条件に一般化しない。"
       ],
       "unresolvedIssues": [
-        "QNAP HBS 3現行バージョンでのBackup Job削除オプションとリアルタイムジョブの適用範囲を追加確認する。",
-        "Mirror/Moveのジョブ種別・同期方向・クラウド/リモートNASの違いを別途整理する。"
+        "現行HBS 3最新版での画面名称・設定配置の差分は、対象NAS/Firmwareで追加確認が必要。"
       ],
       "auditedAt": "2026-12-29"
     },
     {
       "id": "NAS-RESEARCH-20261228-ASU-002",
       "type": "nas_issue",
-      "title": "ASUSTOR Remote Sync：Rsync Server未設定・同期先上書きの確認",
+      "title": "ASUSTOR Remote Sync：Rsync Server・暗号化接続要件",
       "code": "Remote Sync / Rsync connection",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "Remote Syncでは宛先NAS側のRsync Serverを有効にする必要がある。暗号化転送ではSSH接続情報も必要。One on one folder backupは宛先側の内容に影響する同期動作を含む。",
-      "cause": "宛先Rsync Server未有効、接続情報不足、または同期方式の選択誤り。",
-      "solution": "宛先のRsync Server、アカウント/SSH情報、転送方式を確認する。One on one folder backupは宛先データの変化を確認してから実行する。",
+      "description": "ASUSTOR Remote Syncでは、NASをバックアップ元または宛先として利用できる。ASUSTOR NAS同士で使用する場合は宛先NASのRsync Serverを有効にする。暗号化転送ではRsyncアカウント情報に加えて相手側のSSH接続情報が必要。",
+      "cause": "宛先側Rsync Serverが無効、Rsyncアカウント情報の誤り、または暗号化転送に必要なSSH接続情報の不足。",
+      "solution": "宛先NASのServices > Rsync Serverを有効化し、Rsyncアカウント情報を確認する。暗号化転送ではSSH接続先情報も確認する。",
       "steps": [
-        "宛先NASでRsync Serverが有効か確認する。",
-        "暗号化転送の場合はSSH接続情報も確認する。",
-        "同期方式とソース/宛先フォルダーを再確認する。",
-        "実行前に宛先既存データと別バックアップの有無を確認する。"
+        "宛先ASUSTOR NASでRsync Serverが有効か確認する。",
+        "接続先アドレスとRsyncアカウント情報を確認する。",
+        "暗号化転送を選択した場合はSSH接続情報も確認する。",
+        "One on one folder backupの同期先動作は別項目で確認し、接続エラーと混同しない。"
       ],
       "status": "未確認",
       "resolution": "",
@@ -748,9 +747,148 @@
       "manufacturer": "ASUSTOR",
       "sourceType": "manufacturer_official",
       "sourceLabel": "メーカー公式（Microsoft含む）",
-      "sourceUrl": "https://www.asustor.com/ja/online/online_help?id=44",
+      "sourceUrl": "https://www.asustor.com/online/online_help_V5?id=44&lan=en",
       "sourceUrls": [
-        "https://www.asustor.com/online/online_help_V5?id=44&lan=en"
+        "https://www.asustor.com/online/online_help_V5?id=44&lan=en",
+        "https://www.asustor.com/online/College_topic?lan=eng&topic=259"
+      ],
+      "reliability": "official_source_checked",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み（接続要件）",
+      "manualAuditStatus": "手動監査済み・合格",
+      "matchedKeywords": [
+        "NAS",
+        "調査済み",
+        "公式資料"
+      ],
+      "deviceCategory": "nas",
+      "candidateCategory": "nas",
+      "category": "nas",
+      "modelScope": [
+        "ASUSTOR ADM 5 Remote Sync (Rsync)"
+      ],
+      "statusClass": "diagnostic_state",
+      "statusClassLabel": "状態・診断候補",
+      "sameCodeRelatedRecords": [],
+      "duplicateStatus": "未確認",
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "executionEnvironment": [],
+      "serverRole": [],
+      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "ADM 5公式Online Helpは、Remote SyncをNASから別ASUSTOR NASまたはRsync互換サーバーへのバックアップ、およびNASを宛先とする運用に対応と説明。",
+        "ASUSTOR NAS同士では宛先NASのRsync Server機能を有効にする必要がある。",
+        "暗号化転送ではRsyncアカウント情報に加えて相手側のSSH接続情報が必要。"
+      ],
+      "auditCorrections": [
+        "One on one folder backupの宛先同期・余分ファイル保持設定は接続要件と別レコードへ分離。",
+        "ADM 5公式ヘルプを主出典とし、古い一般ヘルプの表記を主根拠にしない。"
+      ],
+      "unresolvedIssues": [],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-RESEARCH-20261229-QNAP-004",
+      "type": "nas_issue",
+      "title": "QNAP HBS 3：One-way SyncのMirror / Copy / Move",
+      "code": "One-way Sync / Mirror / Copy / Move",
+      "codeType": "STATE",
+      "occurrenceCodes": [],
+      "description": "HBS 3 One-way Syncでは、Mirrorは同期後に宛先をソースと同一にし宛先の余分なデータを削除する。Copyは新規・更新データをコピーし、ソース削除は宛先へ反映しない。Moveは同期完了後にソースファイルを削除する。",
+      "cause": "同期アクションポリシー（Mirror/Copy/Move）の選択によるソース・宛先の差分処理。",
+      "solution": "ジョブ作成時にActionポリシーとソース/宛先フォルダーを確認する。Mirror/Moveを選ぶ前に宛先の余分なファイルやソース削除後の影響を確認し、重要データは別バックアップを保持する。",
+      "steps": [
+        "HBS 3のSyncからOne-way Sync Jobを開く。",
+        "ActionでMirror/Copy/Moveのどれが選択されているか確認する。",
+        "ソース・宛先フォルダーの組み合わせと同一宛先を使う他ジョブの有無を確認する。",
+        "Mirror/Moveの実行前に宛先データを保護し、テスト用フォルダーで動作を検証する。"
+      ],
+      "status": "未確認",
+      "resolution": "",
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [],
+      "manufacturer": "QNAP",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式（Microsoft含む）",
+      "sourceUrl": "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
+      "sourceUrls": [
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-an-active-sync-job-105A6E14.html",
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/hdp-%E3%83%AA%E3%83%9D%E3%82%B8%E3%83%88%E3%83%AA%E3%82%92%E3%83%AA%E3%83%A2%E3%83%BC%E3%83%88-qnap-nas-%E3%81%AB%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E3%81%97%E3%82%A4%E3%83%B3%E3%83%9D%E3%83%BC%E3%83%88%E3%81%99%E3%82%8B%E6%96%B9%E6%B3%95"
+      ],
+      "reliability": "official_source_checked",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み（機能仕様）",
+      "manualAuditStatus": "手動監査済み・合格",
+      "matchedKeywords": [
+        "NAS",
+        "調査済み",
+        "公式資料"
+      ],
+      "deviceCategory": "nas",
+      "candidateCategory": "nas",
+      "category": "nas",
+      "modelScope": [
+        "QNAP HBS 3.21.x One-way Sync / Active Sync; policy availability depends on storage space and job type"
+      ],
+      "statusClass": "diagnostic_state",
+      "statusClassLabel": "状態・診断候補",
+      "sameCodeRelatedRecords": [],
+      "duplicateStatus": "未確認",
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "executionEnvironment": [],
+      "serverRole": [],
+      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "HBS 3.21.x公式ヘルプはOne-way SyncのMirrorを宛先とソースの同一化・宛先余分データ削除と定義。",
+        "Copyは新規・更新データのみをコピーし、ソース削除は宛先へ反映しない。",
+        "Moveは同期完了後にソースファイルを削除する。",
+        "QNAP公式HDP手順は同じ宛先フォルダーを複数のOne-way Sync Jobで共有するとファイル破損のおそれがあると警告。"
+      ],
+      "auditCorrections": [
+        "Backup JobのRemove additional files設定とは別レコードに分離。",
+        "Mirror/Copy/Moveの説明はHBS 3.21.x公式ヘルプの適用範囲として保持し、すべてのHBS世代に一般化しない。"
+      ],
+      "unresolvedIssues": [
+        "同一宛先を複数ジョブで共有した場合の警告はHDPリポジトリの公式手順に基づくため、一般ファイル同期での影響範囲は別途確認する。"
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-RESEARCH-20261229-ASU-003",
+      "type": "nas_issue",
+      "title": "ASUSTOR Remote Sync：One on one folder backupと宛先余分ファイル",
+      "code": "Remote Sync / One on one folder backup",
+      "codeType": "STATE",
+      "occurrenceCodes": [],
+      "description": "ASUSTOR ADM 5 Remote SyncのOne on one folder backupは、指定宛先フォルダーのデータをソースフォルダーと同期し、両者の内容を同一にする機能として説明されている。公式ヘルプにはKeep extra files at the destinationオプションがあり、有効時は宛先にだけ存在する余分なファイルを保持する。",
+      "cause": "One on one folder backupの同期仕様とKeep extra files at the destination設定の選択。",
+      "solution": "同期対象の宛先フォルダーを限定し、実行前に宛先固有データを別途保護する。宛先にだけあるファイルを保持する必要がある場合はKeep extra files at the destinationを有効にする。",
+      "steps": [
+        "Remote SyncのOne on one folder backupを選択しているか確認する。",
+        "ソース・宛先フォルダーの対応関係を確認する。",
+        "Keep extra files at the destinationの設定状態を確認する。",
+        "重要な宛先固有データは別バックアップを取ってから同期を実行する。"
+      ],
+      "status": "未確認",
+      "resolution": "",
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [],
+      "manufacturer": "ASUSTOR",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "メーカー公式（Microsoft含む）",
+      "sourceUrl": "https://www.asustor.com/online/online_help_V5?id=44&lan=en",
+      "sourceUrls": [
+        "https://www.asustor.com/online/online_help_V5?id=44&lan=en",
+        "https://www.asustor.com/en-gb/online/online_help?id=44"
       ],
       "reliability": "official_source_checked",
       "verificationStatus": "unverified",
@@ -765,7 +903,7 @@
       "candidateCategory": "nas",
       "category": "nas",
       "modelScope": [
-        "ASUSTOR ADM Remote Sync"
+        "ASUSTOR ADM 5 Remote Sync"
       ],
       "statusClass": "diagnostic_state",
       "statusClassLabel": "状態・診断候補",
@@ -779,17 +917,17 @@
       "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
       "auditResult": "needs_more_evidence",
       "auditFindings": [
-        "ASUSTOR公式ADM 5 Online Helpでは、Remote SyncでNASをバックアップ元または宛先として使用できる。",
-        "ASUSTOR NAS同士のRemote Syncでは、宛先NASのRsync Serverを有効にする必要がある。暗号化転送ではRsyncアカウント情報に加えSSH接続情報が必要。",
-        "One on one folder backupは指定宛先フォルダーの全データをソースフォルダーと同期するため、宛先固有データを保護する独立バックアップが必要。"
+        "ADM 5公式ヘルプはOne on one folder backupについて、指定宛先フォルダーの全データをソースフォルダーと同期し、両者の内容を同一にすると説明。",
+        "同じ公式ヘルプはKeep extra files at the destinationを有効にすると、宛先にのみ存在する余分なファイルを保持すると説明。",
+        "この設定の既定値、無効時に削除されるタイミング・対象範囲は、確認できた記述だけでは断定しない。"
       ],
       "auditCorrections": [
-        "古い一般ヘルプURLから現行ADM 5 Online Helpへ出典を更新。",
-        "Rsync接続要件とOne on one folder backupの同期挙動を分けて記録する。"
+        "接続要件とOne on one folder backupのデータ同期挙動を別レコードに分割。",
+        "「宛先を上書きする」と断定せず、公式記載の同期・余分ファイル保持オプションの説明に限定。"
       ],
       "unresolvedIssues": [
-        "ADM 5以外の旧版で画面名・設定位置が異なる可能性があり、対象バージョンを限定する。",
-        "同期実行時の削除・上書き挙動の細部は、対象ADMバージョンの詳細手順で追加確認する。"
+        "ADM 5でKeep extra files at the destinationが既定で有効か無効か、設定画面と実行タイミングを追加確認する。",
+        "同期処理が宛先ファイルを削除・上書きする条件の詳細を追加確認する。"
       ],
       "auditedAt": "2026-12-29"
     }
