@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 32,
+  "ledgerVersion": 33,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4860,7 +4860,14 @@
         "https://docs.qnap.com/operating-system/qts/4.4.x/en-us/GUID-7E19C750-D144-4F93-A38B-312C1D7EB558.html",
         "https://www.qnap.com/ja-jp/how-to/faq/article/what-should-i-do-if-migrated-disks-are-not-shown-as-storage-pool-qnap-nas",
         "https://www.qnap.com/en/how-to/faq/article/what-should-i-do-if-i-see-a-disk-error-or-storage-related-warning-message-shown-on-the-qnap-nas",
-        "https://www.qnap.com/en/how-to/faq/article/correct-order-operations-recover-free-space-read-delete-mode"
+        "https://www.qnap.com/en/how-to/faq/article/correct-order-operations-recover-free-space-read-delete-mode",
+        "https://www.qnap.com/en/how-to/faq/article/how-do-i-recreate-a-shared-folder-to-link-to-my-data-stored-in-the-nas",
+        "https://www.qnap.com/en-me/how-to/faq/article/what-does-each-hardware-reset-mode-restore-how-do-i-recover-my-settings",
+        "https://www.qnap.com/en/how-to/faq/article/why-smb-connections-fail-when-the-system-volume-is-mounted-as-read-only",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-to-safely-detach-and-reattach-volumestorage-pool",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/qts-flexible-volume-architecture-2BD557F4.html",
+        "https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-04904550-097F-4412-AED3-EAF70868EF79.html",
+        "https://www.qnap.com/en/how-to/faq/article/how-do-i-set-up-my-nas"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5805,7 +5812,31 @@
         "Read/Delete状態でSpace Reclaimだけを実行しても、プール内の未割当容量不足は解消しない。容量不足とRAID障害を混同しない。",
         "RAID Recoveryが使えるのは一時切断後に同じディスクを戻せるケースであり、故障ディスクやRAID許容故障数超過の解決策として案内してはならない。",
         "拡張エンクロージャの切断で、その筐体上のプール/RAIDがErrorまたはNot Activeになる別シナリオもある。NAS本体内蔵ベイの障害と分け、筐体接続・電源・ID/経路を確認する。",
-        "QNAPの公式情報はQTS/QuTS heroやバージョン、RAID種別により手順・画面が異なることを示す。対象機種・OS版・RAID構成を特定せずにRecover操作を指示しない。"
+        "QNAPの公式情報はQTS/QuTS heroやバージョン、RAID種別により手順・画面が異なることを示す。対象機種・OS版・RAID構成を特定せずにRecover操作を指示しない。",
+        "第82回監査：QTSの共有フォルダーはストレージプール/ボリューム上のデータフォルダーをネットワーク共有として公開する設定情報であり、共有フォルダー定義が消えても元データがボリューム上に残るケースがある。",
+        "QNAP公式FAQは、共有フォルダーを削除した際にデータを削除しない選択をした場合やAdvanced Reset後に、共有名が消えてもデータはボリュームに残る場合があると説明する。",
+        "データが残っている場合、Control Panel > Privilege > Shared Foldersから共有フォルダーを再作成し、Disk Volumeを選びEnter path manuallyで元のデータフォルダーを指定して再リンクできる。",
+        "共有フォルダー再作成は既存データのあるフォルダーへの共有定義の再リンクであり、データ復旧・RAID修復・ファイルシステム修復とは異なる。",
+        "QTSの構造はDisk > RAID group > Storage pool > Volume > Shared folderの階層であり、共有フォルダーが見えない場合は各階層の状態を順番に確認する必要がある。",
+        "ストレージプール/ボリュームがInactiveまたは未マウントなら、共有フォルダーの再作成だけでは解決しない。先にプール/ボリュームの状態を安全に確認する。",
+        "共有フォルダーがFile Stationには見えるがWindows SMBからアクセスできない場合、共有定義消失だけでなくSMBサービス、システムボリューム、ネットワーク、アクセス権を別々に確認する。",
+        "QNAPはシステムボリュームがRead-onlyになると、Sambaが起動時に必要な一時ファイル等を書き込めず、SMBサービスが起動しない場合があると説明している。",
+        "システムボリュームRead-onlyによりSMBが失敗する場合、共有フォルダー自体のデータが消えたとは限らない。代替プロトコルでデータ退避を行うようQNAPが案内する。",
+        "QNAPのSMB Read-only FAQはバックアップ完了後のシステムボリューム再作成を案内するが、これは該当するRead-only障害に対する手順であり、共有フォルダーが見えない全事例に一般化しない。",
+        "QNAPのハードウェアリセットFAQでは、Advanced Resetにより共有フォルダー登録情報が消えても、共有フォルダー本体のデータはストレージプール上に残り、起動後に共有フォルダーが再登録されると説明する。",
+        "Advanced Reset後はユーザー/グループと共有フォルダー権限が失われる場合があるため、フォルダーが再表示されてもアクセス権の再設定と確認が必要。",
+        "Advanced Reset後の暗号化共有フォルダーは、暗号化キー/パスワードがなければデータを復号できない。共有定義を再作成しても暗号化を解除できない。",
+        "共有フォルダー再作成時に元データのフォルダーパスを誤ると、別の空フォルダーを公開する可能性がある。作成前にボリュームと元パスを照合する。",
+        "共有フォルダー名が変わるとUNCパスも変わるため、Windowsのネットワークドライブ割当、バックアップジョブ、アプリケーション参照先への影響を確認する。",
+        "QNAPの共有フォルダー権限はユーザー/グループ単位で設定され、root folderのDenyは配下にも影響する。サブフォルダーでRead/Writeを付けてもrootのDenyを上書きできない。",
+        "rootフォルダーにRead-onlyを設定した場合、配下にもRead-onlyが適用される。rootはRead/WriteにしてOnly admin can create files and folders等を利用する設計が必要なケースがある。",
+        "権限画面に数値UIDのような不明アカウントが表示される場合、削除済みユーザーに割り当てられたACLが残っている可能性があるとQNAPは説明する。",
+        "共有フォルダーのアクセス不能は、共有定義、ユーザー/グループ権限、ACL、SMBサービス、ボリュームのread-only、ネットワーク経路など複数の層で発生する。",
+        "QNAPのSafely Detach手順では、プールを安全に切り離す前に構成ディスクとベイ番号を記録し、別NASでRecover/Scan All Free Disksから既存プールを復元する手順を示す。",
+        "安全にDetachしたプールの再接続後は共有フォルダーのアクセス権を復元する必要がある。プールの復元成功だけでユーザー権限も完全復元したとみなさない。",
+        "QTSのVolume Configurationでは、ボリューム内に複数の共有フォルダーを配置できる。ボリューム単位の障害と個別共有フォルダー定義の消失を区別する。",
+        "QNAPの公式手順はQTS/QuTS heroやバージョンにより画面・設定項目が異なる。QTS向けの再作成手順をQuTS heroへ無条件に適用しない。",
+        "共有フォルダーの再作成・権限再設定前に、データが残っているか、暗号化状態、元パス、ボリューム状態、バックアップ有無を確認し、初期化やフォーマットを避ける。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -6227,7 +6258,15 @@
         "移行後にプールが表示されない場合は、初期化や新規プール作成ではなく、対象モデル/OSに合うストレージプール移行・回復手順を確認する。",
         "Degraded-Readonlyはデータ退避を最優先し、バックアップ前にディスクを抜かない。Inactiveと混同しない。",
         "プール容量不足のRead/DeleteはRAID Inactiveとは別状態で、Space Reclaim単独では空き容量を作らない点を追加する。",
-        "QTS/QuTS heroの版・機種差を明示し、古いガイドのメニュー名や操作を現行環境へ無条件に適用しない。"
+        "QTS/QuTS heroの版・機種差を明示し、古いガイドのメニュー名や操作を現行環境へ無条件に適用しない。",
+        "共有フォルダーが一覧から消えた場合、直ちにデータ消失と判断せず、元データがボリューム上に残る可能性を明記する。",
+        "共有フォルダー再作成は元データフォルダーへの再リンクであり、空の新規フォルダーを作る操作と区別する。",
+        "プール/ボリュームがInactiveまたは未マウントの場合、共有フォルダー再作成を先行させず、ストレージ層の状態を先に確認する。",
+        "Windows SMBから見えない場合は、共有定義だけでなくSMBサービス起動、システムボリュームRead-only、権限、ネットワークを分けて診断する。",
+        "Advanced Reset後は共有フォルダーが再表示されても、ユーザー/グループと共有権限が失われていないか再確認する。",
+        "暗号化共有フォルダーはキー/パスワードが必要で、共有定義の再作成のみでは復号できないことを追加する。",
+        "rootフォルダーのDeny/Read-only権限はサブフォルダー設定より優先されるため、ACLを階層的に確認する。",
+        "安全にDetachしたプールを再接続した後も共有権限を復元・検証する。RAID/プール復元とアクセス制御復元を別工程にする。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -6884,7 +6923,15 @@
         "QuTS heroのZFSプール/データセット異常に対する修復・マウント手順は、今回のQTS中心の資料だけでは網羅できていない。",
         "拡張エンクロージャ切断・筐体ID不整合・ケーブル障害の個別復旧手順は接続機種とファームウェア別の追加確認が必要。",
         "Read/Delete状態から復帰する容量条件は公式FAQの説明に基づくが、thin/thick/snapshot構成や版ごとの表示差は個別確認が必要。",
-        "BUFFALO TeraStation TS3030のプール/ボリューム異常・RAID復旧手順はBUFFALO公式情報による別監査が必要。"
+        "BUFFALO TeraStation TS3030のプール/ボリューム異常・RAID復旧手順はBUFFALO公式情報による別監査が必要。",
+        "共有フォルダー定義が消えた原因が手動削除、Advanced Reset、設定破損、ファームウェア更新、ボリューム障害のいずれかは実機ログなしでは確定できない。",
+        "QTS/QuTS heroの各バージョンでの共有フォルダー自動再登録・再リンク画面の差分は未網羅。",
+        "暗号化共有フォルダーのキー管理・自動マウント失敗時のモデル別復旧条件は個別確認が必要。",
+        "システムボリュームRead-onlyの根本原因（ファイルシステム、RAID、媒体、電源断等）と再作成以外の修復可否は診断ログが必要。",
+        "ACL/Windows ACL/SMB ACLの組み合わせ、AD/LDAPユーザー、UID/GID変更後の完全な権限復元は環境別の追加監査が必要。",
+        "共有フォルダーの元パスが見つからない場合の安全な探索・再リンク方法は、QNAPの公開FAQだけでは十分に確定できない。",
+        "安全にDetachしたプールの移行互換性・ディスク順序・異なるOSバージョン間の条件は移行元/先モデル別に確認が必要。",
+        "BUFFALO TeraStation TS3030の共有フォルダー消失・マウント・権限復旧はBUFFALO公式情報による別監査が必要。"
       ],
       "auditHistory": [
         {
@@ -9683,6 +9730,35 @@
             "Degraded-Readonlyではディスクを抜かず、読み取り可能なうちに別媒体へバックアップする。Inactiveとは異なる手順として扱う。",
             "Read/Delete表示の場合は親プールの未割当容量とスナップショット/削除済み領域を確認し、RAID故障と分けて容量回復を行う。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SHARED-FOLDER-MISSING-MOUNT-82",
+          "date": "2026-12-29",
+          "auditType": "QNAP NAS 共有フォルダー消失・マウント解除・アクセス不能とストレージ層切り分け",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/en/how-to/faq/article/how-do-i-recreate-a-shared-folder-to-link-to-my-data-stored-in-the-nas",
+            "https://www.qnap.com/en-me/how-to/faq/article/what-does-each-hardware-reset-mode-restore-how-do-i-recover-my-settings",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-set-up-shared-folders-and-the-permission-on-the-nas-running-qts",
+            "https://www.qnap.com/en/how-to/faq/article/why-smb-connections-fail-when-the-system-volume-is-mounted-as-read-only",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-to-safely-detach-and-reattach-volumestorage-pool",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/qts-flexible-volume-architecture-2BD557F4.html",
+            "https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-04904550-097F-4412-AED3-EAF70868EF79.html",
+            "https://www.qnap.com/en/how-to/faq/article/how-do-i-set-up-my-nas"
+          ],
+          "findings": 24,
+          "corrections": 8,
+          "unresolvedIssues": 8,
+          "recommendations": [
+            "最初にStorage & SnapshotsでRAID group、Storage Pool、Volumeの状態を確認し、正常にマウントされているかを切り分ける。",
+            "プール/ボリュームが正常ならControl Panel > Privilege > Shared FoldersとFile Stationで共有定義と実データフォルダーの有無を確認する。",
+            "共有定義だけが消え、データが残っていると確認できた場合に限り、正しいボリュームと元パスを指定して共有フォルダーを再リンクする。",
+            "プール/ボリュームがInactive、未マウント、Read-only、ファイルシステムエラーの場合は共有フォルダー再作成や新規プール作成を行わず、ストレージ障害を先に調査する。",
+            "SMBだけが失敗する場合は、SMBサービス状態、システムボリュームRead-only、ネットワーク、共有権限を確認し、データが読める代替手段で先にバックアップする。",
+            "Advanced Reset後はユーザー/グループを復元し、共有フォルダーごとの権限と暗号化キーを確認してからWindowsクライアントでアクセス検証する。",
+            "権限変更時はrootとサブフォルダーのDeny/Read-only/Read-Writeを階層で確認し、意図しない公開やアクセス拒否を防ぐ。",
+            "安全にDetachしたプールの移行では、構成ディスクとベイ情報を保持し、公式のScan/Recover手順で復元後に共有権限を再設定する。"
+          ]
         }
       ],
       "recommendations": [
@@ -10068,7 +10144,15 @@
         "新NASへの移行では元のRAID構成に必要な全ディスクをそろえ、順序と互換性を確認し、公式移行/回復ウィザードを利用する。",
         "移行回復前にフォーマット、初期化、新規プール作成を行わない。データが読めるDegraded状態では修復前に重要データを退避する。",
         "Degraded-Readonlyではディスクを抜かず、読み取り可能なうちに別媒体へバックアップする。Inactiveとは異なる手順として扱う。",
-        "Read/Delete表示の場合は親プールの未割当容量とスナップショット/削除済み領域を確認し、RAID故障と分けて容量回復を行う。"
+        "Read/Delete表示の場合は親プールの未割当容量とスナップショット/削除済み領域を確認し、RAID故障と分けて容量回復を行う。",
+        "最初にStorage & SnapshotsでRAID group、Storage Pool、Volumeの状態を確認し、正常にマウントされているかを切り分ける。",
+        "プール/ボリュームが正常ならControl Panel > Privilege > Shared FoldersとFile Stationで共有定義と実データフォルダーの有無を確認する。",
+        "共有定義だけが消え、データが残っていると確認できた場合に限り、正しいボリュームと元パスを指定して共有フォルダーを再リンクする。",
+        "プール/ボリュームがInactive、未マウント、Read-only、ファイルシステムエラーの場合は共有フォルダー再作成や新規プール作成を行わず、ストレージ障害を先に調査する。",
+        "SMBだけが失敗する場合は、SMBサービス状態、システムボリュームRead-only、ネットワーク、共有権限を確認し、データが読める代替手段で先にバックアップする。",
+        "Advanced Reset後はユーザー/グループを復元し、共有フォルダーごとの権限と暗号化キーを確認してからWindowsクライアントでアクセス検証する。",
+        "権限変更時はrootとサブフォルダーのDeny/Read-only/Read-Writeを階層で確認し、意図しない公開やアクセス拒否を防ぐ。",
+        "安全にDetachしたプールの移行では、構成ディスクとベイ情報を保持し、公式のScan/Recover手順で復元後に共有権限を再設定する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
