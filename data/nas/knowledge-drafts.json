@@ -1548,7 +1548,13 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-access-log-settings-189F8A00.html",
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-file-system",
         "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/advanced-security-auditing-faq",
-        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration"
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/advanced-audit-policy-configuration",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/log-filter-configurations-8BEB464E.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%83%AD%E3%82%B0-8761937.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-log-sender-settings-66DE0C94.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%AD%E3%82%B0%E9%80%81%E4%BF%A1%E5%81%B4%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%A7%8B%E6%88%90-66DE0C94.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%AD%E3%82%B0%E5%8F%97%E4%BF%A1%E5%81%B4%E3%81%AE%E4%B8%80%E8%88%AC%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%A7%8B%E6%88%90-B54DC21A.html",
+        "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/audit-detailed-file-share"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -1646,7 +1652,15 @@
         "QNAPのWindows ACL設定が有効で、拡張フォルダー権限が無効の場合、サブフォルダー/ファイル権限の効果はWindows File Explorer経由に限定され、FTP/AFP/File Stationでは共有レベル権限のみが適用される。Windows ACLが有効で拡張フォルダー権限も有効な場合は、他プロトコル側の権限動作もWindows ACL設定に連動する。",
         "MicrosoftのFile Share監査はファイルシステムSACL監査とは別の監査カテゴリである。Microsoft資料では共有SACLは存在せず、File Share監査を有効にすると共有へのアクセスを監査する。ファイル/フォルダー単位のアクセス内容はAudit File SystemとSACLの組み合わせで扱う。",
         "QNAP QuLog CenterのSMBアクセスログとWindows ServerのSecurityイベントログは、記録場所・監査条件・イベント体系が異なる。NAS移行後にWindows Server側のイベントIDやSACL監査と同じ証跡が得られると仮定しない。",
-        "QNAP公式資料から確認できるのはQuLog CenterによるNAS側アクセスログ設定・閲覧であり、Windows SACLのACEをRobocopyでNASへ書き込み、そのSACLに従ってWindows Securityログ相当を生成する互換性までは確認できない。"
+        "QNAP公式資料から確認できるのはQuLog CenterによるNAS側アクセスログ設定・閲覧であり、Windows SACLのACEをRobocopyでNASへ書き込み、そのSACLに従ってWindows Securityログ相当を生成する互換性までは確認できない。",
+        "QTS 5.2.xのQuLog Centerアクセスログのフィルター項目には、Severity level、User、Source IP、Accessed resources、Hostname、Connection type、Actionがある。Actionで操作種別を絞り込める設計だが、公式資料の当該ページだけでは具体的なAction値の全一覧までは確認できない。",
+        "QTS 5.2.xではローカルアクセスログを最大500万件保存できる一方、一度に照会・処理できるのは最大10万件。ダウンロード/エクスポートは1ファイル最大10,000エントリー。長期監査用途では分割エクスポートと外部保管が必要。",
+        "QTS 5.2.xのログ送信側は、イベントログとアクセスログをリモートQuLog CenterまたはSyslogサーバーへ送信できる。送信先IP/ホスト、ポート、転送プロトコル、ログ種別、形式を設定する。",
+        "QTS 5.2.xのQuLogログ受信側はTCP/UDPに対応し、TLSを有効化できる。受信側でアクセスログを受信する場合もログ保存先の設定が必要。",
+        "QTS 5.2.xのQuLogログ受信側では、アクセスログをユーザー、送信元IP、ホスト名などでグループ化でき、CSV/HTML形式でエクスポートできる。複数NASのログを中央で集約する運用を構成できる。",
+        "QNAP公式資料が示すAccessed resourcesやAction等のフィルター項目から、ユーザー・送信元IP・対象リソース・操作種別を軸に検索可能と確認できる。ただし、これだけでは読み取り/書き込み/削除/名前変更それぞれの記録条件、成功/失敗、監査イベントの完全性は確定しない。",
+        "MicrosoftのWindows監査ではAudit Detailed File Shareは共有上のファイル/フォルダーへのアクセスごとにイベントを記録し、Audit File Shareは共有への接続を記録する。詳細共有監査イベントにはアクセス許可/拒否に使われた情報が含まれる。これはQNAP QuLogとは別のWindowsホスト側監査機構。",
+        "MicrosoftのAudit File Systemは、SACLに一致する読み取り/書き込み/変更アクセス、オブジェクト削除、アクセス許可変更等を監査対象にできる。ファイルシステムSACL監査と共有監査を組み合わせる場合はログ量が増えるため、対象範囲を絞る設計が必要。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -1682,7 +1696,11 @@
         "QuLog CenterのアクセスログをWindows SACLの移行結果として扱わない。QNAP独自のNASアクセスログ機能として区別し、記録項目・保持期間・保存先を別途確認する。",
         "QNAPのアクセスログ機能があるためSACL移行は不要、と一律に判断しない。要件がファイル操作履歴なのか、Windows SACL/監査ポリシー互換なのかを分ける。",
         "Windows ACL利用時は共有レベルのフルコントロール権限要件を確認する。ファイル/フォルダーACLだけ設定しても共有権限が不足すれば期待したアクセスにならない。",
-        "FTP/AFP/File Stationを含む複数プロトコル利用時は、Windows ACL/拡張フォルダー権限の設定によるプロトコル差を検証し、SMBでの権限確認だけで全経路を保証しない。"
+        "FTP/AFP/File Stationを含む複数プロトコル利用時は、Windows ACL/拡張フォルダー権限の設定によるプロトコル差を検証し、SMBでの権限確認だけで全経路を保証しない。",
+        "QuLog Centerが操作種別Actionをフィルターできることと、全てのread/write/delete/renameを漏れなく記録することを混同しない。実機で各操作のログ発生を確認する。",
+        "QNAPアクセスログをWindows SecurityイベントID 4663等と同等の監査証跡として扱わない。ログ形式、イベント定義、SACL評価の有無が異なる。",
+        "QuLog Centerのローカル保存だけを長期保管策として断定しない。最大500万件保存・1回最大10万件照会・1ファイル最大1万件エクスポートの制限を考慮し、Syslog等への外部転送を検討する。",
+        "QNAPのログ送信先設定はイベントログとアクセスログを送信できるが、転送が設定されているだけで外部Syslog側の受信・保存・改ざん防止が保証されるとは説明しない。受信側で検証する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -1705,7 +1723,14 @@
         "QNAP SMB共有でSACLを読み書きできる範囲、Robocopy /COPY:Uの実際の挙動、SACLを保存できるファームウェア/モデル/ドメイン条件は未確認。",
         "QuLog CenterアクセスログとWindows Server Securityログのイベント内容・時刻精度・ユーザー識別子・保存期間を同等に扱えるかは未確認。",
         "NAS移行要件がWindows SACL互換でなく操作履歴保存であれば、QuLog Centerのログ保持・エクスポート・Syslog転送を含む要件定義と実機確認が必要。",
-        "QuLog Centerの保存先が暗号化ボリュームまたは空き容量10%未満の場合に設定できない制約があるため、長期監査ログの容量設計と保存先の冗長化は別途検討が必要。"
+        "QuLog Centerの保存先が暗号化ボリュームまたは空き容量10%未満の場合に設定できない制約があるため、長期監査ログの容量設計と保存先の冗長化は別途検討が必要。",
+        "QuLog CenterのActionフィルターに表示される実際の操作値一覧と、read/open/write/create/delete/rename/move/permission changeごとのログ発生条件は未確認。",
+        "各操作ログが成功・失敗の両方を記録するか、失敗アクセスや権限拒否の詳細をどこまで保持するかは未確認。",
+        "SMBクライアントによるファイル読み取り、書き込み、上書き、作成、削除、名前変更、移動、ACL変更を個別に実行する実機試験が必要。各操作についてUser、Source IP、Accessed resources、Action、時刻、結果の記録有無を確認する。",
+        "QTS 5.2.xでQuLog Centerの最大500万件・最大10万件照会・1ファイル最大1万件エクスポートが、全モデル/メモリ構成で同一かはモデル別に要確認。",
+        "Syslog転送時のメッセージ形式、フィールド保持、TCP/UDP/TLSの対応条件、再送/欠損時の挙動、転送停止中のバッファ容量は未確認。",
+        "外部Syslog側での時刻同期、保存期間、アクセス制御、改ざん防止、バックアップ、容量アラートの設計が必要。QNAP側の転送機能だけでは監査ログの長期保全要件を満たすとは限らない。",
+        "WindowsのAudit Detailed File ShareとAudit File SystemをQNAP NASへのSMBアクセス時にどのWindows側機器が記録するか、NASのSACL非対応時の詳細監査範囲は実機・構成別に確認が必要。"
       ],
       "auditedAt": "2026-12-29"
     }
