@@ -3709,7 +3709,13 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-0EC5078D.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/taking-a-snapshot-3EC5878F.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-B3B887DD.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-using-a-remote-snapshot-5E6B826E.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-using-a-remote-snapshot-5E6B826E.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-vault-F6FC6A04.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/creating-a-snapshot-replica-job-E02CA7EE.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-remote-snapshot-226F2E83.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-management-CD12317B.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-requirements-FE90A2B9.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/protection-levels-B80C270B.html"
       ],
       "findings": [
         "HBS 3.21.x Simple Versioningは保持バージョン数または日数を指定し、上限超過時に古い版を削除。",
@@ -3732,7 +3738,14 @@
         "Snapshot作成時にPermanentを指定すると無期限保持。",
         "Snapshotを用いたボリュームRevertはSnapshot以降の変更を削除する。Revert前に追加Snapshotを取得する選択肢がある。",
         "Storage Pool空き容量回復にはThin Volume Space Reclaim、古いSnapshotの手動削除、保証済みSnapshot領域の縮小など別々の手段がある。",
-        "旧QNAP白書のRecycle permanent snapshot記載は旧版資料であり、QTS 5.2.x現行ガイドの説明と区別する。"
+        "旧QNAP白書のRecycle permanent snapshot記載は旧版資料であり、QTS 5.2.x現行ガイドの説明と区別する。",
+        "QTS 5.2.xのSnapshot Replica複製先では、複製SnapshotはStorage & Snapshots > Data Protection > Snapshot Vaultに保存され、Replica Jobごとに独立したVaultが作成される。",
+        "QTS 5.2.xのSnapshot Replica Jobには複製先で保持するSnapshot数を指定する設定があり、上限到達後は新しいSnapshotを複製するたびに最古の複製Snapshotが削除される。複製先にも独立した保持上限がある。",
+        "QTS 5.2.xでは、元NAS側のSnapshot ManagerからSelect snapshot locationでremote NASを選択し、複製済みSnapshotを参照できる。",
+        "QTS 5.2.xではリモートSnapshot内のファイル/フォルダーを元の場所・別の場所・リモートマウント領域・新しい共有フォルダーへ復元、またはZIPでPCへダウンロードできる。",
+        "QTS 5.2.xのSnapshot Vaultは複製先NAS側からも管理・復元でき、元NASが利用できない災害時にも複製先で復旧する手段が用意されている。",
+        "QTS 5.2.xではリモートSnapshotを使ったボリュームRevertが可能。ただし対象ボリュームはSnapshot Replica Jobのソースである必要があり、Revert後はSnapshot取得後の変更が削除される。",
+        "QTS 5.2.xのSnapshot Replica初回実行時はボリューム/LUNの全データを複製先へ転送する。以後は前回以降に作成されたSnapshotを複製する。"
       ],
       "unresolvedIssues": [
         "Backup Jobの削除ポリシーで削除された宛先データがNetwork Recycle Binに入るか未確認。",
@@ -3746,7 +3759,12 @@
         "Thin VolumeでのRecycle Bin/HBS/Snapshot各削除後の容量解放順序は未確認。",
         "自動削除されたSnapshotを別NASのSnapshot Replicaから復元できる条件は未確認。",
         "Permanent Snapshotの手動削除時の依存関係・構成別制約は未確認。",
-        "HBS世代削除・Recycle Bin・Snapshot自動整理の実行順序と容量計上は未確認。"
+        "HBS世代削除・Recycle Bin・Snapshot自動整理の実行順序と容量計上は未確認。",
+        "元NASでSnapshotがSmart Snapshot Space Managementにより削除された場合、すでに複製済みの対応Snapshotが複製先Vaultに残るか、または連動削除されるかを直接説明したQTS 5.2.x公式記述は見つかっていない。複製先に残存すると断定せず、実機確認事項として保留。",
+        "複製先NASのSnapshot Vault内Snapshotを手動削除した場合の元NAS側Replica Jobへの影響は未確認。",
+        "Snapshot Replica Job自体を削除した場合に、複製先Vaultの既存Snapshotが残るか自動削除されるかは今回の公式資料では未確認。",
+        "Snapshot Replica複製先の保持数とSnapshot Vaultの容量逼迫時の動作・自動整理の優先順位は未確認。",
+        "TS3030など個別BUFFALO NAS機種がQTS Snapshot Replicaのソース/宛先に対応するわけではない。QNAP QTS同士の機能であり、他社NASとの互換性は対象外。"
       ],
       "auditHistory": [
         {
@@ -3856,6 +3874,42 @@
             "自動削除SnapshotのReplica先からの復元条件は未確認。",
             "Permanent Snapshotの手動削除の依存関係・制約は未確認。",
             "HBS・ごみ箱・Snapshotの容量回復順序は未確認。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SNAPSHOT-REPLICA-05",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_recheck",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-vault-F6FC6A04.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/creating-a-snapshot-replica-job-E02CA7EE.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-remote-snapshot-226F2E83.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-using-a-remote-snapshot-5E6B826E.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-management-CD12317B.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-requirements-FE90A2B9.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/protection-levels-B80C270B.html"
+          ],
+          "findings": [
+            "QTS 5.2.xのSnapshot Replica複製先では、複製SnapshotはStorage & Snapshots > Data Protection > Snapshot Vaultに保存され、Replica Jobごとに独立したVaultが作成される。",
+            "QTS 5.2.xのSnapshot Replica Jobには複製先で保持するSnapshot数を指定する設定があり、上限到達後は新しいSnapshotを複製するたびに最古の複製Snapshotが削除される。複製先にも独立した保持上限がある。",
+            "QTS 5.2.xでは、元NAS側のSnapshot ManagerからSelect snapshot locationでremote NASを選択し、複製済みSnapshotを参照できる。",
+            "QTS 5.2.xではリモートSnapshot内のファイル/フォルダーを元の場所・別の場所・リモートマウント領域・新しい共有フォルダーへ復元、またはZIPでPCへダウンロードできる。",
+            "QTS 5.2.xのSnapshot Vaultは複製先NAS側からも管理・復元でき、元NASが利用できない災害時にも複製先で復旧する手段が用意されている。",
+            "QTS 5.2.xではリモートSnapshotを使ったボリュームRevertが可能。ただし対象ボリュームはSnapshot Replica Jobのソースである必要があり、Revert後はSnapshot取得後の変更が削除される。",
+            "QTS 5.2.xのSnapshot Replica初回実行時はボリューム/LUNの全データを複製先へ転送する。以後は前回以降に作成されたSnapshotを複製する。"
+          ],
+          "corrections": [
+            "元NAS側Snapshot保持数と複製先Snapshot Replica保持数を別管理として記述。",
+            "元NASの自動削除が複製先Snapshotを連動削除するとは断定せず、公式根拠不足として保留。",
+            "複製先NASのSnapshot Vaultからの復元経路とremote revertのデータ消失警告を明記。"
+          ],
+          "unresolvedIssues": [
+            "元NASでSnapshotがSmart Snapshot Space Managementにより削除された場合、すでに複製済みの対応Snapshotが複製先Vaultに残るか、または連動削除されるかを直接説明したQTS 5.2.x公式記述は見つかっていない。複製先に残存すると断定せず、実機確認事項として保留。",
+            "複製先NASのSnapshot Vault内Snapshotを手動削除した場合の元NAS側Replica Jobへの影響は未確認。",
+            "Snapshot Replica Job自体を削除した場合に、複製先Vaultの既存Snapshotが残るか自動削除されるかは今回の公式資料では未確認。",
+            "Snapshot Replica複製先の保持数とSnapshot Vaultの容量逼迫時の動作・自動整理の優先順位は未確認。",
+            "TS3030など個別BUFFALO NAS機種がQTS Snapshot Replicaのソース/宛先に対応するわけではない。QNAP QTS同士の機能であり、他社NASとの互換性は対象外。"
           ]
         }
       ]
