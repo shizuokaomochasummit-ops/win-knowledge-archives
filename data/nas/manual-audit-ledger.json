@@ -4639,7 +4639,15 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AF%E6%95%85%E9%9A%9C%E4%BA%88%E6%B8%AC%E3%81%AE%E7%8A%B6%E6%85%8B-AB99B125.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AF%E9%9A%9C%E5%AE%B3%E4%BA%88%E6%B8%AC%E3%82%92%E3%82%A2%E3%82%AF%E3%83%86%E3%82%A3%E3%83%96%E3%81%AB%E3%81%99%E3%82%8B-368634CB.html",
         "https://www.qnap.com/ja-jp/software/da-drive-analyzer",
-        "https://www.qnap.com/ja-jp/software/da-drive-analyzer/pricing"
+        "https://www.qnap.com/ja-jp/software/da-drive-analyzer/pricing",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/storage-pool-status-4469DFB5.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-pool-guaranteed-snapshot-space-39CD1F6E.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-global-settings-832D81FF.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/thick-thin-and-static-volumes-18CF56F8.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/increasing-free-space-in-a-storage-pool-6A58D0C1.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/resizing-a-thick-or-thin-volume-9944040A.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-a-volume-space-alert-CE40143D.html",
+        "https://www.qnap.com/en/how-to/faq/article/what-does-it-mean-when-a-volume-status-is-readdelete-and-what-can-i-do"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5026,7 +5034,19 @@
         "QNAP公式FAQは、ユーザーファイル内容を収集せず、ホストID・NASシリアル・ドライブシリアル等を識別とサービス提供のため収集すると説明。利用時は外部送信と識別情報共有を許容できるか判断が必要。",
         "QTS 5.2のディスク状態ではHealth Status（Good/Warning/Error）と動作Status（Ready/Migrating/Rebuilding等）は別軸。DA予測状態をSMART状態やRAID状態と混同しない。",
         "QTS 5.2の予測移行は指定イベントを検知してスペアへデータ移行する機能。DA Drive AnalyzerのWarning等をトリガーにできる製品説明はあるが、対象モデル・版・設定条件ごとの自動連動を実機確認せず一般化しない。",
-        "QTSのディスク障害予測とDA Drive AnalyzerはクラウドAIに依存し、QTS標準SMART pollingやSMARTテストとは異なる周期・判定・可用性を持つ。"
+        "QTSのディスク障害予測とDA Drive AnalyzerはクラウドAIに依存し、QTS標準SMART pollingやSMARTテストとは異なる周期・判定・可用性を持つ。",
+        "QTS 5.2 storage pool status distinguishes Ready, Warning (Degraded), Warning (Rebuilding), Warning (Read-Only), Warning (Threshold Reached), and Warning (Space Low); capacity warnings must not be classified as RAID disk failure.",
+        "QTS 5.2 defines Warning (Threshold Reached) when used pool space reaches configured alert threshold; Warning (Space Low) indicates free space may affect data storage, snapshots, and application services.",
+        "QTS 5.2 volume space alert can be configured independently and generates a warning when used volume space reaches or exceeds the configured threshold.",
+        "QTS 5.2 supports pool guaranteed snapshot space; recommended default is 20% of pool capacity, reserved for snapshots before ordinary free pool space is used.",
+        "QTS 5.2 Smart Snapshot Space Management can delete oldest snapshots when free space (guaranteed snapshot space plus pool free space) falls below 32 GB, continuing until at least 40 GB free; permanent snapshots are not deleted.",
+        "QTS 5.2 thick volumes allocate space from their parent pool; thin volumes allocate on demand and may be over-allocated up to 20 times the free pool capacity, creating a risk that logical provisioned capacity exceeds physical free capacity.",
+        "QTS 5.2 Read/Delete status occurs when a parent pool has less than 16 GB unallocated space for a thin volume or thick volume with snapshots; volume becomes read/write again when QTS detects more than 32 GB free.",
+        "Read/Delete volume state permits reading and deleting data but prevents modifying existing data or writing new data; some operations such as mapping a folder as a network drive may fail.",
+        "QTS recovery steps for Read/Delete include permanent deletion of unneeded files, emptying recycle bins, space reclaim for thin volumes, deleting snapshots, reducing guaranteed snapshot reserve, expanding pool, or converting thick to thin; converting thick to thin deletes all snapshots of that volume.",
+        "Pool space recovery by deleting snapshots or changing guaranteed snapshot reservation affects recovery points and must be approved as a data-protection decision, not treated as harmless cleanup.",
+        "QTS pool free-space reclaim applies to thin volumes with reclaimable space; deleting files alone may not return blocks to the parent pool until space reclaim runs.",
+        "QTS 5.2 volume expansion for thick/thin volumes can be online; thick volume expansion consumes free parent-pool space, while shrinking makes the volume inaccessible until complete."
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5210,7 +5230,12 @@
         "DAのWarning/Criticalは確率カテゴリであり、故障までの残日数・確定診断として説明しない。",
         "DA予測は毎日のデータ送信と14/20日データ条件を満たすまで利用できない場合があるため、導入直後や通信断時は「予測不能」を正常判定と扱わない。",
         "無料ライセンスはNASあたり1ドライブのみ。追加ドライブ分は有料ライセンスが必要なため、全台監視の無料前提にしない。",
-        "DA Drive Analyzerは外部クラウド接続・分析データ送信が必要。オフライン利用やデータ送信なしのAI予測が可能とは記載しない。"
+        "DA Drive Analyzerは外部クラウド接続・分析データ送信が必要。オフライン利用やデータ送信なしのAI予測が可能とは記載しない。",
+        "容量警告はRAID障害と分離し、pool status・RAID group status・volume statusを別フィールドで記録する。",
+        "Thin volumeの論理最大容量を物理的に確保済みの容量と誤認しない。over-allocation設定とpool free spaceを別々に監視する。",
+        "スナップショット削除・永続スナップショット・保証領域変更は復旧ポイントに影響するため、容量確保のために自動削除してよいと一律に説明しない。",
+        "Read/Deleteはディスク故障ではなく、親poolの空き容量不足に伴う書き込み制限状態として説明する。",
+        "Thin volumeのファイル削除後にpool容量が戻らない場合はspace reclaimの必要性を確認する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5498,7 +5523,17 @@
         "データ共有の対象項目・保持期間・削除依頼方法・地域別処理先の詳細を契約文書まで確認できていない。",
         "1ドライブ無料枠をどのディスクに割り当てるべきか、RAID構成・重要度別の推奨優先順位はQNAP公式に明示されていない。",
         "DA予測状態が変化した後の自動移行開始までの遅延、スペア不在時の挙動、移行失敗時の通知を実機で確認する必要がある。",
-        "DA予測データのアップロード失敗・分析遅延を外部監視で検出する標準APIやSNMP OIDは今回確認できていない。"
+        "DA予測データのアップロード失敗・分析遅延を外部監視で検出する標準APIやSNMP OIDは今回確認できていない。",
+        "QNAP TS-3030の実際のQTS版・ボリューム構成でRead/Deleteの16GB/32GBしきい値が同一か、対象モデルで確認が必要。",
+        "各容量警告・Read/Delete遷移の正確なNotification Centerイベント名、重大度、SNMP Trap OID、Syslog本文は未確認。",
+        "iSCSI LUNがpool space low時にどのようなI/Oエラー・ホスト側表示になるか、対象QTSとイニシエーターで実機試験が必要。",
+        "共有フォルダー、SMB書き込み、Virtualization Station、Container Station、HBS、Qsyncなど各アプリの停止・読み取り専用化の詳細な連鎖は個別確認が必要。",
+        "Snapshot Smart Space Managementが有効な場合に、全ボリューム/LUNごとの保持ポリシーがどのように適用されるか実機確認が必要。",
+        "Pool space low警告が出るまでの予測時間・増加速度ベースの予測通知は、標準機能として確認できていない。",
+        "容量警告の通知遅延・重複抑止・復旧通知・通知キュー再送条件は未確認。",
+        "容量枯渇後のアプリ固有データベース整合性、iSCSIホストのファイルシステム修復要否、書き込み再開後の整合性は実機検証が必要。",
+        "Storage pool expansionが進行中またはRAID rebuilding中の容量回復操作の制限・安全な順序は構成ごとに確認が必要。",
+        "Thin volume space reclaimの所要時間・I/O負荷・中断時の再開挙動は未確認。"
       ],
       "auditHistory": [
         {
@@ -7143,6 +7178,32 @@
             "導入前にドライブごとのDrive Support Check、QTS版、インターネット接続、データ共有・識別情報送信の承認を確認する。",
             "DA状態変化と予測移行の連動、通知経路、通信断後の回復を実機で試験するまでは、自動移行を確実な保護策として説明しない。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-POOL-VOLUME-CAPACITY-CASCADE-40",
+          "date": "2026-12-29",
+          "auditType": "QTS 5.2ストレージプール・ボリューム容量枯渇とサービス影響監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/storage-pool-status-4469DFB5.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-pool-guaranteed-snapshot-space-39CD1F6E.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-global-settings-832D81FF.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/thick-thin-and-static-volumes-18CF56F8.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/increasing-free-space-in-a-storage-pool-6A58D0C1.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/resizing-a-thick-or-thin-volume-9944040A.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-a-volume-space-alert-CE40143D.html",
+            "https://www.qnap.com/en/how-to/faq/article/what-does-it-mean-when-a-volume-status-is-readdelete-and-what-can-i-do"
+          ],
+          "findings": 12,
+          "corrections": 5,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "ストレージプールの80%などのしきい値警告に加え、Space Lowを有効化し、ボリュームごとの容量警告も個別に設定する。",
+            "Thin volumeは論理割当量・実使用量・pool free space・reclaimable spaceを分けて定期監視する。",
+            "Snapshot領域を確保し、Smart Snapshot Space Managementの削除ポリシーと永続スナップショットの例外を事前に決める。",
+            "Read/Delete状態ではRAID状態とディスクSMARTを先に確認し、容量回復はバックアップ・スナップショット保全を確認してから実施する。",
+            "容量復旧後はpool/volume Ready、SMB書き込み、iSCSI I/O、各アプリケーション、バックアップジョブを個別に確認する。"
+          ]
         }
       ],
       "recommendations": [
@@ -7246,7 +7307,12 @@
         "DA Drive Analyzerは補完的な早期警戒として扱い、SMARTテスト・QTSディスク状態・RAID監視・バックアップを継続する。",
         "無料枠を使う場合は1台のみの予測であることを明示し、追加ライセンスを前提にした設計は行わない。",
         "導入前にドライブごとのDrive Support Check、QTS版、インターネット接続、データ共有・識別情報送信の承認を確認する。",
-        "DA状態変化と予測移行の連動、通知経路、通信断後の回復を実機で試験するまでは、自動移行を確実な保護策として説明しない。"
+        "DA状態変化と予測移行の連動、通知経路、通信断後の回復を実機で試験するまでは、自動移行を確実な保護策として説明しない。",
+        "ストレージプールの80%などのしきい値警告に加え、Space Lowを有効化し、ボリュームごとの容量警告も個別に設定する。",
+        "Thin volumeは論理割当量・実使用量・pool free space・reclaimable spaceを分けて定期監視する。",
+        "Snapshot領域を確保し、Smart Snapshot Space Managementの削除ポリシーと永続スナップショットの例外を事前に決める。",
+        "Read/Delete状態ではRAID状態とディスクSMARTを先に確認し、容量回復はバックアップ・スナップショット保全を確認してから実施する。",
+        "容量復旧後はpool/volume Ready、SMB書き込み、iSCSI I/O、各アプリケーション、バックアップジョブを個別に確認する。"
       ]
     }
   ]
