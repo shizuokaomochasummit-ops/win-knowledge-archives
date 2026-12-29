@@ -618,24 +618,9 @@ jobs:
               ))
               rejected_batch = rejected_records[:REJECTED_BATCH_SIZE]
 
-              # Give unresolved and never-before-checked drafts a dedicated slot in
-              # every scheduled run. Automated source checks must never mark a draft
-              # as manually audited or promote it to formal knowledge.
-              unresolved_draft_ids = {
-                  str(issue.get("recordId", ""))
-                  for issue in state["unresolvedSourceIssues"].values()
-                  if isinstance(issue, dict) and issue.get("recordId")
-              }
-              draft_records.sort(key=lambda x: (
-                  0 if str(x["id"]) in unresolved_draft_ids
-                       and not state["records"].get(str(x["id"]), {}).get("lastCheckedAt") else
-                  1 if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt") else
-                  2 if str(x["id"]) in unresolved_draft_ids else 3,
-                  state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
-                  str(x["id"])
-              ))
-              draft_batch = draft_records[:DRAFT_BATCH_SIZE]
-              batch = rejected_batch + draft_batch + formal_batch
+              # 午前・午後の定時再調査は、不採用データと正式Stop Code/Event IDだけを対象にする。
+              # 下書きの再調査・手動監査状態の変更・正式登録への昇格は行わない。
+              batch = rejected_batch + formal_batch
           update_candidates = read_json(CANDIDATES, {
               "schemaVersion": 1, "updatedAt": NOW, "candidates": []
           })
@@ -978,22 +963,10 @@ jobs:
               "cycleProgress": {"attempted": cycle_attempted, "total": len(ids)},
               "batchSize": BATCH_SIZE,
               "rejectedBatchSize": REJECTED_BATCH_SIZE,
-              "draftBatchSize": DRAFT_BATCH_SIZE,
+              "formalRecordTypesRechecked": ["stopcode", "eventid"],
+              "draftRecheckScheduled": False,
+              "nasRecheckScheduled": False,
               "checkedThisRun": checked,
-              "draftSourcesRecheckedThisRun": drafts_checked,
-              "draftsCheckedThisRun": drafts_checked,
-              "draftsPendingFirstSourceCheck": sum(
-                  1 for x in draft_records
-                  if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt")
-              ),
-              "draftsPendingUnresolvedSourceReview": sum(
-                  1 for x in draft_records
-                  if str(x["id"]) in {
-                      str(issue.get("recordId", ""))
-                      for issue in state["unresolvedSourceIssues"].values()
-                      if isinstance(issue, dict) and issue.get("recordId")
-                  }
-              ),
               "rejectedRecordsTotal": len(rejected_records),
               "rejectedSourcesRecheckedThisRun": sum(1 for x in batch_results if x.get("recordClass") == "rejected"),
               "rejectedRecordsPending": sum(1 for x in rejected_records if not state["records"].get(str(x["id"]), {}).get("lastCheckedAt")),
