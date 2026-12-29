@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 24,
+  "ledgerVersion": 25,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4819,7 +4819,13 @@
         "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-perform-advanced-analysis-of-disk-drop-issues",
         "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-perform-advanced-analysis-of-disk-drop-issues",
         "https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-an-invalid-data-error-occurs",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AF%E3%81%AE%E7%8A%B6%E6%85%8B-A5ED039.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AF%E3%81%AE%E7%8A%B6%E6%85%8B-A5ED039.html",
+        "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/configuring-the-ups-settings-2AD2FE5E.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-is-my-nas-not-accessible-or-not-visible-in-qfinder-pro-after-a-power-outage",
+        "https://www.qnap.com/en/how-to/faq/article/which-uninterruptible-power-supply-ups-events-can-qts-or-qu-ts-hero-handle",
+        "https://www.qnap.com/zh-tw/how-to/faq/article/how-to-avoid-sudden-shutdown-from-power-outage",
+        "https://www.qnap.com/en-uk/how-to/faq/article/nas-improper-shutdown-due-to-power-outage-what-should-you-do-after-power-resume",
+        "https://www.qnap.com/en/how-to/faq/article/what-should-i-do-if-im-experiencing-the-nas-unexpected-rebootssystem-hang"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5596,7 +5602,28 @@
         "ディスク/ベイ切り分けのための移動試験は、取り外しが安全に可能な場合だけ実施し、元ベイ、シリアル、RAIDグループを記録する。RAIDメンバーを無作為に入れ替えない。",
         "Invalid data found on DiskはRAIDグループで不正データを検出した記録で、新しい不良ブロックやRAIDが修復できなかったI/Oエラーの可能性がある。拡張筐体接続ディスクなら筐体とケーブルも確認する。",
         "SMARTがGoodでもInvalid dataが継続する場合は正常と判断せず、QNAPサポートに相談する。",
-        "RAIDがDegradedで別メンバーも異常、または同一RAIDグループの複数ディスクに問題がある場合、QNAPはディスク交換、再構築、高I/Oテストを停止し、データ保護とサポート連絡を優先するよう指示している。"
+        "RAIDがDegradedで別メンバーも異常、または同一RAIDグループの複数ディスクに問題がある場合、QNAPはディスク交換、再構築、高I/Oテストを停止し、データ保護とサポート連絡を優先するよう指示している。",
+        "QTS 6.1のUPS設定はUSB、SNMP、Network UPS slaveの接続方式を用意し、停電後の指定時間経過でNASをシャットダウンするかAuto-protection modeへ移行するか選択できる。",
+        "Auto-protection modeではNASがサービスを停止し、全ボリュームをアンマウントしてデータ保護を図る。電源復旧後はNASが再起動し、通常動作へ戻る。",
+        "指定待機時間より先にUPS残量が15%未満になると、設定時間に関係なく30秒後にシャットダウンまたはAuto-protectionへ移行する仕様がQTS 6.1マニュアルに記載されている。",
+        "Auto-protection移行後に停電が続きUPS電力が尽きると、NASは電源オフになる。電源復旧時の起動動作はPower Recovery設定に従う。",
+        "UPS接続方式と対応イベントは、USB/SNMP/ネットワークUPS slaveで異なる。ネットワークUPS master機能はUSB接続時に有効化する構成が案内されている。",
+        "QNAPのUPS FAQでは、通常時のUPS状態確認は約15秒間隔、Auto-protection/Shutdown中は約5秒間隔と説明されている。UPSイベントが検出されるタイミングに遅延が生じ得る。",
+        "UPSイベントOnBatteryは異常状態としてAuto-protectionまたはShutdownへ、OffイベントはNASシャットダウンへつながる。OnLine/OnSmartBoost/OnBatteryTestは通常状態扱いとされる。",
+        "QNAPはNASの電源喪失による突然停止で、OSがデータを書き出す前に電源が落ち、ファイルシステム破損やFile system is not cleanにつながる可能性を説明し、UPS利用を推奨している。",
+        "停電後にQfinder ProやWeb管理画面からNASが見えない場合、DOM/Flash破損、ディスク異常、ファームウェア更新中断、DHCP/IP設定変化など複数原因があり、必ずしもRAIDディスク故障ではない。",
+        "停電後にNASが起動しない場合、QNAP FAQはドライブを取り外した状態で起動する診断を案内する場合があるが、これはRAIDメンバーを扱う危険な作業であり、RAID構成・状態を確認せず一般利用者向けの初動として実施すべきではない。",
+        "停電直後にFile system is not cleanが表示された場合、QNAPのFAQは対象ボリュームのFile System Checkを案内している。ただし、RAID/ディスク異常やバックアップ状況を確認せず修復を始めるべきではない。",
+        "UPSのバッテリー容量、劣化、接続ケーブル、通信方式、USB/SNMPイベント受信、停電時の実際のシャットダウン時間を定期的に試験することが、設定だけでなく運用上重要。",
+        "UPSのUSB通信が切れている、SNMPコミュニティ/IPが誤っている、ネットワーク経路が切れている場合、NASがUPS状態を認識できず、想定した保護動作にならない可能性がある。",
+        "NASとUPSだけでなく、ネットワークスイッチや拡張筐体の電源保護範囲も構成確認が必要。NASだけが保護され、スイッチ/拡張筐体が先に停止する構成では通信断やディスク切断を招く可能性がある。",
+        "電源復旧後のNAS自動起動/前回状態復帰は、Power Recovery設定や機種・OSの設定に依存する。すべてのNASが停電復旧と同時に必ず自動起動するとは限らない。",
+        "UPSバッテリー低下によるAuto-protectionと、電源断による突然停止は別の状態である。Auto-protectionではサービス停止・ボリュームアンマウントを経て保護停止するが、突然の電源断は書き込み途中の破損を起こし得る。",
+        "停電後のディスク切断/RAID Degradedは、電源供給の瞬断・電圧変動・拡張筐体やスイッチの先行停止など共通要因も疑う。QNAPはDisk Drop原因にpowerを含めている。",
+        "停電/UPSイベントの時刻、NASイベントログ、UPSイベントログ、電源復旧時刻、ディスク切断/RAIDイベントを時系列で照合することで、電源イベントとストレージ異常の関連を評価できる。",
+        "UPSがあること自体はデータ保護を保証しない。バッテリー劣化、容量不足、設定誤り、通信障害、UPSより上流の電源断、保護対象外機器の停止を考慮する必要がある。",
+        "QNAPのNAS unexpected reboot/system hang FAQでは、メモリモジュールやアプリの切り分けも案内されており、停電イベントがない再起動はUPS/電源だけに原因を限定できない。",
+        "NASが停止した後に再起動を繰り返す、複数ディスクが異常、RAID Degradedで別メンバーも異常の場合は、ディスク交換/再構築/高負荷テストを停止し、データ保護とQNAPサポート連絡を優先する。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5954,7 +5981,15 @@
         "ataX等のカーネルデバイス番号を物理ベイ番号へ直結させない。NASモデルごとの対応表を確認する。",
         "複数ディスク異常またはRAID Degraded時は、ディスク移動試験・長時間SMART/Bad Blockテスト・再構築を安易に続けない。",
         "SMART GoodでもInvalid dataが継続する場合、ディスクを正常確定にしない。拡張筐体やケーブル、I/O経路も調べる。",
-        "ディスクファームウェア更新をDisk Dropの初期対処として案内しない。互換性と現行版を記録し、更新はメーカー指示がある場合に限定する。"
+        "ディスクファームウェア更新をDisk Dropの初期対処として案内しない。互換性と現行版を記録し、更新はメーカー指示がある場合に限定する。",
+        "UPS接続済みであれば停電時に必ず安全停止すると説明しない。USB/SNMP/ネットワーク設定、UPS状態通知、バッテリー、待機時間、残量しきい値を確認する。",
+        "Auto-protection modeを通常の電源オフと同一視しない。サービス停止とボリュームアンマウントを行い、電源復旧時に再起動・状態復帰するモードとして区別する。",
+        "UPS残量15%未満時の30秒動作を、全機種/全ファームウェア共通と断定しない。今回確認したQTS 6.1資料の仕様として記録する。",
+        "停電後にNASが見えないことをRAID故障と直結させず、DOM/Flash、ディスク、ファームウェア更新中断、ネットワーク/IPも確認する。",
+        "停電後のFile system is not cleanに対するFS Checkは、ストレージ/RAID状態とバックアップ確認後に行う。複数ディスク異常時に修復操作を急がせない。",
+        "ドライブを全て外した起動診断を一般的な初動として記載しない。RAIDメンバーの取り扱いを伴うため、機種・状態に応じQNAPサポート指示の下で行う。",
+        "停電と同時にディスクが切断されてもディスク本体故障と確定しない。電源・拡張筐体・共有経路の相関を調べる。",
+        "UPSの容量や存在だけで安全性を評価せず、実際の停電試験、通信、バッテリー劣化、接続対象機器を含めて確認する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -6545,7 +6580,16 @@
         "ベイ/ディスク交差試験の具体的な安全条件は、RAIDレベル、縮退状態、ホットスワップ可否、モデルで異なり、全機種共通手順にはできない。",
         "電源系統・UPS・バックプレーンの電圧/信号品質を利用者が確認するための機種別計測仕様は未確認。",
         "ディスク互換性リストの適用範囲と、同一型番でもディスクファームウェア改訂差による既知問題は個別型番/機種単位の追加照合が必要。",
-        "QNAPサポートへ提出する診断ログの取得可能時間、ログローテーション、機微情報のマスキング手順は追加確認が必要。"
+        "QNAPサポートへ提出する診断ログの取得可能時間、ログローテーション、機微情報のマスキング手順は追加確認が必要。",
+        "UPSのバッテリー残量15%未満時の30秒動作が、QTS 6.1以外の全バージョン/QuTS heroで同一かは未確認。",
+        "USB/SNMP/Network UPS slaveの具体的な対応UPS機種、ファームウェア、通信プロトコルの全組合せは未確認。",
+        "Power Recovery設定の選択肢と挙動は機種/OSに依存し、全NASで同一の自動起動動作を保証できない。",
+        "UPSのバッテリー劣化をNAS側でどこまで検知・通知できるか、機種別の診断精度と交換判定基準は未確認。",
+        "拡張筐体・スイッチ・ルーターを含む電源保護の推奨順序や停止タイミングは、個別構成の仕様が必要。",
+        "停電後のDOM/Flash復旧手順はモデルごとに異なり、今回の資料だけでは安全な一般手順を確定できない。",
+        "File system is not clean後のFS Checkを開始してよいRAID状態・ディスク異常条件は、OS/ファイルシステム/モデル別の追加確認が必要。",
+        "UPS試験で実際にNASを保護停止させる頻度・許容試験方法・バッテリー交換周期の全機種共通公式基準は確認できていない。",
+        "停電・電圧サージ・電源ユニット故障・メインボード故障をイベントログだけで区別する確定診断条件は未確認。"
       ],
       "auditHistory": [
         {
@@ -9119,6 +9163,36 @@
             "RAID Degradedで別メンバーも異常、または同一RAIDグループで複数ディスクに問題がある場合は、交換・再構築・高I/Oテストを停止してデータ保護を優先する。",
             "Disk Dropだけを理由にドライブファームウェアを更新しない。互換性と現行ファームウェアを確認し、更新はメーカーの個別指示を得てから判断する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-UPS-POWERLOSS-RECOVERY-75",
+          "date": "2026-12-29",
+          "auditType": "UPS連携・停電時保護停止・電源復旧後の起動とストレージ異常の関連",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/configuring-the-ups-settings-2AD2FE5E.html",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/nas-behavior-during-a-power-outage-3208A061.html",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-use-a-ups-with-my-qnap-nas",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/why-is-my-nas-not-accessible-or-not-visible-in-qfinder-pro-after-a-power-outage",
+            "https://www.qnap.com/en/how-to/faq/article/which-uninterruptible-power-supply-ups-events-can-qts-or-qu-ts-hero-handle",
+            "https://www.qnap.com/zh-tw/how-to/faq/article/how-to-avoid-sudden-shutdown-from-power-outage",
+            "https://www.qnap.com/en-uk/how-to/faq/article/nas-improper-shutdown-due-to-power-outage-what-should-you-do-after-power-resume",
+            "https://www.qnap.com/en/how-to/faq/article/what-should-i-do-if-im-experiencing-the-nas-unexpected-rebootssystem-hang",
+            "https://www.qnap.com/en/how-to/faq/article/how-do-i-perform-initial-troubleshooting-when-a-disk-drops-from-a-nas"
+          ],
+          "findings": 21,
+          "corrections": 8,
+          "unresolvedIssues": 9,
+          "recommendations": [
+            "UPS型番/容量/バッテリー使用年数、NAS型番/QTS版、USB/SNMP方式、停電時動作、待機時間、Power Recovery設定を記録する。",
+            "UPSの通信状態とイベントログを定期確認し、バッテリー運転・低バッテリー・UPS通信断の通知をテストする。",
+            "停電試験は業務影響とバックアップを考慮した保守時間帯に行い、NASが指定時間後にShutdown/Auto-protectionへ移行し、ボリュームが正常にアンマウントされることを確認する。",
+            "UPS保護対象にNASだけでなく、必要なスイッチ/拡張筐体/ネットワーク機器が含まれているか確認する。",
+            "停電後はNASを何度も再起動せず、UPS/電源イベント、NASイベント、RAID/プール/ボリューム、ディスク状態、ネットワーク/IPを確認する。",
+            "File system is not cleanが出た場合は、まず独立バックアップとRAID/全ディスク状態を確認し、複数ディスク異常やRAID Degradedがある場合はFS Checkを急がずQNAPサポートへ相談する。",
+            "停電時刻、UPS OnBattery/Low Battery/Online時刻、NASシャットダウン/起動時刻、Disk Drop/RAIDイベントを同一時系列に整理して原因を切り分ける。",
+            "UPSバッテリー劣化や通信不良、保護容量不足が疑われる場合はUPSメーカーの診断と交換基準を確認し、設定値だけで安全と判断しない。"
+          ]
         }
       ],
       "recommendations": [
@@ -9440,7 +9514,15 @@
         "ベイ/ディスクの交差試験は、RAID状態が安全でQNAP手順上可能な場合に限定し、元ベイ・シリアル・RAIDグループを記録してから実施する。",
         "再起動前にHelpdeskの診断ログZIPを取得し、QNAPサポートへモデル・OS・RAID・ディスク情報・正確な発生時刻・イベントログ・Kernel Log・SMART結果を提出する。",
         "RAID Degradedで別メンバーも異常、または同一RAIDグループで複数ディスクに問題がある場合は、交換・再構築・高I/Oテストを停止してデータ保護を優先する。",
-        "Disk Dropだけを理由にドライブファームウェアを更新しない。互換性と現行ファームウェアを確認し、更新はメーカーの個別指示を得てから判断する。"
+        "Disk Dropだけを理由にドライブファームウェアを更新しない。互換性と現行ファームウェアを確認し、更新はメーカーの個別指示を得てから判断する。",
+        "UPS型番/容量/バッテリー使用年数、NAS型番/QTS版、USB/SNMP方式、停電時動作、待機時間、Power Recovery設定を記録する。",
+        "UPSの通信状態とイベントログを定期確認し、バッテリー運転・低バッテリー・UPS通信断の通知をテストする。",
+        "停電試験は業務影響とバックアップを考慮した保守時間帯に行い、NASが指定時間後にShutdown/Auto-protectionへ移行し、ボリュームが正常にアンマウントされることを確認する。",
+        "UPS保護対象にNASだけでなく、必要なスイッチ/拡張筐体/ネットワーク機器が含まれているか確認する。",
+        "停電後はNASを何度も再起動せず、UPS/電源イベント、NASイベント、RAID/プール/ボリューム、ディスク状態、ネットワーク/IPを確認する。",
+        "File system is not cleanが出た場合は、まず独立バックアップとRAID/全ディスク状態を確認し、複数ディスク異常やRAID Degradedがある場合はFS Checkを急がずQNAPサポートへ相談する。",
+        "停電時刻、UPS OnBattery/Low Battery/Online時刻、NASシャットダウン/起動時刻、Disk Drop/RAIDイベントを同一時系列に整理して原因を切り分ける。",
+        "UPSバッテリー劣化や通信不良、保護容量不足が疑われる場合はUPSメーカーの診断と交換基準を確認し、設定値だけで安全と判断しない。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
