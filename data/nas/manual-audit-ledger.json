@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 18,
+  "ledgerVersion": 19,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4787,7 +4787,11 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/システム設定をバックアップする-4CB1653B.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/システム設定を復元する-FD94EF48.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/qtsの新機能-9EFE8706.html",
-        "https://www.qnap.com/ja-jp/how-to/faq/article/can-i-migrate-license-from-old-nas-to-new-nas"
+        "https://www.qnap.com/ja-jp/how-to/faq/article/can-i-migrate-license-from-old-nas-to-new-nas",
+        "https://www.qnap.com/en/nas-migration",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ストレージプールの移行-2AB64DC6.html",
+        "https://www.qnap.com/en/how-to/faq/article/i-bought-a-new-qnap-nas-how-do-i-move-my-data-over-from-the-old-one",
+        "https://www.qnap.com/en-us/how-to/faq/article/what-is-the-difference-between-system-migration-and-disk-migration"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5475,7 +5479,21 @@
         "復元ウィザードの対象リストにない既存アプリはシステムから削除される旨がQTS 5.2ガイドに記載されているため、実行前に一覧確認が必要。",
         "myQNAPcloudを含む特定のアプリ設定はシステム構成ファイルに含まれず、設定ファイルから復元できない。",
         "電力復旧設定および共有フォルダー内のデータは、システム構成ファイルのバックアップ/復元対象外。",
-        "QNAP公式FAQではSoftware StoreのNASサブスクリプションライセンスはNAS本体に紐づき、別NASへ移行できないと説明されている（FAQ更新日2022-06-24）。"
+        "QNAP公式FAQではSoftware StoreのNASサブスクリプションライセンスはNAS本体に紐づき、別NASへ移行できないと説明されている（FAQ更新日2022-06-24）。",
+        "QNAPのSystem Migrationは、互換性のあるNAS間で全ドライブとストレージ構成を移設する方式で、単一ドライブ移動やデータだけの移行とは異なる。",
+        "直接システム移行は移行元・移行先の両方が互換性リストに掲載されていることを事前確認する必要がある。",
+        "QTSとQuTS hero間の直接システム移行はファイルシステム非互換のためサポートされず、データ破損の危険がある。",
+        "移行先NASは必要な全ドライブを収容できるベイ数が必要で、ドライブ自体も移行先モデルの互換性を確認する。",
+        "QNAPは移行前に移行元のSSDキャッシュを無効化・削除するよう案内している。M.2 SSDやQM2カードの移設にも個別条件がある。",
+        "移行後にストレージ設定、Qtier、SSDキャッシュ、ネットワーク、仮想スイッチ、Port Trunking等が変化する可能性がある。",
+        "移行先のRAMが少ない場合、Virtualization Station、Qsirch、スナップショット等の機能・アプリが利用できなくなる可能性がある。",
+        "ストレージプール移行はQTS同士またはQuTS hero同士で行い、移行先OSバージョンは元と同じか新しい必要がある。安全にプールを取り外してからディスクを移設し、Attach and Recover Storage Poolで認識させる。",
+        "ストレージプール移行でファイル/フォルダー、ストレージ構成、スナップショットが保持されるとQTS 5.2ガイドに記載されている。",
+        "移行先が直接システム移行非対応の場合、データを別媒体等へバックアップし、新NASを初期化してからデータを戻す方式では、NAS設定とApp Centerアプリは保持されない。",
+        "ライセンスはすべて移行可能ではなく、QNAP License Managerで移転可否を事前確認し、移転可能なライセンスは旧NASで非アクティブ化するよう推奨されている。",
+        "暗号化共有フォルダー/ボリュームは移行先の暗号化対応状況に依存する。暗号化キーを安全に別保管しなければデータへアクセスできなくなる危険がある。",
+        "システム移行後にmyQNAPcloud名が引き継がれない場合がある。外部アクセスや名前解決は移行後に再確認する。",
+        "System MigrationとRAID Migrationは異なる。前者はNAS間のディスク/構成移動、後者は同一NAS内でRAIDレベル変更や容量拡張を行う操作である。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5798,7 +5816,12 @@
         "システム構成ファイルを、NAS内のデータやアプリケーション設定を含む完全なクローンとして扱わない。設定・アプリ詳細の記録と、共有フォルダーデータのバックアップを分離する。",
         "異なる機種間の設定復元は一律不可ではない。QTS 5.2では同一OSかつ復元先OSが同等以上等の条件を満たす場合に可能。ただし機種差・ポート数条件がある。",
         "アプリ一覧が設定バックアップに記録されていても、アプリの全内部設定やデータまで復元されるとは限らない。個別アプリのバックアップ/移行手順を別途確認する。",
-        "ライセンスを新NASへ自動継承できると想定しない。QNAP FAQの対象ライセンスはNAS固定で移転不可。ただし他のライセンス種別・例外は個別確認が必要。"
+        "ライセンスを新NASへ自動継承できると想定しない。QNAP FAQの対象ライセンスはNAS固定で移転不可。ただし他のライセンス種別・例外は個別確認が必要。",
+        "『ディスクを新NASに挿せば必ず起動する』という扱いをしない。QNAPの互換性リストで移行元・移行先の組み合わせを先に照合する。",
+        "QTSとQuTS heroを同じQNAP製品系列だから移行可能とみなさない。直接移行は非対応で、データ移行方式を選ぶ。",
+        "ストレージプール移行では、単純に稼働中ディスクを抜かない。QTS 5.2ガイドの安全なプール取り外し手順を使う。",
+        "直接システム移行とHBS等によるデータ移行を区別する。データ移行方式では設定やアプリは保持されない。",
+        "移行後に設定・ネットワーク・キャッシュ・アプリ・ライセンスが完全一致するとは限らない。個別に再点検する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -6337,7 +6360,17 @@
         "ライセンスを旧NASで解除・返却できる条件や、故障・交換時の救済措置は対象製品ごとに未確認。",
         "アプリ復元時に対象リスト外アプリが削除される動作の対象範囲と、手動インストールアプリの扱いは実機未確認。",
         "電源復旧設定やmyQNAPcloud等の再設定後、通知、外部アクセス、証明書、DDNS、ルーター設定が正常に戻るか未検証。",
-        "設定ファイル暗号化時のパスワード管理・復元不能時の運用手順、および世代保管先の安全性は個別設計が必要。"
+        "設定ファイル暗号化時のパスワード管理・復元不能時の運用手順、および世代保管先の安全性は個別設計が必要。",
+        "TS-3030を移行元とした現行の互換NAS一覧、特定の移行先モデル、最新ファームウェアの組み合わせは未照合。",
+        "TS-3030の現行QTS 5.2ビルドにおけるストレージプール安全取り外し・再認識の実機確認は未実施。",
+        "TS-3030のRAID構成、ボリューム形式、ストレージプール構成、暗号化の有無が個別環境で未確認。",
+        "ドライブ順序・ベイ番号の移設ルールは機種ごとに差があり、TS-3030固有の手順を今回の資料だけで確定できない。",
+        "SSDキャッシュ、Qtier、M.2/QM2、外部JBODの具体的な対応状況は移行先モデル別に確認が必要。",
+        "暗号化共有フォルダーと暗号化ボリュームのどちらが移行対象となるか、TS-3030固有の構成で未検証。",
+        "移行後のNIC名、VLAN、仮想スイッチ、ボンディング、固定IP、DNSの再構成内容は実機未確認。",
+        "移行元よりRAMが少ない場合の各アプリ・スナップショット機能の制限は、移行先モデルとアプリバージョン別に確認が必要。",
+        "ライセンスの移転可否・故障交換時の救済はライセンス種別ごとに異なるため個別照会が必要。",
+        "互換性リストの更新時点とTS-3030の販売終了後のサポート条件は別途確認が必要。"
       ],
       "auditHistory": [
         {
@@ -8738,6 +8771,32 @@
             "各ライセンスの製品名・種別・NAS紐付けを記録し、移行前にQNAP Software Store/License Centerの個別条件を確認する。",
             "本番切替前に隔離環境でログイン、共有アクセス、SMB、通知、外部アクセス、各アプリ、HBSジョブを確認する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-DISK-SYSTEM-MIGRATION-69",
+          "date": "2026-12-29",
+          "auditType": "NASディスク移設・システム移行・ストレージプール再認識",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/en/nas-migration",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/ストレージプールの移行-2AB64DC6.html",
+            "https://www.qnap.com/en/how-to/faq/article/i-bought-a-new-qnap-nas-how-do-i-move-my-data-over-from-the-old-one",
+            "https://www.qnap.com/en-us/how-to/faq/article/what-is-the-difference-between-system-migration-and-disk-migration",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf"
+          ],
+          "findings": 14,
+          "corrections": 5,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "移行前にQNAP System Migration Compatibilityで移行元/移行先モデルを選び、互換性を確認して記録する。",
+            "移行元NASのデータを別NASまたは外部媒体へ独立バックアップし、復元可能性を検査してから移設作業を行う。",
+            "QTS/QuTS heroのOS種別とバージョンを確認し、異なるOS間でディスクを直接移動しない。",
+            "SSDキャッシュを無効化・削除し、M.2/QM2/JBODの対応を機種別に確認する。",
+            "暗号化キー、ライセンス情報、ネットワーク設定、アプリ一覧、HBSジョブ情報を事前に別保管する。",
+            "ストレージプール移行ではQTS 5.2ガイドに従って安全にプールを取り外し、移行先でAttach and Recover Storage Poolを実施する。",
+            "移行後はRAID/プール/ボリューム状態、スナップショット、共有フォルダー、SMB、ACL、アプリ、ネットワーク、通知を点検する。",
+            "直接移行非対応なら、初期化後の新NASへHBS等でデータ移行する方式を選び、設定とアプリは再構築する。"
+          ]
         }
       ],
       "recommendations": [
@@ -9010,7 +9069,15 @@
         "アプリ復元一覧を保存し、一覧外アプリが削除される警告を確認してから実行する。",
         "myQNAPcloud、電源復旧、アプリ固有設定、証明書、通知、ネットワーク関連設定を移行後チェックリストにする。",
         "各ライセンスの製品名・種別・NAS紐付けを記録し、移行前にQNAP Software Store/License Centerの個別条件を確認する。",
-        "本番切替前に隔離環境でログイン、共有アクセス、SMB、通知、外部アクセス、各アプリ、HBSジョブを確認する。"
+        "本番切替前に隔離環境でログイン、共有アクセス、SMB、通知、外部アクセス、各アプリ、HBSジョブを確認する。",
+        "移行前にQNAP System Migration Compatibilityで移行元/移行先モデルを選び、互換性を確認して記録する。",
+        "移行元NASのデータを別NASまたは外部媒体へ独立バックアップし、復元可能性を検査してから移設作業を行う。",
+        "QTS/QuTS heroのOS種別とバージョンを確認し、異なるOS間でディスクを直接移動しない。",
+        "SSDキャッシュを無効化・削除し、M.2/QM2/JBODの対応を機種別に確認する。",
+        "暗号化キー、ライセンス情報、ネットワーク設定、アプリ一覧、HBSジョブ情報を事前に別保管する。",
+        "ストレージプール移行ではQTS 5.2ガイドに従って安全にプールを取り外し、移行先でAttach and Recover Storage Poolを実施する。",
+        "移行後はRAID/プール/ボリューム状態、スナップショット、共有フォルダー、SMB、ACL、アプリ、ネットワーク、通知を点検する。",
+        "直接移行非対応なら、初期化後の新NASへHBS等でデータ移行する方式を選び、設定とアプリは再構築する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
