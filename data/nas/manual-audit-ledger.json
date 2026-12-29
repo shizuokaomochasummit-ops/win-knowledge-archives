@@ -4654,7 +4654,21 @@
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-remote-snapshot-226F2E83.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-snapshot-vault-217618F4.html",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/backing-up-data-2272BBA0.html",
-        "https://www.qnap.com/en/software/snapshots"
+        "https://www.qnap.com/en/software/snapshots",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-980C59FD.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/protection-levels-B80C270B.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-requirements-FE90A2B9.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/creating-a-snapshot-replica-job-E02CA7EE.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-management-CD12317B.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-vault-F6FC6A04.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-using-a-remote-snapshot-5E6B826E.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-two-way-sync-job-9FE1BD28.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-backup-job-23764430.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/sync-jobs-AD4522F9.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E3%82%B8%E3%83%A7%E3%83%96%E3%83%AC%E3%83%9D%E3%83%BC%E3%83%88%E8%A8%98%E9%8C%B2%E3%81%AE%E7%AE%A1%E7%90%86-6E2657DA.html",
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbshybrid-backup-sync%E3%82%AF%E3%82%A4%E3%83%83%E3%82%AF%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%88%E3%82%AC%E3%82%A4%E3%83%89"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5065,7 +5079,27 @@
         "During remote revert, network interruption or storage configuration changes at source/destination may render the volume inaccessible; QTS docs instruct retrying revert from local or remote snapshot.",
         "QTS snapshot global settings can overwrite the oldest snapshot or stop taking new snapshots when maximum snapshot count is reached; policy choice affects recovery point retention.",
         "QTS Snapshot global settings state that if it cannot free at least 32 GB snapshot space, it stops creating new snapshots; lack of new snapshots may silently widen recovery gap unless monitored.",
-        "QNAP states snapshots are stored on the same system and are not a full backup; device loss or compromise can remove local snapshots, so separate replication or independent backup is required."
+        "QNAP states snapshots are stored on the same system and are not a full backup; device loss or compromise can remove local snapshots, so separate replication or independent backup is required.",
+        "QTS 5.2 Snapshot Replica destination must be a QNAP NAS supporting snapshots; both source and destination must run QTS, and QTS-to-QuTS hero or reverse replication is unsupported.",
+        "Snapshot Replica requires at least 1GB memory on both NAS devices, SSH port 22 and TCP data ports 50100-50199 to be open, and destination pool free space at least equal to source volume/LUN size.",
+        "First Snapshot Replica run transfers all data; subsequent scheduled runs replicate snapshots created since the previous run. The first transfer can be long and can optionally be seeded through external storage export/import.",
+        "Snapshot Replica retention deletes the oldest replicated snapshot when the configured retention count is exceeded; retention count therefore directly controls available recovery points.",
+        "Snapshot Replica transfer can be encrypted; destination SSH must be enabled, the job must use an administrator account, and the job port must match destination SSH port.",
+        "Snapshot Replica failure handling has configurable timeout and retry count; QTS 5.2 defaults are 600 seconds timeout and 3 retries. This is bounded retry, not infinite retry.",
+        "Snapshot Replica logs can be viewed per job; operators should monitor last successful completion, job failures, remaining snapshots awaiting replication, and destination pool capacity.",
+        "Snapshot Vault stores replicated snapshots at destination NAS, with a separate vault for each replica job.",
+        "Remote snapshot file restore requires the source volume to be configured as a Snapshot Replica job source; selected files can be restored to original location, alternate local/remote location, new share, or ZIP.",
+        "Remote volume/LUN revert restores the entire volume/LUN to the selected remote snapshot and disables volume access during revert; post-snapshot changes are deleted.",
+        "QTS protection matrix states remote Snapshot Replica protects against NAS hardware failure, storage pool failure, RAID group failure, ransomware and accidental file changes; local replica does not protect against NAS hardware failure.",
+        "HBS 3 supports distinct backup, restore, one-way sync, active sync and two-way sync jobs; sync is not equivalent to versioned backup.",
+        "HBS 3 one-way sync can use Mirror, Copy or Move policy for supported cloud storage spaces; Mirror deletes destination extras, Copy preserves destination files after source deletion, Move removes source files after transfer.",
+        "HBS 3 two-way sync mirrors data between endpoints; propagation of unwanted changes/deletions makes sync alone unsuitable as an independent immutable recovery copy.",
+        "HBS 3 backup jobs support optional Simple Versioning or Smart Versioning; version selection during restore is available only when version management was enabled.",
+        "HBS 3 Simple Versioning retains a configured number of versions or days; Smart Versioning can retain hourly, daily, weekly and monthly restore points.",
+        "HBS 3 data integrity checks verify backup data can be restored; with version management enabled, versions with recorded hashes can also be checked. Some archive storage targets are not supported.",
+        "HBS 3 restore jobs allow original or selected destination and conflict policies such as rename, replace or skip; replace can overwrite current files.",
+        "HBS 3 Quick Start Guide recommends 3-2-1 backup strategy: 3 copies, 2 different media, 1 off-site copy.",
+        "HBS 3 job reports track transferred, filtered and skipped files, but file-history retention can be limited or disabled; clearing history prevents exporting prior run records."
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5259,7 +5293,14 @@
         "Volume revert must be treated as a full rollback and downtime event; take a pre-revert snapshot where feasible and confirm the correct timestamp and target volume/LUN.",
         "Snapshot clone is a same-pool working copy, not disaster-recovery backup; do not count it as an off-device copy.",
         "Encrypted shared folder individual restore limitation must be documented; recovery plan needs volume-level restore or independent file backup.",
-        "Snapshot existence alone must not be treated as protection against NAS loss or admin compromise; maintain off-device replication and independent backup."
+        "Snapshot existence alone must not be treated as protection against NAS loss or admin compromise; maintain off-device replication and independent backup.",
+        "Snapshot Replica is volume/LUN snapshot replication, not a file-level mirror or a complete replacement for independent HBS backup.",
+        "Snapshot Replica source and destination OS compatibility must be checked: QTS-to-QTS only in QTS 5.2 documented requirements; do not assume mixed QuTS hero/QTS compatibility.",
+        "Initial Snapshot Replica transfer is a full transfer; bandwidth planning and destination capacity must be based on full source volume/LUN, not just daily change rate.",
+        "Bounded retry does not guarantee recovery from long outages; alert on job failure and verify the last successfully replicated snapshot timestamp.",
+        "Do not use Mirror or two-way sync as the only ransomware backup; choose versioned backup with retention and a destination protected from source-side deletion/credential compromise.",
+        "Do not equate backup job success with recoverability; schedule integrity checks and actual restore tests.",
+        "Use a separate destination and rename/skip conflict policy for validation restores; replace/original-location restore may overwrite current data."
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5567,7 +5608,22 @@
         "Individual restore behavior for encrypted folders and full-volume revert with encrypted folders need target-environment validation including key availability.",
         "Snapshot restore handling of hard links, symlinks, sparse files, extended attributes, ACLs, SACLs and alternate data streams is not fully established by reviewed docs.",
         "Application-consistent recovery for databases, virtual machines and iSCSI workloads requires application quiescing or application-native backup validation.",
-        "Notification when scheduled snapshots stop due to insufficient 32 GB snapshot space, maximum snapshot count or failed snapshot jobs needs event-level confirmation."
+        "Notification when scheduled snapshots stop due to insufficient 32 GB snapshot space, maximum snapshot count or failed snapshot jobs needs event-level confirmation.",
+        "TS-3030 model/QTS build snapshot capability, memory, supported volume/LUN types and Snapshot Replica app availability need exact hardware validation.",
+        "Whether TS-3030 destination has enough free pool space for full source volume/LUN and required snapshot retention is not known.",
+        "Exact bandwidth, job duration and recovery point objective under realistic source change rates and WAN conditions are unmeasured.",
+        "Remote Snapshot Replica destination administrator credential exposure, least-privilege support and destination-side deletion protection need model/version-specific validation.",
+        "Whether Snapshot Vault replicated snapshots can be protected against destination administrator compromise or ransomware by immutable/retention lock is unverified.",
+        "QTS remote replica jobs' behavior when source NAS is offline, destination is offline, WAN is interrupted or either NAS reboots needs controlled test.",
+        "How to boot/use destination NAS as a production replacement after total source NAS loss, including shares, users/groups, ACLs, apps, licenses, network config and encryption keys, is not fully covered by snapshot replication.",
+        "Snapshot Replica job logs and Notification Center events for retries exhausted, destination full, SSH failure, port blocked and missed schedule need event-level confirmation.",
+        "Exact Snapshot Replica scheduling frequency limits and ability to meet a strict RPO for the target hardware are not verified.",
+        "HBS 3 version management, QuDedup, encryption and integrity-check compatibility vary by storage target and app version; actual target destination support must be verified.",
+        "HBS 3 sync deletion/overwrite behavior under ransomware, conflict resolution and retention across NAS-to-NAS and cloud destinations require configuration-specific tests.",
+        "HBS 3 backup integrity-check support and restore behavior for ACLs, owner, SACL, extended attributes, sparse files, hard links and alternate data streams are not fully established.",
+        "Immutable/locked backup retention on the target QNAP and external destination is not verified; versioning alone does not prevent an administrator from deleting backup data.",
+        "Full bare-metal recovery of QTS system settings, app configuration, licenses and encrypted shared-folder keys after NAS loss requires a separate runbook and restore test.",
+        "Job report retention and export policy may erase evidence needed to diagnose missed files; retention duration and off-device report archive need operational definition."
       ],
       "auditHistory": [
         {
@@ -7264,6 +7320,40 @@
             "Snapshot Replicaを別NASへ構成し、別媒体への独立バックアップも維持する。スナップショットだけでバックアップ完了としない。",
             "スナップショット作成停止・最大数到達・保持期限・複製失敗を監視し、復旧可能な時点が残っているか定期的に復元試験する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SNAPSHOT-REPLICA-HBS3-DR-42",
+          "date": "2026-12-29",
+          "auditType": "QTS 5.2 Snapshot Replica・HBS 3バックアップ/同期・別NAS災害復旧監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-980C59FD.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/protection-levels-B80C270B.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-requirements-FE90A2B9.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/creating-a-snapshot-replica-job-E02CA7EE.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-replica-management-CD12317B.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/snapshot-vault-F6FC6A04.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-files-and-folders-from-a-remote-snapshot-226F2E83.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/reverting-a-volume-using-a-remote-snapshot-5E6B826E.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-two-way-sync-job-9FE1BD28.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-restore-job-from-a-backup-job-23764430.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/sync-jobs-AD4522F9.html",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/ja-jp/%E3%82%B8%E3%83%A7%E3%83%96%E3%83%AC%E3%83%9D%E3%83%BC%E3%83%88%E8%A8%98%E9%8C%B2%E3%81%AE%E7%AE%A1%E7%90%86-6E2657DA.html",
+            "https://www.qnap.com/ja-jp/how-to/tutorial/article/hbshybrid-backup-sync%E3%82%AF%E3%82%A4%E3%83%83%E3%82%AF%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%88%E3%82%AC%E3%82%A4%E3%83%89"
+          ],
+          "findings": 20,
+          "corrections": 7,
+          "unresolvedIssues": 15,
+          "recommendations": [
+            "重要データはSnapshot Replicaで別NASへ複製し、HBS 3の世代管理付きバックアップを独立した保存先にも作成する。",
+            "Snapshot Replicaは初回全量転送、宛先空き容量、QTS互換性、SSH/TCPポート、保持数、暗号化、600秒/3回の再試行設定を事前確認する。",
+            "Replicaジョブごとに最終成功時刻・遅延・失敗・宛先空き容量を監視し、未複製スナップショットの滞留を検知する。",
+            "HBS 3ではMirror/双方向同期を唯一の保護策にせず、バックアップジョブにSimple/Smart Versioningを設定し、独立した資格情報・保存先を使用する。",
+            "バックアップデータの整合性チェックを定期実行し、別場所への試験復元とNAS喪失時の復旧訓練を行う。",
+            "復元手順はファイル単位の別場所復元を初期選択とし、ボリュームRemote Revertは全体巻き戻し・停止を伴う変更として承認制にする。"
+          ]
         }
       ],
       "recommendations": [
@@ -7377,7 +7467,13 @@
         "ボリューム全体のRevertは影響範囲と停止時間を承認し、正しいスナップショットを選択して、可能なら直前スナップショットを作成する。",
         "暗号化共有フォルダーは個別復元不可を前提に、ボリューム全体の復元と独立バックアップの両方を用意する。",
         "Snapshot Replicaを別NASへ構成し、別媒体への独立バックアップも維持する。スナップショットだけでバックアップ完了としない。",
-        "スナップショット作成停止・最大数到達・保持期限・複製失敗を監視し、復旧可能な時点が残っているか定期的に復元試験する。"
+        "スナップショット作成停止・最大数到達・保持期限・複製失敗を監視し、復旧可能な時点が残っているか定期的に復元試験する。",
+        "重要データはSnapshot Replicaで別NASへ複製し、HBS 3の世代管理付きバックアップを独立した保存先にも作成する。",
+        "Snapshot Replicaは初回全量転送、宛先空き容量、QTS互換性、SSH/TCPポート、保持数、暗号化、600秒/3回の再試行設定を事前確認する。",
+        "Replicaジョブごとに最終成功時刻・遅延・失敗・宛先空き容量を監視し、未複製スナップショットの滞留を検知する。",
+        "HBS 3ではMirror/双方向同期を唯一の保護策にせず、バックアップジョブにSimple/Smart Versioningを設定し、独立した資格情報・保存先を使用する。",
+        "バックアップデータの整合性チェックを定期実行し、別場所への試験復元とNAS喪失時の復旧訓練を行う。",
+        "復元手順はファイル単位の別場所復元を初期選択とし、ボリュームRemote Revertは全体巻き戻し・停止を伴う変更として承認制にする。"
       ]
     }
   ]
