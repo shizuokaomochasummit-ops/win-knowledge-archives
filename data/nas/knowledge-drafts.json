@@ -1753,7 +1753,11 @@
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/inherited-permissions-not-automatically-update",
         "https://www.qnap.com/en-us/how-to/faq/article/how-can-i-restrict-users-from-deleting-files-and-folders",
         "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-set-up-shared-folders-and-the-permission-on-the-nas-running-qts",
-        "https://www.qnap.com/en/how-to/faq/article/what-is-the-different-between-apply-changes-to-files-and-subfolders-apply-and-replace-all-existing-permissions-of-this-folder-files-and-subfolders"
+        "https://www.qnap.com/en/how-to/faq/article/what-is-the-different-between-apply-changes-to-files-and-subfolders-apply-and-replace-all-existing-permissions-of-this-folder-files-and-subfolders",
+        "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/manage/understand-security-identifiers",
+        "https://learn.microsoft.com/en-us/windows/desktop/ad/naming-properties",
+        "https://learn.microsoft.com/en-us/windows/win32/ad/how-security-groups-are-used-in-access-control",
+        "https://learn.microsoft.com/en-us/windows/win32/secauthz/security-identifiers"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2260,7 +2264,17 @@
         "QNAP QTS permission FAQ describes share-level permission and subfolder/file Windows ACL as separate layers; Windows ACL users require full-control share-level permission for subfolder/file ACL assignment.",
         "QNAP QTS provides permission-apply options that can propagate changes to files/subfolders or replace existing permissions; owner protection and root-folder write protection are exceptions to the propagation.",
         "QNAP Windows ACL permission behavior must be tested by protocol: SMB Windows Explorer ACL and NAS-side/FTP/AFP/File Station permission paths are not interchangeable.",
-        "Windows access masks distinguish DELETE, DELETE_CHILD, WRITE_DAC, WRITE_OWNER, FILE_ADD_FILE, FILE_ADD_SUBDIRECTORY, FILE_WRITE_DATA and FILE_APPEND_DATA; broad labels such as Modify conceal these individual rights."
+        "Windows access masks distinguish DELETE, DELETE_CHILD, WRITE_DAC, WRITE_OWNER, FILE_ADD_FILE, FILE_ADD_SUBDIRECTORY, FILE_WRITE_DATA and FILE_APPEND_DATA; broad labels such as Modify conceal these individual rights.",
+        "QNAP公式FAQ（2026-11-23更新）は、QTS 4.2.6以前に作成されたローカルユーザーの典型的な開始UIDを500、QTS 4.3.6以降とQuTS heroを1000としている。ただし開始値は典型値であり、既存アカウントは個別確認が必要。",
+        "QNAPはQTS/QuTS heroのファイル所有権とPOSIX権限がユーザー名だけでなく数値UID/GIDを使用すると説明している。ローカルユーザー移行では対応ユーザーのUID、関連GID、グループ所属を比較する。",
+        "QNAP公式FAQは、同じADドメインまたは同じLDAPディレクトリを両NASで使用し、一貫したIDおよびUID/GIDマッピングを行うことを推奨している。既存ローカルアカウントとそのファイルが自動的にドメインアカウントへ変換されるわけではない。",
+        "QNAP公式FAQはローカルUID確認例としてSSHの cat /etc/passwd と id <username> を提示している。システム/予約アカウントの変更は避けるよう注意している。",
+        "QNAP公式FAQはUID変更例として usermod -u を提示し、/etc/passwdの直接編集を避けるよう案内している。これは高度なCLI操作であり、構成・データのバックアップ、非本番データでの検証、保守時間と復旧手段が必要。",
+        "Microsoft公式資料では、Windows ACLのACEはユーザー名ではなくSIDで主体を識別する。SIDはアカウント作成時に発行され、削除済みSIDは再利用されない。",
+        "ADユーザーを削除して同じログオン名で再作成しても新しいSIDとなり、旧SIDに結び付いたアクセス権は新アカウントへ自動移転しない。同名表示は同一セキュリティ主体の証拠にならない。",
+        "ADユーザー/グループを別ドメインへ移動すると新しいSIDが割り当てられ、旧SIDがsIDHistoryに保持される場合がある。SIDHistoryがアクセス判定に使われる条件・QNAP SMBでの扱いは別途確認が必要。",
+        "ローカルUID/GIDとWindows SIDは異なる識別体系である。QNAP資料がUID/GIDの数値一致を求めることは確認できたが、TS-3030/QTS 5.2におけるSMB ACL内SIDとNAS内部UID/GIDの具体的変換表・キャッシュ動作までは公開資料から確定できない。",
+        "QNAP公式FAQのUID移行手順はQTSからQuTS heroへのHBS 3移行シナリオを含むが、TS-3030固有のQTS 5.2におけるドメイン離脱・再参加時のACL保持を保証する資料ではない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2484,7 +2498,12 @@
         "Do not conflate create, write, append, rename, move and delete permissions; test each operation separately.",
         "Do not assume a moved object always inherits the destination folder ACL; same-volume move/rename can retain the original ACL and inherited ACE state.",
         "Do not apply QNAP's QuTS hero deletion FAQ as confirmed QTS 5.2 behavior without testing the target QTS version.",
-        "Do not infer QNAP SMB ACL behavior from File Station/FTP/AFP tests; QNAP documents protocol-specific differences."
+        "Do not infer QNAP SMB ACL behavior from File Station/FTP/AFP tests; QNAP documents protocol-specific differences.",
+        "ローカルNASユーザーの移行をユーザー名一致だけで判定しない。UID、GID、グループ所属、ファイル所有者、ACLを個別に比較する。",
+        "UID 1000開始を全QNAP環境の固定仕様として扱わない。作成時OSバージョンにより典型開始値が異なり、アップグレード後も旧UIDが残る場合がある。",
+        "同じユーザー名のADアカウントを再作成すれば旧ACLが引き継がれる、という扱いをしない。SIDの一致またはSIDHistory等の根拠を確認する。",
+        "ドメイン参加解除・再参加でユーザーSIDが必ず変わるとは断定しない。ユーザーオブジェクトの存続・再作成・ドメイン移行を区別し、NASのコンピューターアカウント再作成とユーザーSIDを混同しない。",
+        "QNAPのUID変更例を本番NASでそのまま実行する手順として掲載しない。QNAPが示すバックアップ・非本番検証・保守計画を前提とし、所有ファイルやACLの追随を別途検証する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2844,7 +2863,17 @@
         "QuTS hero deletion FAQ demonstrates a recommended deny combination but QTS-specific applicability to TS-3030 is not established.",
         "Behavior when files are open, locked, read-only, hidden, or have child objects during rename/delete remains to be tested.",
         "Permission propagation/replace options can overwrite existing ACLs; exact scope and behavior must be validated before use on production data.",
-        "NAS local UI permission changes, Windows Explorer ACL changes, HBS restore and Robocopy copy may each alter inheritance differently; end-to-end behavior unverified."
+        "NAS local UI permission changes, Windows Explorer ACL changes, HBS restore and Robocopy copy may each alter inheritance differently; end-to-end behavior unverified.",
+        "TS-3030/QTS 5.2でローカルNASユーザーのWindows SIDとLinux UID/GIDがどのように対応付けられ、どの設定・データベースに保持されるか未確認。",
+        "同一ユーザー名だが異なるUID/GIDのローカルユーザーをSMB ACLで指定した場合の表示名解決・アクセス判定・所有者表示が未確認。",
+        "同一UIDだが異なるユーザー名を持つローカルアカウント間で、ファイル所有権とSMB ACLの主体解決がどうなるか未確認。",
+        "AD参加状態でドメインコントローラーが一時到達不能になった場合の既存SMBセッション、SIDから名前への解決、キャッシュ有効期間、アクセス可否が未確認。",
+        "QNAPをADドメインから離脱し同じドメインへ再参加した場合、NAS上の既存ACLのSID値・名前解決・実効アクセスがどう変化するか未確認。ユーザーオブジェクト存続と再作成を分けた試験が必要。",
+        "ADユーザーまたはグループを削除し同名で再作成した場合、QNAP SMB ACLに残る旧SIDがどのように表示され、旧SID ACEがアクセス拒否/許可判定にどう影響するか未確認。",
+        "ADドメイン移行時のsIDHistoryがQNAP SMB認証トークンとACL判定で利用されるか、QTS 5.2の対応範囲が未確認。",
+        "LDAP/RFC2307属性（uidNumber/gidNumber等）の利用条件、ADとLDAPでのUID/GIDマッピング優先順位、QTS 5.2での具体的設定・競合時挙動が未確認。",
+        "QNAP FAQのUID変更例で、既存ファイルの所有者UID、ACL、ホームフォルダー、共有フォルダー内の全ファイルがどこまで自動追随するか、実機検証が必要。",
+        "Windows側で未解決SIDとして表示されるACEをQNAP管理画面・File Station・SMB経由でどう表示/編集/削除できるか未確認。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4229,6 +4258,27 @@
             "QNAPのWindows ACL/共有権限設定とクライアント資格情報を記録し、SMB接続を再確立した状態でユーザー別に試験する。",
             "本番データに対する一括権限置換・伝播は避け、検証用共有フォルダーで範囲と例外を確認する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SMB-SID-UID-GID-MAPPING-47",
+          "date": "2026-12-29",
+          "auditType": "QNAP SMBユーザー・グループ・SID・UID/GID対応関係監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-can-i-keep-user-uids-consistent-during-nas-migration",
+            "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/manage/understand-security-identifiers",
+            "https://learn.microsoft.com/en-us/windows/desktop/ad/naming-properties",
+            "https://learn.microsoft.com/en-us/windows/win32/ad/how-security-groups-are-used-in-access-control",
+            "https://learn.microsoft.com/en-us/windows/win32/secauthz/security-identifiers"
+          ],
+          "findings": 10,
+          "corrections": 5,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "ローカルアカウントはUID/GIDを実測し、ユーザー名のみで同一性を判定しない。",
+            "AD/LDAPではSIDとUID/GIDマッピングを分けて確認する。",
+            "ドメイン離脱/再参加・同名アカウント再作成・SIDHistoryは実機試験が終わるまで未確認とする。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4372,7 +4422,14 @@
         "作成・追記・上書き・削除・名前変更・同一共有内移動・別共有移動を個別に実行し、結果とWindowsエラーを記録する。",
         "移動試験では移動前後のOwner、SDDL、継承フラグを比較し、移動先ACLへの継承更新を自動で仮定しない。",
         "QNAPのWindows ACL/共有権限設定とクライアント資格情報を記録し、SMB接続を再確立した状態でユーザー別に試験する。",
-        "本番データに対する一括権限置換・伝播は避け、検証用共有フォルダーで範囲と例外を確認する。"
+        "本番データに対する一括権限置換・伝播は避け、検証用共有フォルダーで範囲と例外を確認する。",
+        "移行前に両NASのローカルユーザー/グループ一覧を取得し、ユーザー名・UID・GID・所属グループをCSV等に保存して差分表を作る。",
+        "QNAP公式FAQに沿い cat /etc/passwd と id <username> で実UID/GIDを確認する。予約アカウントは変更しない。",
+        "AD/LDAP利用時は両NASを同一ディレクトリへ参加させ、ユーザー名だけでなくSIDとUID/GIDマッピングを確認してからデータ移行する。",
+        "Windows側で対象ファイル/フォルダーのOwnerとDACL/SDDLを採取し、SID文字列を記録する。表示名だけの比較で移行完了と判定しない。",
+        "検証用共有で、ローカル同名・UID不一致、UID一致・名前違い、AD同一ユーザー、AD削除再作成、ドメイン参加解除/再参加、DC一時停止を個別に試験する。",
+        "各試験で新規SMB接続と既存SMBセッションを分け、ACL表示名・SID・所有者・読み書き・作成・削除・名前変更の結果を記録する。",
+        "UID変更は本番データへ直接実施せず、バックアップ後に非本番環境で所有ファイル・ACL・ホーム領域の追随を確認する。"
       ]
     }
   ],
