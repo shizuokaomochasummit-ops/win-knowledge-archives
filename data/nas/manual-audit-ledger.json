@@ -4594,7 +4594,11 @@
         "https://download.se.com/files?p_Doc_Ref=SPD_CCON-AYCEFJ_EN",
         "https://ckm-content.se.com/ckmContent/sfc/servlet.shepherd/document/download/069Kj00000RlngPIAR",
         "https://www.se.com/us/en/faqs/FA156131/",
-        "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/network-management-card-g2/eaton-network-management-card-g2-user-guide-en-us.pdf"
+        "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/network-management-card-g2/eaton-network-management-card-g2-user-guide-en-us.pdf",
+        "https://www.cyberpower.com/UK/en/product/sku/rmcard205",
+        "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_RMCARD201.pdf",
+        "https://www.criticalpowersupplies.co.uk/downloads/apc/1636406665-9012-download4.pdf",
+        "https://download.se.com/files?p_Doc_Ref=SPD_CCON-NMC3UG_EN&p_File_Name=990-91545G-EN.pdf&p_enDocType=User+guide"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4855,7 +4859,20 @@
         "Eaton Network-M2のファームウェア情報では、デバイスアラームをSyslog送信できるようになった版がある。古いファームウェアではUPSアラーム以外のNetwork Moduleアラーム送信範囲が異なる可能性がある。",
         "3社のSyslog設定・通知対応は同一ではない。CyberPowerの確認マニュアルはUDP、APC NMC3はUDP/TCPおよび条件付きTLS、Eaton Network-M2はUDP/TCPおよびガイド版によりTLS設定が確認できる。",
         "管理カードがUPS本体の通信スロットから給電される構成では、NASが停止してもUPSとカードが稼働している間はカード側の監視・通知が動作し得る。ただしネットワークスイッチ、ルーター、メール/Syslog受信先まで電源保護されていることが必要で、全経路の動作保証は別途試験が必要。",
-        "SyslogのTest Messageや送信設定は、通常イベントの完全転送、受信側保存、通信断後の再送を保証しない。送信元・受信先のログを突合し、停電・LAN断・受信サーバー停止を分けて試験する必要がある。"
+        "SyslogのTest Messageや送信設定は、通常イベントの完全転送、受信側保存、通信断後の再送を保証しない。送信元・受信先のログを突合し、停電・LAN断・受信サーバー停止を分けて試験する必要がある。",
+        "CyberPower RMCARD205公式製品ページは電源問題の通知経路としてメール、SNMP trap、SMSを明記し、イベント通知一覧にはSyslogも含む。イベントログでUPS運転履歴を追跡できる。",
+        "CyberPower RMCARD201系旧マニュアルのイベント例には、UPS自己診断合格、商用電源喪失・バッテリー運転開始、商用電源復旧、バッテリー低下、UPS停止が含まれる。200件超を表示でき、重大度はSevere/Warning/Informationに分類され、重大度ごとにログ記録とSNMP trap送信を選択できる。",
+        "CyberPower RMCARD302系マニュアルはEvent LogsとStatus Recordsを分ける。Status Recordsには入力電圧、周波数、出力、負荷、バッテリー容量、残りランタイム等が含まれるが、表示項目は製品によって異なる。",
+        "APC NMC3はPower Events、Environment Events、System Eventsに分類してイベントごとにログ記録、メール、SNMP trap等の動作を設定できる。Syslog送信先を設定するとSyslogもイベント通知先に加わる。",
+        "APC NMC3 Event LogはSNMP trapを送信するイベント（SNMP認証失敗を除く）および異常な内部システムイベントを記録する。Data Logは一定間隔の測定値を記録するため、イベント履歴とは役割が異なる。",
+        "APC NMC3のイベント分類にはUPS電源切替、バッテリー状態、環境、システムイベントがある。古いAPC NMC世代のイベントコード例ではOn Battery、Low Battery、UPS Shutdown、On Line、Replace Batteryが明記されるが、旧世代コードをNMC3全機種へ流用しない。",
+        "Eaton Network-M2公式ガイドのIETF UPS-MIB trap一覧には、バッテリー自己診断失敗／正常、バッテリー放電／放電終了、バッテリー低下／正常、温度警報、AC入力喪失／復旧が含まれる。",
+        "Eaton Network-M2公式ガイドのtrap一覧には、過負荷、バイパス状態、充電器故障／正常、非給電／給電復帰、ファン故障／正常、バッテリー・整流器・インバータのヒューズ故障、内部故障／復旧が含まれる。",
+        "Eaton Network-M2はUPSがバッテリー運転へ移行した際にtrapを送信し、AC入力復帰まで毎分再送する仕様をIETF UPS-MIB trap説明に記載する。これはバッテリー運転中の繰り返し通知であり、通信断中のキュー保存・復旧後再送とは別である。",
+        "Eaton Network-M2はNetwork Module側の通信イベントとして、UPS未接続・非対応デバイス・通信復旧を記録する。またアラーム件数が5,000件を超えた状態を通知するイベントがある。",
+        "Eaton Network-M2のSNMP監視はUPS状態・バッテリー状態・イベント・trapを第三者SNMP管理ソフトから監視できる。UPS側イベントとカード／通信モジュール側イベントを分けて扱える。",
+        "UPS管理カードはNASのOSとは別にUPSスロット上で動作するため、NAS停止中もUPSとカードに電力が供給され、ネットワーク経路と通知先が稼働していればUPS側イベントを検知・送信できる。ただしUPS・カード・ネットワーク機器・通知サーバーの電源保護と機種互換性が必要。",
+        "バッテリー交換時期・寿命予測・健康度の検出は、低バッテリー警報や自己診断失敗と同義ではない。交換推奨日や健康度の取得はUPS機種・カード・ファームウェア依存として別監査に残す。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -4980,7 +4997,11 @@
         "CyberPower製品ページにTLSという語があることを根拠に、Syslog over TLS対応と断定しない。TLSはWeb/SMTP/SSH等の他プロトコルに使われる可能性があり、Syslog個別設定で確認する。",
         "APC NMC3のTLS対応を全NMC世代・全ファームウェアへ一般化しない。v2.4以降の該当UPSファミリー向けリリース情報とカード互換性を条件として記録する。",
         "Eaton Network-M2のUDP/TCP対応とTLS設定は、同一のファームウェア・マニュアル版で実機確認する。古い版の仕様を新しいカードへ無条件に適用しない。",
-        "3社ともSyslog対応だけでは送信保証・再送保証・受信側永続化保証を意味しない。保証のない機能は未確認のまま保持する。"
+        "3社ともSyslog対応だけでは送信保証・再送保証・受信側永続化保証を意味しない。保証のない機能は未確認のまま保持する。",
+        "CyberPowerのRMCARD201旧マニュアルにある200件超のイベント表示、具体的イベント名、重大度設定をRMCARD205/400の共通仕様として断定しない。型番別マニュアルで照合する。",
+        "APC旧世代NMCのイベントコードをNMC3の全UPSファミリー共通コードとして扱わない。NMC3ではBy Eventのカテゴリと個別設定を根拠にする。",
+        "EatonのUPS On Battery trapが毎分送信されることを、Syslog再送・TCP再送・通信断後のイベント復旧と混同しない。",
+        "バッテリー低下・自己診断失敗・バッテリー交換推奨・バッテリー劣化予測は別々の状態として記録する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5166,7 +5187,17 @@
         "Eaton Network-M2のSyslog送信対象イベントとUPSアラーム／Network Moduleアラームの区別、重大度フィルターの範囲。",
         "3社の管理カードがNAS停止後も動作する際、UPSバッテリー枯渇までの実動作時間とネットワーク機器の給電条件。",
         "Syslog送信先停止・ネットワーク断・DNS障害・時刻同期失敗の各ケースで、カード内キュー、再送、ログ欠落通知が存在するか。",
-        "各メーカーの現行後継カード（CyberPower現行カード、APC NMC世代、Eaton Network-M3）との機能差および既存UPS互換性。"
+        "各メーカーの現行後継カード（CyberPower現行カード、APC NMC世代、Eaton Network-M3）との機能差および既存UPS互換性。",
+        "CyberPower RMCARD205の現行ファームウェアで、個々のUPSモデル別に送信・記録できるイベント名とseverityを取得する。",
+        "CyberPower RMCARD400の現行マニュアルで、バッテリー交換警告、自己診断失敗、過負荷、充電器故障、温度異常のイベント名とtrap条件を確認する。",
+        "CyberPower RMCARD205/400のイベントログ容量・上書き・電源断後保持と、各イベントのSyslog転送可否を型番別に確認する。",
+        "APC NMC3の対象UPSファミリー別イベント一覧から、Replace Battery、Battery Test Failed、Battery Temperature、Battery Charger Fault等の正確なイベント名・コードを照合する。",
+        "APC NMC3のSyslog・メール・SNMP trapの各通知先で、イベントごとの重大度・繰り返し・復旧通知がどのように動くか実機試験する。",
+        "Eaton Network-M2のUPS MIB trap一覧とSyslogイベントコード一覧の対応関係を完全照合し、バッテリー交換推奨日・Battery Healthの警報条件を確認する。",
+        "各カードのバッテリー低下通知が、実際の残りランタイムや負荷、バッテリー劣化をどのように反映するか機種別に確認する。",
+        "UPS管理カードのイベントをNAS停止中にメール・Syslogへ送信するため、スイッチ・ルーター・DNS・NTP・SMTP/Syslog受信先の電源が保持されるか試験する。",
+        "通知受信側停止中にUPS管理カードがイベントを保持し、復旧後に再送するか。イベント単位で欠落・重複を検出できるか。",
+        "UPS本体が停止・バッテリー枯渇した後にカード内ログがどこまで保持され、再給電後に履歴を取得できるかを型番別に確認する。"
       ],
       "auditHistory": [
         {
@@ -6554,6 +6585,30 @@
             "UPS管理カード、スイッチ、ルーター、受信サーバーの電源系統を分離して停電時の通知経路を実地試験する。",
             "Test Messageに加え、商用電源断・UPSバッテリー運転・NAS停止・LAN断・受信先停止・復旧後のログ突合を試験する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-UPS-EVENT-CATALOG-30",
+          "date": "2026-12-29",
+          "auditType": "CyberPower/APC/Eaton UPSイベント・trap・Syslog対象カタログ比較",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.cyberpower.com/UK/en/product/sku/rmcard205",
+            "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_RMCARD201.pdf",
+            "https://terminal.sws.cz/prod_img/cyberpower/datasheety/rmcard302_usermanual.pdf",
+            "https://www.criticalpowersupplies.co.uk/downloads/apc/1636406665-9012-download4.pdf",
+            "https://download.se.com/files?p_Doc_Ref=SPD_CCON-NMC3UG_EN&p_File_Name=990-91545G-EN.pdf&p_enDocType=User+guide",
+            "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-gigabit-network-card/eaton-network-m2-user-guide.pdf"
+          ],
+          "findings": 13,
+          "corrections": 4,
+          "unresolvedIssues": 10,
+          "recommendations": [
+            "UPS側イベントをNAS側イベントと独立した監視対象として扱い、UPS管理カードから外部監視先へ直接通知する。",
+            "UPS On Battery、AC復帰、Low Battery、Battery Test Failed、Battery Charger Fault、Internal Failure、Fan/Fuse Fault、Communication Lost/Restoredを優先監視する。",
+            "UPSイベントと管理カード自身の通信・異常イベントを別分類で保管する。",
+            "各イベントについてSyslog、SNMP trap、メールの有効化・受信を個別に試験し、NAS停止中の通知も確認する。",
+            "バッテリー交換推奨・健康度・自己診断失敗・Low Batteryを別々に記録し、交換判断を単一の警報に依存させない。"
+          ]
         }
       ],
       "recommendations": [
@@ -6601,7 +6656,12 @@
         "QNAPとUPS管理カードの送信設定は型番・ファームウェア別に管理し、UDP/TCP/TLSを推測で補完しない。",
         "受信サーバー側は対応可能ならTLSを優先し、送信元がUDPのみの場合は専用VLAN等でネットワーク範囲を限定する。",
         "UPS管理カード、スイッチ、ルーター、受信サーバーの電源系統を分離して停電時の通知経路を実地試験する。",
-        "Test Messageに加え、商用電源断・UPSバッテリー運転・NAS停止・LAN断・受信先停止・復旧後のログ突合を試験する。"
+        "Test Messageに加え、商用電源断・UPSバッテリー運転・NAS停止・LAN断・受信先停止・復旧後のログ突合を試験する。",
+        "UPS側イベントをNAS側イベントと独立した監視対象として扱い、UPS管理カードから外部監視先へ直接通知する。",
+        "UPS On Battery、AC復帰、Low Battery、Battery Test Failed、Battery Charger Fault、Internal Failure、Fan/Fuse Fault、Communication Lost/Restoredを優先監視する。",
+        "UPSイベントと管理カード自身の通信・異常イベントを別分類で保管する。",
+        "各イベントについてSyslog、SNMP trap、メールの有効化・受信を個別に試験し、NAS停止中の通知も確認する。",
+        "バッテリー交換推奨・健康度・自己診断失敗・Low Batteryを別々に記録し、交換判断を単一の警報に依存させない。"
       ]
     }
   ]
