@@ -26239,6 +26239,158 @@
       ],
       "auditedAt": "2026-12-29",
       "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-NFS-ACCESS-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS",
+      "code": "NFS service / NFS host access",
+      "title": "QNAP NAS：NFSサービス・共有フォルダーのアクセス設定と接続確認",
+      "description": "QNAP NASでLinux/UNIXクライアントからNFS共有へ接続できない場合の基本確認。QNAP公式FAQはNFSサービスの有効化、NFSバージョン選択、共有フォルダー単位のNFS host access、接続元Host/IP/Networkとアクセス権設定、クライアント側showmount -eによる確認を案内している。",
+      "cause": "NFSサービスが無効、必要なNFSバージョンが未選択、共有フォルダーのNFS host accessが未設定、接続元IP/ネットワークが許可ルールに含まれない、またはネットワーク到達性に問題がある場合に接続できない。",
+      "solution": "QTS/QuTS heroでNFSサービスと対象バージョンを有効化し、共有フォルダーごとにNFS host accessのHost/IP/NetworkとRead Only/Read Write権限を設定する。Linuxクライアントからshowmount -eで公開共有を確認し、ネットワーク到達性を切り分ける。",
+      "steps": [
+        "NAS型番、QTS/QuTS hero版、クライアントOS/版、NFSバージョン、発生時刻を記録する。",
+        "Control Panel > Network & File Services > Win/Mac/NFS > NFS ServiceでNFSサービスと必要なNFSバージョンが有効か確認する。",
+        "Control Panel > Privilege > Shared Foldersで対象共有フォルダーの権限編集を開き、NFS host accessを選択する。",
+        "接続元のHost/IP/NetworkとRead Only/Read Write等のアクセス権を確認し、必要なルールを設定する。",
+        "Linux/UNIXクライアントでshowmount -e NAS_IPを実行し、共有フォルダーが公開されているか確認する。",
+        "共有が表示されない場合はNFS権限とネットワーク接続を確認し、設定変更は一項目ずつ実施する。",
+        "接続後の所有権・UID/GID・サブフォルダーACL・NFSv3/v4のパス差は別途対象OSとQTS/QuTS hero版の公式資料で確認する。"
+      ],
+      "windows": [
+        "Linux/UNIX NFS client"
+      ],
+      "server": [
+        "QTS",
+        "QuTS hero"
+      ],
+      "keywords": [
+        "QNAP",
+        "NAS",
+        "NFS",
+        "NFS host access",
+        "showmount"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "QNAP公式FAQ / 公式チュートリアル",
+      "sourceUrl": "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-know-whether-the-nas-shared-folder-is-opened-for-access-via-nfs",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-know-whether-the-nas-shared-folder-is-opened-for-access-via-nfs",
+        "https://www.qnap.com/en/how-to/faq/article/how-to-access-files-on-nas-via-nfs-from-unixlinux-clients",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-nfs-service-settings-4A850D3A.html"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "QTS/QuTS hero搭載QNAP NAS。UI・利用可能機能はOS版・機種により確認。"
+      ],
+      "statusClass": "connectivity",
+      "statusClassLabel": "接続・アクセス障害",
+      "resolution": "QNAP公式資料で基本設定と接続確認手順を確認。対象OS・機種・バージョン固有の詳細は別途照合が必要。",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "distinct_record",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "接続方式固有の設定・診断情報。Windows SMB共有や他プロトコルのアクセス障害と混同しない。",
+      "caution": "NFSv3/v4の具体的なマウントパス差、UID/GID、root squash/anonymous UID/GID、サブフォルダーACLの詳細は今回の確認範囲では網羅していない。 / Windows Server NFS Client固有の上書き・権限問題は個別FAQとOS版で別途確認が必要。 / 実機でのNFSv3/v4マウント・読み書き試験は未実施。 / 実機検証は未実施。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "QNAP公式FAQ（最終更新2025-12-23、QTS/QuTS hero対象）はNFSサービス有効化とNFSv4/NFSv4.1等のバージョン選択を案内する。",
+        "公式FAQは共有フォルダーごとにNFS host accessを設定し、Host/IP/NetworkとRead Only/Read Write等の権限を指定する手順を示す。",
+        "公式FAQはLinuxクライアントからshowmount -e NAS_IPを実行してNFS共有一覧を確認する方法を示し、共有が表示されない場合はNFS権限とネットワーク接続を確認するよう案内する。"
+      ],
+      "auditCorrections": [
+        "NFSサービス・共有単位のNFS host access・クライアント側の公開確認を正式登録対象として切り出した。UID/GID、Squash、NFSv4パス差など、今回の公式FAQだけで確定できない詳細は確定仕様から除外し未解決事項へ移した。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-QNAP-ISCSI-TARGET-LUN-01",
+      "type": "windows_issue",
+      "deviceCategory": "nas",
+      "category": "nas",
+      "manufacturer": "QNAP",
+      "product": "QNAP NAS",
+      "code": "iSCSI target / LUN / initiator",
+      "title": "QNAP NAS：iSCSIターゲット・LUNの作成、マッピング、Windows接続確認",
+      "description": "QNAP NASのiSCSIターゲットにWindows等のイニシエーターが接続できない、またはLUNが表示されない場合の基本確認。QNAP公式チュートリアルはiSCSIサービス、ターゲット作成、任意のCHAP認証、LUN作成・ターゲットへのマッピング、Windows Microsoft iSCSI Initiatorからの探索・接続を説明している。",
+      "cause": "iSCSIサービスやターゲットが未設定・無効、LUNが作成されていない/ターゲットにマッピングされていない、ネットワーク経路に問題がある、またはCHAP資格情報が一致しない場合に接続・認識できない。",
+      "solution": "NAS側でiSCSIサービス、ターゲット、LUNの有効状態とマッピングを確認し、Windows側のMicrosoft iSCSI InitiatorでNASポータルを探索する。CHAPを設定している場合はNAS側とイニシエーター側の資格情報を一致させる。LUNの初期化・フォーマットは既存データの有無を確認してから行う。",
+      "steps": [
+        "NAS型番、QTS/QuTS hero版、ホストOS、ネットワーク構成、発生時刻を記録する。",
+        "NASのStorage & Snapshots > iSCSI StorageでiSCSIサービスが有効か確認する。",
+        "対象iSCSIターゲットの名前/IQNと有効状態を確認し、必要に応じてターゲットを作成する。",
+        "CHAP認証を設定している場合は、イニシエーター側に対応するCHAPユーザー名とパスワードを設定する。NAS管理者パスワードとは区別する。",
+        "対象LUNが存在し、有効化され、正しいiSCSIターゲットにマッピングされているか確認する。",
+        "WindowsのMicrosoft iSCSI InitiatorでNASのIPアドレスを指定してQuick Connect/探索を行い、Discovered Targetsに表示されるか確認する。",
+        "CHAP有効時はAdvanced設定でCHAP log onを有効にし、資格情報を入力して接続する。",
+        "接続後にLUNをWindowsディスクとして利用する場合、既存データの有無と接続先を確認するまで初期化・フォーマットしない。",
+        "ファイルベースLUNはStorage/SnapshotsのブロックベースLUN一覧に表示されない場合があるため、LUN種別を確認する。"
+      ],
+      "windows": [
+        "Windows client: Microsoft iSCSI Initiator"
+      ],
+      "server": [
+        "QTS",
+        "QuTS hero"
+      ],
+      "keywords": [
+        "QNAP",
+        "NAS",
+        "iSCSI",
+        "LUN",
+        "CHAP",
+        "Microsoft iSCSI Initiator"
+      ],
+      "status": "確認済み",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "QNAP公式FAQ / 公式チュートリアル",
+      "sourceUrl": "https://www.qnap.com/ja-jp/how-to/tutorial/article/qnap-nas-%E3%81%A7-iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%82%92%E4%BD%9C%E6%88%90%E3%81%97%E4%BD%BF%E7%94%A8%E3%81%99%E3%82%8B%E6%96%B9%E6%B3%95",
+      "sourceUrls": [
+        "https://www.qnap.com/ja-jp/how-to/tutorial/article/qnap-nas-%E3%81%A7-iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%82%92%E4%BD%9C%E6%88%90%E3%81%97%E4%BD%BF%E7%94%A8%E3%81%99%E3%82%8B%E6%96%B9%E6%B3%95",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/iscsi-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%81%AB-lun-%E3%82%92%E3%83%9E%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0-A38C5AF4.html"
+      ],
+      "reliability": "official_source",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
+      "modelScope": [
+        "QTS/QuTS hero搭載QNAP NAS。UI・利用可能機能はOS版・機種により確認。"
+      ],
+      "statusClass": "connectivity",
+      "statusClassLabel": "接続・アクセス障害",
+      "resolution": "QNAP公式資料で基本設定と接続確認手順を確認。対象OS・機種・バージョン固有の詳細は別途照合が必要。",
+      "resolutionCodes": [],
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "duplicateStatus": "distinct_record",
+      "sameCodeRelatedRecords": [],
+      "sameCodeReviewNote": "接続方式固有の設定・診断情報。Windows SMB共有や他プロトコルのアクセス障害と混同しない。",
+      "caution": "ネットワークのTCPポート、ファイアウォール、VLAN、MPIO、複数イニシエーターのクラスタ構成は個別環境と対象OS/機種の公式資料で別途確認が必要。 / Thin provisioningの容量枯渇やLUNの書き込み失敗の詳細は今回のチュートリアルの確認範囲外。 / 実機でのターゲット探索、CHAP認証、LUN接続・読み書き試験は未実施。 / 実機検証は未実施。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "QNAP公式チュートリアルはStorage & Snapshots > iSCSI StorageでiSCSIサービスを有効化し、iSCSIターゲットを作成する手順を示す。",
+        "ターゲット作成時に任意でCHAP認証を設定でき、接続イニシエーターは専用ユーザー名とパスワードで認証する。",
+        "公式チュートリアルはLUNを作成してターゲットにマッピングする手順と、ターゲットリストでターゲット/LUN/マッピングを確認する方法を示す。",
+        "Windows Microsoft iSCSI InitiatorはNAS IPを指定してQuick Connectで探索でき、CHAP設定時はAdvancedでCHAP log onと資格情報を指定する。",
+        "公式チュートリアルはファイルベースLUNがブロックベースLUN一覧に表示されないことがあると説明している。"
+      ],
+      "auditCorrections": [
+        "iSCSIサービス、ターゲット、LUNマッピング、CHAP、Windowsイニシエーター接続を公式チュートリアルで確認できる範囲に限定した。未確認のポート番号・MPIO・クラスタ・Thin provisioning問題を確定原因として扱わず、未解決事項へ分離した。"
+      ],
+      "auditedAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
     }
   ]
 }
