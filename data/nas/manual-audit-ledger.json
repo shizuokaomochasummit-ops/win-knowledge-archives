@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 23,
+  "ledgerVersion": 24,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4815,7 +4815,11 @@
         "https://www.qnap.com/ja-jp/how-to/faq/article/what-to-do-if-rebuilding-does-not-start-when-a-new-drive-is-plugged-in",
         "https://www.qnap.com/en-us/how-to/faq/article/what-does-the-log-mismatched-blocks-detected-and-fixed-imply-while-performing-raid-scrubbing",
         "https://www.qnap.com/en-ph/how-to/faq/article/will-an-ongoing-raid-scrubbing-job-resume-after-the-nas-restarts",
-        "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-safely-replace-warning-ssds-in-a-raid-storage-pool"
+        "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-safely-replace-warning-ssds-in-a-raid-storage-pool",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-perform-advanced-analysis-of-disk-drop-issues",
+        "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-perform-advanced-analysis-of-disk-drop-issues",
+        "https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-an-invalid-data-error-occurs",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AF%E3%81%AE%E7%8A%B6%E6%85%8B-A5ED039.html"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5571,7 +5575,28 @@
         "QTSのRAID Resync PriorityはRebuild/Migration/Scrubbing/Syncの速度優先度に影響する。NAS稼働中の処理速度を調整するもので、アイドル時は最高速度で動作すると説明されている。",
         "再構築完了後にスクラビングを行う場合、RAID状態がReadyに戻り、メンバー全体の異常がないこと、バックアップが有効であることを確認してから計画するのが安全。",
         "スクラビングで不一致が修復された事実は、元データの業務的正しさや個々のファイルの完全性まで保証するものではない。バックアップからの復元確認や重要ファイルの読み出し確認は別途必要。",
-        "QNAPの2026年10月更新FAQでは、RAID Degradedかつ別メンバーも異常、または同一RAIDグループで複数ディスクに問題がある場合、ディスク交換・再構築・高負荷テストを停止し、データ保護とサポート連絡を優先するよう明記されている。"
+        "QNAPの2026年10月更新FAQでは、RAID Degradedかつ別メンバーも異常、または同一RAIDグループで複数ディスクに問題がある場合、ディスク交換・再構築・高負荷テストを停止し、データ保護とサポート連絡を優先するよう明記されている。",
+        "Disk I/O Error、Disk Plugged Out、RAID Degradedはディスク故障だけを意味しない。トレイ、ベイ、バックプレーン、SATA/SAS/NVMe接続、コントローラー/HBA、拡張筐体、電源、互換性/ファームウェアも候補となる。",
+        "同じディスクの異常が複数ベイに追従する場合はディスク側の可能性が上がる。異なるディスクで同じベイに異常が集中する場合はトレイ/ベイ/バックプレーン/接続経路を優先調査する。",
+        "複数ディスクが同時に切断される場合は、個々のディスク故障と決めつけず、共通バックプレーン、コントローラー、電源、拡張筐体、共有接続経路を調査する。",
+        "複数ベイで時間をずらしてディスク切断が起きる場合も、個々のディスク交換だけで終わらせず、共通のトレイ/共有ハードウェア経路を検討する。",
+        "拡張筐体内の複数ディスクが同時に消える場合は、拡張筐体、接続ケーブル、電源、共有パスが優先調査対象となる。",
+        "ディスク切断とNASクラッシュ/他のシステムエラーが同時発生した場合、QNAPはシステム/カーネル/ハードウェア解析のためサポート連絡を案内している。",
+        "QNAPの高度な分析FAQは、Kernel Logの単一キーワードで故障部品を断定しないよう明記。Event Log、Kernel Log、時刻、ベイ対応、SMART、切り分け試験を相関させる必要がある。",
+        "Host: Disk X: Disconnectedは切断を検出した事実を示すが、ディスク本体故障の証明ではない。ATA bus errorやlink resetが同時刻にあれば通信経路を追加調査する。",
+        "UNC/Medium Error/Unrecovered Read Errorは媒体・不良セクター方向の可能性を上げるが、単独で故障確定にしない。SMART/Bad Block Scan/他のログと照合する。",
+        "Command timeoutと繰り返すlink resetはディスク/接続/SATAコントローラーのいずれも候補。複数ディスクで同時刻に出る場合は共有経路/コントローラー/システム側を優先調査する。",
+        "reset failed, giving upが同じディスクに追従する場合はディスク側、異なるディスクで同じベイに再現する場合はベイ/バックプレーン/SATA経路を優先するが、いずれも確定診断ではない。",
+        "ATA device名（例 ata10/ata22）と物理ベイ番号の対応はモデルによって異なる。ataXをそのままベイXと解釈してはならず、モデル固有の対応情報で照合する。",
+        "QNAPの初期調査手順では、再起動やディスク取り外し前にNASモデル、QTS/QuTS hero版、RAID、ベイ、ディスク型番/容量/ファームウェア/シリアル、発生時刻、復帰有無、同時発生ディスク、実行中タスクを記録する。",
+        "QuLog CenterのSystem Event LogでDisk disconnected、Disk I/O error、RAID degraded、SMART warning、Expansion enclosure disconnected等を発生時刻周辺で確認し、Storage & SnapshotsのSMART、温度、Reallocated/Pending/Uncorrectable Sectorも照合する。",
+        "GUIが利用可能なら、再起動前にHelpdesk > Diagnostic Tool > Download Logsから診断ZIPを取得する。正確な時刻はQNAPサポートがKernel/Storageログを照合する助けになる。",
+        "QNAPはディスク互換性リストとディスクファームウェアを確認するよう案内する一方、Disk Dropのトラブルシューティングだけを理由にドライブファームウェアを更新しないよう注意している。",
+        "RAIDが安定し、他メンバーに異常がなく、重要データのバックアップがある場合に限りComplete SMART TestやBad Block Scanを検討する。Degradedまたは別メンバー異常時は長時間テストを行わない。",
+        "ディスク/ベイ切り分けのための移動試験は、取り外しが安全に可能な場合だけ実施し、元ベイ、シリアル、RAIDグループを記録する。RAIDメンバーを無作為に入れ替えない。",
+        "Invalid data found on DiskはRAIDグループで不正データを検出した記録で、新しい不良ブロックやRAIDが修復できなかったI/Oエラーの可能性がある。拡張筐体接続ディスクなら筐体とケーブルも確認する。",
+        "SMARTがGoodでもInvalid dataが継続する場合は正常と判断せず、QNAPサポートに相談する。",
+        "RAIDがDegradedで別メンバーも異常、または同一RAIDグループの複数ディスクに問題がある場合、QNAPはディスク交換、再構築、高I/Oテストを停止し、データ保護とサポート連絡を優先するよう指示している。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5922,7 +5947,14 @@
         "スクラビングの推奨頻度は『月1回以上をQNAPが推奨』と表記し、必須仕様や全機種共通の強制要件にしない。",
         "再起動後のスクラビング再開は先頭からやり直し、通常停止後の再実行は進捗保持で再開するという違いを明記する。",
         "再構築直後のスクラビングはReady状態とバックアップ確認後に計画し、別メンバー異常やDegradedが残る場合に実施を急がせない。",
-        "スクラビングの自動修復を、ファイル単位の完全性検証やバックアップの代替として扱わない。"
+        "スクラビングの自動修復を、ファイル単位の完全性検証やバックアップの代替として扱わない。",
+        "『Disk I/O Error＝ディスク本体故障』という単純な説明を避け、ディスク/トレイ/ベイ/バックプレーン/接続/コントローラー/電源/拡張筐体の候補を示す。",
+        "同じベイに異なるディスクで再現するパターンと、同じディスクが別ベイへ追従するパターンを区別する。",
+        "ATA bus error、UNC、Command timeout、reset failed等のKernel Log文字列は、可能性や調査方向を示すだけで故障部品を確定しない。",
+        "ataX等のカーネルデバイス番号を物理ベイ番号へ直結させない。NASモデルごとの対応表を確認する。",
+        "複数ディスク異常またはRAID Degraded時は、ディスク移動試験・長時間SMART/Bad Blockテスト・再構築を安易に続けない。",
+        "SMART GoodでもInvalid dataが継続する場合、ディスクを正常確定にしない。拡張筐体やケーブル、I/O経路も調べる。",
+        "ディスクファームウェア更新をDisk Dropの初期対処として案内しない。互換性と現行版を記録し、更新はメーカー指示がある場合に限定する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -6505,7 +6537,15 @@
         "スクラビング中に別ディスクの異常が発生した際の、各機種/ファームウェア共通の即時停止動作と安全な停止手順は未確認。",
         "RAID Resync Priorityの各設定値が、個別機種でどの程度のMB/sや所要時間差になるかは公表情報から確認できていない。",
         "スクラビングが再起動後に最初から再開されるFAQはQTS向け情報であり、QuTS hero/全モデルで同じか未確認。",
-        "RAID 5/6以外の構成で同等の整合性検査・自己修復を行う機能名と実行条件は、今回の資料範囲では網羅できていない。"
+        "RAID 5/6以外の構成で同等の整合性検査・自己修復を行う機能名と実行条件は、今回の資料範囲では網羅できていない。",
+        "ユーザーのNAS実機におけるベイ/ATAデバイス対応表は未取得。モデル・拡張構成ごとの対応確認が必要。",
+        "バックプレーン/コントローラー/電源/拡張筐体のどの部品が原因かは、ログ相関と物理切り分けだけでは確定できず、QNAPサポートの完全診断が必要。",
+        "SMART GoodかつInvalid dataが継続する場合の詳細な原因特定と、RAIDが修復できなかったデータのファイル単位復旧手順は未確認。",
+        "QNAPのFAQは初期分類の指針であり、同一パターンの再現回数や期間による部品交換の公式しきい値は示していない。",
+        "ベイ/ディスク交差試験の具体的な安全条件は、RAIDレベル、縮退状態、ホットスワップ可否、モデルで異なり、全機種共通手順にはできない。",
+        "電源系統・UPS・バックプレーンの電圧/信号品質を利用者が確認するための機種別計測仕様は未確認。",
+        "ディスク互換性リストの適用範囲と、同一型番でもディスクファームウェア改訂差による既知問題は個別型番/機種単位の追加照合が必要。",
+        "QNAPサポートへ提出する診断ログの取得可能時間、ログローテーション、機微情報のマスキング手順は追加確認が必要。"
       ],
       "auditHistory": [
         {
@@ -9053,6 +9093,32 @@
             "スクラビング完了後、RAID Ready、全ディスク状態、ボリューム/共有アクセス、重要ファイルの読み出し、バックアップジョブを確認する。",
             "不一致修復ログが一度出ただけで正式な障害情報として確定登録せず、再発条件・ディスク検査・電源/システムログの証拠を追加収集する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-RECURRING-DISK-IO-DROP-SHARED-PATH-74",
+          "date": "2026-12-29",
+          "auditType": "修復後に再発するディスクI/Oエラー・Disk Drop・共有接続経路の原因切り分け",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/en/how-to/faq/article/how-do-i-perform-initial-troubleshooting-when-a-disk-drops-from-a-nas",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-perform-advanced-analysis-of-disk-drop-issues",
+            "https://www.qnap.com/en-us/how-to/faq/article/how-do-i-perform-advanced-analysis-of-disk-drop-issues",
+            "https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-an-invalid-data-error-occurs",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AF%E3%81%AE%E7%8A%B6%E6%85%8B-A5ED039.html"
+          ],
+          "findings": 21,
+          "corrections": 7,
+          "unresolvedIssues": 8,
+          "recommendations": [
+            "障害発生直後は再起動・抜き差しより先に、NAS型番、OSビルド、RAID/プール状態、ベイ/シリアル対応、発生時刻、同時発生ディスク、実行中タスクを記録する。",
+            "QuLogのイベントとKernel Logを同じ時刻軸で照合し、Disk X、ataX、link reset、UNC、timeout等の前後ログをまとめて保存する。",
+            "SMART/Bad Blockの結果、温度、Reallocated/Pending/Uncorrectable Sectorの値を記録する。SMART Goodだけで正常確定しない。",
+            "複数ディスク同時切断、同一ベイでの異ディスク再発、拡張筐体全体の切断、NASクラッシュ併発は共有ハードウェア経路の調査対象として扱う。",
+            "ベイ/ディスクの交差試験は、RAID状態が安全でQNAP手順上可能な場合に限定し、元ベイ・シリアル・RAIDグループを記録してから実施する。",
+            "再起動前にHelpdeskの診断ログZIPを取得し、QNAPサポートへモデル・OS・RAID・ディスク情報・正確な発生時刻・イベントログ・Kernel Log・SMART結果を提出する。",
+            "RAID Degradedで別メンバーも異常、または同一RAIDグループで複数ディスクに問題がある場合は、交換・再構築・高I/Oテストを停止してデータ保護を優先する。",
+            "Disk Dropだけを理由にドライブファームウェアを更新しない。互換性と現行ファームウェアを確認し、更新はメーカーの個別指示を得てから判断する。"
+          ]
         }
       ],
       "recommendations": [
@@ -9366,7 +9432,15 @@
         "スクラビング中の再起動は進捗を失い先頭から再実行となるため、可能な限り避ける。停止が必要ならNAS再起動ではなく、公式UIのStop RAID Scrubbingを利用する。",
         "Degradedや他メンバー異常がある場合はスクラビング/完全SMARTテスト等の高負荷処理を急がず、データ退避とサポート相談を優先する。",
         "スクラビング完了後、RAID Ready、全ディスク状態、ボリューム/共有アクセス、重要ファイルの読み出し、バックアップジョブを確認する。",
-        "不一致修復ログが一度出ただけで正式な障害情報として確定登録せず、再発条件・ディスク検査・電源/システムログの証拠を追加収集する。"
+        "不一致修復ログが一度出ただけで正式な障害情報として確定登録せず、再発条件・ディスク検査・電源/システムログの証拠を追加収集する。",
+        "障害発生直後は再起動・抜き差しより先に、NAS型番、OSビルド、RAID/プール状態、ベイ/シリアル対応、発生時刻、同時発生ディスク、実行中タスクを記録する。",
+        "QuLogのイベントとKernel Logを同じ時刻軸で照合し、Disk X、ataX、link reset、UNC、timeout等の前後ログをまとめて保存する。",
+        "SMART/Bad Blockの結果、温度、Reallocated/Pending/Uncorrectable Sectorの値を記録する。SMART Goodだけで正常確定しない。",
+        "複数ディスク同時切断、同一ベイでの異ディスク再発、拡張筐体全体の切断、NASクラッシュ併発は共有ハードウェア経路の調査対象として扱う。",
+        "ベイ/ディスクの交差試験は、RAID状態が安全でQNAP手順上可能な場合に限定し、元ベイ・シリアル・RAIDグループを記録してから実施する。",
+        "再起動前にHelpdeskの診断ログZIPを取得し、QNAPサポートへモデル・OS・RAID・ディスク情報・正確な発生時刻・イベントログ・Kernel Log・SMART結果を提出する。",
+        "RAID Degradedで別メンバーも異常、または同一RAIDグループで複数ディスクに問題がある場合は、交換・再構築・高I/Oテストを停止してデータ保護を優先する。",
+        "Disk Dropだけを理由にドライブファームウェアを更新しない。互換性と現行ファームウェアを確認し、更新はメーカーの個別指示を得てから判断する。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
