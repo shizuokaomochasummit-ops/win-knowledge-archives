@@ -522,14 +522,14 @@
       "code": "Restore Only / backup target found broken",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "Hyper Backupの整合性チェックでバックアップデータやインデックス構造の破損が検出されると、タスクがRestore Onlyとなり、新規バックアップが停止される。",
-      "cause": "バックアップ先データの破損、ストレージ/ドライブ異常等。",
-      "solution": "既存バックアップ世代を保全し、原因を確認・修正するまで同じ保存先への書き込みを再開しない。原因修正後のタスク再作成等は公式手順に従う。",
+      "description": "Hyper Backupのバックアップ整合性チェックで保存先データの破損が検出されると、タスク状態がRestore Onlyとなる。データ保護のため新規バックアップと既存世代の削除が停止される。",
+      "cause": "保存先バックアップデータの破損。Synology公式はハードウェア問題・ドライブ故障等を原因候補としている。送信元NASだけでなく、リモートNAS保存先の場合は保存先側も診断対象。",
+      "solution": "Restore Only状態を維持して既存世代を保全する。送信元と保存先のハードウェア・ドライブ等の原因を特定して修正し、その後に公式手順に従ってバックアップタスクを再作成する。保存先のファイルを直接変更・削除しない。",
       "steps": [
-        "Hyper Backupのタスク状態と整合性チェック結果、ログ原文を保存する。",
-        "バックアップ先ストレージ/ドライブと関連機器の健全性を確認する。",
-        "既存世代を削除・上書きせず、復元可能性を確認する。",
-        "原因が解決するまで新規書き込みを行わず、公式サポート手順に従う。"
+        "タスク状態、整合性チェックのログ原文、保存先、Hyper Backup/Hyper Backup Vaultのバージョンを記録する。",
+        "送信元Synologyで公式案内の診断テストを実施し、リモートNAS保存先なら保存先側でも実施する。",
+        "既存のバックアップ世代を削除・上書きせず、復元可能なデータを別途確認する。",
+        "原因を修正した後、公式手順に従ってタスクを再作成し、バックアップと復元可能性を確認する。"
       ],
       "status": "未確認",
       "resolution": "",
@@ -544,10 +544,10 @@
         "https://kb.synology.com/en-id/DSM/tutorial/What_can_I_do_when_the_Hyper_Backup_tasks_status_changes_to_Restore_Only",
         "https://kb.synology.com/en-ro/DSM/tutorial/What_is_backup_integrity_check_for_Hyper_Backup_tasks"
       ],
-      "reliability": "unassessed",
+      "reliability": "official_source_checked",
       "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "manualAuditStatus": "手動監査未完",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "NAS",
         "調査済み",
@@ -568,7 +568,22 @@
       "eventLevels": [],
       "executionEnvironment": [],
       "serverRole": [],
-      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。"
+      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "Synology公式FAQ（2026-09-18更新）はDSM 7、DSM legacy、DSM Enterprise (PAS)を適用対象とし、整合性チェック後のRestore Onlyを保存先バックアップデータの破損と定義。",
+        "原因候補はハードウェア問題・ドライブ故障等。リモートNASが保存先の場合は保存先側でも診断する。",
+        "Synology公式FAQは原因修正後のバックアップタスク再作成を案内。",
+        "Hyper Backup公式ヘルプは整合性チェックで問題が見つかったタスクでは新規バックアップが停止し、既存世代を削除できないこと、保存先ファイルの直接変更/削除が破損を招くことを明記。"
+      ],
+      "auditCorrections": [
+        "元の説明にあった「原因修正後のタスク再作成」を公式手順に合わせて明確化。",
+        "保存先データを直接編集・削除しない注意と、送信元/保存先双方の診断を追加。"
+      ],
+      "unresolvedIssues": [
+        "個別環境で必要となる4種類の診断テストの実行結果はユーザー環境依存のため、このナレッジでは特定しない。"
+      ],
+      "auditedAt": "2026-12-29"
     },
     {
       "id": "NAS-RESEARCH-20261228-QNAP-002",
@@ -577,14 +592,14 @@
       "code": "Incoming Backup Job stuck / Clear Records",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "送信元ジョブがFailedなのに宛先Incoming Backup Jobが一定割合でRunningのまま停止し、Stop操作ができない公式事例。",
-      "cause": "HBS 3の受信ジョブ記録/バックグラウンドタスクが停止状態で残るケース。",
-      "solution": "宛先HBS 3で該当Incoming Jobを正確に特定し、公式手順のClear Recordsを実行後、送信元から再実行して双方のSuccessfulを確認する。別ジョブの記録を消さない。",
+      "description": "QNAP NAS間のHBS 3バックアップで、送信元ジョブは失敗扱いなのに宛先のIncoming Backup Jobが一定進捗でRunningのまま残り、停止ボタンも無効となる公式事例。",
+      "cause": "宛先HBS 3に受信ジョブのバックグラウンドタスク・設定・記録が停止状態で残り、後続スケジュールも実行できなくなる。",
+      "solution": "宛先NASのHBS 3で該当する受信ジョブだけを選択してClear Recordsを実行し、送信元NASから失敗したバックアップを再実行する。Clear Recordsは選択ジョブの設定・記録・バックグラウンドタスクを削除するが、宛先に受信済みのバックアップデータは削除しない。",
       "steps": [
-        "送信元/宛先双方のジョブ名、状態、進捗、最終実行時刻を記録する。",
-        "宛先で対象Incoming Jobを確認し、他のジョブと取り違えない。",
-        "公式FAQに従って対象のClear Recordsを実施する。",
-        "送信元から再実行し、送受信双方の成功と次回スケジュールを確認する。"
+        "送信元と宛先のNAS、HBS 3バージョン、ジョブ名、進捗、最終実行時刻を記録する。",
+        "宛先NASの受信ジョブ一覧で停止している対象ジョブを正確に特定する。",
+        "対象を誤らないことを確認してClear Recordsを実行する。",
+        "送信元NASで失敗したジョブをRun Nowし、送信元のSuccessfulと宛先の受信完了、次回スケジュールを確認する。"
       ],
       "status": "未確認",
       "resolution": "",
@@ -598,10 +613,10 @@
       "sourceUrls": [
         "https://www.qnap.com/ja-jp/how-to/faq/article/how-to-stop-a-stuck-hbs-3-incoming-backup-job"
       ],
-      "reliability": "unassessed",
+      "reliability": "official_source_checked",
       "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "manualAuditStatus": "手動監査未完",
+      "reviewStatus": "確認済み",
+      "manualAuditStatus": "手動監査済み・合格",
       "matchedKeywords": [
         "NAS",
         "調査済み",
@@ -622,7 +637,21 @@
       "eventLevels": [],
       "executionEnvironment": [],
       "serverRole": [],
-      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。"
+      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
+      "auditResult": "pass",
+      "auditFindings": [
+        "QNAP公式FAQ（2026-11-06更新）はHBS 3を実行するQNAP NASを適用対象とし、送信元失敗・宛先受信ジョブ停止・Stop無効・再起動でも解消しない事例を掲載。",
+        "解決手順は宛先側で対象受信ジョブのClear Recordsを実行し、送信元からRun Nowする。",
+        "Clear Recordsで削除されるのは選択された受信ジョブの設定・記録・バックグラウンドタスクで、宛先に受信済みのバックアップデータのサイズ・ファイル数は変わらないと明記。"
+      ],
+      "auditCorrections": [
+        "Clear Recordsはバックアップデータそのものを削除しない点を公式FAQに沿って明記。",
+        "再起動やHBS 3の無効化/有効化は公式事例で解決しなかったため、第一手順として案内しない。"
+      ],
+      "unresolvedIssues": [
+        "このFAQは特定の停止状態の公式事例であり、他のHBS 3エラー全般にClear Recordsを適用しない。"
+      ],
+      "auditedAt": "2026-12-29"
     },
     {
       "id": "NAS-RESEARCH-20261228-QNAP-003",
@@ -631,7 +660,7 @@
       "code": "Mirror / Move / Remove additional files",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "通常のBackup Jobはソースで削除されたファイルを宛先に保持するのが既定。一方、宛先余分ファイル削除、Mirror、Moveは宛先データの削除/移動を伴う。",
+      "description": "QNAP HBS 3のBackup JobとSync Jobでは、ソース削除の宛先反映が異なる。Backup Jobは既定で宛先に既存コピーを保持するが、Remove additional files設定で削除伝播を有効にできる。SyncのMirrorは宛先余分データを削除し、Moveは同期後にソースデータを削除する。",
       "cause": "BackupとSyncの動作差、または削除伝播設定の有効化。",
       "solution": "ジョブ種別、同期方向、削除オプションを確認する。Mirror/MoveやRemove additional filesを有効化する前に対象範囲を確認し、別の世代管理バックアップを維持する。",
       "steps": [
@@ -653,10 +682,10 @@
         "https://www.qnap.com/en/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
         "https://www.qnap.com/en-us/how-to/tutorial/article/scenarios-for-using-active-sync-in-hbs-3"
       ],
-      "reliability": "unassessed",
+      "reliability": "official_source_checked",
       "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "manualAuditStatus": "手動監査未完",
+      "reviewStatus": "要修正",
+      "manualAuditStatus": "手動監査済み・要分割",
       "matchedKeywords": [
         "NAS",
         "調査済み",
@@ -677,7 +706,23 @@
       "eventLevels": [],
       "executionEnvironment": [],
       "serverRole": [],
-      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。"
+      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
+      "auditResult": "needs_revision",
+      "auditFindings": [
+        "QNAP公式FAQは通常のBackup Jobではソースから削除されたファイルを宛先に保持するのが既定と説明。",
+        "Backup JobのRemove additional files in destination folderを有効にすると、次回実行時にソースに存在しない宛先ファイルが削除される。",
+        "One-way SyncのMirrorは宛先をソースと同一にし余分な宛先データを削除、Copyはソース削除を宛先へ反映せず、Moveは転送完了後にソースファイルを削除。",
+        "リアルタイムジョブではRemove additional files設定が有効かつグレーアウトし、ソース側削除が宛先へ伝播する場合がある。"
+      ],
+      "auditCorrections": [
+        "Backup Jobの削除オプションとSync JobのMirror/Copy/Moveは別機能なので、正式登録前に別レコードへ分割する。",
+        "QTS/HBS 3のバージョン差を保持し、QTS 4.5.xのUI仕様をすべてのバージョンへ一般化しない。"
+      ],
+      "unresolvedIssues": [
+        "QNAP HBS 3現行バージョンでのBackup Job削除オプションとリアルタイムジョブの適用範囲を追加確認する。",
+        "Mirror/Moveのジョブ種別・同期方向・クラウド/リモートNASの違いを別途整理する。"
+      ],
+      "auditedAt": "2026-12-29"
     },
     {
       "id": "NAS-RESEARCH-20261228-ASU-002",
@@ -705,12 +750,12 @@
       "sourceLabel": "メーカー公式（Microsoft含む）",
       "sourceUrl": "https://www.asustor.com/ja/online/online_help?id=44",
       "sourceUrls": [
-        "https://www.asustor.com/ja/online/online_help?id=44"
+        "https://www.asustor.com/online/online_help_V5?id=44&lan=en"
       ],
-      "reliability": "unassessed",
+      "reliability": "official_source_checked",
       "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
-      "manualAuditStatus": "手動監査未完",
+      "reviewStatus": "要追加確認",
+      "manualAuditStatus": "手動監査済み・要追加確認",
       "matchedKeywords": [
         "NAS",
         "調査済み",
@@ -731,7 +776,22 @@
       "eventLevels": [],
       "executionEnvironment": [],
       "serverRole": [],
-      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。"
+      "sameCodeReviewNote": "今回の調査で確認した状態名・ログ・診断条件。メーカー固有の共通数値コードとは扱わない。内容・機種適用範囲・既存データとの重複は手動監査が必要。",
+      "auditResult": "needs_more_evidence",
+      "auditFindings": [
+        "ASUSTOR公式ADM 5 Online Helpでは、Remote SyncでNASをバックアップ元または宛先として使用できる。",
+        "ASUSTOR NAS同士のRemote Syncでは、宛先NASのRsync Serverを有効にする必要がある。暗号化転送ではRsyncアカウント情報に加えSSH接続情報が必要。",
+        "One on one folder backupは指定宛先フォルダーの全データをソースフォルダーと同期するため、宛先固有データを保護する独立バックアップが必要。"
+      ],
+      "auditCorrections": [
+        "古い一般ヘルプURLから現行ADM 5 Online Helpへ出典を更新。",
+        "Rsync接続要件とOne on one folder backupの同期挙動を分けて記録する。"
+      ],
+      "unresolvedIssues": [
+        "ADM 5以外の旧版で画面名・設定位置が異なる可能性があり、対象バージョンを限定する。",
+        "同期実行時の削除・上書き挙動の細部は、対象ADMバージョンの詳細手順で追加確認する。"
+      ],
+      "auditedAt": "2026-12-29"
     }
   ],
   "registrationSummary": {
