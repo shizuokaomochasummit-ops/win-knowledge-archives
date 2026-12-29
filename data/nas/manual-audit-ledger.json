@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ledgerVersion": 35,
+  "ledgerVersion": 36,
   "updatedAt": "2026-12-29",
   "description": "BUFFALO TeraStation TS3030コード別手動監査台帳。正式登録済み・保留を保持。",
   "records": [
@@ -4879,7 +4879,12 @@
         "https://www.qnap.com/de-de/how-to/faq/article/in-windows-operations-on-a-qnap-product-over-the-network-via-cifs-smb-sometimes-fail-due-to-session-timeout-how-can-i-fix-this-problem",
         "https://docs.qnap.com/operating-system/qts/6.1.x/en-us/configuring-network-binding-and-smb-multichannel-settings-3562FFE2.html",
         "https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-1D80EFD6-B8D6-4798-9CDC-47092703F07F.html",
-        "https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-im-experiencing-slow-file-transfer-issue"
+        "https://www.qnap.com/en-us/how-to/faq/article/what-should-i-do-if-im-experiencing-slow-file-transfer-issue",
+        "https://www.qnap.com/en-us/how-to/faq/article/what-cant-i-access-nas-shared-folders-with-windows-file-explorer-smb",
+        "https://www.qnap.com/de-de/how-to/faq/article/why-the-filefolder-in-worm-share-cant-be-deleted-to-recycle-bin",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-do-file-or-folder-names-appear-different-when-i-access-the-nas-using-afp-and-smb",
+        "https://docs.qnap.com/operating-system/qts/5.1.x/ja-jp/共有フォルダープロパティの編集-BC0493DE.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/how-can-i-prevent-recycle-from-appearing-in-the-network-folder-on-my-qnap-nas"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5896,7 +5901,27 @@
         "SessTimeoutの変更はWindows再起動後に有効となる。元の値・変更値・対象端末・再現条件を記録し、必要な場合のみ個別適用する。",
         "QNAPは速度調査でネットワーク、MTU、bonding、switch構成の元設定を記録し、一度に複数項目を変更せず一つずつ再試験するよう警告する。",
         "QNAPはSMB速度だけで原因を断定しないよう明記し、ネットワーク層の切り分け後にSMB層を調べる。SSD cache無効化等は本番負荷へ影響し得るため保守時間に限定する。",
-        "原因不明の場合、QNAPはNASモデル/ファームウェア、システムログ、リンク速度、ディスクテスト、クライアント側ストレージ性能、クライアント・スイッチ・NASの接続構成をサポートへ提出するよう案内する。"
+        "原因不明の場合、QNAPはNASモデル/ファームウェア、システムログ、リンク速度、ディスクテスト、クライアント側ストレージ性能、クライアント・スイッチ・NASの接続構成をサポートへ提出するよう案内する。",
+        "QTSの共有フォルダー設定にあるOplocksは、Windowsクライアントのキャッシュとアクセス制御に関係するファイルロック機構で、既定で有効。",
+        "QNAPはOplocksを無効にする対象を、複数ユーザーが同じファイルへ同時アクセスするネットワークに限定するよう説明している。全共有フォルダーで一律無効化する根拠はない。",
+        "ファイルが使用中で削除・名前変更できない場合、他クライアントやアプリケーションが開いたハンドルを保持している可能性を切り分ける必要がある。ただし今回確認したQNAP資料だけでは個別のSMBオープンハンドル解除手順までは確定できない。",
+        "アクセス拒否とファイルロックは別原因。共有フォルダー権限、Windows ACL、所有者・継承設定と、他プロセスによる使用中状態を分離して確認する。",
+        "QNAP公式のSMB接続トラブル資料は、File Stationから対象ファイルへアクセスできるか、共有フォルダー権限、SMB有効状態、クライアント側の接続状態を別々に確認するよう案内している。",
+        "QuTS heroのWORM共有では、ネットワークごみ箱への削除が内部的な名前変更を伴うため、保持期間終了後も削除に失敗する場合がある。",
+        "WORM共有の当該制約は通常のSMBロックやACL拒否と異なる。WORM属性・保持ポリシー・ごみ箱動作を独立した原因として扱う。",
+        "WORM共有で削除を行う場合、QNAP FAQはネットワークごみ箱を無効にする方法、またはFile Stationの完全削除／WindowsのShift+Deleteを案内している。データ消失リスクを明示し、運用承認なしに実施しない。",
+        "ネットワークごみ箱はSMB、AFP、File Stationから削除されたファイルを一時保管する機能で、削除操作の挙動に影響する。",
+        "QTS/QuTS hero 5.2.x以降の@Recycleは通常ユーザーに非表示化できないが、管理者のみアクセス可能に制限できる。これはファイルロック解除とは別の機能。",
+        "システムボリュームが読み取り専用になるとSambaがロック・キャッシュ用ファイルを作成できず、SMBサービスが起動しない場合がある。ファイル単体のロック問題と誤診しない。",
+        "システムボリュームread-onlyの事例では、SMB共有全体に接続障害が及ぶ可能性があるため、個別ファイルだけでなくNASのストレージ状態とシステムログも確認対象。",
+        "SMB経由でファイル名が異なって見える場合、末尾のピリオド・スペースやコロン等のSMB命名規則に適合しない文字が原因となることがある。",
+        "名前変更失敗やファイルが見つからない症状では、ロック・権限だけでなくSMB互換性のないファイル名も確認する。",
+        "QNAP資料ではOplocks既定有効の説明がQTS複数世代のマニュアルに存在するが、個々のQTS/QuTS heroバージョン・共有種別でUIや動作が同一とは断定しない。",
+        "myQNAPcloud Storageのファイルロック／解除機能はクラウドストレージ固有であり、QTS/QuTS hero上のSMB共有ファイルのロック解除手順として流用できない。",
+        "複数クライアントで同じファイルを編集する場合、アプリケーション側の排他制御・ロックファイル・同期クライアントの競合も調査対象とするが、個別製品の挙動は追加資料が必要。",
+        "再現試験では同じファイルをFile StationとSMBの双方から確認し、単一クライアント／複数クライアントの差を記録する。実機試験は今回実施していない。",
+        "ロック解除目的でNAS再起動やSMBサービス再起動を最初に行う根拠は確認できない。接続中ユーザーへの影響と未保存データを考慮し、開いているアプリケーションの正常終了を先に検討する。",
+        "今回の公式資料では一般的なSMB open-file一覧からの強制切断・ハンドル解除の具体的なGUI操作は確認できず、機種・ファームウェア別の追加調査が必要。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -6342,7 +6367,15 @@
         "Jumbo FrameはNAS/PC/スイッチ等の全経路で同じMTUが必要で、対応モデル限定であることを明記する。",
         "SMB MultichannelとNetwork BindingはQTS版・NIC構成に依存し、誤設定による通信経路の限定や性能低下に注意する。",
         "0x8007003Bは単一原因ではなく、別PC・新規ファイル作成・権限・ログ・セキュリティソフトの影響を分けて確認する。",
-        "SessTimeoutのレジストリ変更は特定のタイムアウト条件に対する回避策であり、全端末への一律変更やネットワーク故障の代替診断にしない。"
+        "SessTimeoutのレジストリ変更は特定のタイムアウト条件に対する回避策であり、全端末への一律変更やネットワーク故障の代替診断にしない。",
+        "Oplocksを常時無効にする一般対処という説明を避け、同一ファイルへの複数ユーザー同時アクセスがある場合の限定的な検討事項に修正。",
+        "WORM保持期間終了後の削除失敗を、一般的なアクセス権不足ではなく、ごみ箱移動時のrename禁止として区別。",
+        "Shift+Deleteはごみ箱を迂回する削除操作であり、通常の削除より復元余地が小さいため、データ保護上の注意を付記。",
+        "@Recycleの管理者限定設定を、ファイルロック解除機能と混同しないよう分類。",
+        "システムボリュームread-only時のSMB停止を、個別ファイルのロック問題ではなくSambaサービス起動障害として分類。",
+        "SMBで名前が異なる症状に、SMB命名規則違反の確認を追加し、ロック原因と分離。",
+        "myQNAPcloud Storageのロック／解除機能はNASローカルSMB共有へ適用できないため、対象製品を明確化。",
+        "権限拒否・ファイル使用中・WORM保持制限・ファイル名互換性・SMBサービス停止を別々の診断分岐に整理。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -7023,7 +7056,15 @@
         "SessTimeoutの現行Windowsバージョンでのサポート範囲・既定値・適用ポリシーはMicrosoft公式資料で追加検証が必要。",
         "暗号化共有フォルダー、SMB encryption、SSD cache、RAIDタイプ等が転送速度へ与える影響はワークロード別で、一般的な設定変更の推奨値は確定できない。",
         "QNAPディスクSequential Read Testは読み取り性能を測るもので、書き込み性能・RAID負荷・本番ワークロードの全てを代表するわけではない。",
-        "BUFFALO TeraStation TS3030のSMB速度低下・タイムアウト・MTU・WindowsエラーはBUFFALO公式資料による別監査が必要。"
+        "BUFFALO TeraStation TS3030のSMB速度低下・タイムアウト・MTU・WindowsエラーはBUFFALO公式資料による別監査が必要。",
+        "QTS/QuTS heroの各バージョンで、現在開いているSMBファイル／セッションを確認する公式GUI手順。",
+        "特定のSMBオープンハンドルを安全に解除する際の、QNAP公式の推奨手順とデータ整合性上の注意。",
+        "Qsync、HBS、ウイルス対策、インデックス作成などの各アプリが保持するファイルロックの具体的なログ・診断方法。",
+        "Windows側の共有違反／アクセス拒否エラーコードと、QNAP側ログの対応表。",
+        "QuTS hero以外のQTSでWORM相当の保持機能がある場合の削除・rename挙動。",
+        "QNAP機種・ファームウェア別のOplocks既定値と、SMB durable handle／leaseとの関係。",
+        "SMB経由の名前変更で問題になる文字・長いファイル名の制約が、現行QTS/QuTS hero各版でどこまで異なるか。",
+        "今回の内容は公式文書調査のみで、実機・複数Windowsクライアントでのロック競合再現確認は未実施。"
       ],
       "auditHistory": [
         {
@@ -9906,6 +9947,34 @@
             "SMB Multichannel/Network BindingはNIC速度・経路・クライアント対応を確認し、変更前設定を保存して保守時間に検証する。",
             "SessTimeoutレジストリ変更は60秒のセッションタイムアウトと整合するケースに限定し、対象端末のバックアップ/復元手順を用意してから適用する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-SMB-FILE-LOCK-DELETE-RENAME-85",
+          "date": "2026-12-29",
+          "auditType": "QNAP SMBファイルロック・アクセス競合・削除／名前変更失敗監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://www.qnap.com/en-us/how-to/faq/article/what-cant-i-access-nas-shared-folders-with-windows-file-explorer-smb",
+            "https://www.qnap.com/en/how-to/faq/article/why-smb-connections-fail-when-the-system-volume-is-mounted-as-read-only",
+            "https://www.qnap.com/de-de/how-to/faq/article/why-the-filefolder-in-worm-share-cant-be-deleted-to-recycle-bin",
+            "https://docs.qnap.com/operating-system/qts/6.1.x/qts6.1.x-ug-en-us.pdf",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/why-do-file-or-folder-names-appear-different-when-i-access-the-nas-using-afp-and-smb",
+            "https://docs.qnap.com/operating-system/qts/5.1.x/ja-jp/共有フォルダープロパティの編集-BC0493DE.html",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/how-can-i-prevent-recycle-from-appearing-in-the-network-folder-on-my-qnap-nas"
+          ],
+          "findings": 20,
+          "corrections": 8,
+          "unresolvedIssues": 8,
+          "recommendations": [
+            "削除・名前変更失敗時は、最初に他クライアント／アプリケーションで対象ファイルを開いていないか確認し、正常終了して再試行する。",
+            "File Stationでも同じ操作が失敗するかを比較し、SMBクライアント側とNAS側のどちらに症状があるか切り分ける。",
+            "権限は共有フォルダー権限とWindows ACLの両方を確認し、ファイルロックとは別に評価する。",
+            "Oplocksの変更は同一ファイル同時アクセスがある共有に限定して検討し、変更前後の影響を記録する。",
+            "WORM共有では保持ポリシーとごみ箱のrename制約を確認し、完全削除はバックアップ・承認を確認してから実施する。",
+            "SMB共有全体が使えない場合は、システムボリュームのread-only状態とSambaサービス状態を確認する。",
+            "SMBで名前表示・renameが不正な場合は、末尾スペース／ピリオドやSMB非対応文字を確認する。",
+            "ロックハンドル強制解除やサービス再起動は、機種・ファームウェア別の公式手順が確認できるまで標準手順にしない。"
+          ]
         }
       ],
       "recommendations": [
@@ -10315,7 +10384,15 @@
         "0x8007003Bは別PCでの比較、新規ファイル作成、権限確認、Windows Defender/AV/Firewall/Searchの影響を一つずつ切り分ける。",
         "MTU/Jumbo Frameは全経路の対応と同一値を確認できる場合だけ変更し、変更前設定を保存して一項目ずつ再試験する。",
         "SMB Multichannel/Network BindingはNIC速度・経路・クライアント対応を確認し、変更前設定を保存して保守時間に検証する。",
-        "SessTimeoutレジストリ変更は60秒のセッションタイムアウトと整合するケースに限定し、対象端末のバックアップ/復元手順を用意してから適用する。"
+        "SessTimeoutレジストリ変更は60秒のセッションタイムアウトと整合するケースに限定し、対象端末のバックアップ/復元手順を用意してから適用する。",
+        "削除・名前変更失敗時は、最初に他クライアント／アプリケーションで対象ファイルを開いていないか確認し、正常終了して再試行する。",
+        "File Stationでも同じ操作が失敗するかを比較し、SMBクライアント側とNAS側のどちらに症状があるか切り分ける。",
+        "権限は共有フォルダー権限とWindows ACLの両方を確認し、ファイルロックとは別に評価する。",
+        "Oplocksの変更は同一ファイル同時アクセスがある共有に限定して検討し、変更前後の影響を記録する。",
+        "WORM共有では保持ポリシーとごみ箱のrename制約を確認し、完全削除はバックアップ・承認を確認してから実施する。",
+        "SMB共有全体が使えない場合は、システムボリュームのread-only状態とSambaサービス状態を確認する。",
+        "SMBで名前表示・renameが不正な場合は、末尾スペース／ピリオドやSMB非対応文字を確認する。",
+        "ロックハンドル強制解除やサービス再起動は、機種・ファームウェア別の公式手順が確認できるまで標準手順にしない。"
       ],
       "auditedAt": "2026-12-29",
       "auditResult": "needs_more_evidence",
