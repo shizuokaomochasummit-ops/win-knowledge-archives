@@ -1757,7 +1757,14 @@
         "https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/manage/understand-security-identifiers",
         "https://learn.microsoft.com/en-us/windows/desktop/ad/naming-properties",
         "https://learn.microsoft.com/en-us/windows/win32/ad/how-security-groups-are-used-in-access-control",
-        "https://learn.microsoft.com/en-us/windows/win32/secauthz/security-identifiers"
+        "https://learn.microsoft.com/en-us/windows/win32/secauthz/security-identifiers",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/domain-security-5933D0DB.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/active-directory-ad-authentication-49D593C4.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/enabling-trusted-domain-authentication-343B87D0.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/ad-server-and-domain-names-6F897782.html",
+        "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers",
+        "https://learn.microsoft.com/en-us/windows/desktop/AD/naming-properties",
+        "https://www.qnap.com/en/how-to/tutorial/article/how-to-join-a-qnap-nas-to-a-microsoft-active-directory-ad-domain"
       ],
       "reliability": "official_documented",
       "verificationStatus": "unverified",
@@ -2274,7 +2281,19 @@
         "ADユーザーを削除して同じログオン名で再作成しても新しいSIDとなり、旧SIDに結び付いたアクセス権は新アカウントへ自動移転しない。同名表示は同一セキュリティ主体の証拠にならない。",
         "ADユーザー/グループを別ドメインへ移動すると新しいSIDが割り当てられ、旧SIDがsIDHistoryに保持される場合がある。SIDHistoryがアクセス判定に使われる条件・QNAP SMBでの扱いは別途確認が必要。",
         "ローカルUID/GIDとWindows SIDは異なる識別体系である。QNAP資料がUID/GIDの数値一致を求めることは確認できたが、TS-3030/QTS 5.2におけるSMB ACL内SIDとNAS内部UID/GIDの具体的変換表・キャッシュ動作までは公開資料から確定できない。",
-        "QNAP公式FAQのUID移行手順はQTSからQuTS heroへのHBS 3移行シナリオを含むが、TS-3030固有のQTS 5.2におけるドメイン離脱・再参加時のACL保持を保証する資料ではない。"
+        "QNAP公式FAQのUID移行手順はQTSからQuTS heroへのHBS 3移行シナリオを含むが、TS-3030固有のQTS 5.2におけるドメイン離脱・再参加時のACL保持を保証する資料ではない。",
+        "QTS 5.2公式マニュアルでは、認証方式としてローカルのみ、ADドメインメンバー、LDAPを区別し、AD参加後はローカルユーザーとADユーザーの双方がSMB等でアクセス可能としている。",
+        "QTS 5.2公式マニュアルでは、NASをADドメインへ参加させるとAD上のユーザーアカウントを取り込み、ADユーザーは同じログイン資格情報でNASへアクセスできるとしている。",
+        "QTS 5.2公式マニュアルでは、信頼済みドメインはAD側で信頼関係を設定し、NAS側でEnable trusted domainsを有効化する構成。初期状態は無効で、NASがドメイン参加している場合に設定可能。",
+        "QTS 5.2のログイン名形式は、ローカルユーザーが NASname\\NASusername、ADユーザーが Domain\\DomainUsername。表示名やログオン名の一致だけでは同一SIDの証明にならない。",
+        "QTS 5.2のAD参加手順では、NASとADサーバーの時刻差は最大5分、ADサーバーをプライマリDNSに設定する等の前提条件が示されている。これらはドメイン参加失敗の切り分け項目になる。",
+        "Microsoft公式資料では、SIDはユーザー/グループ作成時に発行され、削除済みSIDは再利用されない。同じ名前で再作成したユーザーは別のセキュリティ主体となる。",
+        "Microsoft公式資料では、ドメイン間移動時にユーザーのobjectSidが新しくなり、以前のSIDがsIDHistoryへ格納される。ユーザーのアクセス トークンに旧SIDが含まれれば、旧SIDを持つACL ACEで許可/拒否が成立し得る。",
+        "Microsoft公式資料では、ユーザー/グループSIDとコンピューターアカウントSIDはセキュリティ主体ごとに識別される。NASのドメイン参加に用いるコンピューターアカウントの再作成を、ADユーザー全員のSID変更と混同してはならない。",
+        "QTS 5.2公式マニュアルはAD参加、信頼ドメイン、認証方法を説明するが、ドメイン離脱・再参加後に既存SMB ACLのSIDが保持されるか、名前解決がどう復旧するか、ACLの書き換えが必要かは明示していない。",
+        "QNAPの旧世代AD参加チュートリアルではWeb UIのDomain Users/Groupsリスト更新と実際の権限設定同期を区別している。ただし旧チュートリアルの動作説明をQTS 5.2/TS-3030へそのまま適用しない。",
+        "Windows ACLのACEには主体SIDが格納されるため、ドメインコントローラーが一時到達不能で名前表示が解決できないことと、ACEのSID自体が消失したことは別の状態として扱う必要がある。",
+        "信頼ドメインからの認証はQTS側の明示設定が必要であり、単に別ドメインのユーザー名を入力するだけでは信頼関係やNAS側許可設定の成立を保証しない。"
       ],
       "auditCorrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -2503,7 +2522,13 @@
         "UID 1000開始を全QNAP環境の固定仕様として扱わない。作成時OSバージョンにより典型開始値が異なり、アップグレード後も旧UIDが残る場合がある。",
         "同じユーザー名のADアカウントを再作成すれば旧ACLが引き継がれる、という扱いをしない。SIDの一致またはSIDHistory等の根拠を確認する。",
         "ドメイン参加解除・再参加でユーザーSIDが必ず変わるとは断定しない。ユーザーオブジェクトの存続・再作成・ドメイン移行を区別し、NASのコンピューターアカウント再作成とユーザーSIDを混同しない。",
-        "QNAPのUID変更例を本番NASでそのまま実行する手順として掲載しない。QNAPが示すバックアップ・非本番検証・保守計画を前提とし、所有ファイルやACLの追随を別途検証する。"
+        "QNAPのUID変更例を本番NASでそのまま実行する手順として掲載しない。QNAPが示すバックアップ・非本番検証・保守計画を前提とし、所有ファイルやACLの追随を別途検証する。",
+        "ドメイン離脱・再参加で既存ACLが必ず消える/維持されると断定しない。QTS 5.2公式資料にその挙動の明記がないため、SID値・名前解決・実効アクセスを別々に確認する。",
+        "NASのドメインコンピューターアカウント再作成を、ADユーザーSIDの一括変更と同一視しない。主体ごとのSIDを採取して比較する。",
+        "ADユーザーの削除・同名再作成と、同一ADユーザーオブジェクトを維持したままのNAS再参加を別シナリオとして扱う。",
+        "AD参加後のQTSユーザー一覧表示更新と、SMBアクセス時の実際の認証/権限同期を同じ処理と断定しない。",
+        "信頼ドメインユーザーのアクセスは、AD側の信頼関係に加えてQTSのEnable trusted domains設定が必要である。設定初期値は無効。",
+        "未解決SID表示だけでACLが無効・消失したと判断しない。ACL中のSID、認証トークン中のSID、名前解決結果、アクセス結果を分けて記録する。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -2873,7 +2898,19 @@
         "ADドメイン移行時のsIDHistoryがQNAP SMB認証トークンとACL判定で利用されるか、QTS 5.2の対応範囲が未確認。",
         "LDAP/RFC2307属性（uidNumber/gidNumber等）の利用条件、ADとLDAPでのUID/GIDマッピング優先順位、QTS 5.2での具体的設定・競合時挙動が未確認。",
         "QNAP FAQのUID変更例で、既存ファイルの所有者UID、ACL、ホームフォルダー、共有フォルダー内の全ファイルがどこまで自動追随するか、実機検証が必要。",
-        "Windows側で未解決SIDとして表示されるACEをQNAP管理画面・File Station・SMB経由でどう表示/編集/削除できるか未確認。"
+        "Windows側で未解決SIDとして表示されるACEをQNAP管理画面・File Station・SMB経由でどう表示/編集/削除できるか未確認。",
+        "TS-3030/QTS 5.2でADドメイン離脱後、既存ファイル/フォルダーのACLに保存されたドメインSIDがどのように保持されるか未確認。",
+        "同一ADドメインへNASを再参加させた場合、同じユーザーオブジェクトのSIDを自動再解決するか、ACL変更なしでアクセスが復旧するか未確認。",
+        "NASのコンピューターアカウントをAD側で削除・再作成した場合、NAS再参加時のSMB ACL解決、Kerberos/NTLM認証、既存ACLへの影響が未確認。",
+        "NASを別ADドメインへ参加変更した場合、旧ドメインSID ACEが残るか、旧SIDが名前未解決表示となるか、旧ドメインSIDHistoryを含むユーザートークンでアクセスできるか未確認。",
+        "ADユーザー/グループの削除・同名再作成後、QTS 5.2 SMB ACL UIとWindows Explorer ACLで旧SIDがどのように表示・編集されるか未確認。",
+        "ADドメインコントローラー一時停止・DNS不通・信頼関係切断時の既存SMBセッション、新規認証、キャッシュ済みSID名解決、キャッシュ有効期間が未確認。",
+        "ADユーザーのグループ所属変更がNAS SMBセッションへ反映されるタイミング、既存セッションのトークン更新条件、再ログオン/再接続の必要性が未確認。",
+        "QTS 5.2の信頼ドメイン認証における複数ドメイン/フォレスト間のSID解決、SIDHistory利用、グループネスト上限とACL判定が未確認。",
+        "QNAP旧チュートリアルのDomain Users/Groupsリスト再読み込みと実権限同期の説明がQTS 5.2の現行仕様でも同じか未確認。",
+        "ドメイン離脱前後にローカルユーザーと同名のADユーザーが存在する場合、NASname\\userとDOMAIN\\userのACL主体が混同されないことを実機で確認する必要がある。",
+        "AD参加時の時刻/DNS要件を満たさない場合の既存ACLへの副作用、ドメイン参加失敗後に認証状態が部分的に残るか未確認。",
+        "孤立SID ACEをQTS 5.2管理画面から安全に削除・置換する公式手順、既存データへの一括適用時の例外/所有者保護条件が未確認。"
       ],
       "auditedAt": "2026-12-29",
       "auditHistory": [
@@ -4279,6 +4316,30 @@
             "AD/LDAPではSIDとUID/GIDマッピングを分けて確認する。",
             "ドメイン離脱/再参加・同名アカウント再作成・SIDHistoryは実機試験が終わるまで未確認とする。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-AD-DOMAIN-REJOIN-ORPHAN-SID-48",
+          "date": "2026-12-29",
+          "auditType": "QNAP QTS 5.2 ADドメイン参加・離脱/再参加・孤立SID監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/domain-security-5933D0DB.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/active-directory-ad-authentication-49D593C4.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/enabling-trusted-domain-authentication-343B87D0.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/ad-server-and-domain-names-6F897782.html",
+            "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers",
+            "https://learn.microsoft.com/en-us/windows/desktop/AD/naming-properties",
+            "https://learn.microsoft.com/en-us/windows/win32/ad/how-security-groups-are-used-in-access-control",
+            "https://www.qnap.com/en/how-to/tutorial/article/how-to-join-a-qnap-nas-to-a-microsoft-active-directory-ad-domain"
+          ],
+          "findings": 12,
+          "corrections": 6,
+          "unresolvedIssues": 12,
+          "recommendations": [
+            "ドメイン再参加後のACL保持は未確認として扱い、SID値と実効アクセスを実機検証する。",
+            "ユーザー削除再作成・コンピューターアカウント再作成・同一ドメイン再参加を分離して検証する。",
+            "孤立SID ACEを特定前に一括削除しない。"
+          ]
         }
       ],
       "registrationStatus": "保留",
@@ -4429,7 +4490,14 @@
         "Windows側で対象ファイル/フォルダーのOwnerとDACL/SDDLを採取し、SID文字列を記録する。表示名だけの比較で移行完了と判定しない。",
         "検証用共有で、ローカル同名・UID不一致、UID一致・名前違い、AD同一ユーザー、AD削除再作成、ドメイン参加解除/再参加、DC一時停止を個別に試験する。",
         "各試験で新規SMB接続と既存SMBセッションを分け、ACL表示名・SID・所有者・読み書き・作成・削除・名前変更の結果を記録する。",
-        "UID変更は本番データへ直接実施せず、バックアップ後に非本番環境で所有ファイル・ACL・ホーム領域の追随を確認する。"
+        "UID変更は本番データへ直接実施せず、バックアップ後に非本番環境で所有ファイル・ACL・ホーム領域の追随を確認する。",
+        "ドメイン操作前に対象共有のACL/SDDL、Owner、ユーザー/グループSID、QNAPのAD参加状態、DNS/時刻設定を記録し、バックアップを取得する。",
+        "検証用共有で、同一ドメイン再参加（ユーザーオブジェクト維持）、コンピューターアカウント再作成、ユーザー削除再作成、別ドメイン移行を分離して実施する。",
+        "各試験でWindows側のSID文字列とQNAP側の表示名、Owner/DACL、アクセス結果を比較し、名前解決失敗と権限拒否を別々に記録する。",
+        "ADのユーザー/グループ変更後は新規SMBセッションと既存SMBセッションを分け、グループトークン反映のタイミングを確認する。",
+        "信頼ドメインを使う場合はAD側の信頼関係とQTSのEnable trusted domainsの両方を確認し、ドメイン別資格情報でテストする。",
+        "ドメイン離脱・再参加を本番NASで先行実施しない。復旧用のローカル管理者、コンソール経路、設定バックアップ、ACL復元計画を確保する。",
+        "孤立SID ACEは正体を特定するまで一括削除しない。旧SIDHistoryの有無、旧ドメインの復旧可能性、アクセス監査を確認してから置換方針を決める。"
       ]
     }
   ],
