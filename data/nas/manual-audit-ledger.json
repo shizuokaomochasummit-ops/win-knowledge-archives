@@ -4630,7 +4630,12 @@
         "https://docs.qnap.com/operating-system/qts/4.5.x/en-us/GUID-AB743D00-C7FB-4C08-840F-EC583B8B0024.html",
         "https://www.qnap.com/ja-jp/how-to/faq/article/how-do-i-schedule-raid-scrubbing-and-avoid-conflicts-with-nas-reboots-in-the-nas",
         "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-notification-rule-settings-144FB7C7.html",
-        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/about-notification-center-183EF92.html"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/about-notification-center-183EF92.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AF%E3%81%A8%E3%83%87%E3%83%90%E3%82%A4%E3%82%B9%E3%81%AE%E3%82%B0%E3%83%AD%E3%83%BC%E3%83%90%E3%83%AB%E8%A8%AD%E5%AE%9A-E1C221D2.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/raid-%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E3%83%9B%E3%83%83%E3%83%88%E3%82%B9%E3%83%9A%E3%82%A2%E3%82%92%E8%A8%AD%E5%AE%9A%E3%81%99%E3%82%8B-CAACA60.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-an-enclosure-spare-disk-72943935.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/preventive-disk-replacement-guide",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4993,7 +4998,19 @@
         "QTS 5.2のSNMP設定資料は一般的なNASイベントのTrap通知を説明するが、SMART Warning、I/O Error、Bad Block Scan、RAID Degraded、Rebuild failure、Scrub mismatchの個別Trap OID・イベント名・重大度対応表は今回の資料では確認できない。",
         "QTS 5.2 Notification Centerのイベント選択リストにストレージ関連イベントが存在することと、各イベントがすべてのQNAP機種・QTS版で同一名称・同一重大度・同一通知タイミングとなることは別であり、対象モデルでの照合が必要。",
         "QTS SNMP Trap、Notification Center通知、QuLog Syslog転送は別経路である。複数経路を併用しても、送信元NASの停止・ネットワーク断・ログ転送停止を検出する受信側監視がなければ通知欠落を完全には検出できない。",
-        "QTS 5.2 QuLog Centerはログ送信側からのイベント/アクセスログ転送と、転送状態通知の仕組みを持つが、送信側停止中の全イベントが必ず再送されることや、連番による欠落検出が保証されることは資料から確認できない。"
+        "QTS 5.2 QuLog Centerはログ送信側からのイベント/アクセスログ転送と、転送状態通知の仕組みを持つが、送信側停止中の全イベントが必ず再送されることや、連番による欠落検出が保証されることは資料から確認できない。",
+        "QTS 5.2の予測移行は、ディスク健全性を定期監視し、指定イベントを検出すると警告を表示して故障前ディスクからスペアへデータ移行を開始し、完了後に正常なスペアが故障ディスクの代替となる機能である。",
+        "QTS 5.2の予測移行は、ディスク故障後に手動でRAIDフルリビルドを開始する方式より安全とQNAPが説明している。ただし無停止・無損失を保証するものではなく、事前バックアップは別途必要。",
+        "QTS 5.2ではSSD推定残り寿命が5%未満の場合にSSDからスペアへ移行しRAIDグループを再構成するオプションがある。一般的なSSD残寿命警告と、移行機能の有効化は別設定として扱う。",
+        "QTS 5.2のSMART polling timeはQTSがSMARTエラーを確認する間隔を分単位で設定する項目。予測移行が常時リアルタイム監視であるとは言えず、検知遅延はポーリング設定の影響を受ける。",
+        "QTS 5.2のRAIDグループホットスペアは通常未使用でデータを保持せず、RAID内のディスク故障時に自動的に故障ディスクを置換し、スペアへRAID rebuildを実行する。",
+        "QTS 5.2のエンクロージャースペアは同一エンクロージャー内の複数RAIDグループで共有できるが、NAS本体と拡張エンクロージャー間では共有できず、各エンクロージャーに個別のスペアが必要。",
+        "予測移行とホットスペアによる故障後自動リビルドは別の仕組み。前者は故障前にディスク健全性イベントを契機にデータを移し、後者はRAIDメンバーの故障後にスペアへ再構築する。",
+        "QTS 5.2ディスク状態ではMigratingはRAIDグループ内の別ディスクを置換中、RebuildingはRAIDグループ再構築中を示す。両者を同じ進捗状態として記録しない。",
+        "QTS 5.2の予測移行の設定説明は『指定のイベント』とするが、イベントの完全な一覧・個別しきい値・各モデルでの対応状況は今回参照した公式説明から特定できない。",
+        "QTS 5.2のTLER/ERC設定はディスクが読書きエラーを回復しようとして応答しない場合に、QTSが故障と判断してRAID rebuildを開始する前の最大応答時間を制御する。予測移行そのもののSMARTしきい値設定とは異なる。",
+        "QNAPの予防的ディスク交換ガイドは、互換性リスト掲載モデルでRAID/プールが正常かつ警告なしであることを確認し、最大容量ディスク以上の交換ドライブを用意し、交換後に自動再構築を監視する手順を説明している。",
+        "QNAPの予防的交換ガイドはバックアップ、安定電源、再構築中の他ディスク取り外し・再起動回避、完了後のRAID/プール健全性確認を推奨している。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5166,7 +5183,13 @@
         "QuLog Center通知を利用する場合はTransfer statusを有効化する。転送状態通知とRAID内容通知の両方を監視する。",
         "ログ保存先の容量・保持期間・最大件数・アーカイブ先を監視する。受信先が満杯になると記録を失う可能性があるため、受信側ストレージ監視を追加する。",
         "SNMP v1/v2 Community Stringを安全な暗号化認証として扱わず、利用可能な環境ではSNMP v3の認証・プライバシー機能を優先する。",
-        "イベント名・重大度・Trap OIDはQTSバージョンとNAS機種で実測照合する。共通の固定イベント表として断定しない。"
+        "イベント名・重大度・Trap OIDはQTSバージョンとNAS機種で実測照合する。共通の固定イベント表として断定しない。",
+        "予測移行を『SMART Warningが出れば必ず自動交換』と単純化しない。QTS 5.2公式説明は指定イベントと記載するが、完全なイベント条件は追加確認が必要。",
+        "予測移行とホットスペアを同義にしない。予測移行は故障前のデータ移行、ホットスペアは故障後のRAID rebuildという異なる契機と処理で説明する。",
+        "SSD残寿命5%未満の移行は専用オプションであり、全SSDで自動的に有効とは記載しない。",
+        "SMART polling timeを移行完了時間や故障予測精度と混同しない。これはSMARTエラー確認の間隔である。",
+        "エンクロージャースペアをNAS本体と拡張ユニットで共用できると記載しない。各エンクロージャー単位のスペアとして扱う。",
+        "予防交換を実施する前にバックアップと互換性確認を行い、再構築中は他ディスクの抜去やNAS再起動を避ける。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5432,7 +5455,19 @@
         "QuLogログ保存先が最大件数・保持期間に達した場合、スタンバイ先へのアーカイブ成功/失敗通知と、スタンバイ先容量不足時の挙動を確認する。",
         "NAS停止・ネットワークスイッチ停止・Syslogサーバー停止をそれぞれ模擬し、外部監視側が無通信/Heartbeat欠落を検知する方法と検知時間を確定する。",
         "SNMP v3の認証・暗号化方式とNMS互換性、QTS 5.2で選択可能なプロトコルの実装詳細を対象機種で確認する。",
-        "QNAPのメール/Push通知とSNMP Trap、Syslogを同時に設定した場合の重複、遅延、障害時の独立性を実機検証する。"
+        "QNAPのメール/Push通知とSNMP Trap、Syslogを同時に設定した場合の重複、遅延、障害時の独立性を実機検証する。",
+        "TS-3030の実際のQTS版・モデルで予測移行機能が利用可能か、UIに設定項目が存在するかを確認する。",
+        "予測移行を起動する『指定イベント』の全一覧、SMART属性・しきい値、I/Oエラーとの関係、QTS版ごとの差を公式資料または実機で確定する。",
+        "予測移行に必要なスペアの種類（RAIDグループ、エンクロージャー、グローバル）の優先順位と、複数RAIDグループでの割当ルールを対象機で確認する。",
+        "予測移行中にスペアが利用不可・容量不足・互換性不一致となった場合の動作、通知、データ保護状態を確認する。",
+        "予測移行の開始・進捗・完了・失敗の正確なEvent Log/Notification Center/SNMP Trap項目を対象QTS版で採取する。",
+        "予測移行中に元ディスクが完全故障した場合のフォールバック動作、RAID状態、データアクセス可否を確認する。",
+        "予測移行完了後に故障ディスクのベイを空きにするのか、交換ディスクを入れると自動でスペア化・再構成されるのか、実機の操作手順を確認する。",
+        "SSD推定残寿命5%未満の判定元、推定寿命の更新間隔、対応SSD・ファームウェア条件を確認する。",
+        "SMART polling timeの許容範囲・既定値・機種別差と、検知から移行開始までの遅延上限を確認する。",
+        "予測移行が有効な場合に手動でのディスク交換・RAIDホットスペア自動リビルドと競合しない条件を確認する。",
+        "予測移行のサポート対象RAIDタイプ、Qtier、SSDキャッシュ、拡張エンクロージャー構成の制限を確認する。",
+        "QNAPの予防的交換ガイドはホットスワップ対応モデル全般を対象とするが、TS-3030固有の対応条件と適合ディスク型番は互換性表で別途照合する。"
       ],
       "auditHistory": [
         {
@@ -7030,6 +7065,31 @@
             "受信側ではNASごとのHeartbeat/定期ログ到着を監視し、一定時間無通信ならNAS停止・ネットワーク障害・ログ転送障害のいずれかとして警告する。",
             "受信側Syslogのディスク容量、ログDB上限、保持期間、アーカイブ成功を監視し、保存先枯渇を防止する。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-PREDICTIVE-MIGRATION-SPARE-38",
+          "date": "2026-12-29",
+          "auditType": "QTS 5.2予測移行・RAIDホットスペア・予防的ディスク交換監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AF%E3%81%A8%E3%83%87%E3%83%90%E3%82%A4%E3%82%B9%E3%81%AE%E3%82%B0%E3%83%AD%E3%83%BC%E3%83%90%E3%83%AB%E8%A8%AD%E5%AE%9A-E1C221D2.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/raid-%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E3%83%9B%E3%83%83%E3%83%88%E3%82%B9%E3%83%9A%E3%82%A2%E3%82%92%E8%A8%AD%E5%AE%9A%E3%81%99%E3%82%8B-CAACA60.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-an-enclosure-spare-disk-72943935.html",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/disk-statuses-A5ED039.html",
+            "https://www.qnap.com/ja-jp/how-to/faq/article/preventive-disk-replacement-guide",
+            "https://docs.qnap.com/operating-system/qts/5.2.x/qts5.2.x-ug-ja-jp.pdf"
+          ],
+          "findings": 12,
+          "corrections": 6,
+          "unresolvedIssues": 12,
+          "recommendations": [
+            "予測移行を有効化する場合は、まず対象モデル・QTS版で機能対応とスペアディスクの空き容量・互換性を確認する。",
+            "予測移行のSMART polling timeを把握し、定期的なSMART Complete Testや外部監視と併用する。予測移行だけを唯一の保護策にしない。",
+            "RAIDグループスペアとエンクロージャースペアを構成図に明記し、NAS本体と拡張ユニットの各筐体に必要なスペアを確保する。",
+            "予測移行・Migrating・Rebuildingの各状態を別々に監視し、完了後にRAID/プールがReady/Healthyであることを確認する。",
+            "交換前バックアップ、QNAP互換性リスト確認、安定電源、再構築中の抜去・再起動禁止、完了後の健康確認を運用手順に含める。",
+            "移行開始・失敗・完了イベントを実機で採取し、Notification Centerと外部Syslog/SNMPの各経路に通知されるか試験する。"
+          ]
         }
       ],
       "recommendations": [
@@ -7123,7 +7183,13 @@
         "QuLog CenterのTransfer status通知を有効にし、ログ内容の異常通知と転送障害通知を分けて受け取る。",
         "Test Messageだけで完了にせず、実際のWarning/Errorイベントを発生させ、NAS側ログ、受信側ログ、メール/Push、SNMP Trapの到着時刻を照合する。",
         "受信側ではNASごとのHeartbeat/定期ログ到着を監視し、一定時間無通信ならNAS停止・ネットワーク障害・ログ転送障害のいずれかとして警告する。",
-        "受信側Syslogのディスク容量、ログDB上限、保持期間、アーカイブ成功を監視し、保存先枯渇を防止する。"
+        "受信側Syslogのディスク容量、ログDB上限、保持期間、アーカイブ成功を監視し、保存先枯渇を防止する。",
+        "予測移行を有効化する場合は、まず対象モデル・QTS版で機能対応とスペアディスクの空き容量・互換性を確認する。",
+        "予測移行のSMART polling timeを把握し、定期的なSMART Complete Testや外部監視と併用する。予測移行だけを唯一の保護策にしない。",
+        "RAIDグループスペアとエンクロージャースペアを構成図に明記し、NAS本体と拡張ユニットの各筐体に必要なスペアを確保する。",
+        "予測移行・Migrating・Rebuildingの各状態を別々に監視し、完了後にRAID/プールがReady/Healthyであることを確認する。",
+        "交換前バックアップ、QNAP互換性リスト確認、安定電源、再構築中の抜去・再起動禁止、完了後の健康確認を運用手順に含める。",
+        "移行開始・失敗・完了イベントを実機で採取し、Notification Centerと外部Syslog/SNMPの各経路に通知されるか試験する。"
       ]
     }
   ]
