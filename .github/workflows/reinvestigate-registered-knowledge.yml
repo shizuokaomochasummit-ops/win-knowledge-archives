@@ -299,7 +299,7 @@ jobs:
                       identity = f'"Event ID" "{numeric_id}"' if record_type == "eventid" else f'"{code}"'
                   else:
                       identity = '"' + title[:140].replace('"', ' ') + '"'
-                  domain_filter = " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp)"
+                  domain_filter = " (site:learn.microsoft.com OR site:support.microsoft.com OR site:dell.com OR site:hp.com OR site:lenovo.com OR site:fmworld.net OR site:fujitsu.com OR site:nec-lavie.jp OR site:nec.com OR site:dynabook.com OR site:intel.com OR site:amd.com OR site:nvidia.com OR site:realtek.com OR site:asus.com OR site:acer.com OR site:panasonic.co.jp OR site:vaio.com OR site:msi.com OR site:gigabyte.com OR site:buffalo.jp OR site:iodata.jp OR site:synology.com OR site:qnap.com OR site:asustor.com)"
                   queries = [identity + domain_filter]
                   anchors = []
 
@@ -549,8 +549,19 @@ jobs:
                   pending = [x for x in records if str(x["id"]) not in unresolved_record_ids]
                   print(f"一巡完了。次のサイクル {cycle} を開始します。")
 
+              def needs_priority_review(record):
+                  return (
+                      record.get("reviewStatus") in ("未確認", "要監査", "要確認", "保留")
+                      or record.get("verificationStatus") in (
+                          "unverified", "official_source_checked", "unassessed",
+                          "verification_unavailable"
+                      )
+                      or record.get("status") in ("未確認", "要確認", "保留")
+                  )
+
               pending.sort(key=lambda x: (
                   0 if state["records"].get(str(x["id"]), {}).get("lastStatus") == "fetch_error" else 1,
+                  0 if needs_priority_review(x) else 1,
                   state["records"].get(str(x["id"]), {}).get("lastCheckedAt", ""),
                   str(x["id"])
               ))
@@ -596,6 +607,23 @@ jobs:
               "schemaVersion": 1, "updatedAt": NOW, "candidates": []
           })
           candidate_items = update_candidates.get("candidates", [])
+
+          def keep_latest_candidate_per_source(items):
+              latest = {}
+              for item in items:
+                  if not isinstance(item, dict):
+                      continue
+                  key = (
+                      str(item.get("recordId", "")),
+                      canonical_source_url(item.get("sourceUrl", ""))
+                  )
+                  previous = latest.get(key)
+                  if previous is None or str(item.get("detectedAt", "")) >= str(previous.get("detectedAt", "")):
+                      latest[key] = item
+              return list(latest.values())
+
+          # Retain only the newest pending update for each record/source pair.
+          candidate_items = keep_latest_candidate_per_source(candidate_items)
           candidate_keys = {
               (str(x.get("recordId", "")), str(x.get("sourceUrl", "")), str(x.get("newContentHash", "")))
               for x in candidate_items if isinstance(x, dict)
@@ -900,6 +928,8 @@ jobs:
           else:
               cycle_attempted = int(state.get("cycleAttemptedCount", 0))
               cycle_complete = bool(state.get("cycleAttemptComplete", False))
+          # Discard older snapshots for the same record/source; keep only the latest candidate.
+          candidate_items = keep_latest_candidate_per_source(candidate_items)
           update_candidates["updatedAt"] = NOW
           update_candidates["total"] = len(candidate_items)
           update_candidates["candidates"] = candidate_items
