@@ -13195,6 +13195,68 @@
           "recommendations": 5
         }
       ]
+    },
+    {
+      "ledgerId": "AUDIT-QNAP-HBS3-BACKUP-POLICY-SCOPE-20261229-120",
+      "manufacturer": "QNAP",
+      "product": "HBS 3.21.x Backup Job",
+      "modelScope": "QTS/QuTS hero上のHBS 3.21.x Backup Job。ここではVersion Managementと宛先削除ポリシーの公式仕様に限定。Snapshot Retention・Network Recycle Binの動作は別機能として除外。",
+      "code": "HBS 3 Backup Job / Version Management / Remove deleted data / Deleted file retention / Remove additional files",
+      "status": "監査合格・正式登録候補",
+      "manualAuditStatus": "手動監査済み・合格",
+      "registrationStatus": "正式登録候補",
+      "verificationStatus": "verified_by_manufacturer_official",
+      "sourceUrls": [
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+        "https://www.qnap.com/en-uk/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/relinking-a-backup-job-AE21317B.html"
+      ],
+      "findings": [
+        "HBS 3.21.x Simple Versioningは保持バージョン数または保持日数を指定し、上限を超えた場合は古いバージョンを削除する。保持バージョン数の上限は65,536、保持日数の上限は3,650日。",
+        "Smart Versioningは時間・日・週・月単位の世代を保持する。公式マニュアルには各保持単位の最大値が示されている（時間87,600、日3,650、週520、月120）。",
+        "Remove deleted data from the destinationは、ソースで削除/除去されたデータを宛先からも削除するポリシー。Deleted file retention (days)は削除済みファイルを指定日数だけ宛先に保持した後に削除するポリシー。",
+        "Remove additional files in destination folderは、ソースに存在しない宛先側の追加ファイルを削除し、宛先をソースに合わせる設定。これはソースで削除されたファイルの保持期間設定とは別のポリシー。",
+        "QNAP公式FAQは、通常のBackup Jobは既定で宛先のバックアップデータを削除しないと説明する。ソース削除を宛先へ反映したい場合はRemove additional filesを有効にするかSync Jobを使用する。",
+        "リアルタイムジョブではRemove additional files設定が有効かつグレーアウトして変更できない場合がある。QNAP FAQは異なるスケジュール設定を選ぶ方法を示している。",
+        "Relink backup jobは移動済みバックアップデータへの再接続、または削除済みバックアップジョブの再作成に利用できる。"
+      ],
+      "corrections": [
+        "Backup Jobの既定動作は宛先データを保持するため、ソース削除が常に宛先へ反映されるという説明を避ける。",
+        "Simple/Smart Versioningによる世代保持と、宛先の削除ポリシーを別々に説明する。",
+        "Remove deleted data、Deleted file retention、Remove additional filesは作用対象・削除タイミングが異なるため、同じ設定としてまとめない。",
+        "HBS Backup Jobの削除ポリシーとQTS Snapshot Retention、Network Recycle Binを区別する。",
+        "リアルタイムジョブではRemove additional filesが固定される場合があるため、設定できない場合の確認事項としてスケジュール方式を追加する。"
+      ],
+      "unresolvedIssues": [
+        "HBS Backup Jobの削除ポリシーで宛先から削除されたファイルがNetwork Recycle Binへ移動するか、完全削除されるかは今回確認した公式資料では明記されていない。",
+        "Remove deleted dataとDeleted file retentionを同時に設定した場合の優先順位・適用順序の詳細は今回の公式説明だけでは確定できない。",
+        "ポリシーの選択肢は宛先タイプやジョブ方式により利用可否が異なる。全てのクラウド/リモート/ローカル宛先で同一とは断定しない。",
+        "実際のUIラベル・配置はHBSのバージョンや言語設定で異なる可能性がある。"
+      ],
+      "recommendations": [
+        "世代を復元したいバックアップではVersion ManagementのSimple/Smart設定と保持数・日数を確認する。",
+        "ソース側で削除したファイルを宛先にも反映する必要がある場合のみ削除ポリシーを有効化し、事前にテスト用共有フォルダーで動作を確認する。",
+        "宛先だけに存在するファイルを保持したい場合はRemove additional filesを有効にしない。",
+        "リアルタイムジョブで設定がグレーアウトしている場合はスケジュール方式を確認する。",
+        "削除操作前に重要データの別バックアップと復元可能性を確認する。"
+      ],
+      "auditHistory": [
+        {
+          "auditId": "AUDIT-20261229-QNAP-HBS3-BACKUP-POLICY-120",
+          "date": "2026-12-29",
+          "auditType": "QNAP公式HBS 3.21.x Backup Job versioning/deletion policy audit",
+          "result": "pass_scoped",
+          "sourcesChecked": [
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html",
+            "https://www.qnap.com/en-uk/how-to/faq/article/why-do-deleted-source-files-still-appear-in-the-destination-in-hbs-backup-jobs",
+            "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/relinking-a-backup-job-AE21317B.html"
+          ],
+          "findings": 7,
+          "corrections": 5,
+          "unresolvedIssues": 4,
+          "recommendations": 5
+        }
+      ]
     }
   ]
 }
