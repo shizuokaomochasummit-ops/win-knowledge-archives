@@ -4506,7 +4506,12 @@
         "https://manpages.ubuntu.com/manpages/noble/man1/chattr.1.html",
         "https://manpages.ubuntu.com/manpages/resolute/man8/logrotate.8.html",
         "https://www.freedesktop.org/software/systemd/man/260/systemd.timer.html",
-        "https://docs.rsyslog.com/doc/reference/parameters/omfile-filecreatemode.html"
+        "https://docs.rsyslog.com/doc/reference/parameters/omfile-filecreatemode.html",
+        "https://docs.rsyslog.com/doc/configuration/modules/impstats.html",
+        "https://docs.rsyslog.com/doc/configuration/rsyslog_statistic_counter.html",
+        "https://docs.rsyslog.com/doc/troubleshooting/queue_full.html",
+        "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html",
+        "https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -4606,7 +4611,14 @@
         "Linuxのchattr +aはファイルを追記モードでのみ開けるようにする属性で、通常ユーザーによる既存内容の上書き・切り詰めを抑制できる。ただしrootまたはCAP_LINUX_IMMUTABLE権限を持つ主体は属性を解除できるため、同一ホストのroot管理者に対する耐改ざん保証ではない。",
         "logrotateのcopytruncate方式はコピーと切り詰めの間に小さな時間差があり、その間のログが失われる可能性があるとマニュアルに明記されている。rsyslogのようなログ出力プロセスでは、copytruncateを安易に使わず、ログ再オープンを伴うローテーション方式を検証する。",
         "systemd timerのPersistent=trueは、停止中に実行予定を逃したOnCalendarジョブをタイマー起動時に追いつき実行するための機能であり、定期ハッシュ照合・バックアップの実行漏れ対策に使える。ただし複数回の実行機会を全件分再生する保証ではなく、停止期間中に一度以上逃した場合の起動として扱う。",
-        "rsyslogの受信/保存に加え、ログローテーション後のSHA-256マニフェストを別ホストまたはオフライン媒体へ保存すれば、後日ファイルの改変・欠落を照合で検出できる。マニフェストを同じ管理者が変更できる同一ディスクだけに置く場合は、ログとマニフェストを同時に改ざんできるため独立保管が必要。"
+        "rsyslogの受信/保存に加え、ログローテーション後のSHA-256マニフェストを別ホストまたはオフライン媒体へ保存すれば、後日ファイルの改変・欠落を照合で検出できる。マニフェストを同じ管理者が変更できる同一ディスクだけに置く場合は、ログとマニフェストを同時に改ざんできるため独立保管が必要。",
+        "rsyslogのimpstatsモジュールは内部カウンターを定期出力でき、標準間隔は5分。ローカル統計ファイルにも出力できるため、監視対象ログ本体とは別にキュー状態を観測できる。ただし統計自体も通常のsyslog経路に流す場合はキュー詰まりの影響を受け得るため、logFile等の独立出力を優先して設計する。",
+        "impstatsでmain queue/action queueのsize、enqueued、full、discarded.full、discarded.nf、action failed、suspended、resumed等を観測できる。discarded.full/discarded.nfやfailedの増加はログ処理失敗・破棄の警告指標となる。actionのprocessedは失敗実行分も含むため、成功件数として単純に扱わない。",
+        "rsyslogの公式トラブルシュートは、出力先遅延/停止によりキューが増加し、キュー上限に達すると入力側へバックプレッシャーが及ぶ場合があると説明する。disk-assisted queueにもmaxDiskSpace等の上限があり、ディスク容量監視とキュー使用量監視を別々に設ける必要がある。",
+        "systemd serviceのRestart=on-failureは異常終了・シグナル・タイムアウト等からの自動復旧に利用できる。ただしsystemctl上でactiveのままアプリケーションが受信/保存できていない状態は、プロセス再起動だけでは検出できないため、外部からのTCP接続確認とテストメッセージの保存確認を組み合わせる。",
+        "systemd timerのPersistent=trueは、停止中に少なくとも1回逃したOnCalendarジョブを起動時に追いつき実行する。複数回逃したジョブを全回数分実行する機能ではないため、バックアップ/ハッシュ処理の実行時刻・最終成功時刻・連続失敗回数を別途記録する。",
+        "受信監視ではNASごとにlast-seen時刻を記録し、想定される稼働時間内に受信がない場合に警告する方法がある。ただし普段ログが発生しないNASでは誤警報になるため、定期heartbeatがNASから送信できるかを確認し、未対応なら管理対象の定期テストイベントまたはネットワーク死活監視と区別する。",
+        "バックアップ監視はジョブ終了コードだけでなく、対象ログ件数/ファイル数、転送後サイズ、SHA-256照合、保存先の最終成功時刻、定期的な復元試験を確認する。バックアップ完了表示だけでは、保存内容が読めることや復元可能性は保証されない。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -4662,7 +4674,10 @@
         "Linuxのchattr +aをWORMやroot管理者にも耐える不変保管と同一視しない。root/CAP_LINUX_IMMUTABLEを持つ管理主体は属性を解除できる。",
         "rsyslog TLSで匿名認証を使う場合、通信は暗号化されても接続相手の身元は確認されない。QNAP側で証明書認証を構成できるか確認し、未対応ならVPN/閉域網等を別途検討する。",
         "logrotateのcopytruncateはログ欠損の小さな窓を生じ得るため、完全性が重要な受信ログの標準ローテーション方式として無条件に採用しない。",
-        "ハッシュ照合は、ハッシュ一覧自体が同じ管理領域にある場合、管理者によるログとハッシュの同時改変を防げない。ハッシュ一覧を別管理主体・別媒体へ保管する。"
+        "ハッシュ照合は、ハッシュ一覧自体が同じ管理領域にある場合、管理者によるログとハッシュの同時改変を防げない。ハッシュ一覧を別管理主体・別媒体へ保管する。",
+        "rsyslog impstatsのaction processedカウンターは、実際の出力処理が失敗したメッセージも含む。成功した保存/転送件数として単独利用せず、failed、suspended、queue size等と組み合わせる。",
+        "systemd Restart=on-failureを、rsyslogが受信/保存機能を正常に提供していることの監視と同一視しない。TCP待受け・受信テスト・保存確認の外形監視が別途必要。",
+        "systemd timer Persistent=trueは停止中の全実行回数を再生する機能ではなく、逃したOnCalendarジョブが少なくとも1回あった場合に起動時に実行する機能である。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -4719,7 +4734,13 @@
         "rsyslogのディスク補助キューのmaxDiskSpace、queue.saveOnShutdown、action.resumeRetryCount=-1を設定した場合の上限到達時挙動、ディスク障害時の欠損範囲、キュー統計の監視方法を確定する必要がある。",
         "chattr +aはrootに対する改ざん防止ではないため、root権限を持つ管理者からも独立した保管先（別サーバー/オフライン媒体/WORM）を用意できるか未決定。",
         "SHA-256マニフェストを生成・署名・別媒体へ転送する具体的なスクリプト、鍵保護、定期実行失敗時の通知、復元時の照合手順は実装・試験前である。",
-        "ログローテーションはcopytruncateを避ける方針だが、rsyslogのファイル再オープン手順、ローテーション時のメッセージ欠損/二重記録の有無は対象ディストリビューションで確認が必要。"
+        "ログローテーションはcopytruncateを避ける方針だが、rsyslogのファイル再オープン手順、ローテーション時のメッセージ欠損/二重記録の有無は対象ディストリビューションで確認が必要。",
+        "QNAPが定期的なSyslog heartbeatを送信する機能がQTS 5.2.xにあるか未確認。実装がない場合、無通信をNAS停止と断定せず、ネットワーク死活とログ発生状況を別の状態として扱う必要がある。",
+        "rsyslog impstatsの具体的なカウンター名・出力形式・利用可能な値は導入するrsyslogバージョンとキュー構成に依存する。採用バージョンを固定して監視パーサーと閾値を検証する必要がある。",
+        "受信サーバーでファイルシステム使用率・inode使用率・rsyslog queue disk usage・ログアーカイブ先使用率を監視する具体的な閾値（例: warning 75%、critical 90%）は、ログ量と保存日数の実測前には確定できない。",
+        "rsyslogがactiveのまま受信不能/保存不能となるケースを外部監視で検出するためのprobe送信元、テストメッセージ識別子、保存確認方法、通知経路は未実装。",
+        "バックアップジョブの通知先（メール等）、失敗時の再試行、連続失敗時のエスカレーション、復元試験の頻度は運用環境決定後に設計が必要。",
+        "QNAPからのSyslog転送停止時に、NAS側で発生したログが保持・再送されるかは未確認のまま。Linux受信側監視だけでは送信元から届かなかったイベントを復元できない。"
       ],
       "auditHistory": [
         {
@@ -5317,6 +5338,57 @@
             "一般ユーザーでログファイルの上書き・削除を試し、追記専用属性を設定した場合も検証する。その後root権限で属性解除できることを確認し、限界を明示する。",
             "ローテーション直前/中/直後に高頻度ログを発生させ、件数・ハッシュ・時刻で欠損/重複を調べる。",
             "ログ本体とハッシュマニフェストを別媒体に保存し、ログ改変・削除・マニフェスト改変を個別に実施して検知できることを確認する。"
+          ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-RECEIVER-HEALTH-MONITORING-13",
+          "auditedAt": "2026-12-29",
+          "auditType": "manual_audit_followup",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://docs.rsyslog.com/doc/configuration/modules/impstats.html",
+            "https://docs.rsyslog.com/doc/configuration/rsyslog_statistic_counter.html",
+            "https://docs.rsyslog.com/doc/troubleshooting/queue_full.html",
+            "https://docs.rsyslog.com/doc/concepts/queues.html",
+            "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html",
+            "https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html"
+          ],
+          "findings": [
+            "rsyslogのimpstatsモジュールは内部カウンターを定期出力でき、標準間隔は5分。ローカル統計ファイルにも出力できるため、監視対象ログ本体とは別にキュー状態を観測できる。ただし統計自体も通常のsyslog経路に流す場合はキュー詰まりの影響を受け得るため、logFile等の独立出力を優先して設計する。",
+            "impstatsでmain queue/action queueのsize、enqueued、full、discarded.full、discarded.nf、action failed、suspended、resumed等を観測できる。discarded.full/discarded.nfやfailedの増加はログ処理失敗・破棄の警告指標となる。actionのprocessedは失敗実行分も含むため、成功件数として単純に扱わない。",
+            "rsyslogの公式トラブルシュートは、出力先遅延/停止によりキューが増加し、キュー上限に達すると入力側へバックプレッシャーが及ぶ場合があると説明する。disk-assisted queueにもmaxDiskSpace等の上限があり、ディスク容量監視とキュー使用量監視を別々に設ける必要がある。",
+            "systemd serviceのRestart=on-failureは異常終了・シグナル・タイムアウト等からの自動復旧に利用できる。ただしsystemctl上でactiveのままアプリケーションが受信/保存できていない状態は、プロセス再起動だけでは検出できないため、外部からのTCP接続確認とテストメッセージの保存確認を組み合わせる。",
+            "systemd timerのPersistent=trueは、停止中に少なくとも1回逃したOnCalendarジョブを起動時に追いつき実行する。複数回逃したジョブを全回数分実行する機能ではないため、バックアップ/ハッシュ処理の実行時刻・最終成功時刻・連続失敗回数を別途記録する。",
+            "受信監視ではNASごとにlast-seen時刻を記録し、想定される稼働時間内に受信がない場合に警告する方法がある。ただし普段ログが発生しないNASでは誤警報になるため、定期heartbeatがNASから送信できるかを確認し、未対応なら管理対象の定期テストイベントまたはネットワーク死活監視と区別する。",
+            "バックアップ監視はジョブ終了コードだけでなく、対象ログ件数/ファイル数、転送後サイズ、SHA-256照合、保存先の最終成功時刻、定期的な復元試験を確認する。バックアップ完了表示だけでは、保存内容が読めることや復元可能性は保証されない。"
+          ],
+          "corrections": [
+            "rsyslog impstatsのaction processedカウンターは、実際の出力処理が失敗したメッセージも含む。成功した保存/転送件数として単独利用せず、failed、suspended、queue size等と組み合わせる。",
+            "systemd Restart=on-failureを、rsyslogが受信/保存機能を正常に提供していることの監視と同一視しない。TCP待受け・受信テスト・保存確認の外形監視が別途必要。",
+            "systemd timer Persistent=trueは停止中の全実行回数を再生する機能ではなく、逃したOnCalendarジョブが少なくとも1回あった場合に起動時に実行する機能である。"
+          ],
+          "unresolvedIssues": [
+            "QNAPが定期的なSyslog heartbeatを送信する機能がQTS 5.2.xにあるか未確認。実装がない場合、無通信をNAS停止と断定せず、ネットワーク死活とログ発生状況を別の状態として扱う必要がある。",
+            "rsyslog impstatsの具体的なカウンター名・出力形式・利用可能な値は導入するrsyslogバージョンとキュー構成に依存する。採用バージョンを固定して監視パーサーと閾値を検証する必要がある。",
+            "受信サーバーでファイルシステム使用率・inode使用率・rsyslog queue disk usage・ログアーカイブ先使用率を監視する具体的な閾値（例: warning 75%、critical 90%）は、ログ量と保存日数の実測前には確定できない。",
+            "rsyslogがactiveのまま受信不能/保存不能となるケースを外部監視で検出するためのprobe送信元、テストメッセージ識別子、保存確認方法、通知経路は未実装。",
+            "バックアップジョブの通知先（メール等）、失敗時の再試行、連続失敗時のエスカレーション、復元試験の頻度は運用環境決定後に設計が必要。",
+            "QNAPからのSyslog転送停止時に、NAS側で発生したログが保持・再送されるかは未確認のまま。Linux受信側監視だけでは送信元から届かなかったイベントを復元できない。"
+          ],
+          "recommendations": [
+            "ディスク容量・inode・rsyslog disk queue・ログアーカイブ先を独立して監視し、warning/criticalの2段階通知を設ける。閾値は実測後に決める。",
+            "impstatsを5分間隔程度でローカル統計ファイルへ出力し、discarded.full、discarded.nf、failed、suspended、queue size、disk usageを監視する。統計ファイル自体も別媒体へ保護する。",
+            "rsyslogはRestart=on-failure等で異常終了から自動復旧させるが、別系統の外形監視でTCP待受け・テストメッセージの実保存・NAS別最終受信時刻を確認する。",
+            "バックアップは終了コード、件数/サイズ、SHA-256、最終成功時刻、定期復元試験のすべてを記録する。",
+            "通知経路そのものの障害を避けるため、受信サーバー内のログだけでなく別ホストへの通知/監視を用意する。"
+          ],
+          "testPlan": [
+            "df -Pとdf -i相当の監視対象で容量/ inodeを警告閾値・危険閾値まで増やし、通知されることを確認する。",
+            "rsyslogを停止・異常終了させ、systemd再起動と外形監視アラートがそれぞれ動くことを確認する。",
+            "rsyslogをactiveのままTCP待受け停止または保存先書き込み拒否にし、外形テストが異常を検知することを確認する。",
+            "送信先停止でaction queueを増加させ、impstatsのsize/full/discarded/failed/suspended等の変化と通知を確認する。",
+            "バックアップ先を一時的に書き込み不可にして失敗通知を確認し、復旧後にチェックサム一致と実際の復元を検証する。",
+            "heartbeat未受信・NAS停止・ログ発生なしの3状態を分けて誤警報の有無を確認する。"
           ]
         }
       ]
