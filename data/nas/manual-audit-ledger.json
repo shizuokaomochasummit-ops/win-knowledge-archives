@@ -4737,7 +4737,9 @@
         "https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation",
         "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb/9d3b4c7a-0f7a-4d45-8c2c-6e2c5e4f1a6a",
         "https://docs.qnap.com/operating-system/qts/5.2.x/ja-jp/共有フォルダーを作成する-961E8DD8.html",
-        "https://www.qnap.com/ja-jp/how-to/faq/article/what-folder-names-are-not-allowed-when-creating-a-shared-folder-or-lun"
+        "https://www.qnap.com/ja-jp/how-to/faq/article/what-folder-names-are-not-allowed-when-creating-a-shared-folder-or-lun",
+        "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash?view=powershell-7.5",
+        "https://learn.microsoft.com/en-us/windows/win32/fileio/file-integrity"
       ],
       "findings": [
         "QTS/QuTS heroのPOSIX所有者・アクセス権はユーザー名だけでなく数値UID/GIDで判定される。移行元と移行先で同名ユーザーでもUIDが異なると、所有者・権限が期待どおり対応しない場合がある。",
@@ -5297,7 +5299,17 @@
         "QNAPの予約共有フォルダー名/プレフィックスは大文字小文字を区別しない。Web/web/WEBなどの変形も予約名扱いになる。",
         "SMBファイルシステム属性にはFILE_CASE_SENSITIVE_SEARCH、FILE_CASE_PRESERVED_NAMES、FILE_UNICODE_ON_DISK等が定義されている。名前の大文字小文字を保持することと、大文字小文字を区別して検索することは別の属性であり、NASの実際の共有設定・ファイルシステム動作を確認する必要がある。",
         "Windows標準のファイルシステム動作は通常、大文字小文字を区別せずFOO.txtとfoo.txtを同一名として扱う。Linux側で両方を別ファイルとして保持しているデータをWindows SMBクライアントへ移す場合、同名衝突の可能性がある。",
-        "Windowsは末尾のASCIIスペースやピリオドを通常のWin32名前空間で扱えず、保存時に除去される場合がある。移行元と移行先で名前が正規化・変換されると、ファイル名衝突や取りこぼしが起こり得る。"
+        "Windowsは末尾のASCIIスペースやピリオドを通常のWin32名前空間で扱えず、保存時に除去される場合がある。移行元と移行先で名前が正規化・変換されると、ファイル名衝突や取りこぼしが起こり得る。",
+        "Robocopyの終了コードはビットフラグの組み合わせであり、0はコピー不要、1はコピー成功、2はコピー先に余分な項目、4は不一致、8はコピー失敗、16は重大エラーを示す。8未満でも2/4の状態を確認し、単純に0以外を失敗扱いしない。",
+        "Robocopy終了コードは複数状態のビット和となる。例えば3はコピー成功かつ余分な項目あり、5はコピー成功かつ不一致あり、7はコピー成功・余分な項目・不一致の組み合わせ。最終判定はコードとログの双方で行う。",
+        "Robocopy /L は実際にコピー・削除せず、実行予定内容を一覧表示する。/MIRや/PURGEを実行する前の削除対象確認に利用できる。",
+        "Robocopy /MIRは/Eと/PURGE相当で、コピー元に存在しないコピー先項目を削除する。移行時の初回同期や逆方向指定を誤ると宛先データを削除する危険がある。",
+        "Robocopy /XOはコピー元より新しいコピー先ファイルを除外する。/XNはコピー元より新しいコピー先ファイルを除外、/XCは変更されたファイルを除外する。差分オプションは比較条件に基づく選別で、ハッシュによる完全同一性比較ではない。",
+        "Robocopy /FFTはタイムスタンプ精度を2秒とみなして比較する。NAS/ファイルシステム間でタイムスタンプ精度が異なる場合の誤差対策となるが、ファイル内容の同一性を証明しない。",
+        "Robocopy /COPY:DATはデータ・属性・タイムスタンプをコピーする指定で、所有者・監査情報・DACLは含まない。/COPYALLはDATSOUを含むため、ACL/所有者/SACL移行時は宛先NASの対応を別途検証する。",
+        "Robocopy /LOGと/LOG+はログファイルへ出力し、/TEEはコンソールとログへ同時出力する。/Vは詳細情報、/FPはファイルの完全パス、/BYTESはバイト単位サイズを記録するのに有用。",
+        "RobocopyのログにあるFAILED、EXTRA、MISMATCH、Newer、Older等はそれぞれ意味が異なる。FAILED=0だけでなく、意図しないEXTRAやMISMATCHがないことを確認する必要がある。",
+        "コピー後の検証には、ファイル数・サイズ・更新時刻の比較に加え、SHA-256等のハッシュ照合を使える。ハッシュ一致は検査時点の内容一致を示すが、ACL・代替データストリーム・所有者・SACL・アプリケーション整合性を自動的に保証しない。"
       ],
       "corrections": [
         "同じユーザー名なら権限も引き継がれる、という説明を禁止し、UID/GIDの数値照合を前提条件にする。",
@@ -5564,7 +5576,13 @@
         "Windows長いパス対応はOS設定だけで完結すると説明しない。アプリケーションのlongPathAware対応、API、Robocopyのバージョン、SMBサーバー側の制約を切り分ける。",
         "Linux/Unix由来の大文字小文字違いファイルをWindowsへ移す場合、コピー前に大小文字を無視した衝突検査を行う。単純なコピーで両方が保持されると保証しない。",
         "禁止文字や末尾スペース/ピリオドの変換を無視して移行を実行しない。変換前後の相対パス対応表を保存し、同名化・欠落を確認する。",
-        "QTSの共有フォルダー名の規則と、個々のファイル/サブフォルダーの規則、SMBプロトコル上のファイルシステム属性を区別する。"
+        "QTSの共有フォルダー名の規則と、個々のファイル/サブフォルダーの規則、SMBプロトコル上のファイルシステム属性を区別する。",
+        "Robocopy終了コード0～7を一律失敗と扱わず、ビットフラグの意味を解釈する。ただしコード0～7でもMISMATCHやEXTRAが想定外なら要調査。",
+        "Robocopy終了コード8以上はコピー失敗が含まれるため、移行成功として扱わず、FAILED項目と原因を確認する。",
+        "/MIRは削除を伴うため、初回は/Lで予定差分を確認し、方向・コピー元/先を再確認してから実行する。",
+        "/XO・/XN・/XC・/FFTをハッシュ比較と同じと説明しない。これらは主に属性/時刻等の比較に基づくコピー選択。",
+        "/COPY:DATでACLや所有者、SACLまで移ると説明しない。必要なメタデータはコピー指定とNASの対応を個別検証する。",
+        "ログのFAILED=0のみで完了と判定しない。EXTRA/MISMATCHや未コピー・除外ファイルも検査対象にする。"
       ],
       "unresolvedIssues": [
         "QTS 5.2.xのSMB共有間コピー、Windows PC経由コピー、Explorerのドラッグ&ドロップで、Windows ACLの明示ACE・継承ACE・所有者SIDがどう変化するかを示すQNAP公式の完全な動作表は未確認。",
@@ -5999,7 +6017,13 @@
         "日本語の濁点/半濁点、NFC/NFD等のUnicode正規化違いが、Windows・QNAP・移行ツール間で同一名判定や衝突にどう影響するか。",
         "Robocopyで長いパス、予約名、禁止文字、末尾ドット/スペース、大小文字だけ異なる名前が含まれる場合の終了コード・ログ・スキップ/上書き動作をTS-3030で実測していない。",
         "QNAP File Station、SMB、HBS 3、rsync間でファイル名の許容範囲や正規化が同一か未確認。",
-        "ファイル名変換を必要とする場合の可逆的な変換ルール、衝突時の扱い、元の相対パスを保持する台帳形式が未決定。"
+        "ファイル名変換を必要とする場合の可逆的な変換ルール、衝突時の扱い、元の相対パスを保持する台帳形式が未決定。",
+        "TS-3030/QTS 5.2のSMB共有に対しRobocopy /COPYALLでOwner/DACL/SACL/監査情報をどこまで保持・設定できるか。",
+        "Robocopyの時刻比較がTS-3030/QTS 5.2のファイルシステム・SMBタイムスタンプ精度でどの程度の誤差を生むか。",
+        "Robocopy /FFTとNASの時刻丸めが、実際の変更ファイル検出に与える影響をTS-3030で実測していない。",
+        "ACL、代替データストリーム、拡張属性、ハードリンク、スパースファイル等の移行後比較方法をRobocopy標準ログだけで完全に検証できるか未確認。",
+        "大量ファイル移行でRobocopyログが途中切断・ディスク満杯・文字コード問題になった場合の検出・保全手順をTS-3030環境で検証していない。",
+        "移行対象が稼働中に変更された場合、コピー時点の一貫性と差分再実行の競合をどう管理するか、アプリケーション別の静止点が必要。"
       ],
       "auditHistory": [
         {
@@ -8068,6 +8092,29 @@
             "禁止文字等を変換する場合は、元パス・変換後パス・理由・ハッシュを一覧化し、移行後に逆引き可能にする。",
             "本番移行前に、実際のTS-3030/QTSビルドで代表的な日本語名・長いパス・予約名・末尾ドット・大小文字衝突を使った検証を行う。"
           ]
+        },
+        {
+          "auditId": "AUDIT-20261229-QNAP-ROBOCOPY-LOG-EXIT-DIFF-57",
+          "date": "2026-12-29",
+          "auditType": "Robocopy終了コード・差分・削除予定・ログ・移行後完全性監査",
+          "result": "needs_more_evidence",
+          "sourcesChecked": [
+            "https://learn.microsoft.com/ja-jp/windows-server/administration/windows-commands/robocopy",
+            "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy",
+            "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash?view=powershell-7.5",
+            "https://learn.microsoft.com/en-us/windows/win32/fileio/file-integrity"
+          ],
+          "findings": 10,
+          "corrections": 6,
+          "unresolvedIssues": 6,
+          "recommendations": [
+            "初回移行はRobocopy /E /COPY:DAT /DCOPY:DAT /R:5 /W:10 /TEE /LOG+:migration.log等で実施し、実際のACL移行要件に応じてCOPY指定を調整する。/MIRは事前検証なしで使用しない。",
+            "削除を伴う同期前に同じ条件のRobocopy /L /MIRを実行し、EXTRAとして削除予定のファイル/フォルダーをレビューする。",
+            "終了コードはビット単位で評価し、8以上は失敗扱い。0～7でもログのFAILED、MISMATCH、EXTRAを個別確認する。",
+            "再実行前後のログを分け、実行日時・コピー元/先・オプション・終了コードを記録して、差分の再収束を確認する。",
+            "移行完了時はファイル数・サイズ・SHA-256照合を行い、必要に応じてACL/所有者/SACL/代替データストリームを別の検査表で比較する。",
+            "移行中はコピー元の更新を停止するか、アプリケーション対応の静止点を作り、最終差分同期後に利用開始する。"
+          ]
         }
       ],
       "recommendations": [
@@ -8259,7 +8306,13 @@
         "日本語名は文字列の見た目だけでなくUnicodeコードポイント/正規化形式を記録し、NFC/NFD差異をテストする。",
         "Robocopy実行前に/256が付いていないことを確認し、長いパスを含むテストツリーでコピー結果・ログ・ハッシュを確認する。",
         "禁止文字等を変換する場合は、元パス・変換後パス・理由・ハッシュを一覧化し、移行後に逆引き可能にする。",
-        "本番移行前に、実際のTS-3030/QTSビルドで代表的な日本語名・長いパス・予約名・末尾ドット・大小文字衝突を使った検証を行う。"
+        "本番移行前に、実際のTS-3030/QTSビルドで代表的な日本語名・長いパス・予約名・末尾ドット・大小文字衝突を使った検証を行う。",
+        "初回移行はRobocopy /E /COPY:DAT /DCOPY:DAT /R:5 /W:10 /TEE /LOG+:migration.log等で実施し、実際のACL移行要件に応じてCOPY指定を調整する。/MIRは事前検証なしで使用しない。",
+        "削除を伴う同期前に同じ条件のRobocopy /L /MIRを実行し、EXTRAとして削除予定のファイル/フォルダーをレビューする。",
+        "終了コードはビット単位で評価し、8以上は失敗扱い。0～7でもログのFAILED、MISMATCH、EXTRAを個別確認する。",
+        "再実行前後のログを分け、実行日時・コピー元/先・オプション・終了コードを記録して、差分の再収束を確認する。",
+        "移行完了時はファイル数・サイズ・SHA-256照合を行い、必要に応じてACL/所有者/SACL/代替データストリームを別の検査表で比較する。",
+        "移行中はコピー元の更新を停止するか、アプリケーション対応の静止点を作り、最終差分同期後に利用開始する。"
       ]
     }
   ]
