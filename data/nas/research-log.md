@@ -1979,3 +1979,47 @@
 - 新規NASメーカー固有数値コード候補0件。SynologyのIntegrity Check/Restore Only/3時間待機タイムアウト、QNAPのHBS受信ジョブ停止・Folder pairsエラー・Check file contents挙動、ASUSTORのRsync接続条件を検索可能な状態/ログ/設定候補として追加。
 - 同期とバックアップの削除動作の違い、破損時の書き込み停止、保存先直接変更禁止、復元確認を横断的な安全ルールとして記録。
 - 正式NASデータ560件・下書き56件は未変更。調査結果は本台帳にのみ保存。
+
+
+## NAS手動監査 #120〜#122（2026-12-29）
+
+### 監査台帳との照合
+- 対象ファイル：`data/nas/knowledge.json`、`data/nas/knowledge-drafts.json`。
+- 監査時点の正式NASデータは638件（`updatedAt: 2026-12-29`）、下書きは25件。
+- 下書き内に今回の3テーマに対応する候補を確認：
+  - #120 QNAP HBS 3 Backup Jobの削除ポリシーと保持期間：`NAS-RESEARCH-20261228-QNAP-003`
+  - #121 ASUSTOR Remote Syncの宛先余分ファイル保持：`NAS-RESEARCH-20261229-ASU-003`
+  - #122 QNAP HBS 3同期後の容量・ファイル数不一致：`NAS-RESEARCH-20261229-QNAP-006`
+- これらは下書き候補として存在する。正式NASデータへの新規登録は今回実施していない。
+
+### #120 QNAP HBS 3：削除ポリシーと保持期間
+- 公式資料：HBS 3 v21.x「Creating a backup job」
+  https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-backup-job-753C8301.html
+- Version ManagementのSimple Versioningは保持するバージョン数または日数を設定。Smart Versioningは時間・日・週・月単位で保持するバックアップを管理する。
+- Policiesには別々の設定として、(a) Remove deleted data from the destination、(b) Deleted file retention (days)、(c) Remove additional files in destination folder がある。
+- (a)はソース側で削除/除去されたデータを宛先から削除する設定、(b)は宛先に保持した削除済みファイルを指定日数後に削除、(c)はソースに存在しない宛先データを削除してソースの変更をミラーする設定。
+- 監査判定：公式仕様を確認。3つの削除関連ポリシーと世代管理を混同しない説明が必要。画面名・選択肢はHBSバージョンと宛先種別で差があり得るため、対象環境のバージョンを記録する。
+- 登録候補ID：`NAS-RESEARCH-20261228-QNAP-003`。既存下書きとの重複を確認し、同一内容の別レコードは作成しない。
+
+### #121 ASUSTOR Remote Sync：宛先余分ファイルの保持
+- 公式資料：ASUSTOR Remote Syncオンラインヘルプ
+  https://www.asustor.com/en-gb/online/online_help?id=44
+  ASUSTOR College NAS 259
+  https://www.asustor.com/online/College_topic?lan=eng&topic=259
+- One on one folder backupでは、指定した宛先フォルダーの内容をソースフォルダーと同期し、両者の内容を同一にする仕様。
+- 「Keep extra files at the destination」を有効にすると、ソースにはなく宛先にだけ存在する余分なファイルを保持し、変更しない。
+- 「Back up multiple items to a singular location」は複数のソースフォルダーを宛先へ順次コピーする別方式。1対1同期の挙動と混同しない。
+- 監査判定：メーカー公式資料で設定名と動作を確認。余分なファイル保持は1対1フォルダー同期のオプションとして説明する。すべてのRemote Sync方式に共通の設定と誤記しない。
+- 登録候補ID：`NAS-RESEARCH-20261229-ASU-003`。既存下書きとの重複を確認し、同一内容の別レコードは作成しない。
+
+### #122 QNAP HBS 3：同期後の宛先容量・ファイル数不一致
+- 公式資料：QNAP FAQ「Why Is the Destination Data Capacity and File Count Inconsistent After a Sync Job Between Two NAS Devices?」（最終更新 2025-07-03）
+  https://www.qnap.com/en-uk/how-to/faq/article/why-is-the-destination-data-capacity-and-file-count-inconsistent-after-a-sync-job-between-two-nas-devices
+- 「Remove additional files from the destination folder」を有効にした同期ジョブで、宛先から削除されたファイルが完全削除ではなくNetwork Recycle Binへ移動する場合、見えるフォルダー構成は同期していても、ごみ箱内ファイルが容量を消費し、ファイル数にも計上されるため、ソースと宛先の総容量・ファイル数が一致しない。
+- 公式対処は、対象同期フォルダーのNetwork Recycle Binを空にする、またはそのフォルダーのごみ箱機能を無効にする。
+- 監査判定：特定条件で発生する公式確認済み原因。容量/ファイル数不一致の唯一の原因ではないため、「原因の一つ」として扱い、継続する場合はQNAPサポートへ詳細調査を依頼する注意を残す。
+- 登録候補ID：`NAS-RESEARCH-20261229-QNAP-006`。既存下書きとの重複を確認し、同一内容の別レコードは作成しない。
+
+### 総合判定・次の作業
+- #120〜#122は各メーカー公式資料で主張の範囲を確認。監査上の主な修正点は、QNAPの削除ポリシー3種を分離すること、ASUSTORの余分ファイル保持を1対1同期に限定して説明すること、QNAPの容量不一致を唯一の原因と断定しないこと。
+- 正式NASデータ638件・下書き25件はこの監査作業では変更していない。今回追記したのは調査・監査ログのみ。
