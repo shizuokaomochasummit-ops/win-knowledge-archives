@@ -939,15 +939,15 @@
       "code": "Network Recycle Bin / deleted file recovery",
       "codeType": "STATE",
       "occurrenceCodes": [],
-      "description": "QTS/QuTS heroでは、共有フォルダーのNetwork Recycle Binが有効な場合、対応する削除操作でファイルが@Recycleへ移動され、File Stationから復元できる。QNAP公式FAQは、誤削除時にごみ箱、削除前のスナップショット、別バックアップの順に確認するよう案内している。",
+      "description": "QTS 5.2.xでは、File Stationから削除する際にNetwork Recycle Binへ移動するか完全削除するかを選べる。共有フォルダーでごみ箱が有効なら、File Station・FTP・Sambaクライアント経由の削除ファイルがごみ箱に保持される。QTS 5.2.xの保持期間既定値は180日。HBS 3 Sync Jobによる宛先削除がごみ箱に残る事例は、別レコードQNAP-006で扱う。",
       "cause": "共有フォルダー上のファイルを誤って削除した、または削除後もネットワークごみ箱に残っているため空き容量が回復しない。",
-      "solution": "File StationのRecycle Binで対象ファイルを探し、存在すればRecoverで復元する。見つからない場合は削除前のスナップショットと別バックアップを確認する。ごみ箱を空にする前に必要なデータが残っていないか確認する。",
+      "solution": "File StationのRecycle Binで対象ファイルを探しRecoverする。復元できない場合は削除前スナップショットや別バックアップを確認する。ごみ箱をEmptyにすると完全削除されるため、必要ファイルを確認してから実行する。",
       "steps": [
-        "QTS/QuTS heroのFile StationからRecycle Binを開く。",
-        "対象ファイル名・元の共有フォルダーを確認する。",
-        "該当ファイルがあればRecoverを実行し、元の場所で内容を確認する。",
-        "見つからない場合は削除前のスナップショットと別バックアップを確認する。",
-        "空き容量が増えない場合はNetwork Recycle Bin内のデータ量と自動クリーンアップ設定を確認する。"
+        "対象共有フォルダーでRecycle Binが有効か確認する。",
+        "File Station > Recycle Binで対象ファイルを探す。",
+        "見つかった場合はRecoverを実行し、復元先と内容を確認する。",
+        "見つからない場合は削除前スナップショットと別バックアップを確認する。",
+        "空き容量不足の場合はごみ箱内の不要データと保持期間設定を確認する。Empty実行前に必要データがないことを確認する。"
       ],
       "status": "未確認",
       "resolution": "",
@@ -960,9 +960,10 @@
       "sourceUrl": "https://www.qnap.com/ja-jp/how-to/faq/article/can-i-recover-data-that-i-accidentally-deleted-from-my-nas",
       "sourceUrls": [
         "https://www.qnap.com/ja-jp/how-to/faq/article/can-i-recover-data-that-i-accidentally-deleted-from-my-nas",
-        "https://docs.qnap.com/operating-system/qts/5.0.x/en-us/restoring-a-deleted-file-3363670D.html",
-        "https://www.qnap.com/ja-jp/how-to/faq/article/why-doesnt-free-space-increase-after-deleting-files",
-        "https://docs.qnap.com/operating-system/qts/4.2.x/cat2/en-us/network_recycle_bin.htm"
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/restoring-a-deleted-file-3363670D.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-the-recycle-bin-settings-505038D0.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/recycle-bin-management-FB1ADB5C.html",
+        "https://www.qnap.com/ja-jp/how-to/faq/article/why-doesnt-free-space-increase-after-deleting-files"
       ],
       "reliability": "official_source_checked",
       "verificationStatus": "unverified",
@@ -982,7 +983,7 @@
       "candidateCategory": "nas",
       "category": "nas",
       "modelScope": [
-        "QNAP NAS running QTS / QuTS hero; exact menu names vary by OS version"
+        "QNAP NAS running QTS 5.2.x; QuTS hero menu/behavior requires version-specific confirmation"
       ],
       "statusClass": "recovery",
       "statusClassLabel": "削除データ復元",
@@ -996,19 +997,103 @@
       "sameCodeReviewNote": "削除操作と復元条件を扱う状態情報。HBS 3ジョブがNetwork Recycle Binへ削除ファイルを送るかどうかは別問題として扱い、未確認のまま一般化しない。",
       "auditResult": "needs_more_evidence",
       "auditFindings": [
-        "QNAP公式FAQ（最終更新2026-10-02）は、誤削除ファイルの復元先としてNetwork Recycle Bin、削除前スナップショット、別バックアップを案内。",
-        "QTS 5.0.x公式ガイドは、共有フォルダーでNetwork Recycle Binを有効にしていることを復元の前提とし、File Station > Recycle BinからRecoverを実行する手順を説明。",
-        "QNAP公式FAQ（最終更新2026-02-12）は、削除ファイルがNetwork Recycle Binに残ると空き容量を消費し続けると説明。",
-        "QTS 4.2.xの旧ユーザーガイドでは、Network Recycle BinがSamba、AFP、FTP、File Station経由の削除をサポートすると記載。古いOS文書であり、現行全バージョンのHBS 3削除処理へ適用しない。"
+        "QTS 5.2.x公式ガイドは、共有フォルダーでRecycle Binを有効にした状態でFile Stationから復元する手順を説明。",
+        "QTS 5.2.x公式ガイドはRecycle BinがFile Station、FTP、Sambaクライアント経由の削除ファイルを保持すると説明。",
+        "QTS 5.2.xのFile Station削除ではNetwork Recycle Binへ移動、または完全削除を選択可能。",
+        "QTS 5.2.xの保持期間既定値は180日。日次チェック時刻に保持期限が確認される。",
+        "QNAP公式FAQはごみ箱に残るファイルが容量を消費し、Emptyまたは自動クリーンアップ後に容量が戻ると説明。"
       ],
       "auditCorrections": [
-        "Network Recycle Binによる復元とHBS 3のバックアップ保持・同期削除の仕様を混同しない。",
-        "Network Recycle Binの対応削除経路については旧QTS文書の適用範囲を明記し、HBS 3が削除したファイルも必ずごみ箱へ入るとは断定しない。"
+        "HBS 3 Sync Jobの宛先削除はNetwork Recycle Binへ残る可能性があるが、通常削除・復元の一般説明から分離しQNAP-006に独立。",
+        "旧QTS 4.2.xの削除経路を現行QTS 5.2.xへ流用せず、5.2.x公式ユーザーガイドを採用。"
       ],
       "unresolvedIssues": [
-        "現行QTS/QuTS heroでNetwork Recycle Binが対応する削除経路の最新版の詳細を確認する。",
-        "HBS 3 Backup/Sync Jobによる宛先削除がNetwork Recycle Binへ入るかどうかは、公式資料または安全な実機検証が必要。",
-        "自動クリーンアップの設定画面・保持日数の現行バージョン差を追加確認する。"
+        "QuTS heroのRecycle Bin画面名・既定保持期間はOSバージョン別に確認が必要。",
+        "HBS 3 Backup JobのRemove additional filesがごみ箱へ送る条件は未確認。"
+      ],
+      "auditedAt": "2026-12-29"
+    },
+    {
+      "id": "NAS-RESEARCH-20261229-QNAP-006",
+      "type": "nas_issue",
+      "title": "QNAP HBS 3：NAS間Sync削除後も宛先容量・ファイル数が一致しない",
+      "code": "HBS 3 Sync / destination recycle bin / capacity mismatch",
+      "codeType": "STATE",
+      "occurrenceCodes": [],
+      "description": "QNAP公式FAQによると、2台のNAS間でHBS 3 Sync Jobを実行し、Remove additional files from the destination folderを有効にした場合、宛先で削除されたファイルが完全削除されずNetwork Recycle Binへ移動することがある。表示上のフォルダー構成が同期していても、ごみ箱内のデータが容量とファイル数に含まれるため、ソースと宛先の容量・件数が一致しなくなる。",
+      "cause": "HBS 3 Sync Jobの宛先余分ファイル削除と、宛先共有フォルダーのNetwork Recycle Bin設定が組み合わさり、削除済みデータがごみ箱内に保持される。",
+      "solution": "宛先NASの該当共有フォルダーのRecycle Binを確認する。削除ファイルがごみ箱に残っている場合は、必要な復元対象がないことを確認したうえで対象ごみ箱を空にする。同期削除時に完全削除して容量・件数を一致させたい場合、QNAP公式FAQは宛先フォルダーのRecycle Bin無効化を案内しているが、復元保護が失われるため事前に別バックアップを確保する。",
+      "steps": [
+        "HBS 3の対象Sync JobでRemove additional files from the destination folderが有効か確認する。",
+        "宛先NASの対象共有フォルダーでNetwork Recycle Binが有効か確認する。",
+        "宛先のRecycle Bin内に削除済みファイルが残っていないか、容量とファイル数を確認する。",
+        "復元が必要なファイルがあればRecoverで復元する。",
+        "不要なごみ箱データを削除する場合は、対象と復元要否を確認してからEmptyを実行する。",
+        "継続的に完全削除する設計に変更する場合は、宛先共有フォルダーのRecycle Binを無効化する前に、復元保護が失われることと別バックアップを確認する。"
+      ],
+      "status": "未確認",
+      "resolution": "",
+      "resolutionCodes": [],
+      "windows": [],
+      "server": [],
+      "manufacturer": "QNAP",
+      "sourceType": "manufacturer_official",
+      "sourceLabel": "QNAP公式FAQ・QTS 5.2.x公式ユーザーガイド",
+      "sourceUrl": "https://www.qnap.com/en-uk/how-to/faq/article/why-is-the-destination-data-capacity-and-file-count-inconsistent-after-a-sync-job-between-two-nas-devices",
+      "sourceUrls": [
+        "https://www.qnap.com/en-uk/how-to/faq/article/why-is-the-destination-data-capacity-and-file-count-inconsistent-after-a-sync-job-between-two-nas-devices",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/recycle-bin-management-FB1ADB5C.html",
+        "https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-the-recycle-bin-settings-505038D0.html",
+        "https://docs.qnap.com/application/hybrid-backup-sync/3v21.x/en-us/creating-a-one-way-sync-job-62AEE600.html"
+      ],
+      "reliability": "official_source_checked",
+      "verificationStatus": "unverified",
+      "reviewStatus": "要追加確認",
+      "manualAuditStatus": "手動監査済み・要追加確認",
+      "matchedKeywords": [
+        "QNAP",
+        "HBS 3",
+        "Sync Job",
+        "Network Recycle Bin",
+        "Recycle Bin",
+        "destination",
+        "capacity",
+        "file count",
+        "NAS"
+      ],
+      "deviceCategory": "nas",
+      "candidateCategory": "nas",
+      "category": "nas",
+      "modelScope": [
+        "QNAP NAS-to-NAS HBS 3 Sync Job with Remove additional files from destination folder; exact QTS/QuTS hero version scope not specified by FAQ"
+      ],
+      "statusClass": "capacity_mismatch",
+      "statusClassLabel": "容量・ファイル数不一致",
+      "sameCodeRelatedRecords": [
+        "NAS-RESEARCH-20261229-QNAP-005",
+        "NAS-RESEARCH-20261229-QNAP-004"
+      ],
+      "duplicateStatus": "distinct_scenario",
+      "eventIds": [],
+      "eventProviders": [],
+      "eventLevels": [],
+      "executionEnvironment": [],
+      "serverRole": [],
+      "sameCodeReviewNote": "QNAP-004の同期削除モード、QNAP-005の一般的なごみ箱復元と関連するが、NAS間Sync Jobの削除済みデータが宛先ごみ箱に残ることで容量・件数が不一致になる固有シナリオとして分離。",
+      "auditResult": "needs_more_evidence",
+      "auditFindings": [
+        "QNAP公式FAQ（2025-07-03更新）は、2台のNAS間のSync JobでRemove additional files from the destination folderを有効にした際、宛先削除ファイルが既定でRecycle Binへ移動するため容量・ファイル数が不一致になる場合があると説明。",
+        "公式FAQは対処として宛先SyncフォルダーのRecycle Binを空にする、または宛先フォルダーのRecycle Binを無効化する方法を提示。",
+        "QTS 5.2.x公式ガイドではRecycle Bin内の削除データが保持期間に従って保管され、既定保持期間は180日。",
+        "QNAPのHBS 3 One-way Sync公式ガイドではMirrorは宛先余分データを削除すると定義。今回のFAQは2台のNAS間Sync Jobのケースに限定して扱う。"
+      ],
+      "auditCorrections": [
+        "一般的なFile Station削除の復元方法から独立し、HBS 3 NAS間Syncの容量・件数不一致シナリオとして分離。",
+        "Network Recycle Bin無効化は復元保護を失う操作なので、単なる容量対策として無条件に推奨しない。"
+      ],
+      "unresolvedIssues": [
+        "QNAP公式FAQの具体的なHBS 3/QTS/QuTS heroバージョン適用範囲が明記されていないため、全バージョンへ一般化しない。",
+        "Backup JobのRemove additional filesによる削除が同じくごみ箱へ移動するかは別途確認が必要。"
       ],
       "auditedAt": "2026-12-29"
     }
