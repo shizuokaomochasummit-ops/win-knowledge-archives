@@ -1870,6 +1870,66 @@ jobs:
               and not is_generic_faq_draft(item)
           ]
 
+          # 下書きの最終対象範囲ゲート。一般障害解説・メーカー独自コード・
+          # Microsoft以外のEvent IDを次回以降の実行で再投入しない。
+          def has_numeric_event_id(item):
+              values = item.get("eventIds", [])
+              if not isinstance(values, list):
+                  return False
+              return any(re.fullmatch(r"\d{1,6}", str(value).strip()) for value in values)
+
+          def is_in_scope_draft(item):
+              item_type = clean(item.get("type", "")).lower()
+              source_type = clean(item.get("sourceType", "")).lower()
+              code = clean(item.get("code", ""))
+              title = clean(item.get("title", ""))
+
+              if item_type == "stopcode":
+                  return True
+              if item_type == "eventid":
+                  return source_type == "microsoft_official" and has_numeric_event_id(item)
+              if item_type != "windows_issue":
+                  return False
+              if source_type == "microsoft_official" and has_numeric_event_id(item):
+                  return True
+
+              stop_name = bool(re.search(
+                  r"\b(INACCESSIBLE_BOOT_DEVICE|MEMORY_MANAGEMENT|PAGE_FAULT_IN_NONPAGED_AREA|"
+                  r"SYSTEM_SERVICE_EXCEPTION|KMODE_EXCEPTION_NOT_HANDLED|CRITICAL_PROCESS_DIED|"
+                  r"DRIVER_IRQL_NOT_LESS_OR_EQUAL|VIDEO_TDR_FAILURE|BAD_POOL_HEADER|"
+                  r"SYSTEM_THREAD_EXCEPTION_NOT_HANDLED|BAD_SYSTEM_CONFIG_INFO|"
+                  r"WHEA_UNCORRECTABLE_ERROR|MACHINE_CHECK_EXCEPTION|DPC_WATCHDOG_VIOLATION)\b",
+                  code, re.I
+              ))
+              stop_hex = bool(re.search(r"\b0x000000[0-9a-f]{2,4}\b", code, re.I))
+              if stop_name or stop_hex:
+                  return True
+
+              error_category = (
+                  clean(item.get("category", "")).lower() == "error_code"
+                  or clean(item.get("candidateCategory", "")).lower() == "error_code"
+              )
+              error_token = bool(re.search(r"\b(?:ERROR_[A-Z0-9_]+|STATUS_[A-Z0-9_]+)\b", code, re.I))
+              hex_code = bool(re.search(r"\b0x[0-9a-f]{4,10}\b", code, re.I))
+              error_catalog = bool(re.search(
+                  r"system error codes?|windows error codes?|ntstatus|hresult|ms-erref",
+                  title, re.I
+              ))
+              if source_type == "microsoft_official" and (
+                  error_category or error_token or hex_code or error_catalog
+              ):
+                  return True
+              if source_type == "cloud_provider_official" and hex_code:
+                  return True
+              return False
+
+          previous_drafts = [
+              item for item in previous_drafts if is_in_scope_draft(item)
+          ]
+          drafts = [
+              item for item in drafts if is_in_scope_draft(item)
+          ]
+
           merged_by_id = {}
           for item in previous_drafts:
               if not isinstance(item, dict):
