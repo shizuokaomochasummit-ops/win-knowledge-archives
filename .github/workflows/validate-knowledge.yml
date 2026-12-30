@@ -127,10 +127,11 @@ jobs:
               return str(value or "").strip().casefold()
 
           def event_provider(item):
-              return norm(item.get("provider") or item.get("eventProvider") or item.get("eventProviders"))
-
-          def event_provider(item):
-              return norm(item.get("provider"))
+              value = norm(item.get("provider") or item.get("eventProvider") or item.get("eventProviders"))
+              return {
+                  "kernel-power": "microsoft-windows-kernel-power",
+                  "microsoft-windows-kernel-power": "microsoft-windows-kernel-power"
+              }.get(value, value)
 
           namespace = {"re": re, "clean": clean, "norm": norm, "event_provider": event_provider}
           exec(textwrap.dedent(match.group(0)), namespace)
@@ -146,12 +147,28 @@ jobs:
           c = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "NTFS", "eventLevels": ["error", "warning"], "eventLog": "System"}
           missing_code = {"type": "windows_issue", "code": "", "title": "same title", "sourceUrl": "https://example.com"}
           missing_event_metadata = {"type": "eventid", "code": "Event ID 41", "provider": "Kernel-Power"}
+          event_41_short = {
+              "type": "eventid", "code": "Event ID 41", "title": "Kernel-Power - Event ID 41",
+              "eventProviders": ["Kernel-Power"], "eventLevels": ["critical"],
+              "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart"
+          }
+          event_41_full = {
+              "type": "eventid", "code": "Event ID 41", "title": "Kernel-Power - Event ID 41",
+              "eventProviders": ["Microsoft-Windows-Kernel-Power"], "eventLevels": ["Critical"],
+              "eventLog": "System", "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart"
+          }
+          event_41_wrong_source = {**event_41_short, "sourceUrl": "https://example.com/event-id-41"}
           assert identity(a) == identity(b)
           assert logical_identity(a) == logical_identity(b)
           assert logical_identity(a) != logical_identity(c)
+          assert logical_identity(event_41_short) == logical_identity(event_41_full)
           assert identity(missing_code) == ""
           assert logical_identity(missing_code) == ""
           assert identity(missing_event_metadata) == ""
+          assert logical_identity(missing_event_metadata) == ""
+          assert logical_identity(event_41_wrong_source) == ""
           assert logical_identity(missing_event_metadata) == ""
           for script_path, end_marker in (
               (".github/workflows/apply-chatgpt-manual-audit.yml", "          now = "),
