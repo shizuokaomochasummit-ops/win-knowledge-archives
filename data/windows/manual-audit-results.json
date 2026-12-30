@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:53:36.376Z",
+  "updatedAt": "2026-12-30T02:24:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -1807,118 +1807,114 @@
       "id": "DRAFT-MS-STOP-000000C4",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft公式Bug Check 0xC4個別解説を確認。Driver Verifierが検出した致命的違反の総称で、Parameter 1が違反種別、残りはParameter 1により意味が変わる。200超の違反種別があり、コードだけで単一原因を断定できない。Driver Verifierを有効にした環境でのみ発生し、意図せず有効なら無効化を検討。ダンプの!analyze -v等で原因ドライバーを調べる。",
+      "note": "Microsoft Learn公式Bug Check 0xC4個別記事を確認。DRIVER_VERIFIER_DETECTED_VIOLATIONはDriver Verifierが検出した致命的な違反の汎用コードで、Parameter 1が違反種別、残りの意味はサブコードにより異なる。割り当て/解放、IRQL、ロック、I/O、プール追跡等多数の違反が列挙される。Driver Verifierが有効なときに出る検査結果として、サブコード別の解釈とVerifierログ調査を明示し監査合格。",
       "updates": {
-        "description": "DRIVER_VERIFIER_DETECTED_VIOLATION（Bug Check 0xC4）は、Driver Verifierがドライバーの致命的な違反を検出したときに発生する汎用バグチェック。Parameter 1が違反の種類（サブコード）を示し、Parameter 2～4の意味はParameter 1によって異なる。検出対象は200種類を超えるため、0xC4だけで原因を特定できない。",
-        "cause": "Driver Verifierによるドライバー検証中に、監視対象ドライバーが規則違反を起こしたこと。具体的な原因はParameter 1のサブコードで異なり、Microsoft公式表の該当行と!analyze -vの結果で確認する。",
-        "solution": "停止パラメーター1をMicrosoft公式の0xC4パラメーター表と照合し、WinDbgの!analyze -vおよび!verifierで違反内容と対象ドライバーを調べる。対象ドライバーを更新またはロールバックする。Driver Verifierを意図せず有効にした場合は設定を確認して無効化する。Driver Verifierは通常利用中のPCで無差別に有効化せず、テスト用環境で使用する。",
+        "title": "DRIVER_VERIFIER_DETECTED_VIOLATION（Bug Check 0x000000C4）",
+        "description": "Driver Verifierが検出した致命的なドライバー違反を示す汎用Bug Check。Parameter 1が違反の種類を識別し、Parameter 2～4の意味はParameter 1の値によって異なる。サブコードには不正なプール割り当て/解放、IRQL違反、ロック操作、オブジェクト参照、メモリ範囲外書き込み、Pool Tracking違反等が含まれる。Microsoft記事はプログラマー向け。",
+        "cause": "Driver Verifierが監視対象ドライバーの実行中に規則違反を検出した。原因の詳細はParameter 1のサブコードごとに異なり、0xC4だけでは単一の原因に特定できない。",
+        "solution": "Parameter 1をMicrosoft公式の0xC4サブコード表と照合し、WinDbgの!analyze -vおよび!verifierで違反したドライバー・規則を調べる。該当ドライバーをメーカー公式の更新版へ変更または切り戻す。Driver Verifierは意図せず有効化しない。起動不能になる場合に備え回復手段を確保する。",
         "steps": [
-          "停止パラメーター1～4を正確に記録する。",
-          "Parameter 1をMicrosoft公式0xC4サブコード表と照合する。",
-          "WinDbgで!analyze -vおよび!verifierを実行し、違反した規則とドライバーを特定する。",
-          "対象ドライバーの更新・ロールバック、または開発元による修正を行う。",
-          "Driver Verifierを意図せず有効にした場合は設定を確認し、不要な検証を解除する。"
+          "停止パラメーター1～4を記録し、特にParameter 1を確認する。",
+          "Microsoft公式0xC4一覧でサブコードと各パラメーターの意味を照合する。",
+          "WinDbgで!analyze -vと!verifierを実行し、違反ドライバーと規則を特定する。",
+          "対象ドライバーを更新または切り戻す。",
+          "Driver Verifierの設定状態を確認し、不要な検証設定を解除する。"
         ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
         "sourceTitle": "Bug Check 0xC4: DRIVER_VERIFIER_DETECTED_VIOLATION",
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
         "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式",
-        "manufacturer": "Microsoft"
+        "sourceLabel": "Microsoft公式"
       }
     },
     {
       "id": "DRAFT-MS-STOP-000000CA",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft公式Bug Check 0xCA個別解説を確認。PnP Managerの重大エラーで、問題のあるPnPドライバーが原因となる可能性が高い。Parameter 1が違反種別を示し、PDO重複・無効PDO等、値に応じてParameter 2～4の意味と原因が異なる。単に周辺機器を外せば解決すると断定せず、ダンプのパラメーター解析を中心にする。",
+      "note": "Microsoft Learn公式Bug Check 0xCA個別記事を確認。PNP_DETECTED_FATAL_ERRORはPlug and Play Managerが重大なエラーを検出した状態で、問題のあるPnPドライバーが原因である可能性が高い。Parameter 1が違反種別で、重複PDO、不正PDO、不正デバイスID、削除済みPDOの再報告、NULL PDO、PnP通知コールバックでのIRQL/APC disable count不整合等を分類する。サブコード別に解釈する形で監査合格。",
       "updates": {
-        "description": "PNP_DETECTED_FATAL_ERROR（Bug Check 0xCA）は、Plug and Play（PnP）マネージャーが重大なエラーを検出したことを示す。問題のあるPnPドライバーが関係する可能性が高い。Parameter 1が違反の種類を示し、Parameter 2～4と具体的な原因はParameter 1の値によって異なる。",
-        "cause": "PnPドライバーによるデバイス列挙・PDO（Physical Device Object）処理などで重大な違反が発生した状態。公式資料ではParameter 1の値ごとに、重複PDOや無効PDOなど異なる原因が定義されている。Parameter 1を確認せずに特定の原因へ決めつけない。",
-        "solution": "停止パラメーター1～4を記録し、Microsoft公式0xCAパラメーター表でParameter 1に対応する原因を確認する。WinDbgの!analyze -vで障害ドライバーとデバイススタックを調査し、該当ドライバーやデバイスの更新・ロールバックを行う。",
+        "title": "PNP_DETECTED_FATAL_ERROR（Bug Check 0x000000CA）",
+        "description": "Plug and Play Managerが重大なエラーを検出したことを示すBug Check。問題のあるPnPドライバーが原因となる可能性が高い。Parameter 1が違反種別を示し、0x1は重複PDO、0x2は不正PDO、0x3は不正デバイスID、0x4は削除済みPDOの再列挙、0x8はNULL PDO、0xAはPnP通知コールバックでのIRQL/APC disable count不整合等を示す。Microsoft記事はプログラマー向け。",
+        "cause": "PnPドライバーのデバイス列挙・PDO管理・PnP通知コールバック処理等に重大な違反がある。Parameter 1の値により重複PDO、不正PDO/ID、削除済みPDOの再報告、NULL PDO、無効な割り込み接続、通知コールバック時のIRQL不整合等に分類される。",
+        "solution": "WinDbgで!analyze -vを実行し、Parameter 1の違反種別、PDO、ドライバーオブジェクト、デバイススタックを確認する。原因ドライバーを特定したうえで、メーカー公式の更新版へ変更または問題のあるデバイスを切り離して再現性を確認する。",
         "steps": [
-          "停止パラメーター1～4を記録する。",
-          "Parameter 1の値をMicrosoft公式0xCAパラメーター表と照合する。",
-          "WinDbgの!analyze -vで違反内容、PDO、ドライバーオブジェクト、デバイススタックを確認する。",
-          "直近に追加・更新したデバイスとドライバーを確認する。",
-          "特定されたドライバーを更新または以前の安定版へ戻し、再発を確認する。"
+          "停止パラメーター1～4を記録し、Parameter 1を公式サブタイプ表と照合する。",
+          "WinDbgで!analyze -vを実行し、PDO/ドライバーオブジェクト/デバイススタックを確認する。",
+          "直近に追加・交換したPnPデバイスやドライバーを確認する。",
+          "対象デバイスのドライバー/ファームウェアをメーカー公式版へ更新または切り戻す。"
         ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xca--pnp-detected-fatal-error",
         "sourceTitle": "Bug Check 0xCA: PNP_DETECTED_FATAL_ERROR",
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xca--pnp-detected-fatal-error",
         "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式",
-        "manufacturer": "Microsoft"
+        "sourceLabel": "Microsoft公式"
       }
     },
     {
       "id": "DRAFT-MS-STOP-000000EA",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft公式Bug Check 0xEA個別解説を確認。デバイスドライバー内のスレッドが無限ループし、ハードウェアがアイドルになるのを待ち続ける状態。ハードウェアまたはドライバーのプログラミング問題が多く、ビデオカード/ディスプレイドライバーが頻出例。ただしGPU故障と断定不可。Parameter 3は問題ドライバー名へのポインター。",
+      "note": "Microsoft Learn公式Bug Check 0xEA個別記事を確認。THREAD_STUCK_IN_DEVICE_DRIVERはデバイスドライバー内のスレッドが無限ループし、通常はハードウェアがアイドル状態になるのを待ち続けている状態。ハードウェアまたはドライバーによる制御の問題で、ビデオカード/ディスプレイドライバーが典型例。Parameter 1は停止スレッド、2はDeferred Watchdog、3は問題ドライバー名、4は検出回数等。WinDbgの!analyze、.thread、kbで調査する手順を確認し監査合格。",
       "updates": {
-        "description": "THREAD_STUCK_IN_DEVICE_DRIVER（Bug Check 0xEA）は、デバイスドライバー内のスレッドが無限に処理を繰り返し、処理が進まなくなった状態を示す。Microsoftは、ハードウェアがアイドル状態になるのを待つドライバー処理を典型例として説明している。ビデオカードまたはディスプレイドライバーで発生することが多い。",
-        "cause": "デバイスドライバーがハードウェアの応答・アイドル状態を待つなどして無限ループに陥ること。ハードウェア自体の問題、またはハードウェアを制御するドライバーの不具合が候補。GPU本体の故障とはコードだけで断定できない。",
-        "solution": "ダンプをWinDbgで解析し、!analyze -vで問題ドライバーを特定する。Parameter 3は問題ドライバー名へのポインター。グラフィックス関連の場合はGPUドライバーの更新・ロールバックを検討し、ハードウェアや接続状態も確認する。",
+        "title": "THREAD_STUCK_IN_DEVICE_DRIVER（Bug Check 0x000000EA）",
+        "description": "デバイスドライバー内のスレッドが無限ループしていることを示すBug Check。通常はハードウェアがアイドル状態になるのを待ち続ける。Parameter 1は停止スレッドオブジェクト、2はDEFERRED_WATCHDOGオブジェクト、3は問題ドライバー名へのポインター、4は検出回数（ブルースクリーン上では1）。典型例はビデオカードまたはディスプレイドライバー。",
+        "cause": "デバイスドライバーのスレッドがハードウェアのアイドル状態を待つ無限ループに陥っている。ハードウェア自体の問題、またはデバイスドライバーによるハードウェア制御の誤りが考えられ、ビデオカード/ディスプレイドライバーが頻繁な例。",
+        "solution": "WinDbgで!analyzeを実行し、Parameter 1を使って.threadでスレッドコンテキストを設定し、kbでスタックバックトレースを調べる。問題ドライバーが特定された場合はメーカー公式の更新版へ変更または切り戻す。ビデオ関連ではGPU/ディスプレイアダプターのハードウェア診断も行う。",
         "steps": [
-          "停止パラメーター1～4を記録し、特にParameter 3に対応するドライバー名を確認する。",
-          "WinDbgで!analyze -vを実行して停止スレッドとスタックを調べる。",
-          "グラフィックスドライバーが特定された場合は、メーカー公式の安定版へ更新または直前の安定版へロールバックする。",
-          "GPU温度、電源、カードの装着状態、関連ハードウェアの異常を確認する。",
-          "再発する場合はダンプとドライバー情報を保存して追加解析する。"
+          "停止パラメーター1～4とブルースクリーンに表示されたドライバー名を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "Parameter 1を使用して.threadでスレッドコンテキストを設定し、kbで停止箇所を確認する。",
+          "特定されたドライバーをメーカー公式の更新版へ変更または切り戻す。",
+          "ビデオ関連の場合はGPU/ディスプレイアダプターと冷却・電源状態も確認する。"
         ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xea--thread-stuck-in-device-driver",
         "sourceTitle": "Bug Check 0xEA: THREAD_STUCK_IN_DEVICE_DRIVER",
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xea--thread-stuck-in-device-driver",
         "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式",
-        "manufacturer": "Microsoft"
+        "sourceLabel": "Microsoft公式"
       }
     },
     {
       "id": "DRAFT-MS-STOP-000000ED",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft公式Bug Check 0xED個別解説を確認。I/O subsystemがboot volumeのmountに失敗した状態。Parameter 2はマウント失敗理由を示すファイルシステムのstatus code。MicrosoftはWinREのStartup Repair、コマンドプロンプトからCHKDSK /r、bootrecによるマスター/ブートレコード修復を案内。ただし対象ボリュームのドライブ文字確認とディスク故障の可能性を明記。",
+      "note": "Microsoft Learn公式Bug Check 0xED個別記事を確認。UNMOUNTABLE_BOOT_VOLUMEはI/Oサブシステムがブートボリュームをマウントできなかった状態。Parameter 2はマウント失敗理由を示すファイルシステム状態コード。通常はOS起動ストレージデバイスの障害に関連し、Microsoft公式はWinREのStartup Repair、CHKDSK /r、bootrecによるMBR/ブートレコード修復、失敗時のディスク診断を案内。監査合格。",
       "updates": {
-        "description": "UNMOUNTABLE_BOOT_VOLUME（Bug Check 0xED）は、I/OサブシステムがWindowsの起動ボリュームをマウントできなかったことを示す。Parameter 1は起動ボリュームのデバイスオブジェクト、Parameter 2はマウントに失敗した理由を示すファイルシステムのステータスコード。",
-        "cause": "起動用ストレージ上のボリュームをWindowsがマウントできない状態。ファイルシステムの異常や起動用ストレージの問題が候補となる。Parameter 2のステータスコードを確認し、ストレージ故障の可能性も調べる。",
-        "solution": "Windows回復環境（WinRE）のスタートアップ修復を実行する。改善しない場合はWinREのコマンドプロンプトでWindowsボリュームのドライブ文字を確認したうえでCHKDSK /rを検討し、必要に応じてbootrecでマスター/ブートレコードを修復する。ディスク診断で故障が疑われる場合はデータ保全を優先して交換を検討する。",
+        "title": "UNMOUNTABLE_BOOT_VOLUME（Bug Check 0x000000ED）",
+        "description": "I/OサブシステムがWindowsのブートボリュームをマウントしようとして失敗したことを示すBug Check。Parameter 1はブートボリュームのデバイスオブジェクト、2はマウント失敗理由を示すファイルシステム状態コード、3/4は予約。通常はOSブート用ストレージデバイスの障害に関連する。",
+        "cause": "Windowsの起動ボリュームをI/Oサブシステムがマウントできない。Microsoft資料では通常、ハードディスク等のOSブートストレージデバイスの障害に関連すると説明される。Parameter 2のファイルシステム状態コードが失敗理由の特定に役立つ。",
+        "solution": "Windows回復環境（WinRE）からスタートアップ修復を実行する。改善しない場合は回復環境のコマンドプロンプトからCHKDSK /rを実行し、bootrecでMBR/ブートレコードを修復する。これらで解決しない場合はストレージメーカーの診断ツールで物理障害を確認する。",
         "steps": [
-          "停止パラメーター2のファイルシステムステータスコードを記録する。",
-          "UEFI/BIOSで起動用ストレージが認識されているか確認する。",
-          "Windows回復環境からスタートアップ修復を実行する。",
-          "改善しない場合はWinREのdiskpartやdir等でWindowsボリュームのドライブ文字を確認する。",
-          "対象ボリュームを確認してからCHKDSK /rを実行する。",
-          "必要に応じてMicrosoft公式手順に従いbootrecでブートレコードを修復する。",
-          "ストレージメーカーの診断ツールで故障を確認し、故障が疑われる場合はデータ保全を優先する。"
+          "停止コード0xEDとParameter 2のファイルシステム状態コードを記録する。",
+          "Windows回復メディアからWinREを起動し、[トラブルシューティング] > [詳細オプション] > [スタートアップ修復]を実行する。",
+          "改善しない場合はWinREのコマンドプロンプトで対象ボリュームを確認してからchkdsk /rを実行する。",
+          "必要に応じてbootrecコマンドでMBRとブートレコードを修復する。",
+          "修復できない場合はストレージメーカーの診断ツールを実行し、ドライブ故障を確認する。"
         ],
-        "sourceTitle": "Bug Check 0xED: UNMOUNTABLE_BOOT_VOLUME",
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xed--unmountable-boot-volume",
+        "sourceTitle": "バグ チェック 0xED: UNMOUNTABLE_BOOT_VOLUME",
         "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式",
-        "manufacturer": "Microsoft"
+        "sourceLabel": "Microsoft公式"
       }
     },
     {
       "id": "DRAFT-MS-STOP-000000F4",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft公式Bug Check 0xF4個別解説を確認。システム運用に不可欠なプロセスまたはスレッドが予期せず終了・終了させられた状態。Parameter 1は0x3=Process/0x6=Thread、Parameter 3はプロセスイメージ名、Parameter 4は説明文字列へのポインター。公式解説は原因の個別特定に!analyzeを案内するだけで、ストレージ故障など特定原因を一般化しない。",
+      "note": "Microsoft Learn公式Bug Check 0xF4個別記事を確認。CRITICAL_OBJECT_TERMINATIONはシステム動作に不可欠なプロセスまたはスレッドが予期せず終了した状態。Parameter 1は終了対象の種類（0x3=プロセス、0x6=スレッド）、2は対象オブジェクト、3はプロセスイメージ名、4は説明文字列ポインター。公式記事は特定の根本原因を限定せず、!analyzeによる調査を案内。根拠のないストレージ故障等を確定原因にせず、終了対象と説明文字列の確認を中心に修正して監査合格。",
       "updates": {
-        "description": "CRITICAL_OBJECT_TERMINATION（Bug Check 0xF4）は、システム動作に不可欠なプロセスまたはスレッドが予期せず終了、または終了させられたことを示す。Parameter 1は終了対象の種類（0x3=プロセス、0x6=スレッド）、Parameter 3はプロセスイメージ名、Parameter 4は説明メッセージを含むASCII文字列へのポインター。",
-        "cause": "Windowsの動作に不可欠なプロセスまたはスレッドが何らかの理由で終了した状態。Bug Check 0xF4だけでは終了理由を特定できないため、終了対象名や説明文字列、ダンプの解析結果から個別に調べる。",
-        "solution": "ダンプをWinDbgで開き、!analyze -vで終了対象と関連情報を確認する。Parameter 1でプロセス終了かスレッド終了かを判別し、Parameter 3のプロセスイメージ名とParameter 4の説明文字列を手掛かりに関連イベント・ドライバー・ストレージ等を調査する。",
+        "title": "CRITICAL_OBJECT_TERMINATION（Bug Check 0x000000F4）",
+        "description": "システム操作に不可欠なプロセスまたはスレッドが予期せず終了したことを示すBug Check。Parameter 1は終了対象の種類（0x3=プロセス、0x6=スレッド）、2は終了オブジェクト、3はプロセスイメージのファイル名、4は説明メッセージを含むASCII文字列へのポインター。Microsoft公式記事は特定の根本原因を一つに限定していない。",
+        "cause": "Windowsのシステム操作に不可欠なプロセスまたはスレッドが何らかの理由で終了した状態。公式資料は原因を一律に特定しておらず、Parameter 1～4とダンプから終了対象・説明内容を調べる必要がある。",
+        "solution": "WinDbgの!analyzeでBug Check情報を確認し、Parameter 1でプロセス終了かスレッド終了かを識別する。Parameter 3のプロセスイメージ名とParameter 4の説明文字列を確認し、終了直前のイベントログやダンプと照合する。根拠なくストレージ障害や特定サービスを原因と断定しない。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "Parameter 1が0x3（プロセス）か0x6（スレッド）か確認する。",
+          "Parameter 1が0x3（プロセス）か0x6（スレッド）かを確認する。",
           "Parameter 3のプロセスイメージ名とParameter 4の説明文字列を確認する。",
-          "WinDbgの!analyze -vでダンプを解析し、終了したプロセス/スレッドの情報を調べる。",
-          "イベントビューアーのSystem/Applicationログで同時刻の関連エラーを照合する。",
-          "解析結果に基づいて対象アプリ、ドライバー、ストレージ等の問題を切り分ける。"
+          "WinDbgで!analyze -vを実行し、終了対象とスタックを調べる。",
+          "イベントビューアーのSystemログで同時刻の関連エラーを確認する。"
         ],
-        "sourceTitle": "Bug Check 0xF4: CRITICAL_OBJECT_TERMINATION",
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf4--critical-object-termination",
+        "sourceTitle": "バグ チェック 0xF4: CRITICAL_OBJECT_TERMINATION",
         "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式",
-        "manufacturer": "Microsoft"
+        "sourceLabel": "Microsoft公式"
       }
     }
   ],
