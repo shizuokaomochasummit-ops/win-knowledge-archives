@@ -119,7 +119,45 @@ jobs:
           workflow_text = workflow
           if 'item["eventProvider"] = provider' not in workflow_text or 'item["eventLog"] = "Microsoft-Windows-NTLM/Operational"' not in workflow_text:
               raise SystemExit("New NTLM drafts must store Event Source and Event Log in separate fields")
-          print("NTLM Event ID provider normalization, field separation, archive, and formal-data protection checks passed")
+
+          platform_match = re.search(
+              r"(?ms)^ {10}def event_platform\\(item\\):\\n.*?(?=^ {10}existing_event_keys =)",
+              workflow
+          )
+          if not platform_match:
+              raise SystemExit("Event platform helper not found")
+
+          def clean(value):
+              if isinstance(value, list):
+                  return " ".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
+          def as_values(value):
+              if isinstance(value, list):
+                  return value
+              return [value] if value else []
+
+          platform_ns = {"clean": clean, "as_values": as_values}
+          exec(textwrap.dedent(platform_match.group(0)), platform_ns)
+          server_scope = [
+              "Windows Server 2025",
+              "Windows Server 2022 (updates released on or after 2026-10-13)",
+              "Windows Server 2019 (updates released on or after 2026-10-13)"
+          ]
+          for item_id in expected:
+              formal_item = formal_by_id[item_id]
+              probe = {
+                  "windows": ["Windows 11 version 24H2 and later"] if item_id in {
+                      "DRAFT-EVENT-859316EC2A6D", "DRAFT-EVENT-9CEFA3673965",
+                      "DRAFT-EVENT-FFC250180487", "DRAFT-EVENT-EF2A714983DE"
+                  } else [],
+                  "server": server_scope
+              }
+              if platform_ns["event_platform"](formal_item) != platform_ns["event_platform"](probe):
+                  raise SystemExit(f"NTLM existing-event platform key would not match new extraction: {item_id}")
+          if 'platform_probe["server"] = [' not in workflow_text:
+              raise SystemExit("NTLM extraction must use the same formal Server scope for duplicate suppression")
+          print("NTLM Event ID provider normalization, field separation, platform deduplication, archive, and formal-data protection checks passed")
           PY
 
       - name: Validate all data JSON files
