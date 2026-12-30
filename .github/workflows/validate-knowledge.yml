@@ -435,6 +435,19 @@ jobs:
           assert grouped["WI-0003"]["previousManualAudit"]["note"] == "過去の保留理由"
           print("Formal duplicate grouping and event-level difference fixture passed")
 
+          reconciled_filter = re.search(
+              r"(?ms)^ {10}def is_reconciled_duplicate_id\\(record_id\\):\\n.*?(?=^ {10}for record in existing:)",
+              draft_workflow
+          )
+          if not reconciled_filter:
+              raise SystemExit("統合済み重複IDの再投入防止関数が見つかりません")
+          assert "or is_reconciled_duplicate_id(record_id)" in draft_workflow
+          filter_ns = {"reconciled_duplicate_ids": {"WI-MERGED"}}
+          exec(textwrap.dedent(reconciled_filter.group(0)), filter_ns)
+          assert filter_ns["is_reconciled_duplicate_id"]("WI-MERGED")
+          assert not filter_ns["is_reconciled_duplicate_id"]("WI-KEEP")
+          print("Reconciled formal duplicates are excluded from subsequent audit queues")
+
           promotion_workflow = Path(".github/workflows/promote-approved-knowledge.yml")
           promotion_content = promotion_workflow.read_text(encoding="utf-8")
           promotion_blocks = re.findall(
