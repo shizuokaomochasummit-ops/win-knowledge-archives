@@ -2945,10 +2945,14 @@ jobs:
               "blogs.windows.com", "windows.com"
           }
           for item in candidates:
+              # 検索クエリや抽出済みシグナルは別カテゴリの語句を含むため、
+              # カテゴリ判定には候補自身のタイトル・URL・検索結果本文だけを使う。
               evidence = " ".join(
                   [str(item.get("title", "")), str(item.get("url", "")),
-                   str(item.get("searchQuery", "")), str(item.get("searchSnippet", "")),
-                   " ".join(str(x) for x in (item.get("matchedSignals") or []))]
+                   str(item.get("searchSnippet", ""))]
+              )
+              identity_evidence = " ".join(
+                  [str(item.get("title", "")), str(item.get("url", ""))]
               )
               source_domain = str(item.get("sourceDomain", "")).lower().split(":")[0]
               source_type = str(item.get("sourceType", "")).lower()
@@ -2976,25 +2980,27 @@ jobs:
               )
               windows_error_match = bool(
                   microsoft_source and re.search(
-                      r"Windows\s+(?:Update\s+)?error\s+codes?|"
-                      r"Windows\s+system\s+error\s+codes?|"
-                      r"Win32\s+system\s+error\s+codes?|"
-                      r"NTSTATUS|HRESULT|システム\s*エラー\s*コード|"
-                      r"Windows\s*(?:Update)?\s*エラー\s*コード",
-                      evidence, re.I
+                      r"Windows\\s+(?:Update\\s+)?error\\s+codes?|"
+                      r"Windows\\s+system\\s+error\\s+codes?|"
+                      r"Win32\\s+system\\s+error\\s+codes?|"
+                      r"NTSTATUS|HRESULT|システム\\s*エラー\\s*コード|"
+                      r"Windows\\s*(?:Update)?\\s*エラー\\s*コード",
+                      identity_evidence, re.I
                   )
               )
-              if event_match:
-                  item["candidateCategory"] = "eventid"
-                  item["collectionScope"] = "Microsoft Event ID"
+              # 公式エラーコード一覧が本文中のEvent ID言及で誤分類されないよう、
+              # 明確なコード一覧を優先してからStop Code、Event IDを判定する。
+              if windows_error_match:
+                  item["candidateCategory"] = "error_code"
+                  item["collectionScope"] = "Windows Error Code"
                   in_scope.append(item)
               elif stop_match:
                   item["candidateCategory"] = "stopcode"
                   item["collectionScope"] = "Windows Stop Code"
                   in_scope.append(item)
-              elif windows_error_match:
-                  item["candidateCategory"] = "error_code"
-                  item["collectionScope"] = "Windows Error Code"
+              elif event_match:
+                  item["candidateCategory"] = "eventid"
+                  item["collectionScope"] = "Microsoft Event ID"
                   in_scope.append(item)
               else:
                   excluded_url = norm(item.get("url") or item.get("sourceUrl"))
