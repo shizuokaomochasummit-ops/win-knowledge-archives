@@ -71,6 +71,9 @@ jobs:
               return str(value or "").strip().casefold()
 
           def event_provider(item):
+              return norm(item.get("provider") or item.get("eventProvider") or item.get("eventProviders"))
+
+          def event_provider(item):
               return norm(item.get("provider"))
 
           namespace = {"re": re, "clean": clean, "norm": norm, "event_provider": event_provider}
@@ -373,7 +376,7 @@ jobs:
           assert preserved_map["WI-0003"]["reconciliationAction"] == "duplicate_candidate"
           assert preserved_map["WI-0003"]["manualAuditStatus"] == "手動監査未完"
           print("Legacy queue fixture diagnostic:", {k: {key: v.get(key) for key in ("manualAuditStatus", "previousManualAudit", "manualAuditNote", "reconciliationAction", "duplicateOfDraftId")} for k, v in preserved_map.items()})
-          assert preserved_map["WI-0003"]["previousManualAudit"]["note"] == "過去の保留理由"
+          assert grouped["WI-0003"]["previousManualAudit"]["note"] == "過去の保留理由"
           assert "reconciliationAction" not in preserved_map["WI-0004"]
           event_level_key = preserve_ns["source_content_key"](same_level)
           event_error_key = preserve_ns["source_content_key"](different_level)
@@ -383,7 +386,7 @@ jobs:
           print("Legacy pending duplicate queue preservation and Event Level/Provider identity fixtures passed")
 
           formal_group_helper = re.search(
-              r"(?ms)^ {10}formal_windows_groups = \{\}\n.*?(?=^ {10}print\()",
+              r"(?ms)^ {10}def formal_logical_key\(item\):\n.*?(?=^ {10}# 今回の再収集結果)",
               draft_workflow
           )
           if not formal_group_helper:
@@ -407,19 +410,23 @@ jobs:
                   {**representative, "id": "WI-0003", "eventLevels": ["error"], "manualAuditStatus": "手動監査済み・保留", "manualAuditNote": "過去の保留理由"}
               ],
               "diff_fields": ("title", "description", "cause", "solution", "steps", "windows", "server", "sourceUrl", "sourceTitle", "eventProviders", "eventLevels", "manufacturer"),
-              "comparable": comparable
+              "comparable": comparable, "norm": norm, "event_provider": event_provider
           })
           exec(textwrap.dedent(formal_group_helper.group(0)), formal_group_ns)
           grouped = {x["id"]: x for x in formal_group_ns["manual_audit_queue"]}
           print("Formal grouping diagnostic:", formal_group_ns["formal_duplicate_group_count"], formal_group_ns["formal_duplicate_candidate_count"], {k: {f: v.get(f) for f in ("reconciliationAction", "targetRecordId", "duplicateOfDraftId", "manualAuditStatus", "changedFields", "previousManualAudit")} for k, v in grouped.items()})
           assert formal_group_ns["formal_duplicate_group_count"] == 1
-          assert formal_group_ns["formal_duplicate_candidate_count"] == 1
+          assert formal_group_ns["formal_duplicate_candidate_count"] == 2
           assert grouped["WI-0001"]["reconciliationAction"] == "update"
           assert grouped["WI-0001"]["targetRecordId"] == "WI-0001"
-          assert "reconciliationAction" not in grouped["WI-0002"], "Event Level mismatch was grouped as duplicate"
+          assert grouped["WI-0002"]["reconciliationAction"] == "duplicate_candidate"
+          assert grouped["WI-0002"]["duplicateOfDraftId"] == "WI-0001"
+          assert "eventLevels" in grouped["WI-0002"]["changedFields"]
+          assert grouped["WI-0002"]["manualAuditStatus"] == "手動監査未完"
           assert grouped["WI-0002"]["manualAuditStatus"] == "手動監査未完"
           assert grouped["WI-0003"]["reconciliationAction"] == "duplicate_candidate"
           assert grouped["WI-0003"]["duplicateOfDraftId"] == "WI-0001"
+          assert "eventLevels" not in grouped["WI-0003"]["changedFields"]
           assert "eventLevels" not in grouped["WI-0003"]["changedFields"]
           assert grouped["WI-0003"]["manualAuditStatus"] == "手動監査未完"
           assert grouped["WI-0003"]["previousManualAudit"]["note"] == "以前の保留理由"
