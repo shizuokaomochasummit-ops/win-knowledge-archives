@@ -255,6 +255,18 @@ jobs:
           compile(script, str(workflow), "exec")
           print("Manual audit application Python syntax OK")
 
+          promotion_workflow = Path(".github/workflows/promote-approved-knowledge.yml")
+          promotion_content = promotion_workflow.read_text(encoding="utf-8")
+          promotion_blocks = re.findall(
+              r"(?ms)^ {10}python - <<'PY'\s*\n(.*?)^ {10}PY\s*$",
+              promotion_content
+          )
+          if not promotion_blocks:
+              raise SystemExit("承認済みナレッジ登録ワークフローにPython処理がありません")
+          promotion_script = textwrap.dedent(promotion_blocks[-1])
+          compile(promotion_script, str(promotion_workflow), "exec")
+          print("Approved knowledge promotion Python syntax OK")
+
           # Exercise the actual workflow script against isolated fixture data.
           import json
           import subprocess
