@@ -11840,6 +11840,175 @@
         "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-id-2213",
         "sourceTitle": "Microsoft Learn - DFSR event ID 2213 in Windows Server"
       }
+    },
+    {
+      "id": "DRAFT-FUJITSU-SERVERVIEW-10263",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "富士通PRIMERGY ServerView RAIDのメーカー固有Event ID 10263（物理ディスクPredictive Failure）。Windows標準Event IDではなくServerView RAID固有のRAID管理イベントのため富士通メーカー別ページへ分類。参照PDFのイベント定義本文とRAID controller/drive model適用範囲の照合が必要なため保留。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-FUJITSU-SERVERVIEW-10340",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "富士通PRIMERGY ServerView RAIDのメーカー固有Event ID 10340（Bad Blockテーブル満杯）。Windows標準Event IDではなくServerView RAID固有のRAID管理イベントのため富士通メーカー別ページへ分類。参照PDFのイベント定義本文とRAID controller/drive model適用範囲の照合が必要なため保留。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-FUJITSU-SERVERVIEW-10346",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "富士通PRIMERGY ServerView RAIDのメーカー固有Event ID 10346（RAIDアダプターSingle-bit ECC error）。Windows標準Event IDではなくServerView RAID固有のRAID管理イベントのため富士通メーカー別ページへ分類。参照PDFのイベント定義本文とRAID controller/adapter model適用範囲の照合が必要なため保留。",
+      "updates": {}
+    },
+    {
+      "id": "EV-0071",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn DFSR SYSVOL/Netlogon troubleshooting記事でDFSR Event ID 2214はdirty shutdown recoveryの完了を示すことを確認。Event ID 2213で停止した後、ResumeReplication実行により復旧が完了すると記録される。",
+      "updates": {
+        "title": "DFSR - Event ID 2214：ダーティシャットダウンからの回復が完了",
+        "description": "DFSRログのEvent ID 2214は、DFSRデータベースのdirty shutdown recoveryが完了したことを示します。Event ID 2213でレプリケーションが停止した後、ResumeReplicationによる回復が完了した際に記録されます。",
+        "cause": "DFSRのESEデータベースがdirty shutdownから回復し、レプリケーション再開処理が完了した状態です。",
+        "solution": "Event ID 2214の記録後、DFSRレプリケーションが正常に再開しているか、backlogやEvent ID 2212/2213等の関連ログを確認します。",
+        "steps": [
+          "DFSRログのEvent ID 2214と対象volumeを確認する",
+          "直前にEvent ID 2213が記録されていたか確認する",
+          "ResumeReplication実行結果と回復完了時刻を照合する",
+          "DFSR backlogと複製フォルダーの同期状態を確認する",
+          "再発する場合はdirty shutdown原因となる電源断/強制停止/サービス停止時間を調べる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
+        "sourceTitle": "Microsoft Learn - Troubleshoot missing SYSVOL and Netlogon shares for DFS Replication"
+      }
+    },
+    {
+      "id": "EV-0072",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn SYSVOL/Netlogon troubleshooting記事でDFSR Event ID 4012はContent Freshness protectionによりreplicated folderの複製がMaxOfflineTimeInDaysを超えて停止したことを確認。Windows Server 2012以降のDCで既定有効、2008 R2でも手動有効化可能。値60=有効、0=無効。再同期はauthoritative/non-authoritative DFSR recovery手順。",
+      "updates": {
+        "title": "DFSR - Event ID 4012：コンテンツ鮮度保護により複製が停止",
+        "description": "DFSR Event ID 4012は、Content Freshness保護により、複製フォルダーのレプリケーションがMaxOfflineTimeInDaysを超えて停止したことを示します。Windows Server 2012以降のドメインコントローラーでは既定で有効で、Windows Server 2008 R2でも手動有効化できます。",
+        "cause": "ドメインコントローラーが許容オフライン期間を超えてレプリケーションから離脱し、古いデータで複製を再開することによる不整合を防ぐためContent Freshness protectionが複製を停止した状態です。",
+        "solution": "MaxOfflineTimeInDaysとレプリケーショントポロジーを確認し、正常なDCを起点にauthoritative/non-authoritative DFSR SYSVOL同期手順で復旧します。単純に値を0へ変更して保護を無効化しないでください。",
+        "steps": [
+          "DFSRログのEvent ID 4012と対象replicated folderを確認する",
+          "DfsrMachineConfigのMaxOfflineTimeInDaysを確認する（60は有効、0は無効）",
+          "全DCのSYSVOL状態と正常なレプリケーションパートナーを確認する",
+          "正常なDCから直接パートナーへ段階的に復旧するトポロジーを計画する",
+          "Microsoft公式のauthoritative/non-authoritative DFSR SYSVOL同期手順に従って再初期化する",
+          "Event ID 4602/4604/4614等で同期完了と状態を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
+        "sourceTitle": "Microsoft Learn - Troubleshoot missing SYSVOL and Netlogon shares for DFS Replication"
+      }
+    },
+    {
+      "id": "EV-0073",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn authoritative DFSR SYSVOL synchronization手順でEvent ID 4602はauthoritative DCでSYSVOL replicationが初期化されたことを示し、D4に相当する状態であることを確認。DFSRDIAG POLLAD後に発生。",
+      "updates": {
+        "title": "DFSR - Event ID 4602：SYSVOLがプライマリメンバーとして初期化された",
+        "description": "DFSRログのEvent ID 4602は、authoritative（プライマリ）ドメインコントローラーでSYSVOLレプリケーションが初期化されたことを示します。Microsoftのauthoritative synchronization手順ではDFSRDIAG POLLAD実行後に記録され、D4相当の初期化完了を示します。",
+        "cause": "SYSVOLのauthoritative synchronizationが完了し、そのドメインコントローラーがプライマリメンバーとして初期化された状態です。",
+        "solution": "Event ID 4602の発生したDCが意図したauthoritative DCであることを確認し、他のDCのnon-authoritative同期を進めて4604/4614等で完了を確認します。",
+        "steps": [
+          "DFSRログでEvent ID 4602と対象DCを確認する",
+          "対象DCが意図したauthoritative DCであることを確認する",
+          "Active Directory replicationが正常であることを確認する",
+          "他のDCをnon-authoritative同期手順で再同期する",
+          "各DCでEvent ID 4614/4604を確認しSYSVOL共有とreplication stateを検証する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/force-authoritative-non-authoritative-synchronization",
+        "sourceTitle": "Microsoft Learn - Force synchronization for DFSR replicated SYSVOL"
+      }
+    },
+    {
+      "id": "EV-0074",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn DFSR troubleshooting/authoritative synchronization記事でEvent ID 4604はSYSVOL replicated folderの初期化が完了したことを示すと確認。non-authoritative DCがinitial synchronizationを完了した際に記録される。",
+      "updates": {
+        "title": "DFSR - Event ID 4604：SYSVOLの初期化が完了",
+        "description": "DFSRログのEvent ID 4604は、SYSVOL replicated folderの初期化が完了したことを示します。通常はnon-authoritativeドメインコントローラーがinitial synchronizationを完了した際に記録されます。",
+        "cause": "SYSVOLの初期同期が完了し、レプリケーションが初期化された状態です。",
+        "solution": "Event ID 4604の発生を確認し、SYSVOL/NETLOGON共有、DFSR stateがNormal（4）であること、AD replicationの正常性を確認します。",
+        "steps": [
+          "DFSRログでEvent ID 4604と対象DCを確認する",
+          "SYSVOL/NETLOGON共有が公開されているか確認する",
+          "DFSR WMI stateがNormal（4）か確認する",
+          "replication partnerとbacklogを確認する",
+          "Event ID 4614が継続し4604が出ない場合はinitial syncの障害を調べる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-missing-sysvol-and-netlogon-shares",
+        "sourceTitle": "Microsoft Learn - Troubleshoot missing SYSVOL and Netlogon shares for DFS Replication"
+      }
+    },
+    {
+      "id": "EV-0075",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn AD forest recovery/verify replication記事でEvent ID 4612はDFSRがSYSVOL replicated folderのinitial replication待ちであることを確認。初期化したDCで4612が続き4602がない場合はauthoritative recoveryを実施する必要がある。",
+      "updates": {
+        "title": "DFSR - Event ID 4612：SYSVOLが初期レプリケーション待ち",
+        "description": "DFSRログのEvent ID 4612は、SYSVOL replicated folderがinitial replicationを待っている状態を示します。新規昇格または復旧中のドメインコントローラーで記録され、初期レプリケーションが完了するまでSYSVOL/NETLOGON共有が正常に公開されない場合があります。",
+        "cause": "SYSVOLの初期レプリケーションが完了しておらず、DFSRがパートナーからの初期データ同期を待っている状態です。",
+        "solution": "正常なパートナーDC、SYSVOLの最新状態、DFSR初期同期状況を確認し、必要に応じてauthoritative/non-authoritative DFSR SYSVOL recoveryを行います。",
+        "steps": [
+          "DFSRログのEvent ID 4612と対象DCを確認する",
+          "正常なパートナーDCとSYSVOLデータの最新状態を確認する",
+          "Event ID 4614/4604/4602の有無と順序を確認する",
+          "DFSR service、AD replication、RPC/ネットワーク接続を確認する",
+          "必要な場合はMicrosoft公式のauthoritative/non-authoritative synchronization手順で復旧する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/ad-forest-recovery-verify-replication",
+        "sourceTitle": "Microsoft Learn - AD Forest Recovery: Verify Replication"
+      }
+    },
+    {
+      "id": "EV-0076",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn KB newly promoted DC fail advertiseでEvent ID 4614はDFSRがSYSVOLを初期化したがpartner DCとのinitial replication待ちであり、同期完了までDCはadvertise/functionしないことを確認。原因はpartnerもinitial sync、またはsharing violation。",
+      "updates": {
+        "title": "DFSR - Event ID 4614：SYSVOLの初期同期を待機中",
+        "description": "DFSRログのEvent ID 4614は、SYSVOLがローカルパスに初期化されたものの、パートナーDCとのinitial replicationを待っている状態を示します。同期完了まで新規昇格DCはドメインコントローラーとしてadvertise/functionできない場合があります。",
+        "cause": "指定パートナーもinitial synchronization中、またはこのDC/同期パートナーでsharing violationが発生しているため、SYSVOLの初期同期が完了していない状態です。",
+        "solution": "パートナーDCの状態、RPC/ネットワーク接続、SYSVOL共有、sharing violationを確認します。Event ID 4604が出ず4614が継続する場合はSYSVOLのauthoritative/non-authoritative recovery手順を確認します。",
+        "steps": [
+          "DFSRログのEvent ID 4614とpartner DC名を記録する",
+          "partner DCがinitial synchronization中でないか確認する",
+          "RPC/ネットワーク接続とSYSVOL/NETLOGON共有を確認する",
+          "共有違反やファイルロック、DFSR service状態を確認する",
+          "Event ID 4604が記録されSYSVOL初期同期が完了するまで状態を監視する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
+        "sourceTitle": "Microsoft Learn - A newly promoted domain controller may fail to advertise after completion of DCpromo"
+      }
+    },
+    {
+      "id": "EV-0077",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn newly promoted DC fail advertiseでDFSR Event ID 5008はDFSR serviceがreplication partnerと通信できないErrorであることを確認。例ではRPC server unavailable (1722)。原因はhost unreachable、DFSR service停止等。serviceはperiodically retry。",
+      "updates": {
+        "title": "DFSR - Event ID 5008：レプリケーションパートナーとの通信に失敗",
+        "description": "DFSRログのEvent ID 5008は、DFS Replicationサービスが複製パートナーと通信できなかったことを示すErrorイベントです。例ではRPC server unavailable（1722）が記録されます。DFSRサービスは定期的に接続を再試行します。",
+        "cause": "パートナーサーバーへ到達できない、相手側DFSRサービスが停止している、RPC接続が利用できないなどにより通信が失敗した状態です。",
+        "solution": "EventDataのpartner名とError codeを確認し、DNS/ネットワーク/RPC、相手側DFSR serviceの稼働状態、ファイアウォールを切り分けます。",
+        "steps": [
+          "DFSR Event ID 5008のpartner名とError codeを記録する",
+          "Error 1722の場合はRPC server unavailableとしてネットワーク/DNS/RPCを確認する",
+          "相手側サーバーでDFS Replication serviceが稼働しているか確認する",
+          "Windows FirewallとRPC endpoint/動的ポート通信を確認する",
+          "通信回復後にDFSRが再接続しbacklogを解消するか監視する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/newly-promoted-domain-controller-fail-advertise",
+        "sourceTitle": "Microsoft Learn - A newly promoted domain controller may fail to advertise after completion of DCpromo"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
