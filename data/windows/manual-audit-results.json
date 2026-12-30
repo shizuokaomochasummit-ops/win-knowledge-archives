@@ -9305,6 +9305,216 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x17b--profiler-configuration-illegal",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x17B: PROFILER_CONFIGURATION_ILLEGAL"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000017E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でmultiprocessor構成内の1つ以上のCPUに一貫しないmicrocode revisionが読み込まれた状態を確認。system firmwareがsubsetのprocessorだけにmicrocode updateを適用した可能性。Parameter 1=不一致processor CPUID signature、2=expected revision、3=actual revision、4=processor index。",
+      "updates": {
+        "title": "MICROCODE_REVISION_MISMATCH（Bug Check 0x17E）",
+        "description": "マルチプロセッサー構成内の1つ以上のプロセッサーに、一貫しないマイクロコードが読み込まれたことを示します。Parameter 1は不一致プロセッサーのCPUID signature、2は期待されるrevision、3は実際のrevision、4は不一致プロセッサーのindexです。",
+        "cause": "システムファームウェアがホスト構成内の一部のプロセッサーだけにマイクロコード更新を適用した可能性があります。Microsoftは、システムファームウェアが全プロセッサーへ一様に更新を適用する必要があると説明しています。",
+        "solution": "Parameter 1～4で不一致CPUと期待/実際のmicrocode revisionを確認し、PC/サーバーメーカーのBIOS/UEFI更新を確認します。混在CPU構成やファームウェアの適用順序も調べます。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "不一致processorのCPUID signatureとindexを確認する",
+          "期待revisionと実際revisionを比較する",
+          "BIOS/UEFIやCPU microcode更新の適用履歴を確認する",
+          "メーカー公式のファームウェア更新手順に従い、全CPUへ一様なmicrocodeが適用される構成に修正する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x17e--microcode-revision-mismatch",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x17E: MICROCODE_REVISION_MISMATCH"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000187",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で0x187は通常のBug Checkではなく、DWM初期化timeout時にIHVドライバーではなくBasic Display Driver（BDD）へfallbackしたことを示すライブダンプ専用コードであると確認。常にlive dumpを生成し、real bug checkには使用できない。stopcodeとして分類されているため再分類が必要で、正式登録は保留。",
+      "updates": {
+        "title": "VIDEO_DWMINIT_TIMEOUT_FALLBACK_BDD（Live Dump 0x187）",
+        "description": "これは通常のブルースクリーン停止コードではなく、ライブダンプ識別コードです。DWMが再試行後も初期化できず、ディスプレイアダプターを停止してIHVドライバーではなくBasic Display Driver（BDD）へフォールバックした状態を示します。常にライブダンプを生成し、実際のBug Checkには使用できません。",
+        "cause": "DWMの初期化が再試行後も完了せず、表示アダプターを停止してBDDへフォールバックした状態です。",
+        "solution": "LiveKernelReportsのダンプをWinDbgで解析し、DWMとディスプレイドライバーの初期化処理を確認します。stopcodeではなくlive dumpとして分類し直す必要があります。",
+        "steps": [
+          "0x187が通常のBSODではなくlive dumpであることを確認する",
+          "LiveKernelReports内の該当ダンプを保存する",
+          "WinDbgでDWMとディスプレイドライバーの初期化情報を確認する",
+          "IHVディスプレイドライバーとBDDへのfallback理由を調べる",
+          "ナレッジ分類をstopcodeからlive dumpへ変更する検討を行う"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x187--video-dwminit-timeout-fallback-bdd",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x187: VIDEO_DWMINIT_TIMEOUT_FALLBACK_BDD"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000189",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でOBJECT_HEADER破損を確認。Parameter 1=bad OBJECT_HEADER pointer、2=TypeIndexから得られたOBJECT_TYPE pointer、3=corruption type（0 type index corrupt、1 object security descriptor invalid）、4=reserved。",
+      "updates": {
+        "title": "BAD_OBJECT_HEADER（Bug Check 0x189）",
+        "description": "OBJECT_HEADERが破損したことを示します。Parameter 1は不正なOBJECT_HEADER、2はそのTypeIndexから得られたOBJECT_TYPE、3は破損の種類（0=type index破損、1=object security descriptor無効）、4は予約済みです。",
+        "cause": "カーネルオブジェクトヘッダーが破損し、type indexまたはobject security descriptorが不正になった状態です。",
+        "solution": "Parameter 1～3をWinDbgで解析し、対象OBJECT_HEADER/OBJECT_TYPEとオブジェクトを作成・参照・解放したカーネルドライバーを特定します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "WinDbgでOBJECT_HEADERとOBJECT_TYPEを調べる",
+          "Parameter 3が0（type index）か1（security descriptor）か確認する",
+          "!analyze -vとスタックからオブジェクト操作を行ったドライバーを特定する",
+          "該当ドライバーのオブジェクト管理処理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x189--bad-object-header",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x189: BAD_OBJECT_HEADER"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000018C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でHyperguardがcritical kernel code/data corruptionを検出することを確認。Hyperguard専用reserved bug codeであり他コンポーネントの一般用途は禁止。Parameter 1 corruption region subtype、2 subtype-specific data。原因候補はdriver modification、boot時に未接続debuggerでnormal bp設定、hardware corruption（RAM）。",
+      "updates": {
+        "title": "HYPERGUARD_VIOLATION（Bug Check 0x18C）",
+        "description": "Hyperguardが重要なカーネルコードまたはデータの破損を検出したことを示します。このBug CheckコードはHyperguard専用に予約され、他コンポーネントが一般的なデータ破損用途で使用するものではありません。Parameter 1は破損領域の種類、2は種類に依存する追加情報です。",
+        "cause": "Microsoft公式資料が挙げる原因は、ドライバーによる重要なカーネルコード/データの変更、起動時にデバッガーが接続されていない状態で通常のカーネルブレークポイント（bp）を設定したこと、またはRAM故障等のハードウェア破損です。",
+        "solution": "Parameter 1の破損領域分類とParameter 2の追加情報をWinDbgで解析します。ハードウェア破損とドライバー変更の両面を調べ、debugger利用時はMicrosoftの制約に従います。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "Parameter 1を公式の破損領域一覧と照合する",
+          "WinDbgでParameter 2の追加情報と破損領域を調べる",
+          "最近導入したカーネルドライバーやdebugger設定を確認する",
+          "RAM等のハードウェア診断を行い、必要に応じてメーカーへダンプを提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x18c--hyperguard-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x18C: HYPERGUARD_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000018D",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でsecure kernel由来のsecure faultを処理できなかった状態を確認。Parameter 1 bitmask: 0x1 SLAT NX fault、0x2 SLAT read fault、0x4 SLAT write fault、0x8 double fault。Parameter 2=secure fault VA（特定種別のみ）、3=exception record、4=context record。",
+      "updates": {
+        "title": "SECURE_FAULT_UNHANDLED（Bug Check 0x18D）",
+        "description": "セキュアカーネルが発生させたセキュアフォールトを処理できなかったことを示します。Parameter 1はfault code bitmask、2は一部のfault種別でsecure fault VA、3はException Record、4はContext Recordです。",
+        "cause": "Parameter 1のbitmaskに応じて、SLATページ保護によるNX fault（0x1）、read fault（0x2）、write fault（0x4）、または前のsecure faultがカーネルにより解除される前に別のsecure faultが発生したdouble fault（0x8）に分類されます。",
+        "solution": "Parameter 1のbitmaskとParameter 3・4の例外/コンテキストレコードをWinDbgで解析し、セキュアカーネル、仮想化/SLAT、ファームウェア、関連ドライバーの状態を確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1のbitmaskを0x1/0x2/0x4/0x8の公式分類と照合する",
+          "必要な場合はParameter 2のsecure fault VAを確認する",
+          "WinDbgでParameter 3のException RecordとParameter 4のContext Recordを解析する",
+          "Secure Boot、仮想化、BIOS/UEFI、関連ドライバーの更新履歴を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x18d--secure-fault-unhandled",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x18D: SECURE_FAULT_UNHANDLED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000018E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でpartitionが不適切にdereferenceされた状態を確認。通常はkernel-mode driverがpartition objectを正しくdereferenceしない場合、または重大なkernel data corruption。Parameter 1 subtype 0x0 nonzero hard ref count partition deletion、0x1 system partition deletion、0x2 outstanding ex work queue items。",
+      "updates": {
+        "title": "KERNEL_PARTITION_REFERENCE_VIOLATION（Bug Check 0x18E）",
+        "description": "パーティションが不適切にdereferenceされたことを示します。通常はカーネルモードドライバーがpartition objectを正しくdereferenceしない場合に発生し、重大なカーネルデータ破損でも発生する可能性があります。Parameter 1が失敗種別を示します。",
+        "cause": "Parameter 1=0x0ではhard reference countが0以外のpartitionを削除、0x1ではsystem partitionを削除、0x2では未処理のEx work queue itemが残るpartitionを削除した状態です。",
+        "solution": "Parameter 1の種類に応じてParameter 2のpartition pointer、Parameter 3のreference countまたはwork queue pointerをWinDbgで確認し、partition objectの参照管理を行ったドライバーを特定します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を0x0/0x1/0x2の公式分類と照合する",
+          "Parameter 2のpartition pointerをWinDbgで調べる",
+          "Parameter 1=0x0ならParameter 3のhard reference count、0x2ならwork queue pointerを確認する",
+          "partition objectの参照/解放を行うカーネルドライバーを特定し修正を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x18e--kernel-partition-reference-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x18E: KERNEL_PARTITION_REFERENCE_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000191",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でPF_DETECTED_CORRUPTIONとBug Check 0x191の対応のみ確認。Parameter 1～4はすべて予約済みで、公開個別記事に破損内容・原因・解決方法の説明がない。名称だけからPFNデータベース等の具体的破損機構を推測しないため保留。",
+      "updates": {
+        "title": "PF_DETECTED_CORRUPTION（Bug Check 0x191）",
+        "description": "Microsoft公式資料でBug Check 0x191の名称がPF_DETECTED_CORRUPTIONであることを確認しました。公開個別記事ではParameter 1～4はすべて予約済みで、破損内容や原因の詳細は説明されていません。",
+        "cause": "公式個別記事で具体的な破損対象や原因を確認できていません。名称だけからPFNデータベース等の特定機構を原因と断定しません。",
+        "solution": "メモリダンプを保存し、WinDbgの !analyze -v で追加情報を確認します。Microsoft公式の詳細説明が追加されるまで原因は保留します。",
+        "steps": [
+          "停止コードと発生時刻、Windowsビルドを記録する",
+          "メモリダンプを保存する",
+          "WinDbgの !analyze -v で追加情報を確認する",
+          "直前のドライバー/メモリ/ハードウェア変更を記録する",
+          "公式資料に破損対象や原因が追加されたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x191--pf-detected-corruption",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x191: PF_DETECTED_CORRUPTION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000192",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でAutoBoost追跡lockをDISPATCH_LEVEL以上で取得した状態を確認。Parameter 1=thread address、2=lock address、3=acquisition IRQL、4=reserved。APC_LEVELより上でblockするとinterrupted threadがlockを保持しdeadlockとなる可能性。",
+      "updates": {
+        "title": "KERNEL_AUTO_BOOST_LOCK_ACQUISITION_WITH_RAISED_IRQL（Bug Check 0x192）",
+        "description": "AutoBoostが追跡するロックを、DISPATCH_LEVEL以上で実行中に取得したことを示します。Parameter 1はthread address、2はlock address、3は取得時IRQL、4は予約済みです。",
+        "cause": "APC_LEVELより高いIRQLではロック待ちでblockできません。割り込まれたスレッドが同じロックを排他的に保持している可能性があり、デッドロックにつながります。",
+        "solution": "Parameter 1のスレッド、Parameter 2のロックアドレス、Parameter 3のIRQLをWinDbgで確認し、ロック取得時のIRQLと呼び出し経路を修正します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "WinDbgでthreadとlock addressを確認する",
+          "Parameter 3のIRQLがDISPATCH_LEVEL以上か確認する",
+          "ロック取得を行ったドライバーのIRQLと同期処理をスタックから調べる",
+          "APC_LEVELより高いIRQLでblockするロック取得を行わないようドライバーを修正する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x192--kernel-auto-boost-lock-acquisition-with-raised-irql",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x192: KERNEL_AUTO_BOOST_LOCK_ACQUISITION_WITH_RAISED_IRQL"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000196",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でOS loader versionがoperating systemと一致しない状態を確認。Parameter 1=loader security version、2=OS security version、3・4予約。",
+      "updates": {
+        "title": "LOADER_ROLLBACK_DETECTED（Bug Check 0x196）",
+        "description": "OSローダーのバージョンがオペレーティングシステムと一致しないことを示します。Parameter 1はloader security version、Parameter 2はOS security version、3・4は予約済みです。",
+        "cause": "OSローダーとオペレーティングシステムのsecurity versionが一致していない状態です。",
+        "solution": "Parameter 1・2を比較し、起動環境のOSローダーとOSイメージの組み合わせ、直前の更新/rollback、複数ブート環境を確認します。",
+        "steps": [
+          "Parameter 1・2を記録しloader/OS security versionを比較する",
+          "直前のWindows更新やrollback操作を確認する",
+          "複数のOSイメージやブート環境を使用している場合は組み合わせを確認する",
+          "Windows回復環境から起動構成と更新状態を確認する",
+          "PCメーカー/Microsoftの公式復旧手順に従って整合する起動環境へ修復する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x196--loader-rollback-detected",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x196: LOADER_ROLLBACK_DETECTED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000197",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でwin32k内のsecurity failureを確認。Parameter 1=0x1はobject handle entryがobjectを指していない状態。Parameter 2=object type pointer、3=object handle entry pointer、4=expected object。",
+      "updates": {
+        "title": "WIN32K_SECURITY_FAILURE（Bug Check 0x197）",
+        "description": "Win32kでセキュリティエラーが検出されたことを示します。Parameter 1=0x1ではobject handle entryがobjectを指していない状態で、Parameter 2はobject type、3はobject handle entry、4はexpected objectを示します。",
+        "cause": "object handle entryと実際のobject参照の整合性が崩れた状態です。Parameter 1=0x1ではhandle entryが期待するobjectを指していません。",
+        "solution": "Parameter 1～4をWinDbgで確認し、object type、handle entry、expected objectの整合性とWin32k関連のハンドル管理処理を解析します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1のfailure typeを公式資料と照合する",
+          "Parameter 1=0x1ではobject type、handle entry、expected objectを確認する",
+          "WinDbgの !analyze -v でWin32k関連スタックを調べる",
+          "GUI/ウィンドウ管理関連のドライバーやシステムコンポーネントの更新履歴を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x197--win32k-security-failure",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x197: WIN32K_SECURITY_FAILURE"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
