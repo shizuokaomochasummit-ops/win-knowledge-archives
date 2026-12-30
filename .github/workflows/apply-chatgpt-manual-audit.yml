@@ -144,12 +144,18 @@ jobs:
           if rejected_by_id:
               rejected_ids = set(rejected_by_id)
               main["knowledge"] = [x for x in main.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids]
-              # Reject only the audited record IDs. A shared source URL may contain
-              # multiple distinct codes or useful manufacturer guidance, so URL-wide
-              # deletion would incorrectly discard unrelated queue records.
+              # Reject only audited record IDs. Do not remove other records sharing a URL.
               before = len(queue.get("knowledge", []))
               queue["knowledge"] = [x for x in queue.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids]
-              print("不採用IDにより監査キューから除外:", before - len(queue["knowledge"]))
+              removed = before - len(queue["knowledge"])
+              remaining_rejected = [
+                  str(x.get("id", "")) for x in queue.get("knowledge", [])
+                  if str(x.get("id", "")) in rejected_ids
+              ]
+              if remaining_rejected:
+                  raise SystemExit("不採用履歴IDが監査キューに残っています: " + ", ".join(remaining_rejected))
+              print("不採用履歴IDのキュー残存: 0")
+              print("今回新たに監査キューから除外:", removed)
           rejected_archive["updatedAt"] = now
           rejected_archive["count"] = len(rejected_items)
           rejected_path.write_text(json.dumps(rejected_archive, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
