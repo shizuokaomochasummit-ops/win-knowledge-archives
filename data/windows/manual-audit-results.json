@@ -7211,6 +7211,216 @@
         "sourceTitle": "Microsoft Learn - Bug Check 0xEB: DIRTY_MAPPED_PAGES_CONGESTION",
         "platformScopeNote": "Windows Vista以降のParameter 3/4の扱いを明記。Windows Server 2003ではParameter 3/4の意味が異なるため、対象OSに応じて公式記事を参照する。"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000EC",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で、セッションアンロード時にセッションドライバーがSpecial Pool割り当てを解放していない状態、Parameter 1=Session ID、Parameter 2=リークしたSpecial Poolページ数を確認。win32k.sys、atmfd.dll、rdpdd.dll、ビデオドライバーのバグを示すとの説明を反映。",
+      "updates": {
+        "title": "SESSION_HAS_VALID_SPECIAL_POOL_ON_EXIT（Bug Check 0xEC）",
+        "description": "セッションドライバーがSpecial Poolのメモリ割り当てを保持したまま、セッションのアンロードが発生したことを示す停止コードです。",
+        "cause": "セッションドライバーがセッション終了前にSpecial Pool割り当てを解放していないことが原因です。Microsoftはwin32k.sys、atmfd.dll、rdpdd.dll、またはビデオドライバーのバグを示すと説明しています。",
+        "solution": "Parameter 1のセッションIDとParameter 2のリークページ数を記録し、メモリダンプをWinDbgで解析します。セッション関連機能、リモートデスクトップ、グラフィックス関連ドライバーや更新履歴を確認し、該当ドライバーの更新・切り戻しを検討します。",
+        "steps": [
+          "Parameter 1（Session ID）とParameter 2（リークしたSpecial Poolページ数）を記録する",
+          "メモリダンプを保存しWinDbgの !analyze -v で解析する",
+          "セッション、リモートデスクトップ、グラフィックス関連ドライバーの更新履歴を確認する",
+          "win32k.sys、atmfd.dll、rdpdd.dll、ビデオドライバーに関連する問題を切り分ける",
+          "対象ドライバーを公式配布元の安定版へ更新または切り戻す"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xec--session-has-valid-special-pool-on-exit",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xEC: SESSION_HAS_VALID_SPECIAL_POOL_ON_EXIT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000EF",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で重要なシステムプロセスの終了、プロセス状態の破損、Parameter 1のプロセスオブジェクト、Parameter 2の終了種別（0=プロセス、1=スレッド）を確認。既存記載にあったパラメーター2の扱いを正確化。",
+      "updates": {
+        "title": "CRITICAL_PROCESS_DIED（Bug Check 0xEF）",
+        "description": "Windowsの動作に不可欠な重要システムプロセスが終了したことを示します。重要プロセスの状態が破損・損傷した場合など、OSの整合性を維持できないと判断されるとBug Checkが発生します。",
+        "cause": "csrss.exe、wininit.exe、services.exe、winlogon.exeなどの重要プロセスが終了した、またはそのプロセス状態が破損した可能性があります。Parameter 2は終了した対象がプロセスかスレッドかを示します。",
+        "solution": "Microsoft公式資料に従い、Parameter 1・2とダンプを確認します。直前のWindows更新、システムファイル、ドライバー、セキュリティソフト、ストレージ障害などを切り分けます。",
+        "steps": [
+          "停止コードと4つのパラメーターを記録する",
+          "Parameter 2が0（プロセス終了）か1（スレッド終了）か確認する",
+          "WinDbgの !analyze -v で対象プロセス・スレッドと障害箇所を調べる",
+          "直前に導入した更新、ドライバー、セキュリティソフトを確認する",
+          "Windows回復環境から起動できる場合はシステムファイルとストレージを診断する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xEF: CRITICAL_PROCESS_DIED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000F0",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でストレージMiniportドライバーがSRB要求を完了できない状態を確認。Parameter 1は失敗分類（リセット後未完了、Abort後未完了、タイムアウト、暗号化要求失敗）、Parameter 2はドライバー名文字列アドレス等を示す。",
+      "updates": {
+        "title": "STORAGE_MINIPORT_ERROR（Bug Check 0xF0）",
+        "description": "ストレージMiniportドライバーがSRB要求を完了できなかったことを示します。Parameter 1により、リセット後も未完了、Abort後も未完了、要求タイムアウト、暗号化操作要求の失敗などに分類されます。",
+        "cause": "ストレージMiniportドライバーの不具合によりSRB要求が完了しない状態です。Parameter 1の値によって失敗の種類が異なります。",
+        "solution": "WinDbgの !analyze -v でParameter 1～4を確認し、Parameter 2のドライバー名を特定します。ストレージコントローラー、Miniportドライバー、SSD/HDDファームウェアの互換性を確認し、重要データのバックアップを優先します。",
+        "steps": [
+          "Parameter 1の値で失敗種別を確認する",
+          "WinDbgの !analyze -v でParameter 2のドライバー名とParameter 3・4を確認する",
+          "Storportおよびストレージ関連イベントログを確認する",
+          "該当コントローラーのドライバーとストレージファームウェアの更新履歴を確認する",
+          "データをバックアップし、メーカー診断を実施する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf0--storage-miniport-error",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xF0: STORAGE_MINIPORT_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000F1",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でDriver VerifierのSCSI Verification違反コードであること、Parameter 1が違反分類（0x1000～0x1007、0x2001～0x2005）を示すことを確認。Verifierが対象ドライバーを監視している場合に発生し、意図せず有効化した場合の無効化確認も公式記載と整合。",
+      "updates": {
+        "title": "SCSI_VERIFIER_DETECTED_VIOLATION（Bug Check 0xF1）",
+        "description": "Driver VerifierのSCSI VerificationまたはStorport Verificationが、SCSI/ストレージMiniportドライバーの違反を検出したことを示します。Parameter 1が違反の種類を示し、無効な引数、過長な待機、処理時間超過、要求の二重完了、不正アドレスなど複数の分類があります。",
+        "cause": "SCSIまたはStorport Miniportドライバーが、ポートドライバーとの契約に反する引数・処理時間・要求完了・アドレス操作を行った可能性があります。具体的な原因はParameter 1の値で異なります。",
+        "solution": "Parameter 1をMicrosoft公式の違反表と照合し、WinDbgで対象ドライバーを特定します。Driver Verifierを意図して使用していない場合は設定状態を確認し、不要な検証設定を解除します。ドライバー開発者は該当違反を修正します。",
+        "steps": [
+          "Parameter 1～4を記録しParameter 1を公式違反表と照合する",
+          "WinDbgの !analyze -v で違反したMiniport/Storportドライバーを特定する",
+          "Driver Verifierの設定と監視対象を確認する",
+          "意図せずVerifierを有効化していた場合は対象を確認して設定を解除する",
+          "ストレージドライバーを公式配布元の適合版へ更新または切り戻す"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf1--scsi-verifier-detected-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xF1: SCSI_VERIFIER_DETECTED_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000F2",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でカーネルが割り込みストームを検出した状態を確認。Parameter 1はISRアドレス、2はISRコンテキスト、3は割り込みオブジェクト、4はISR連鎖の有無。ハードウェアが割り込みを解除しない、ドライバーの誤処理、IRQ共有/ELCR設定などの原因とIRQ共有デバイス切り分けを反映。",
+      "updates": {
+        "title": "HARDWARE_INTERRUPT_STORM（Bug Check 0xF2）",
+        "description": "カーネルが割り込みストームを検出したことを示します。レベル割り込み信号がアサート状態のまま解除されず、システムがハングする可能性がある状態です。",
+        "cause": "デバイスが割り込み信号を解除しない、ドライバーが割り込み処理を誤る、共有IRQ上で別デバイスの割り込みを誤認する、ELCR設定が不適切、エッジ/レベル割り込みデバイスがIRQを共有するなどが公式資料に挙げられています。",
+        "solution": "Parameter 1のISRを含むドライバーとParameter 4を確認します。Parameter 4が1なら表示されたモジュールが原因候補となり、2なら割り込み連鎖の先頭ISRであり原因とは限りません。同じIRQを共有するデバイスを調べて切り分けます。",
+        "steps": [
+          "Parameter 1～4と画面に表示されたISRモジュール名を記録する",
+          "Parameter 4が1か2か確認し、原因モジュールの断定を避ける",
+          "デバイスマネージャー等で同じIRQを共有するデバイスを確認する",
+          "共有デバイスを一つずつ切り分け、ドライバーとファームウェアを確認する",
+          "必要に応じてダンプをWinDbgで解析する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xf2--hardware-interrupt-storm",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xF2: HARDWARE_INTERRUPT_STORM"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000F3",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で、Windowsが空きページ不足によりシャットダウンを完了できない状態を確認。Parameter 1・2はダーティページ数、Parameter 3・4はServer 2003とVista以降で意味が異なる点を反映。",
+      "updates": {
+        "title": "DISORDERLY_SHUTDOWN（Bug Check 0xF3）",
+        "description": "メモリ不足によりWindowsがシャットダウンを完了できなかったことを示します。終了処理中もアプリケーションやドライバーがページへアクセスし続け、空きページが不足する状態です。",
+        "cause": "シャットダウン時に使用可能な空きページがなく、アプリケーションやドライバーの終了・アンロードが正常に進まず、ページ不足が発生した状態です。",
+        "solution": "Parameter 1・2のダーティページ数とParameter 4の書き込みエラー状態を記録し、ダンプを解析します。常駐ソフト、ストレージ/ページファイル、ドライバーの更新や停止処理の問題を切り分けます。Parameter 3・4はWindows Server 2003とVista以降で意味が異なるためOS世代を確認します。",
+        "steps": [
+          "Parameter 1～4とWindowsのバージョンを記録する",
+          "Parameter 1・2のダーティページ数を確認する",
+          "Vista以降ではParameter 4のmodified write error statusを確認する",
+          "メモリダンプ、Systemログ、ページファイル/ストレージ状態を確認する",
+          "シャットダウン時に残るアプリケーションやドライバーを切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf3--disorderly-shutdown",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xF3: DISORDERLY_SHUTDOWN"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000F5",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でFilter Managerの回復不能な障害を確認。Parameter 1の違反分類0x66、0x67、0x68、0x6A～0x6Eと、それぞれのminifilter callback、メモリ不足、参照カウント、IRPCTRL状態などの原因を確認し、対処を分類別に修正。",
+      "updates": {
+        "title": "FLTMGR_FILE_SYSTEM（Bug Check 0xF5）",
+        "description": "Filter Managerで回復不能な障害が発生したことを示します。Parameter 1が違反の種類を示し、他のパラメーターの意味はその値によって異なります。",
+        "cause": "Parameter 1の値に応じて、minifilterのpost-operation callback未登録、内部オブジェクトの領域不足、FLT_FILE_NAME_INFORMATIONの過剰dereference、ファイルオブジェクト参照、BACKPOCKET IRPCTRL状態異常、contextの参照/解放回数異常などが原因となります。",
+        "solution": "Parameter 1をMicrosoft公式の分類表と照合し、該当するminifilterドライバーをダンプで特定します。一般ユーザーが一律にファイルシステム修復を行うコードではなく、フィルタードライバーの開発元または管理者による解析が必要です。",
+        "steps": [
+          "Parameter 1～4を記録しParameter 1を公式分類表と照合する",
+          "WinDbgで !analyze -v を実行し、対象minifilterを特定する",
+          "0x66/0x67/0x6A/0x6D/0x6E等の分類に応じてcallback、pool、file object、context参照を調査する",
+          "最近導入・更新したウイルス対策、バックアップ、暗号化、同期等のファイルシステムフィルターを確認する",
+          "該当製品の更新・切り戻しを検討し、必要に応じてベンダーへダンプを提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xf5--fltmgr-file-system",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xF5: FLTMGR_FILE_SYSTEM"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000F6",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でPCI Verifierが検証対象のBIOSまたはデバイスのエラーを検出した状態を確認。Parameter 1の0x01（Dock時のBridge再設定）、0x02（PMCSR更新遅延）、0x03（ドライバーによるWindows管理PCI設定領域への書き込み）を照合。",
+      "updates": {
+        "title": "PCI_VERIFIER_DETECTED_VIOLATION（Bug Check 0xF6）",
+        "description": "PCIドライバーが検証中のBIOSまたはデバイスにエラーを検出したことを示します。Parameter 1が違反内容を示し、Docking時のBridge再設定、PMCSR更新遅延、ドライバーによるPCI構成空間への不正書き込みなどに分類されます。",
+        "cause": "BIOSまたはPCIデバイス/ドライバーがPCI仕様やWindowsの管理規則に反する動作をした可能性があります。具体的な内容はParameter 1の値で異なります。",
+        "solution": "Parameter 1を公式資料の分類と照合し、BIOS/UEFI、チップセット、PCIデバイスのドライバーとファームウェアを確認します。Docking時に発生した場合はドックと接続デバイスを切り分けます。",
+        "steps": [
+          "Parameter 1を記録し0x01/0x02/0x03のどの違反か確認する",
+          "Docking操作やスリープ復帰など発生条件を記録する",
+          "BIOS/UEFI、チップセット、PCIデバイスの公式更新情報を確認する",
+          "ドックやPCI周辺機器を切り離して再現条件を確認する",
+          "ダンプを保存し必要に応じてPC/デバイスメーカーへ解析を依頼する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/Windows-hardware/drivers/debugger/bug-check-0xf6--pci-verifier-detected-violation",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xF6: PCI_VERIFIER_DETECTED_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000F8",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でRAMディスクからの起動初期化失敗を確認。Parameter 1の1～5がLoaderXIPRom descriptor欠落、ramdisk.sys/Device open失敗、FSCTL_CREATE_RAM_DISK失敗、GUID文字列生成失敗、シンボリックリンク作成失敗を示すことを照合。",
+      "updates": {
+        "title": "RAMDISK_BOOT_INITIALIZATION_FAILED（Bug Check 0xF8）",
+        "description": "RAMディスクから起動しようとした際に初期化が失敗したことを示します。Parameter 1は失敗段階を示し、ローダー情報、RAMディスクドライバーのオープン、RAMディスク作成、GUID生成、シンボリックリンク作成などに分類されます。",
+        "cause": "RAMディスク起動に必要なローダー情報またはramdisk.sys/デバイスの初期化、RAMディスク作成処理、GUIDやシンボリックリンクの生成に失敗した状態です。",
+        "solution": "Parameter 1の値を確認し、起動媒体・展開イメージ・RAMディスク構成・ブートローダーと関連ドライバーを調べます。通常のローカルディスク起動で発生した場合は、起動構成を変更したソフトウェアや展開環境を確認します。",
+        "steps": [
+          "Parameter 1の値（1～5）を記録する",
+          "RAMディスク起動を構成している展開/回復/ネットワークブート環境を確認する",
+          "Parameter 1=2の場合はramdisk.sysと\\Device\\Ramdiskの初期化を確認する",
+          "Parameter 1=3～5の場合はRAMディスク作成、GUID、シンボリックリンク処理を調べる",
+          "起動イメージとブート構成を公式手順に従って再検証する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf8--ramdisk-boot-initialization-failed",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xF8: RAMDISK_BOOT_INITIALIZATION_FAILED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000F9",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で、末尾名のないIRP_MJ_CREATEに対してドライバーがSTATUS_REPARSEを返した状態を確認。4パラメーターは開かれたDevice Object、要求先Device Object、再解析先Unicode文字列アドレス、ドライバー返却情報。!analyzeで根本原因を調べる説明を反映。",
+      "updates": {
+        "title": "DRIVER_RETURNED_STATUS_REPARSE_FOR_VOLUME_OPEN（Bug Check 0xF9）",
+        "description": "末尾名（trailing names）のないIRP_MJ_CREATE要求に対し、ファイルシステム/ストレージ関連ドライバーがSTATUS_REPARSEを返したことを示します。STATUS_REPARSEは名前空間を扱うため、末尾名を含むIRP_MJ_CREATE要求に対して返す必要があります。",
+        "cause": "ドライバーが末尾名のないボリュームオープン要求に対して不適切にSTATUS_REPARSEを返した状態です。ファイルシステムフィルターや名前空間を扱うドライバーの実装不整合が考えられます。",
+        "solution": "WinDbgの !analyze -v で4つのパラメーターと関係するドライバーを確認します。最近追加・更新したファイルシステムフィルター、暗号化、ウイルス対策、ストレージ関連ドライバーを切り分け、ベンダーの修正版を確認します。",
+        "steps": [
+          "4つのパラメーターを記録する",
+          "WinDbgの !analyze -v で関係するDevice Objectとドライバーを調べる",
+          "Parameter 3のUnicode文字列と再解析先情報をダンプで確認する",
+          "最近導入・更新したファイルシステムフィルターやストレージドライバーを確認する",
+          "該当ドライバーの更新・切り戻しを検討し、必要に応じてベンダーへダンプを提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xf9--driver-returned-status-reparse-for-volume-open",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xF9: DRIVER_RETURNED_STATUS_REPARSE_FOR_VOLUME_OPEN"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
