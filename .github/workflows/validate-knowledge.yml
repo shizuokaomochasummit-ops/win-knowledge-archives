@@ -128,6 +128,23 @@ jobs:
 
           def event_provider(item):
               value = norm(item.get("provider") or item.get("eventProvider") or item.get("eventProviders"))
+              code_ids = re.findall(r"\\bevent\\s*id\\s*(\\d+)\\b", clean(item.get("code")), flags=re.I)
+              source_url = clean(item.get("sourceUrl")).rstrip("/").casefold()
+              ntlm_source_url = "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025"
+              ntlm_provider_by_id = {
+                  "4020": "ntlm", "4021": "ntlm", "4022": "ntlm", "4023": "ntlm",
+                  "4030": "security-netlogon", "4031": "security-netlogon",
+                  "4032": "security-netlogon", "4033": "security-netlogon"
+              }
+              if (
+                  value == "microsoft-windows-ntlm/operational"
+                  and norm(item.get("type")) == "eventid"
+                  and norm(item.get("sourceType")) == "microsoft_official"
+                  and source_url == ntlm_source_url
+                  and len(code_ids) == 1
+                  and code_ids[0] in ntlm_provider_by_id
+              ):
+                  value = ntlm_provider_by_id[code_ids[0]]
               return {
                   "kernel-power": "microsoft-windows-kernel-power",
                   "microsoft-windows-kernel-power": "microsoft-windows-kernel-power",
@@ -362,6 +379,25 @@ jobs:
               "eventProviders": ["Microsoft-Windows-Security-Auditing"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4770"
           }
+          ntlm_source_url = "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025"
+          ntlm_event_fixtures = []
+          for event_id, provider, level in (
+              ("4020", "NTLM", "Information"), ("4021", "NTLM", "Warning"),
+              ("4022", "NTLM", "Information"), ("4023", "NTLM", "Warning"),
+              ("4030", "Security-Netlogon", "Information"), ("4031", "Security-Netlogon", "Warning"),
+              ("4032", "Security-Netlogon", "Information"), ("4033", "Security-Netlogon", "Warning")
+          ):
+              formal_item = {
+                  "type": "eventid", "code": f"Event ID {event_id}",
+                  "eventProviders": ["Microsoft-Windows-NTLM/Operational"],
+                  "eventLevels": [level], "sourceType": "microsoft_official", "sourceUrl": ntlm_source_url
+              }
+              draft_item = {
+                  "type": "eventid", "code": f"Event ID {event_id}",
+                  "eventProviders": [provider], "eventLevels": [level],
+                  "sourceType": "microsoft_official", "sourceUrl": ntlm_source_url
+              }
+              ntlm_event_fixtures.append((event_id, provider, formal_item, draft_item))
           event_42_untrusted = {**event_42_official, "sourceType": "web_unclassified"}
           event_42_wrong_url = {**event_42_official, "sourceUrl": "https://example.com/event-id-42"}
           event_multiple_ids = {**event_42_official, "code": "Event ID 42; Event ID 107"}
@@ -448,6 +484,17 @@ jobs:
           assert namespace["event_log"](event_4770_official) == "security"
           # Event XMLのLevel=0はEvent Viewerの表示レベルへ単純変換せず、空欄を維持する。
           assert namespace["event_levels"](event_4770_official) == ""
+          # 旧正式NTLMレコードはeventProvidersにログ名を誤格納。完全一致するMicrosoft公式出典に限り
+          # Event SourceとEvent Logを別々に復元し、新規候補との論理識別子が一致することを確認。
+          for event_id, provider, formal_item, draft_item in ntlm_event_fixtures:
+              assert namespace["event_provider"](formal_item) == provider.casefold()
+              assert namespace["event_provider"](draft_item) == provider.casefold()
+              assert namespace["event_log"](formal_item) == "microsoft-windows-ntlm/operational"
+              assert namespace["event_log"](draft_item) == "microsoft-windows-ntlm/operational"
+              assert namespace["logical_identity"](formal_item) == namespace["logical_identity"](draft_item)
+          ntlm_wrong_source = {**ntlm_event_fixtures[0][2], "sourceUrl": "https://example.com/ntlm"}
+          assert namespace["event_provider"](ntlm_wrong_source) == "microsoft-windows-ntlm/operational"
+          assert namespace["event_log"](ntlm_wrong_source) == ""
           # 既存ドラフトの一般ストレージURLだけでは補完しない。
           assert namespace["event_log"](event_157_unlinked_source) == ""
           assert namespace["event_levels"](event_157_unlinked_source) == ""
