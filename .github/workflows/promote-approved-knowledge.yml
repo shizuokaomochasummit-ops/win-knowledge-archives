@@ -40,6 +40,16 @@ jobs:
                   return sorted({str(x).strip().casefold() for x in value if str(x).strip()})
               return str(value or "").strip().casefold()
 
+          def normalized_code(value):
+              values = value if isinstance(value, list) else [value]
+              tokens = []
+              for entry in values:
+                  for token in str(entry or "").replace(";", ",").replace("\\n", ",").replace("|", ",").split(","):
+                      token = token.strip().casefold()
+                      if token:
+                          tokens.append(token)
+              return sorted(set(tokens))
+
           def provider_signature(item):
               for field in ("provider", "eventProvider", "eventSource", "sourceProvider"):
                   value = normalized(item.get(field))
@@ -64,7 +74,7 @@ jobs:
               kind = normalized(left.get("type"))
               if kind != normalized(right.get("type")) or not normalized(left.get("code")):
                   return False
-              if normalized(left.get("code")) != normalized(right.get("code")):
+              if normalized_code(left.get("code")) != normalized_code(right.get("code")):
                   return False
               if normalized(left.get("manufacturer")) != normalized(right.get("manufacturer")):
                   return False
