@@ -92,6 +92,49 @@ jobs:
           print("Exact-source storage Event ID metadata checks passed")
           PY
 
+      - name: Check storage metadata update candidates and formal-data protection
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          formal = json.loads(Path("data/windows/knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+          drafts = json.loads(Path("data/windows/knowledge-drafts.json").read_text(encoding="utf-8"))["knowledge"]
+          formal_by_id = {x.get("id"): x for x in formal}
+          draft_by_id = {x.get("id"): x for x in drafts}
+
+          expected_formal = {
+              "EV-0010": ("Event ID 11 / Disk", []),
+              "EV-0013": ("Event ID 129", ["storport"])
+          }
+          for item_id, (code, providers) in expected_formal.items():
+              item = formal_by_id.get(item_id)
+              if not item or item.get("code") != code or item.get("eventProviders", []) != providers:
+                  raise SystemExit(f"Formal storage record was unexpectedly changed: {item_id}")
+
+          expected_candidates = {
+              "DRAFT-EVENT-11-METADATA-UPDATE-20261231": ("Event ID 11", "%HBA_DRIVER_NAME%", "System", []),
+              "DRAFT-EVENT-129-METADATA-UPDATE-20261231": ("Event ID 129", "Miniport Driver Name (actual miniport driver name)", "System", ["warning"])
+          }
+          for item_id, (code, provider_template, event_log, levels) in expected_candidates.items():
+              item = draft_by_id.get(item_id)
+              if not item:
+                  raise SystemExit(f"Storage metadata update candidate missing: {item_id}")
+              if item.get("candidateCategory") != "update_candidate":
+                  raise SystemExit(f"Candidate type missing: {item_id}")
+              if item.get("code") != code or item.get("eventProviderTemplate") != provider_template:
+                  raise SystemExit(f"Provider metadata mismatch: {item_id}")
+              if item.get("eventLog") != event_log or item.get("eventLevels") != levels:
+                  raise SystemExit(f"Log/level metadata mismatch: {item_id}")
+              if item.get("manualAuditStatus") != "手動監査未完":
+                  raise SystemExit(f"Manual audit flag missing: {item_id}")
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          if 'or item.get("candidateCategory") == "update_candidate"' not in workflow:
+              raise SystemExit("Manually identified Event ID update candidates would be discarded on the next draft run")
+          print("Storage update candidates retained; formal records unchanged")
+          PY
+
       - name: Test NTLM Event ID source and log normalization
         run: |
           python - <<'PY'
