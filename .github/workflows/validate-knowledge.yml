@@ -373,6 +373,46 @@ jobs:
           assert "reconciliationAction" not in preserved_map["WI-0004"]
           print("Legacy pending duplicate queue preservation fixture passed")
 
+          formal_group_helper = re.search(
+              r"(?ms)^ {10}formal_windows_groups = \\{\\n.*?(?=^ {10}# 今回の再収集結果)",
+              draft_workflow
+          )
+          if not formal_group_helper:
+              raise SystemExit("正式データ重複グループ分類処理を抽出できません")
+
+          def norm(value):
+              if isinstance(value, list):
+                  return "|".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
+              return str(value or "").strip().casefold()
+
+          def comparable(value):
+              if isinstance(value, list):
+                  return "|".join(sorted(norm(v) for v in value))
+              return norm(value)
+
+          formal_group_ns = dict(preserve_ns)
+          formal_group_ns.update({
+              "manual_audit_queue": [
+                  {**representative, "id": "WI-0001", "eventLevels": ["error"], "manualAuditStatus": "手動監査済み・保留"},
+                  {**representative, "id": "WI-0002", "eventLevels": ["error", "情報"], "manualAuditStatus": "手動監査未完"},
+                  {**representative, "id": "WI-0003", "eventLevels": ["error"], "manualAuditStatus": "手動監査済み・保留", "manualAuditNote": "過去の保留理由"}
+              ],
+              "diff_fields": ("title", "description", "cause", "solution", "steps", "windows", "server", "sourceUrl", "sourceTitle", "eventProviders", "eventLevels", "manufacturer"),
+              "comparable": comparable
+          })
+          exec(textwrap.dedent(formal_group_helper.group(0)), formal_group_ns)
+          grouped = {x["id"]: x for x in formal_group_ns["manual_audit_queue"]}
+          assert formal_group_ns["formal_duplicate_group_count"] == 1
+          assert formal_group_ns["formal_duplicate_candidate_count"] == 2
+          assert grouped["WI-0001"]["reconciliationAction"] == "update"
+          assert grouped["WI-0001"]["targetRecordId"] == "WI-0001"
+          assert grouped["WI-0002"]["reconciliationAction"] == "duplicate_candidate"
+          assert grouped["WI-0002"]["duplicateOfDraftId"] == "WI-0001"
+          assert "eventLevels" in grouped["WI-0002"]["changedFields"]
+          assert grouped["WI-0003"]["manualAuditStatus"] == "手動監査未完"
+          assert grouped["WI-0003"]["previousManualAudit"]["note"] == "過去の保留理由"
+          print("Formal duplicate grouping and event-level difference fixture passed")
+
           promotion_workflow = Path(".github/workflows/promote-approved-knowledge.yml")
           promotion_content = promotion_workflow.read_text(encoding="utf-8")
           promotion_blocks = re.findall(
