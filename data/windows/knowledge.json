@@ -1699,7 +1699,7 @@
       "causeHistory": [],
       "causeLastCheckedAt": "2026-12-29T16:21:03.769606+00:00",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T00:20:51.010678+00:00",
+      "manualAuditAt": "2026-12-30T00:21:38.064897+00:00",
       "manualAuditNote": "Dell公式の2000-4NNNシリーズ参照表を本文確認。2000-4221/4224/4249/4278はいずれもHard Drive - Drive error detectedで、意味と次の手順（BIOS更新、ドライブケーブル/接続の確認・再接続、診断再実行、継続時のePSAオンラインツール確認）が現行レコードと整合。日本語公式ページ https://www.dell.com/support/kbdoc/ja-jp/000181943/ にも同一コード群を確認。4コードを一括した系列レコードとして出典根拠は十分。"
     },
     {
@@ -6691,7 +6691,7 @@
       "eventProvider": "PowerChute Serial Shutdown for Business",
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T00:20:51.010678+00:00",
+      "manualAuditAt": "2026-12-30T00:21:38.064897+00:00",
       "manualAuditNote": "Schneider Electric日本公式FAQ000260986で重大イベント「UPSバッテリー運転中に通信切断」の説明と、既定でシャットダウン設定となる旨を確認。公式PowerChute Serial Shutdown v1.6 User Guide p.14でも同イベントと適合通信ケーブル・正しい接続の確認を照合。原因を断定しない説明へ修正し、UPSログ・PowerChute EventLog.txtの確認手順を明確化。メーカー製品イベントでありWindows標準Event IDではないことを識別メタデータに記録。"
     },
     {
@@ -6831,7 +6831,7 @@
       "eventProvider": "PowerChute Serial Shutdown for Business",
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T00:20:51.010678+00:00",
+      "manualAuditAt": "2026-12-30T00:21:38.064897+00:00",
       "manualAuditNote": "Schneider Electric日本公式FAQ000260986で警告イベント「バッテリー消耗」のオンライン運転時の定義を確認。予測ランタイムがローバッテリー時間を下回ること、常時発生時はシャットダウン所要時間合計を確認すること、長時間放電後・ランタイム較正完了直後にも発生し得ることを照合。説明・原因・対処を公式記載に合わせて修正。メーカー製品イベントでありWindows標準Event IDではないことを識別メタデータに記録。"
     },
     {
@@ -9230,7 +9230,7 @@
       "eventIdCategory": "manufacturer_event",
       "causeHistory": [],
       "manualAuditDecision": "hold",
-      "manualAuditAt": "2026-12-30T00:20:51.010678+00:00",
+      "manualAuditAt": "2026-12-30T00:21:38.064897+00:00",
       "manualAuditNote": "Dell公式OpenManage Message Reference GuideでEvent/Alert ID 2127はBackground initialization (BGI) started、Severity OK/Normal/Informational、Action Noneと確認。現レコードの意味は一致し、Dell公式の現行OpenManage v11.0.1資料でも確認できた。ただしChatGPT監査キュー上でautoAuditStatusが「重複」となっているため、重複元との照合・統合方針が決まるまで正式合格にはせず保留。これはWindows標準Event IDではなくDell OpenManage固有Alert IDとして区別する。"
     },
     {
@@ -37522,19 +37522,10 @@
       ],
       "code": "Event ID 4099",
       "title": "Intel VROC - Event ID 4099 Read PatrolがRAIDメンバーのBad Blockを検出",
-      "description": "Read PatrolがRAID Volumeのメンバーディスク上の指定LBAでBad Blockを検出したことを示す警告。",
-      "cause": "物理ドライブ上の読み取り不能または媒体エラーが検出された可能性。冗長性のある正常状態のVolumeでは修復が試行される場合があるが、Volume状態・RAIDレベル・Read Patrolの条件で結果が異なる。",
-      "solution": "Volumeとメンバーディスクの状態、対象LBAを確認し、4100/4101等の後続イベントと照合する。読み取り不能ファイルや冗長性低下があればバックアップを確保し、保守窓口に相談する。",
-      "steps": [
-        "イベントXMLでProvider、Event ID 4099、RAID Volume名、LBA、メンバーディスク、時刻を保存する。",
-        "RAID管理ツールでVolumeがNormal/Degraded/Failedのどれか、各メンバーディスクの状態を確認する。",
-        "同じ時間帯の4100（修復成功）・4101（修復失敗）・4103（SMART予測）・4147/4148（Volume状態）を照合する。",
-        "対象ディスクのSMART情報、メーカー診断結果、同一ディスクでの過去のBad Block履歴を確認する。",
-        "同じLBA・同じドライブで再発しているか、他のドライブにも同様のイベントがあるかを確認する。",
-        "Windows Disk 7/51/129/153/157やNtfs 55/98など、OS側のI/O・ファイルシステムイベントを時刻で照合する。",
-        "読めないファイルやI/Oエラーがある場合はバックアップを確認し、不要な書き込みやRAID再構築を避ける。",
-        "冗長性低下・修復失敗・再発がある場合はログとRAID状態を保存してメーカー保守窓口へ相談する。"
-      ],
+      "description": "Intel VROCのRead Patrolが、RAID Volumeのメンバー物理ディスク上の指定LBAでBad Block（媒体エラー）を検出したことを示すWarningイベントです。WindowsイベントログのProviderはコントローラによりiaStorE、iaStorB、iaVROCのいずれかです。",
+      "cause": "Read PatrolによってRAID Volumeのメンバー物理ディスク上のBad Blockが検出された状態です。このイベントだけでは、媒体エラーの根本原因やディスク交換の要否までは確定できません。",
+      "solution": "富士通公式ガイドのEvent ID 4099の対処欄は「なし」です。RAID Volumeの状態と同じ時間帯の後続イベントを確認します。Read Patrolは冗長性のある正常状態のRAID Volumeではミラーまたはパリティから検出箇所のデータを修復します。Event ID 4100は修復成功、4101は修復失敗を示します。4101が発生し運用中に読めないファイルを検出した場合は、公式ガイドに従いバックアップから当該ファイルをリストアします。",
+      "steps": "1. WindowsイベントログでProvider（iaStorE/iaStorB/iaVROC）、Event ID 4099、RAID Volume、メンバーディスク、LBA、発生時刻を保存\n2. ServerView RAID Manager等でRAID Volumeが正常・Degraded・Rebuild中などのどの状態か確認\n3. 同じ時間帯のEvent ID 4100（Bad Block修復成功）または4101（修復失敗）を確認\n4. 4101が発生し読めないファイルがある場合は、バックアップから当該ファイルをリストア\n5. 4099が繰り返す場合やVolume状態に異常がある場合は、ログとRAID状態を保存して富士通の保守手順に従う。4099単独で物理ディスク交換を断定しない",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -37552,13 +37543,13 @@
       "sourceType": "manufacturer_official",
       "sourceLabel": "富士通公式",
       "sourceUrl": "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40",
-      "sourceTitle": "Intel VROC Software User Guide（日本語）",
+      "sourceTitle": "富士通公式 Intel VROC Software User Guide（日本語）付録A p.40・Read Patrol p.7",
       "sourceUrls": [
         "https://jp.fujitsu.com/platform/server/primergy/products/note/svsdvd/dvd/pdf/intel-vroc_software_jp.pdf#page=40"
       ],
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "要修正",
+      "reliability": "verified",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
       "eventLevel": "warning",
       "eventLevels": [
         "warning"
@@ -37575,11 +37566,13 @@
       "supportingSourceNote": "富士通公式ガイドのWindowsドライバログ一覧に基づく。Severityはガイド記載のWindowsドライバログ側のレベル。VROC世代・機種・ドライバーによる差があり得るため、実機のイベントXMLで確認する。",
       "updatedAt": "2026-12-22",
       "collectionMethod": "automatic",
-      "manualAuditStatus": "手動監査済み・要修正",
+      "manualAuditStatus": "手動監査済み・合格",
       "causeHistory": [],
-      "manualAuditDecision": "revise",
-      "manualAuditAt": "2026-12-30T00:20:51.010678+00:00",
-      "manualAuditNote": "富士通公式Intel VROC Software User Guide日本語版の付録A・Windowsドライバログ一覧（PDF p.40）でEvent ID 4099、Severity Warning、Read PatrolがRAID Volumeのメンバーディスク上のBad Blockを検出するメッセージを確認。公式表の対処欄は「なし」。本文のRead Patrol説明では、冗長性があるRAID Volumeならミラー/パリティから修復する場合がある。現レコードの説明は概ね整合するが、solutionのバックアップ確保・保守窓口相談等を必須の公式対処のように読ませないよう修正し、公式記載と追加の安全上の推奨を分ける必要がある。URLは検索・PDF本文で閲覧でき、以前の404判定は再現しなかった。"
+      "manualAuditDecision": "pass",
+      "manualAuditAt": "2026-12-30T00:21:38.064897+00:00",
+      "manualAuditNote": "富士通公式Intel VROC Software User Guide日本語版のp.40でEvent ID 4099、Severity Warning、Read PatrolがRAID Volumeのメンバー物理ディスクのLBAにBad Blockを検出する定義を確認。公式表の4099対処欄は「なし」。p.7のRead Patrol説明で、冗長性のあるRAID Volumeではミラー/パリティから検出箇所のデータを修復する旨を確認。4100は修復成功、4101は修復失敗で、4101の公式対処は読めないファイルをバックアップから復元。レコードを公式記載と安全な確認手順に修正。これはIntel VROCドライバがWindowsイベントログに記録するEvent IDであり、プロバイダはコントローラ別にiaStorE/iaStorB/iaVROC。",
+      "eventIdentifierType": "windows_eventlog_provider",
+      "eventProvider": "Intel VROC driver"
     },
     {
       "id": "EV-0079",
