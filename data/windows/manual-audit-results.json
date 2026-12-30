@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:50:57.123Z",
+  "updatedAt": "2026-12-30T02:20:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -1646,6 +1646,117 @@
           "Exchange Server 2019",
           "Exchange Server Subscription Edition"
         ]
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000009C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x9C個別記事を確認。MACHINE_CHECK_EXCEPTIONは致命的なMachine Check Exception。パラメーターはCPUアーキテクチャにより異なり、MCA対応CPUではバンク番号、MCA_EXCEPTION構造体、MCi_STATUS等を示す。重要な注意点として、Windows Vista以降は通常Bug Check 0x124 WHEA_UNCORRECTABLE_ERRORに置き換えられ、0x9CはWHEA未初期化等の限定条件で発生する。旧環境向けの情報としてその制限を明記し監査合格。",
+      "updates": {
+        "title": "MACHINE_CHECK_EXCEPTION（Bug Check 0x0000009C・旧Windows向け）",
+        "description": "致命的なMachine Check Exceptionが発生したことを示すBug Check。4つのパラメーターの意味はCPUアーキテクチャにより異なり、MCA対応CPUではバンク番号、MCA_EXCEPTION構造体アドレス、MCi_STATUS MSRの上位/下位値を含む。重要：Windows Vista以降は通常Bug Check 0x124 WHEA_UNCORRECTABLE_ERRORに置き換えられており、0x9CはWHEAが完全初期化されていない等の限定条件で発生する。",
+        "cause": "致命的なMachine Check Exception。Microsoft資料によると、このBug CheckはWHEAが完全に初期化されておらず、rendezvousした全プロセッサのレジスタにエラーがない場合など、限定された条件で発生する。Windows Vista以降の通常のMachine Check/WHEAエラーは0x124が使われる。",
+        "solution": "旧Windows環境ではCPUベンダーのMachine Check Architecture仕様に従ってパラメーターを解析し、CPU/メモリ/電源/冷却等のメーカー診断を実施する。Windows Vista以降では0x9Cだけでなく、WHEA_UNCORRECTABLE_ERROR（0x124）とWHEA_ERROR_RECORDを優先して調査する。",
+        "steps": [
+          "WindowsのバージョンとCPUアーキテクチャを確認する。",
+          "停止コード0x9Cの4パラメーターを記録する。",
+          "Windows Vista以降の場合は0x124とWHEA関連ログ/ダンプも確認する。",
+          "CPU、メモリ、電源、冷却、オーバークロック状態をメーカー診断で確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9c--machine-check-exception",
+        "sourceTitle": "Bug Check 0x9C: MACHINE_CHECK_EXCEPTION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000A5",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xA5個別記事を確認。ACPI_BIOS_ERRORはACPI BIOSがACPI仕様に完全準拠していないことを示す。Parameter 1が不整合の種類を示し、PnP/電源管理、割り込みルーティング、ACPIテーブル/名前空間/リソース記述子など多数の詳細サブタイプがある。公式解決策はBIOS更新をベンダーへ確認し、更新不能または不適合が続く場合のテキストモードセットアップ中F7によるACPI無効化。F7はインストール時のみの回避策であることを明記し監査合格。",
+      "updates": {
+        "title": "ACPI_BIOS_ERROR（Bug Check 0x000000A5）",
+        "description": "ACPI_BIOS_ERRORはPCのACPI BIOSがACPI仕様に完全準拠していないことを示すBug Check。Parameter 1が不整合の種類を示し、他のパラメーターの意味はその値に依存する。PnP/電源管理、割り込みルーティング、ACPIテーブル、名前空間、リソース記述子、メモリマッピング等の問題を細分化する。Microsoft記事はプログラマー向け。",
+        "cause": "ACPI BIOSがWindowsのACPI処理に必要な情報やメソッドを正しく提供できない。Parameter 1により、SCI割り込みリソース、ACPI制御メソッドの戻り値、必要オブジェクトの欠落、割り込みルーティング、ACPIテーブル/チェックサム、電源状態マッピング等の具体的な不整合が示される。",
+        "solution": "Parameter 1と残りのパラメーターをMicrosoft公式の該当表と照合する。デバッグ時はWinDbgの!analyze -vでデバイス拡張やACPI namespace object等を確認する。一般的な対処はPCメーカーへ問い合わせ、対象機種向けの新しいBIOS/UEFIがあるか確認する。BIOS更新が得られない、または最新BIOSでもACPI準拠でない場合、F7によるACPI無効化はWindowsのテキストモードセットアップ中に限る旧来のインストール回避策であり、稼働中Windowsの一般修復手順ではない。",
+        "steps": [
+          "停止パラメーター1～4を記録し、特にParameter 1を公式資料のサブタイプ表と照合する。",
+          "WinDbgの!analyze -vで該当するデバイス拡張、ACPI namespace object、リソース情報を調べる。",
+          "PCメーカーの公式サポートで対象機種のBIOS/UEFI更新と既知問題を確認する。",
+          "BIOS更新を行う場合は機種専用のメーカー手順と電源条件を守る。",
+          "F7によるACPI無効化は、BIOSが更新できない場合のテキストモードWindowsセットアップ中の回避策に限定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa5--acpi-bios-error",
+        "sourceTitle": "Bug Check 0xA5: ACPI_BIOS_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000BE",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xBE個別記事を確認。ATTEMPTED_WRITE_TO_READONLY_MEMORYはドライバーが読み取り専用メモリ領域へ書き込もうとした状態。Parameter 1は書き込みを試みた仮想アドレス、2はPTE内容、3/4は予約。原因ドライバーが特定できる場合はブルースクリーンとKiBugCheckDriverに記録され、!analyzeで調査する。元候補のParameter 2/3の意味に誤りがあったため修正して監査合格。",
+      "updates": {
+        "title": "ATTEMPTED_WRITE_TO_READONLY_MEMORY（Bug Check 0x000000BE）",
+        "description": "ドライバーが読み取り専用メモリセグメントへ書き込もうとしたことを示すBug Check。Parameter 1は書き込みを試みた仮想アドレス、Parameter 2はPTE内容、Parameter 3/4は予約。原因ドライバーを特定できる場合、その名前はブルースクリーンに表示され、メモリ上のKiBugCheckDriverにも保存される。Microsoft記事はプログラマー向け。",
+        "cause": "ドライバーが読み取り専用メモリ領域への書き込みを試みた。特定のドライバーが原因の場合は、Bug CheckメッセージまたはKiBugCheckDriverから確認できる。",
+        "solution": "WinDbgの!analyzeでBug Check情報を確認し、Parameter 1の仮想アドレス、Parameter 2のPTE内容、KiBugCheckDriver、スタックを調べて書き込み元ドライバーを特定する。特定されたドライバーはメーカー公式の互換更新版へ変更するか、原因切り分けのため一時的に無効化する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行し、Parameter 1の書き込み先アドレスとParameter 2のPTE内容を確認する。",
+          "KiBugCheckDriverとスタックから原因ドライバーを調べる。",
+          "原因ドライバーが特定された場合はメーカー公式の更新版へ変更するか、一時的に無効化して再発を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbe--attempted-write-to-readonly-memory",
+        "sourceTitle": "Bug Check 0xBE: ATTEMPTED_WRITE_TO_READONLY_MEMORY",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000C1",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xC1個別記事を確認。SPECIAL_POOL_DETECTED_MEMORY_CORRUPTIONはドライバーがSpecial Poolの無効領域へ書き込んだ状態。Parameter 4が違反種別を示し、未割当領域の解放、誤アドレス解放、割り当て範囲外の上書き、不正IRQLでの割り当て/解放などを分類する。解決には現在スレッドのバックトレースを取得し、Driver Verifier/Special Pool情報を調べる。監査合格。",
+      "updates": {
+        "title": "SPECIAL_POOL_DETECTED_MEMORY_CORRUPTION（Bug Check 0x000000C1）",
+        "description": "ドライバーがSpecial Poolの無効な領域へ書き込んだことを示すBug Check。Parameter 4が違反種別を示す。0x20は未割当プールの解放、0x21/0x22は不正アドレス解放、0x23/0x24は解放対象周辺または割り当て終端の破損、0x30/0x31は不正IRQLでの割り当て/解放、0x32は近傍バイトの単一ビットエラーを示す。Microsoft記事はプログラマー向け。",
+        "cause": "ドライバーがSpecial Pool内の無効な領域へ書き込んでいる。パラメーター4により未割当メモリの解放、不正アドレスの解放、割り当て範囲外への書き込み、不正IRQLでの割り当て/解放等を識別できる。",
+        "solution": "現在スレッドのバックトレースを取得し、通常はそのバックトレースからエラー源を特定する。WinDbgで!analyze -vとスタックを確認し、Driver VerifierのSpecial Pool情報と照合する。Verifierは原因ドライバーの特定に使う高度な診断機能であり、対象を限定して使用する。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 4を公式の違反種別表と照合する。",
+          "WinDbgで!analyze -vを実行して現在スレッドのバックトレースを取得する。",
+          "Parameter 1のアドレスとParameter 4の違反種別からドライバーのメモリ操作を調べる。",
+          "Driver Verifier/Special Poolのログと照合し、該当ドライバーを更新・切り戻す。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc1--special-pool-detected-memory-corruption",
+        "sourceTitle": "Bug Check 0xC1: SPECIAL_POOL_DETECTED_MEMORY_CORRUPTION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000C2",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xC2個別記事を確認。BAD_POOL_CALLERは現在のスレッドが不正なプール要求を行った状態。Parameter 1が違反種別で、ゼロバイト割り当て、ヘッダー破損、二重解放、不正IRQL、誤タグ、無効アドレス解放などの分類がある。Driver Verifierのメモリプール検証とWindowsメモリ診断の公式手順を確認し、検証対象を最小限にする注意を含めて監査合格。",
+      "updates": {
+        "title": "BAD_POOL_CALLER（Bug Check 0x000000C2）",
+        "description": "現在のスレッドが不正なカーネルメモリプール要求を行ったことを示すBug Check。Parameter 1が違反種別を示し、0x00はゼロバイト割り当て、0x01/0x02/0x04はプールヘッダー破損、0x06/0x07は二重解放、0x08/0x09は不正IRQL、0x0Aは誤ったプールタグ、0x42/0x43等はプール外アドレスの解放を示す。Microsoft記事はプログラマー向け。",
+        "cause": "現在のスレッドによる不正なプール要求。典型例は不正なIRQLでの割り当て/解放、同じメモリ割り当ての二重解放、誤ったタグや無効なアドレスの解放、破損したプールヘッダー等。",
+        "solution": "Parameter 1の違反種別を公式表と照合し、WinDbgで!analyzeを実行して障害ドライバーを特定する。Driver Verifierのメモリプールオプションを使用すると原因ドライバーの特定に役立つ。Verifierは実行時オーバーヘッドがあるため、対象ドライバーを最小限に絞る。Windowsメモリ診断で物理メモリの問題も切り分ける。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 1をMicrosoft公式の違反種別表と照合する。",
+          "WinDbgで!analyze -vを実行し、プールヘッダー、割り当て/解放アドレス、タグを調べる。",
+          "疑わしいドライバーを最小限に絞り、Driver Verifierのメモリプールオプションを有効にする。",
+          "Windowsメモリ診断を実行し、結果をイベントビューアーのSystemログにあるMemoryDiagnostics-Resultsで確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc2--bad-pool-caller",
+        "sourceTitle": "Bug Check 0xC2: BAD_POOL_CALLER",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
       }
     }
   ],
