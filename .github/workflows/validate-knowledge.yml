@@ -411,12 +411,14 @@ jobs:
           exec(textwrap.dedent(formal_group_helper.group(0)), formal_group_ns)
           grouped = {x["id"]: x for x in formal_group_ns["manual_audit_queue"]}
           assert formal_group_ns["formal_duplicate_group_count"] == 1
-          assert formal_group_ns["formal_duplicate_candidate_count"] == 2
+          assert formal_group_ns["formal_duplicate_candidate_count"] == 1
           assert grouped["WI-0001"]["reconciliationAction"] == "update"
           assert grouped["WI-0001"]["targetRecordId"] == "WI-0001"
-          assert grouped["WI-0002"]["reconciliationAction"] == "duplicate_candidate"
-          assert grouped["WI-0002"]["duplicateOfDraftId"] == "WI-0001"
-          assert "eventLevels" in grouped["WI-0002"]["changedFields"]
+          assert "reconciliationAction" not in grouped["WI-0002"], "Event Level mismatch was grouped as duplicate"
+          assert grouped["WI-0002"]["manualAuditStatus"] == "手動監査未完"
+          assert grouped["WI-0003"]["reconciliationAction"] == "duplicate_candidate"
+          assert grouped["WI-0003"]["duplicateOfDraftId"] == "WI-0001"
+          assert "eventLevels" not in grouped["WI-0003"]["changedFields"]
           assert grouped["WI-0003"]["manualAuditStatus"] == "手動監査未完"
           assert grouped["WI-0003"]["previousManualAudit"]["note"] == "過去の保留理由"
           print("Formal duplicate grouping and event-level difference fixture passed")
