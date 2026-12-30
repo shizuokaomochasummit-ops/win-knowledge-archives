@@ -2976,15 +2976,15 @@ jobs:
               stop_match = re.search(
                   r"\b(?:stop\s*code|stop\s*error|bug\s*check|bugcheck|bsod|blue\s*screen)\b|"
                   r"停止コード|バグチェック|ブルースクリーン",
-                  evidence, re.I
+                  identity_evidence, re.I
               )
               windows_error_match = bool(
                   microsoft_source and re.search(
-                      r"Windows\\s+(?:Update\\s+)?error\\s+codes?|"
-                      r"Windows\\s+system\\s+error\\s+codes?|"
-                      r"Win32\\s+system\\s+error\\s+codes?|"
-                      r"NTSTATUS|HRESULT|システム\\s*エラー\\s*コード|"
-                      r"Windows\\s*(?:Update)?\\s*エラー\\s*コード",
+                      r"Windows\s+(?:Update\\s+)?error\s+codes?|"
+                      r"Windows\s+system\\s+error\s+codes?|"
+                      r"Win32\\s+system\\s+error\s+codes?|"
+                      r"NTSTATUS|HRESULT|システム\s*エラー\s*コード|"
+                      r"Windows\s*(?:Update)?\s*エラー\s*コード",
                       identity_evidence, re.I
                   )
               )
@@ -2994,7 +2994,14 @@ jobs:
                   item["candidateCategory"] = "error_code"
                   item["collectionScope"] = "Windows Error Code"
                   in_scope.append(item)
-              elif stop_match:
+              elif stop_match and (
+                  microsoft_source
+                  or re.search(
+                      r"\b(?:stop\s*code|stop\s*error|bug\s*check|bugcheck|bsod|blue\s*screen)\b|"
+                      r"停止コード|バグチェック|ブルースクリーン",
+                      identity_evidence, re.I
+                  )
+              ):
                   item["candidateCategory"] = "stopcode"
                   item["collectionScope"] = "Windows Stop Code"
                   in_scope.append(item)
