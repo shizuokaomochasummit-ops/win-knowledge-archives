@@ -318,7 +318,22 @@
       "id": "EV-0014",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式資料の日本語版・英語版本文でEvent ID 153の定義を確認。Storportミニポート（アダプター/HBA）ドライバーが要求をタイムアウトした場合に記録され、Event ID 129はStorport.sys側のタイムアウトであると明確に区別されている。ストレージ過負荷、PerfMonによるトラフィック分布確認、コントローラー容量/スロットリング、iSCSI・MPIO構成、ベンダー照会の推奨を照合。現行レコードはイベント定義と安全な診断方針に整合し、129と統合せず独立したIDとして維持。"
+      "note": "Microsoft Learn公式資料の日本語版・英語版本文でEvent ID 153の定義を確認。Storportミニポート（アダプター/HBA）ドライバーが要求をタイムアウトした場合に記録され、Event ID 129はStorport.sys側のタイムアウトであると明確に区別されている。ストレージ過負荷、PerfMonによるトラフィック分布確認、コントローラー容量/スロットリング、iSCSI・MPIO構成、ベンダー照会の推奨を照合。現行レコードはイベント定義と安全な診断方針に整合し、129と統合せず独立したIDとして維持。 追加監査で、Storport miniport/Storport driverの相互作用によりEvent ID 153にエラーメッセージが伴わない場合があること、VMware/仮想環境での反復発生がStorport driver問題として知られることを確認し、既存正式レコードの更新内容へ統合。",
+      "updates": {
+        "title": "Disk - Event ID 153 ストレージI/O操作の再試行",
+        "description": "Event ID 153は、Storport miniport driver（HBA/adapter driver）が要求をtimeoutしたときに記録されます。Event ID 129はStorport.sys自身がdisk requestをtimeoutしたときに記録されるため区別します。Storport miniportとStorport driverの相互作用により、Event ID 153にはエラーメッセージが伴わない場合があります。VMware/仮想環境で繰り返す既知問題はStorport driver問題としてMicrosoftが案内しています。",
+        "cause": "ストレージサブシステムの過負荷により要求がtimeoutした状態です。miniport/HBA driver側のtimeoutがEvent ID 153、Storport.sys側のdisk request timeoutがEvent ID 129として記録されます。VMware/仮想環境で繰り返す場合はStorport driver問題が原因候補です。",
+        "solution": "トラフィック分布、controller数と負荷、controller tuning、iSCSI構成、MPIO構成を確認します。Storport/miniport driverをサポート版へ更新し、解消しない場合はハードウェア/ストレージベンダーへtimeout情報を確認します。",
+        "steps": [
+          "イベント本文のDisk番号と論理ブロックアドレス、発生時刻を記録する",
+          "Event ID 153がminiport/HBA driver、129がStorport.sys側のtimeoutであることを区別する",
+          "エラーメッセージが伴わない場合も、同時刻のStorport/MPIOログとPerformance Monitorを確認する",
+          "VMware/仮想環境ではStorport driverの更新状態を確認する",
+          "トラフィック分布、controller負荷、iSCSI/MPIO構成を調べ、必要に応じてベンダーへ問い合わせる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "sourceTitle": "Microsoft Learn - データの破損とディスク エラーのトラブルシューティング"
+      }
     },
     {
       "id": "EV-0117",
@@ -10567,6 +10582,148 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
         "sourceTitle": "Microsoft Learn - Event ID 157: Disk has been surprise removed"
       }
+    },
+    {
+      "id": "DRAFT-4C2180548694",
+      "decision": "reject",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式ページでEvent ID 55（NTFSファイルシステム構造の破損）とEvent ID 98（フルCHKDSKが必要なボリューム）を確認。ただし既存正式ナレッジEV-0012（Event ID 55）とEV-0048（Event ID 98）に同一イベントの個別レコードがあるため、重複登録を避けて不採用履歴へ保管。修復手順は公式ページのchkdsk /f /r、ストレージハードウェア、SCSI/RAID/Filter driver確認。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-47A1BA759764",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn MPIOトラブルシューティング記事で、VMware/仮想環境でEvent ID 153が繰り返し発生する既知問題を確認。Storport driver issueを反映し、driverを最新にして解消しない場合はストレージベンダーへ問い合わせる内容に限定。関連イベントID 129/140/51も同記事のMPIO監視対象。",
+      "updates": {
+        "title": "VMware/仮想環境でイベントID 153が繰り返し発生する",
+        "description": "Microsoft公式MPIOトラブルシューティング資料では、VMwareまたは仮想環境でEvent ID 153が繰り返し発生する既知問題が示されています。この動作はStorportドライバーの問題を反映するため、ドライバーが最新であることを確認し、解消しない場合はストレージベンダーへ問い合わせます。MPIOの監視対象にはEvent ID 153、129、140、51等が含まれます。",
+        "cause": "VMware/仮想環境におけるStorportドライバーの問題が原因として示されています。",
+        "solution": "Storport、HBA/miniport、ストレージ関連ドライバーをサポートされる最新バージョンへ更新し、解消しない場合は仮想化/ストレージベンダーへ問い合わせます。",
+        "steps": [
+          "Event ID 153の発生時刻と影響VM/ホストを記録する",
+          "Storport、HBA/miniport、ストレージドライバーのバージョンを確認する",
+          "Microsoftおよびハードウェア/ストレージベンダーのサポート対象版へ更新する",
+          "Event ID 129/140/51など同時刻のMPIO/ストレージイベントを確認する",
+          "更新後も再発する場合はダンプ/ログを収集してベンダーへ問い合わせる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "sourceTitle": "Microsoft Learn - MPIO troubleshooting guidance"
+      }
+    },
+    {
+      "id": "DRAFT-911CEE07BC43",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn MPIO troubleshooting記事でWindows Server 2022/2019のHyper-V Resilient Change Tracking（RCT）使用時にVM I/O performanceが低下する既知問題と修正KB5070884（OS build 20348.4297、2025-10-23以降）を確認。更新後、host-level backupで以前バックアップされたVMが起動できない場合、影響VHDに関連する.rct/.mrt filesを削除して再試行する公式回避策も確認。",
+      "updates": {
+        "title": "Windows Server 2022/2019：Hyper-V RCT使用時のVM I/O性能低下（KB5070884で修正）",
+        "description": "Windows Server 2022または2019でHyper-V Resilient Change Tracking（RCT）を使用している場合、VM I/O性能が低下する既知問題です。Microsoftは2025年10月23日公開のKB5070884（OS build 20348.4297）およびそれ以降の更新プログラムに修正が含まれるとしています。",
+        "cause": "Hyper-VのResilient Change Tracking（RCT）を使用する環境で発生する既知のVM I/O性能問題です。",
+        "solution": "KB5070884（OS build 20348.4297）またはそれ以降の更新プログラムを適用します。適用後にhost-level backupで以前バックアップされたVMが起動できない場合、影響VHDに関連付けられた.rctファイルと.mrtファイルを削除して再試行します。解消しない場合はMicrosoftサポートへ問い合わせます。",
+        "steps": [
+          "Windows ServerのバージョンとOS buildを確認する",
+          "KB5070884またはそれ以降の更新プログラムが適用されているか確認する",
+          "Hyper-V RCTを使用するVMのI/O性能を確認する",
+          "更新後に以前バックアップされたVMが起動しない場合は、対象VHDに関連付けられた.rct/.mrtファイルを特定する",
+          "対象ファイルの影響範囲とバックアップを確認したうえで、Microsoft公式手順に従って削除し再試行する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "sourceTitle": "Microsoft Learn - MPIO troubleshooting guidance / KB5070884"
+      }
+    },
+    {
+      "id": "DRAFT-F134381C655E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn MPIO記事の「メンテナンスまたは再起動後、管理ツールにディスクまたはパスが表示されない」を確認。Event ID 46/129/153、mpclaim -s -dでLUN欠落を確認。物理接続/スイッチゾーニング、ghost device、DSM重複、MPIO再インストール、mpclaim -e/-s -d/-r -i -a、SAN policy、iSCSI favoritesを調べる公式手順を反映。",
+      "updates": {
+        "title": "メンテナンスまたは再起動後、管理ツールにディスク/MPIOパスが表示されない",
+        "description": "メンテナンスや再起動後、Disk ManagementまたはFailover Cluster Managerに一部のディスク/パスが表示されず、mpclaim -s -dで一部LUNが見つからない場合があります。関連イベントとしてID 46、129、153が記録されることがあります。",
+        "cause": "物理ディスク接続、スイッチゾーニング、ストレージ接続、ghost/hidden device、未サポートまたは重複DSM、MPIO機能/構成、SAN policy、iSCSI favorite target等の不整合が原因候補です。",
+        "solution": "物理接続とゾーニング、ghost device、DSM構成、MPIO機能、SAN policy、iSCSI favorite targetを順に確認します。Microsoft公式手順のmpclaimコマンドで検出/再構成します。",
+        "steps": [
+          "Event ID 46/129/153とmpclaim -s -dの結果を確認する",
+          "物理ディスク接続、スイッチゾーニング、ストレージ接続を確認する",
+          "デバイスマネージャーで非表示/ghost deviceを確認し、不要なものを整理する",
+          "未サポートまたは重複DSMを確認し、MPIO/DSMをサポート構成へ戻す",
+          "必要に応じてInstall-WindowsFeature Multipath-IOを実行し、mpclaim -e、mpclaim -s -d、mpclaim -r -i -aを順に実行する",
+          "SAN policyとiSCSI InitiatorのFavorite Targetsを確認し、不足ディスクをオンラインにする"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "sourceTitle": "Microsoft Learn - MPIO troubleshooting guidance"
+      }
+    },
+    {
+      "id": "DRAFT-AE4C3E4E29FC",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn MPIO記事でdegraded state、30秒超failover delay、I/O error、MPIO degraded message、Event ID 46/129/140/153を確認。対策はstorage/HBA/multipath driver firmware更新、MSDSM load balance RR、MPIO notification/recovery settings、cluster disk resource timeout延長。設定変更はベンダー確認とメンテナンス承認を前提に。",
+      "updates": {
+        "title": "MPIOの状態が低下し、フェールオーバーが遅い/応答しない",
+        "description": "MPIOフェールオーバー中に30秒を超える遅延が発生したり、I/Oエラーや「MPIOが機能低下状態です」というメッセージが表示されたりすることがあります。関連イベントIDは46、129、140、153です。",
+        "cause": "ストレージ/HBA/multipathドライバーやファームウェアの問題、負荷分散/フェールオーバーパラメーターの不適切な設定、パス障害、タイムアウト設定などが原因候補です。",
+        "solution": "ストレージ、HBA、multipathドライバーとファームウェアを更新し、ベンダー推奨の負荷分散ポリシーとMPIO通知/パス回復設定を確認します。クラスターでは必要に応じてディスクリソースのtimeoutを調整します。",
+        "steps": [
+          "Event ID 46/129/140/153とフェールオーバー時間、I/Oエラーを記録する",
+          "ストレージ/HBA/multipathドライバーとファームウェアをサポート版へ更新する",
+          "ベンダー推奨を確認し、必要に応じてSet-MSDSMGlobalDefaultLoadBalancePolicy -Policy RRを設定する",
+          "MPIOのNotificationState、NotificationPeriod、NewPDORemovePeriod、CustomPathRecovery、NewPathRecoveryIntervalをベンダー推奨値と照合する",
+          "クラスター環境ではディスクリソースtimeoutを確認し、必要に応じて延長する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "sourceTitle": "Microsoft Learn - MPIO troubleshooting guidance"
+      }
+    },
+    {
+      "id": "DRAFT-09262BE39F0A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn MPIO記事で高latency、I/O spike、low throughput、slow backup、SQL Event ID 833の診断手順を確認。Perfmonで性能データ収集、AV scan確認、Windows/driver/firmware更新、64K allocation unit、複数controllerへの負荷分散を反映。",
+      "updates": {
+        "title": "ストレージ待機時間/I/Oスパイク/低スループット/低速バックアップ/SQL Event ID 833",
+        "description": "ストレージ待機時間の増加、I/Oスパイク、低スループット、バックアップ遅延、SQL Server Event ID 833などのパフォーマンス問題を診断するためのMicrosoft公式MPIOガイダンスです。",
+        "cause": "ストレージドライバー/ファームウェア、ウイルス対策やセキュリティスキャンによるI/O負荷、コントローラーへの負荷集中、割り当て単位、MPIO構成などが原因候補です。",
+        "solution": "Performance Monitorでデータを収集し、ストレージボリュームのセキュリティ/ウイルス対策スキャン、Windows/driver/firmwareの更新、データボリュームの64K allocation unit、複数controllerへの負荷分散を確認します。",
+        "steps": [
+          "Perfmonでストレージ性能カウンターを収集する",
+          "ストレージボリュームに対するsecurity/antivirus scanの影響を確認する",
+          "Windows Server、ストレージドライバー、ファームウェアをサポート版へ更新する",
+          "データボリュームのallocation unit sizeが64Kか確認する",
+          "可能であれば高負荷ディスクを複数のストレージcontrollerへ分散する",
+          "SQL Server Event ID 833や同時刻のMPIO/Storportイベントを照合する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/windows-server-mpio-troubleshooting",
+        "sourceTitle": "Microsoft Learn - MPIO troubleshooting guidance"
+      }
+    },
+    {
+      "id": "DRAFT-CBA2071363CC",
+      "decision": "reject",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式ページの一般的なデータ破損/ディスクエラーのガイダンスであり、同じsource/内容の既存一般ガイドDRAFT-A64F566BA971がすでに監査済み。固有のEvent IDや独立した症状・対処がなく重複のため不採用履歴へ保管。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-628133E6FAD7",
+      "decision": "reject",
+      "sourceChecked": true,
+      "note": "Event ID 55/98/129/153/157の一覧は既存正式Event IDレコードEV-0012、EV-0048、EV-0013、EV-0014、EV-0015と重複。一般的な一覧を別の障害レコードとして追加すると重複するため不採用履歴へ保管。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-4C29D8E9A7B2",
+      "decision": "reject",
+      "sourceChecked": true,
+      "note": "Microsoft Learnの一般的な追加テスト案内（サードパーティディスク管理ソフト削除、filter driver更新、driver種類変更、MPIO構成確認、cluster disk切り離し）であり、固有の症状・コード・独立した原因がない汎用手順候補。独立ナレッジとしては情報価値が不足するため不採用履歴へ保管。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-44461CC4349B",
+      "decision": "reject",
+      "sourceChecked": true,
+      "note": "Microsoft公式資料でEvent ID 153にエラーメッセージが伴わない場合があるのはStorport miniport driverとStorport driverの相互作用によると確認。この補足は既存正式Event IDレコードEV-0014へ統合し、同じEvent ID 153を別レコードとして重複登録しないため本候補は不採用履歴へ保管。",
+      "updates": {}
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
