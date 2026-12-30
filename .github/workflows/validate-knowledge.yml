@@ -45,6 +45,52 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test draft reconciliation code normalization
+        run: |
+          python - <<'PY'
+          import re
+          import textwrap
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          match = re.search(
+              r"(?ms)^ {10}def normalized_code\\(value\\):\\n.*?(?=^ {10}existing_by_id =)",
+              workflow
+          )
+          if not match:
+              raise SystemExit("draft reconciliation normalization helper was not found")
+
+          def clean(value):
+              if isinstance(value, list):
+                  return " ".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
+          def norm(value):
+              if isinstance(value, list):
+                  return ",".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
+              return str(value or "").strip().casefold()
+
+          def event_provider(item):
+              return norm(item.get("provider"))
+
+          namespace = {"re": re, "clean": clean, "norm": norm, "event_provider": event_provider}
+          exec(textwrap.dedent(match.group(0)), namespace)
+
+          normalize = namespace["normalized_code"]
+          identity = namespace["identity"]
+          logical_identity = namespace["logical_identity"]
+          assert normalize("0x80070005, PAGE_FAULT_IN_NONPAGED_AREA") == normalize("page_fault_in_nonpaged_area; 0X80070005")
+          assert normalize("Event ID 41; Event ID 55") == normalize("event id 55, event id 41")
+          assert normalize("0x80070005, 0x80070006") != normalize("0x80070005")
+          a = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "Kernel-Power"}
+          b = {"type": "eventid", "code": "Event ID 55, Event ID 41", "provider": "Kernel-Power"}
+          c = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "NTFS"}
+          assert identity(a) == identity(b)
+          assert logical_identity(a) == logical_identity(b)
+          assert logical_identity(a) != logical_identity(c)
+          print("Draft code normalization and Event Provider identity fixtures passed")
+          PY
+
       - name: Validate all data JSON files
         run: |
           python - <<'PY'
