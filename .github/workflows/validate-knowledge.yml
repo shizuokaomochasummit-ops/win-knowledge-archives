@@ -246,13 +246,89 @@ jobs:
           workflow = Path(".github/workflows/apply-chatgpt-manual-audit.yml")
           content = workflow.read_text(encoding="utf-8")
           blocks = re.findall(
-              r"(?ms)^ {10}python - <<'PY'\\s*\\n(.*?)^ {10}PY\\s*$",
+              r"(?ms)^ {10}python - <<'PY'\s*\n(.*?)^ {10}PY\s*$",
               content
           )
           if not blocks:
               raise SystemExit("手動監査反映ワークフローにPython処理がありません")
-          compile(textwrap.dedent(blocks[-1]), str(workflow), "exec")
+          script = textwrap.dedent(blocks[-1])
+          compile(script, str(workflow), "exec")
           print("Manual audit application Python syntax OK")
+
+          # Exercise the actual workflow script against isolated fixture data.
+          import json
+          import subprocess
+          import sys
+          import tempfile
+
+          def run_fixture(include_merge_updates):
+              with tempfile.TemporaryDirectory() as tmp:
+                  root = Path(tmp) / "data" / "windows"
+                  root.mkdir(parents=True)
+                  base = {
+                      "id": "DRAFT-BASE", "type": "windows_issue",
+                      "title": "Representative issue", "description": "old description",
+                      "manualAuditStatus": "手動監査済み・合格",
+                      "verificationStatus": "verified", "reliability": "verified",
+                      "reviewStatus": "確認済み"
+                  }
+                  candidate = {
+                      "id": "DRAFT-CAND", "type": "windows_issue",
+                      "title": "Duplicate issue", "description": "candidate details",
+                      "sourceType": "microsoft_official", "sourceUrl": "https://learn.microsoft.com/example",
+                      "reconciliationAction": "duplicate_candidate", "duplicateOfDraftId": "DRAFT-BASE",
+                      "manualAuditStatus": "手動監査未完"
+                  }
+                  fixtures = {
+                      "chatgpt-audit-queue.json": {"updatedAt": "", "count": 2, "knowledge": [dict(base), dict(candidate)]},
+                      "knowledge.json": {"updatedAt": "", "count": 0, "knowledge": []},
+                      "knowledge-drafts.json": {"updatedAt": "", "count": 2, "knowledge": [dict(base), dict(candidate)]},
+                      "manual-audit-results.json": {
+                          "results": [{
+                              "id": "DRAFT-CAND", "decision": "pass", "sourceChecked": True,
+                              "note": "Official source checked.",
+                              **({"mergeUpdates": {
+                                  "description": "combined description",
+                                  "cause": "verified combined cause",
+                                  "sourceUrls": ["https://learn.microsoft.com/example"]
+                              }} if include_merge_updates else {})
+                          }]
+                      },
+                      "rejected-knowledge.json": {"updatedAt": "", "count": 0, "knowledge": []}
+                  }
+                  for name, payload in fixtures.items():
+                      (root / name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+                  completed = subprocess.run(
+                      [sys.executable, "-c", script], cwd=tmp,
+                      text=True, capture_output=True
+                  )
+                  if include_merge_updates:
+                      if completed.returncode != 0:
+                          raise SystemExit("重複統合fixtureが失敗: " + completed.stderr + completed.stdout)
+                      queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
+                      drafts = json.loads((root / "knowledge-drafts.json").read_text(encoding="utf-8"))
+                      archive = json.loads((root / "reconciled-duplicates.json").read_text(encoding="utf-8"))
+                      qmap = {x["id"]: x for x in queue["knowledge"]}
+                      dmap = {x["id"]: x for x in drafts["knowledge"]}
+                      assert qmap["DRAFT-BASE"]["description"] == "combined description"
+                      assert dmap["DRAFT-BASE"]["description"] == "combined description"
+                      assert qmap["DRAFT-BASE"]["manualAuditStatus"] == "手動監査未完"
+                      assert "DRAFT-CAND" in qmap["DRAFT-BASE"]["mergedCandidateIds"]
+                      assert qmap["DRAFT-CAND"]["reconciliationAction"] == "merged"
+                      assert qmap["DRAFT-CAND"]["mergedIntoId"] == "DRAFT-BASE"
+                      assert archive["count"] == 1 and archive["records"][0]["id"] == "DRAFT-CAND"
+                      main = json.loads((root / "knowledge.json").read_text(encoding="utf-8"))
+                      assert main["knowledge"] == []
+                  else:
+                      if completed.returncode == 0:
+                          raise SystemExit("mergeUpdatesなしの重複合格が誤って成功しました")
+                      queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
+                      assert queue["knowledge"][0]["description"] == "old description"
+                      assert not (root / "reconciled-duplicates.json").exists()
+
+          run_fixture(True)
+          run_fixture(False)
+          print("Manual duplicate merge positive/negative fixtures OK")
           PY
 
       - name: Validate scheduled reinvestigation workflow Python syntax
