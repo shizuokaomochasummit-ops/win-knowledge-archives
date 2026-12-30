@@ -186,6 +186,16 @@ jobs:
               "eventProviders": [], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network"
           }
+          event_9_dynamic_hba = {
+              "type": "eventid", "code": "Event ID 9 / HBA",
+              "title": "HBA - デバイス応答タイムアウト",
+              "eventProviders": [], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network"
+          }
+          event_9_wrong_source = {
+              **event_9_dynamic_hba,
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+          }
           event_11_wrong_source = {
               **event_11_dynamic_hba,
               "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
@@ -337,6 +347,12 @@ jobs:
           assert namespace["event_provider"](event_11_dynamic_hba) == ""
           assert namespace["event_log"](event_11_dynamic_hba) == "system"
           assert namespace["event_levels"](event_11_dynamic_hba) == ""
+          # Event ID 9も同じSAN資料でHBAドライバー名がSourceとして示される。Systemログのみ補完。
+          assert namespace["event_provider"](event_9_dynamic_hba) == ""
+          assert namespace["event_log"](event_9_dynamic_hba) == "system"
+          assert namespace["event_levels"](event_9_dynamic_hba) == ""
+          assert namespace["event_log"](event_9_wrong_source) == ""
+          assert namespace["event_provider"](event_9_wrong_source) == "hba"
           assert namespace["event_log"](event_11_wrong_source) == ""
           assert namespace["event_provider"](event_11_wrong_source) == "disk"
           # Event ID 51はURLとDisk Providerが完全一致する場合だけ補完する。
