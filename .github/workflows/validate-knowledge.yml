@@ -105,7 +105,9 @@ jobs:
 
           expected_formal = {
               "EV-0010": ("Event ID 11 / Disk", []),
-              "EV-0013": ("Event ID 129", ["storport"])
+              "EV-0013": ("Event ID 129", ["storport"]),
+              "EV-0014": ("Event ID 153", ["Disk"]),
+              "EV-0015": ("Event ID 157 / Disk", ["Disk"])
           }
           for item_id, (code, providers) in expected_formal.items():
               item = formal_by_id.get(item_id)
@@ -114,7 +116,9 @@ jobs:
 
           expected_candidates = {
               "DRAFT-EVENT-11-METADATA-UPDATE-20261231": ("Event ID 11", "%HBA_DRIVER_NAME%", "System", []),
-              "DRAFT-EVENT-129-METADATA-UPDATE-20261231": ("Event ID 129", "Miniport Driver Name (actual miniport driver name)", "System", ["warning"])
+              "DRAFT-EVENT-129-METADATA-UPDATE-20261231": ("Event ID 129", "Miniport Driver Name (actual miniport driver name)", "System", ["warning"]),
+              "DRAFT-EVENT-153-METADATA-UPDATE-20261231": ("Event ID 153", None, "System", ["warning"]),
+              "DRAFT-EVENT-157-METADATA-UPDATE-20261231": ("Event ID 157", None, "System", ["warning"])
           }
           for item_id, (code, provider_template, event_log, levels) in expected_candidates.items():
               item = draft_by_id.get(item_id)
@@ -122,8 +126,12 @@ jobs:
                   raise SystemExit(f"Storage metadata update candidate missing: {item_id}")
               if item.get("candidateCategory") != "update_candidate":
                   raise SystemExit(f"Candidate type missing: {item_id}")
-              if item.get("code") != code or item.get("eventProviderTemplate") != provider_template:
-                  raise SystemExit(f"Provider metadata mismatch: {item_id}")
+              if item.get("code") != code:
+                  raise SystemExit(f"Event code mismatch: {item_id}")
+              if provider_template is not None and item.get("eventProviderTemplate") != provider_template:
+                  raise SystemExit(f"Provider template mismatch: {item_id}")
+              if provider_template is None and item.get("eventProviders") != ["Disk"]:
+                  raise SystemExit(f"Fixed Event Source mismatch: {item_id}")
               if item.get("eventLog") != event_log or item.get("eventLevels") != levels:
                   raise SystemExit(f"Log/level metadata mismatch: {item_id}")
               if item.get("manualAuditStatus") != "手動監査未完":
