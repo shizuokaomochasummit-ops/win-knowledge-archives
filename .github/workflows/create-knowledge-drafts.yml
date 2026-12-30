@@ -5266,7 +5266,25 @@ jobs:
               title_key = norm(item.get("title"))
               logical_key = logical_identity(item)
               matched_records = existing_by_identity.get(logical_key, []) if logical_key else []
-              if str(item.get("id", "")).strip() in existing_ids or matched_records:
+              item_id = str(item.get("id", "")).strip()
+              # 同じIDの正式レコードがある場合は、論理識別キーも一致することを確認してから
+              # 更新先として扱う。IDだけが一致してコードやProviderが異なる場合は誤更新せず保留する。
+              if item_id in existing_ids:
+                  same_id_target = existing_by_id.get(item_id)
+                  if (
+                      same_id_target
+                      and logical_key
+                      and logical_identity(same_id_target) == logical_key
+                  ):
+                      matched_records = [same_id_target]
+                  else:
+                      audit_counts["要確認"] += 1
+                      audit_reasons["既存IDは一致するが種別・コード・メーカー・Providerの論理識別キーが一致しない"] = (
+                          audit_reasons.get("既存IDは一致するが種別・コード・メーカー・Providerの論理識別キーが一致しない", 0) + 1
+                      )
+                      audit_status_by_id[item_id] = "要確認"
+                      continue
+              if item_id in existing_ids or matched_records:
                   if len(matched_records) == 1:
                       target = matched_records[0]
                       changed_fields = [
@@ -5299,6 +5317,21 @@ jobs:
               )
               if key not in selected or score > selected[key][0]:
                   selected[key] = (score, item)
+
+          # 同一収集ブロック内で同じ論理識別キーになった候補を記録する。
+          # 内容を自動破棄せず、代表候補との統合をChatGPT手動監査で判断できるようにする。
+          duplicate_candidate_by_draft_id = {}
+          for draft in drafts:
+              draft_id = str(draft.get("id", "")).strip()
+              if not draft_id or audit_status_by_id.get(draft_id) != "合格":
+                  continue
+              draft_key = identity(draft)
+              winner = selected.get(draft_key)
+              if not winner:
+                  continue
+              winner_id = str(winner[1].get("id", "")).strip()
+              if winner_id and draft_id != winner_id:
+                  duplicate_candidate_by_draft_id[draft_id] = winner_id
 
           additions = []
           today = datetime.now(timezone.utc).date().isoformat()
@@ -5480,6 +5513,7 @@ jobs:
               "causeLastCheckedAt",
               "collectionMethod", "manualAuditStatus", "verificationStatus",
               "reconciliationAction", "targetRecordId", "changedFields",
+              "duplicateOfDraftId",
               "draftChangeStatus", "draftChangedFields", "draftRevisionHistory",
               "reliability", "reviewStatus"
           )
@@ -5501,8 +5535,14 @@ jobs:
                   for key in queue_fields
                   if key in draft
               }
-              update_match = update_candidate_by_draft_id.get(str(draft.get("id", "")))
-              if update_match:
+              draft_id = str(draft.get("id", "")).strip()
+              duplicate_of = duplicate_candidate_by_draft_id.get(draft_id)
+              update_match = update_candidate_by_draft_id.get(draft_id)
+              if duplicate_of:
+                  # 同一ブロック内の重複候補も監査キューに残し、代表候補との内容統合を手動判断する。
+                  queue_item["reconciliationAction"] = "duplicate_candidate"
+                  queue_item["duplicateOfDraftId"] = duplicate_of
+              elif update_match:
                   queue_item["id"] = update_match["targetRecordId"]
                   queue_item["reconciliationAction"] = "update"
                   queue_item["targetRecordId"] = update_match["targetRecordId"]
