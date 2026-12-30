@@ -184,6 +184,11 @@ jobs:
               "eventProviders": ["Disk"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
           }
+          event_157_dedicated_source = {
+              "type": "eventid", "code": "Event ID 157 / Disk",
+              "eventProviders": ["Disk"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157"
+          }
           event_6008_official = {
               "type": "eventid", "code": "Event ID 6008 / EventLog",
               "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
@@ -226,9 +231,12 @@ jobs:
           assert namespace["event_log"](event_4770_official) == "security"
           # Event XMLのLevel=0はEvent Viewerの表示レベルへ単純変換せず、空欄を維持する。
           assert namespace["event_levels"](event_4770_official) == ""
-          # Event ID 157の専用Microsoft資料は、正式レコードに登録されたsourceUrlではないため補完しない。
+          # 既存ドラフトの一般ストレージURLだけでは補完しない。
           assert namespace["event_log"](event_157_unlinked_source) == ""
           assert namespace["event_levels"](event_157_unlinked_source) == ""
+          # 専用Microsoft公式記事を直接出典とする場合だけSystem/Warningを補完する。
+          assert namespace["event_log"](event_157_dedicated_source) == "system"
+          assert namespace["event_levels"](event_157_dedicated_source) == "warning"
           assert namespace["event_log"](event_42_untrusted) == ""
           assert namespace["event_levels"](event_42_untrusted) == ""
           assert namespace["event_log"](event_42_wrong_url) == ""
