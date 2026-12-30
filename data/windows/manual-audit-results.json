@@ -8256,6 +8256,216 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x12a--mui-no-valid-system-language",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x12A: MUI_NO_VALID_SYSTEM_LANGUAGE"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000012C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でexFAT内部会計がサポート不能な状態となり、継続するとデータ損失リスクが大きいためファイルシステムが最終手段として発生させることを確認。Parameter 1=source file ID/line、2=exception record、3=context record（FppExceptionFilterがstack上にある場合）。.cxr Parameter 3→kbを確認。ディスク上構造破損やbad sectorそのものが直接の原因とはしない公式注記も反映。",
+      "updates": {
+        "title": "EXFAT_FILE_SYSTEM（Bug Check 0x12C）",
+        "description": "Extended File Allocation Table（exFAT）ファイルシステムで問題が発生したことを示します。Microsoftは、内部会計状態がサポート不能となり、処理を継続するとデータ損失の大きなリスクがある場合に、ファイルシステムが最終手段としてこのBug Checkを発生させると説明しています。",
+        "cause": "exFAT内部の会計状態がサポート不能になった状態です。Microsoftは、ディスク上の構造破損、不良セクター、メモリ割り当て失敗そのものをこのBug Checkの直接原因とはしていません。ただし不良セクターがページフォールト等を介して別のBug Checkにつながる可能性はあります。",
+        "solution": "Parameter 1の上位16ビットからソースファイル識別子、下位16ビットから行番号を確認します。FppExceptionFilterがスタックにある場合はParameter 3を使って .cxr を実行し、kbでスタックを確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1の上位16ビットと下位16ビットからソースファイルIDと行番号を確認する",
+          "FppExceptionFilterがスタック上にある場合は .cxr <Parameter 3> を実行する",
+          "続けて kb でスタックバックトレースを表示する",
+          "exFATボリュームの利用状況と関連ドライバーを確認し、重要データのバックアップ/保全を優先する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x12c---exfat-file-system",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x12C: EXFAT_FILE_SYSTEM"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000012D",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でvolsnapが共通テーブルへ2つの異なるスレッドから同時アクセスし、テーブル破損につながる状態を確認。パラメーターなし。スナップショット処理に関係するドライバー/ソフトウェアをダンプで調べる説明に限定。",
+      "updates": {
+        "title": "VOLSNAP_OVERLAPPED_TABLE_ACCESS（Bug Check 0x12D）",
+        "description": "volsnapが共通テーブルへ2つの異なるスレッドからアクセスしようとしたことを示します。これによりテーブルが破損し、最終的にテーブル自体が壊れる可能性があります。Microsoft公式資料では、このBug Checkにパラメーターはありません。",
+        "cause": "volsnap内の共通テーブルに対する重複アクセスが発生した状態です。",
+        "solution": "メモリダンプをWinDbgで解析し、volsnapのスタックとボリュームスナップショット処理に関係するドライバー/バックアップ製品を確認します。",
+        "steps": [
+          "このBug Checkにパラメーターがないことを確認する",
+          "メモリダンプを保存しWinDbgの !analyze -v で解析する",
+          "volsnap周辺のスタックと呼び出し元を確認する",
+          "直前に実行したバックアップ、スナップショット、VSS関連処理を確認する",
+          "関連製品やドライバーの更新情報を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x12d--volsnap-overlapped-table-access",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x12D: VOLSNAP_OVERLAPPED_TABLE_ACCESS"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000012E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でIoBuildPartialMdl()へ渡した仮想アドレス範囲がSource MDL範囲外となる状態を確認。Parameter 1=SourceMdl、2=TargetMdl、3=VirtualAddress、4=Length。典型的なドライバーバグと明記。",
+      "updates": {
+        "title": "INVALID_MDL_RANGE（Bug Check 0x12E）",
+        "description": "ドライバーがIoBuildPartialMdl()を呼び出し、ソースMDLの一部をマップする際に指定した仮想アドレス範囲がSource MDLの範囲外だったことを示します。Microsoftは典型的なドライバーバグと説明しています。",
+        "cause": "IoBuildPartialMdl()へ渡したSourceMdl、VirtualAddress、Lengthの組み合わせが不正で、指定範囲がSource MDLの範囲外になった状態です。",
+        "solution": "Parameter 1～4のSourceMdl、TargetMdl、VirtualAddress、Lengthを確認し、IoBuildPartialMdl()の呼び出し元ドライバーで範囲計算とMDL長の検証を修正します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgでSourceMdlとTargetMdlの内容を確認する",
+          "VirtualAddressとLengthがSourceMdlの範囲内か確認する",
+          "IoBuildPartialMdl()を呼び出したドライバーをスタックから特定する",
+          "該当ドライバーのMDL範囲チェックを修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x12e--invalid-mdl-range",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x12E: INVALID_MDL_RANGE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000012F",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でVHDから起動しようとした際の初期化失敗を確認。Parameter 1=失敗アクション（VHD情報抽出、親デバイス待機timeout、パス割当/構築、VHD mount、sleep state無効化等1～8）、2=NTSTATUS、3・4=予約。",
+      "updates": {
+        "title": "VHD_BOOT_INITIALIZATION_FAILED（Bug Check 0x12F）",
+        "description": "VHDから起動しようとした際に初期化が失敗したことを示します。Parameter 1は失敗した処理（1～8）、Parameter 2はNTSTATUS、Parameter 3・4は予約済みです。",
+        "cause": "Parameter 1の値により、ブートデバイスからのVHD情報抽出失敗、VHD親デバイスの出現待ちタイムアウト、VHDパス文字列のメモリ割り当て/構築失敗、VHDブートデバイスのマウント失敗、スリープ状態無効化失敗、VHD情報の割り当て/構築失敗などに分類されます。",
+        "solution": "Parameter 1と2を確認し、VHD起動構成、親デバイスの認識、VHDファイルのパス、ブートデバイスのマウント状態を切り分けます。",
+        "steps": [
+          "Parameter 1の失敗アクションとParameter 2のNTSTATUSを記録する",
+          "Parameter 1の値をMicrosoft公式の1～8の分類表と照合する",
+          "VHDファイルのパスと親デバイスの認識状態を確認する",
+          "ブートデバイスからVHD情報を読み出せるか確認する",
+          "VHDのマウント/起動構成と仮想化・展開環境を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x12f--vhd-boot-initialization-failed",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x12F: VHD_BOOT_INITIALIZATION_FAILED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000130",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で新たに追加されたプロセッサーが現在の構成と互換性がないことを確認。パラメーターなし。ホットアド等のCPU追加/構成変更に関係する問題として扱い、個別原因は追加の環境情報で確認。",
+      "updates": {
+        "title": "DYNAMIC_ADD_PROCESSOR_MISMATCH（Bug Check 0x130）",
+        "description": "システムに追加された新しいプロセッサーが、現在の構成と互換性がないことを示します。Microsoft公式資料では、このBug Checkにパラメーターはありません。",
+        "cause": "追加されたプロセッサーと現在のシステム構成の互換性が一致していない状態です。",
+        "solution": "CPUの追加/交換や動的プロセッサー追加を行った環境では、CPU構成、ファームウェア、OSの対応条件を確認します。",
+        "steps": [
+          "Bug Check 0x130にパラメーターがないことを確認する",
+          "直前のCPU追加/交換または動的プロセッサー構成変更を確認する",
+          "CPU構成とBIOS/UEFIの対応情報を確認する",
+          "PC/サーバーメーカーのCPU互換性情報とファームウェア更新情報を確認する",
+          "変更前の対応構成に戻して再現性を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x130--dynamic-add-processor-mismatch",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x130: DYNAMIC_ADD_PROCESSOR_MISMATCH"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000131",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でextended processor state保存/復元中の無効なパラメーター組み合わせを確認。Parameter 1の0～4でfeature mask/状態未有効、IRQLがDISPATCH_LEVEL超過、保存状態のlevel不整合、thread不一致等に分類。",
+      "updates": {
+        "title": "INVALID_EXTENDED_PROCESSOR_STATE（Bug Check 0x131）",
+        "description": "拡張プロセッサー状態の保存または復元中に、無効なパラメーターの組み合わせが検出されたことを示します。Parameter 1が失敗した検証の種類を示し、feature mask、拡張状態の有効性、IRQL、保存済み状態のlevel/thread整合性などを分類します。",
+        "cause": "Parameter 1の値に応じて、無効なfeature maskまたは拡張状態未有効、DISPATCH_LEVELを超えるIRQLでの保存/復元、保存状態のlevel不整合、保存したthreadと現在threadの不一致などが原因となります。",
+        "solution": "Parameter 1～4を公式分類表と照合し、拡張プロセッサー状態を保存/復元するカーネルドライバーの呼び出し条件、IRQL、thread/level管理を確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を0～4の公式検証分類と照合する",
+          "IRQL関連の分類ではParameter 2のIRQLを確認する",
+          "feature maskと拡張プロセッサー状態の有効性を確認する",
+          "保存/復元処理を行うカーネルドライバーをスタックから特定する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x131--invalid-extended-processor-state",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x131: INVALID_EXTENDED_PROCESSOR_STATE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000132",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で無効なresource owner pointerが渡された状態を確認。Parameter 1=Resource、2=Resource->OwnerTable、3=CurrentThread、4=OwnerPointer。",
+      "updates": {
+        "title": "RESOURCE_OWNER_POINTER_INVALID（Bug Check 0x132）",
+        "description": "無効なresource owner pointerが渡されたことを示します。Parameter 1はResource、2はResource->OwnerTable、3はCurrentThread、4はOwnerPointerです。",
+        "cause": "リソース所有者を示すポインターが無効な状態です。ResourceとOwnerTable、CurrentThread、OwnerPointerの整合性に問題がある可能性があります。",
+        "solution": "WinDbgでParameter 1～4の各構造体/ポインターを確認し、リソースの取得・解放と所有者テーブル更新を行ったドライバーを特定します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgでResourceとResource->OwnerTableを確認する",
+          "CurrentThreadとOwnerPointerの整合性を調べる",
+          "スタックからリソース取得/解放処理を行ったドライバーを特定する",
+          "対象ドライバーのresource owner管理処理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x132--resource-owner-pointer-invalid",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x132: RESOURCE_OWNER_POINTER_INVALID"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000133",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でDPC watchdogが単一の長時間DPC/ISR、またはDISPATCH_LEVEL以上での累積長時間処理を検出することを確認。Parameter 1=0単一DPC/ISR timeout、1累積IRQL時間。parameter2～4はsubtype別。!analyze、k stack、event tracing、driver faultの記載を反映。",
+      "updates": {
+        "title": "DPC_WATCHDOG_VIOLATION（Bug Check 0x133）",
+        "description": "DPC Watchdogが、単一の長時間Deferred Procedure Call（DPC）を検出したか、システムがDISPATCH_LEVEL以上のIRQLで長時間動作したことを示します。Parameter 1=0は単一DPC/ISRのタイムアウト、1はIRQL DISPATCH_LEVEL以上での累積時間超過です。",
+        "cause": "特定条件下で割り当てられた時間内に処理を完了できないドライバーコードが一般的な原因です。Parameter 1=0では単一DPC/ISRが時間枠を超過し、1ではDISPATCH_LEVEL以上での処理時間が累積して長時間化した状態です。",
+        "solution": "WinDbgの !analyze -v とスタックバックトレースで原因ドライバーを調べます。Parameter 1=0ではk系コマンドで実行中コードを確認し、1ではETW等で長時間処理するドライバーを追跡します。",
+        "steps": [
+          "Parameter 1～4を記録しParameter 1が0か1か確認する",
+          "WinDbgの !analyze -v を実行する",
+          "Parameter 1=0ではk系コマンドでDPC/ISRのスタックを調べる",
+          "Parameter 1=1ではETW等で累積時間を消費するドライバーを追跡する",
+          "Systemログと最近更新したドライバーを確認し、該当ドライバーを更新/切り戻す"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x133: DPC_WATCHDOG_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000134",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でDrive Extenderコンポーネントがシステム継続を妨げる重大な内部エラーを経験したことを確認。パラメーターなし。原因詳細/対処の個別説明は記事にないため、一般的な原因を推測せずダンプとDrive Extender関連コンポーネントの確認に限定。",
+      "updates": {
+        "title": "DRIVE_EXTENDER（Bug Check 0x134）",
+        "description": "Drive Extenderコンポーネントで、システムの継続動作を妨げる重大な内部エラーが発生したことを示します。Microsoft公式資料では、このBug Checkにパラメーターはありません。",
+        "cause": "Microsoft公式個別記事では重大な内部エラーと説明されていますが、具体的な内部原因の分類は記載されていません。",
+        "solution": "メモリダンプと関連ログを保存し、Drive Extenderを構成するソフトウェア/ドライバーの状態と更新履歴を確認します。",
+        "steps": [
+          "Bug Check 0x134にパラメーターがないことを確認する",
+          "メモリダンプを保存してWinDbgの !analyze -v で初期解析する",
+          "Drive Extender関連コンポーネントと直前の更新履歴を確認する",
+          "関連製品の公式サポート情報と修正版を確認する",
+          "具体的原因が確認できない場合は未解決事項として再調査に残す"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x134--drive-extender",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x134: DRIVE_EXTENDER"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000135",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でregistry filtering driverのnotification routine内の未処理例外を確認。Parameter 1=exception code、2=context record address、3=driver callback routine address、4=reserved。!analyzeとParameter 3で原因ドライバーを特定する公式手順を反映。",
+      "updates": {
+        "title": "REGISTRY_FILTER_DRIVER_EXCEPTION（Bug Check 0x135）",
+        "description": "レジストリフィルタードライバーのnotification routine内で未処理例外が発生したことを示します。Parameter 1は例外コード、2は例外のcontext recordアドレス、3はドライバーのcallback routineアドレス、4は予約済みです。",
+        "cause": "レジストリフィルタードライバーが通知ルーチン内で発生した例外を処理しなかった状態です。",
+        "solution": "WinDbgの !analyze で初期解析し、Parameter 3のcallback routineアドレスから問題のドライバーを特定します。Parameter 2のcontext recordを使って例外発生時の状態を確認します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "WinDbgの !analyze -v で初期解析する",
+          "Parameter 3のcallback routineアドレスからドライバーを特定する",
+          "Parameter 2のcontext recordを確認して例外発生時の状態を調べる",
+          "該当レジストリフィルタードライバーの修正版をベンダーに確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x135--registry-filter-driver-exception",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x135: REGISTRY_FILTER_DRIVER_EXCEPTION"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
