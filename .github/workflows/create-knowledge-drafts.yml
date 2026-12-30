@@ -4838,18 +4838,36 @@ jobs:
               ]
               return "|".join(sorted(set(tokens)))
 
+          def event_levels(item):
+              value = item.get("eventLevels") or item.get("eventLevel") or item.get("level")
+              values = value if isinstance(value, list) else ([value] if value else [])
+              return "|".join(sorted({norm(x) for x in values if norm(x)}))
+
+          def event_log(item):
+              value = item.get("eventLog") or item.get("eventLogs") or item.get("logName") or item.get("eventChannel") or item.get("channel")
+              values = value if isinstance(value, list) else ([value] if value else [])
+              return "|".join(sorted({norm(x) for x in values if norm(x)}))
+
           def identity(item):
+              kind = norm(item.get("type"))
+              code = normalized_code(item.get("code"))
+              if not kind or not code:
+                  return ""
               parts = [
-                  norm(item.get("type")), normalized_code(item.get("code")),
-                  norm(item.get("windows")), norm(item.get("server")),
+                  kind, code, norm(item.get("windows")), norm(item.get("server")),
                   norm(item.get("manufacturer"))
               ]
-              if norm(item.get("type")) == "eventid":
-                  parts.append(event_provider(item))
+              if kind == "eventid":
+                  provider = event_provider(item)
+                  levels = event_levels(item)
+                  log_name = event_log(item)
+                  if not provider or not levels or not log_name:
+                      return ""
+                  parts.extend([provider, levels, log_name])
               return "|".join(parts)
 
-          # OS適用範囲の変更も同じ障害レコードの更新候補として検出できるよう、
-          # 論理識別キーではOS範囲を除外する。コード集合が空欄の場合は照合しない。
+          # コードがないレコードは自動照合・自動登録せず、手動確認へ送る。
+          # Event IDは番号・Provider・重要度・ログ名がすべて揃った場合のみ同一性を判定する。
           def logical_identity(item):
               kind = norm(item.get("type"))
               code = normalized_code(item.get("code"))
@@ -4857,7 +4875,12 @@ jobs:
                   return ""
               parts = [kind, code, norm(item.get("manufacturer"))]
               if kind == "eventid":
-                  parts.append(event_provider(item))
+                  provider = event_provider(item)
+                  levels = event_levels(item)
+                  log_name = event_log(item)
+                  if not provider or not levels or not log_name:
+                      return ""
+                  parts.extend([provider, levels, log_name])
               return "|".join(parts)
 
           # 同じコード集合の並び替えは同一、部分集合・上位集合は別候補として扱う。
@@ -5287,7 +5310,14 @@ jobs:
               key = identity(item)
               title_key = norm(item.get("title"))
               logical_key = logical_identity(item)
-              matched_records = existing_by_identity.get(logical_key, []) if logical_key else []
+              if not logical_key:
+                  audit_counts["要確認"] += 1
+                  audit_reasons["コードまたはEvent IDのProvider・重要度・ログ名が不足し、自動照合できない"] = (
+                      audit_reasons.get("コードまたはEvent IDのProvider・重要度・ログ名が不足し、自動照合できない", 0) + 1
+                  )
+                  audit_status_by_id[str(item.get("id", ""))] = "要確認"
+                  continue
+              matched_records = existing_by_identity.get(logical_key, [])
               item_id = str(item.get("id", "")).strip()
               # 同じIDの正式レコードがある場合は、論理識別キーも一致することを確認してから
               # 更新先として扱う。IDだけが一致してコードやProviderが異なる場合は誤更新せず保留する。
