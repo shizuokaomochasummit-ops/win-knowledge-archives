@@ -45,6 +45,62 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test Microsoft issue section boundaries (h1-h6 and paragraph titles)
+        run: |
+          python - <<'PY'
+          import re
+          import textwrap
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          match = re.search(
+              r"(?ms)^ {10}def is_issue_title\\(section\\):\\n.*?(?=^ {10}def split_manufacturer_issues)",
+              workflow
+          )
+          if not match:
+              raise SystemExit("Microsoft issue-splitting functions were not found")
+
+          never = re.compile(r"(?!)")
+          namespace = {
+              "re": re,
+              "excluded_title": never,
+              "navigation_title": never,
+              "excluded_sentence": never,
+              "generic_manufacturer_title": never,
+              "has_issue_signal": lambda value: value.startswith("ISSUE:"),
+              "has_specific_manufacturer_issue": lambda value: False,
+              "hex_code_pattern": re.compile(r"(?!)"),
+              "event_id_pattern": re.compile(r"(?!)"),
+              "stop_name_pattern": re.compile(r"(?!)"),
+          }
+          exec(textwrap.dedent(match.group(0)), namespace)
+          split = namespace["split_microsoft_issues"]
+
+          sections = [
+              {"type": "h5", "text": "ISSUE: Bluetooth hands-free failure"},
+              {"type": "p", "text": "Bluetooth-specific symptom and resolution."},
+              {"type": "h6", "text": "ISSUE: USB Audio device failure"},
+              {"type": "p", "text": "USB-specific symptom and resolution."},
+          ]
+          groups = split(sections)
+          assert len(groups) == 2, f"expected 2 groups, got {len(groups)}"
+          assert groups[0]["title"].endswith("Bluetooth hands-free failure")
+          assert groups[1]["title"].endswith("USB Audio device failure")
+          assert "USB-specific" not in " ".join(x["text"] for x in groups[0]["sections"])
+          assert "Bluetooth-specific" not in " ".join(x["text"] for x in groups[1]["sections"])
+
+          paragraph_sections = [
+              {"type": "p", "text": "ISSUE: First paragraph-style issue title"},
+              {"type": "p", "text": "First issue details."},
+              {"type": "p", "text": "ISSUE: Second paragraph-style issue title"},
+              {"type": "p", "text": "Second issue details."},
+          ]
+          paragraph_groups = split(paragraph_sections)
+          assert len(paragraph_groups) == 2, f"expected 2 paragraph groups, got {len(paragraph_groups)}"
+          assert "Second issue details." not in " ".join(x["text"] for x in paragraph_groups[0]["sections"])
+          print("Microsoft issue boundary regression tests passed (h5, h6, paragraph titles).")
+          PY
+
       - name: Test draft reconciliation code normalization
         run: |
           python - <<'PY'
