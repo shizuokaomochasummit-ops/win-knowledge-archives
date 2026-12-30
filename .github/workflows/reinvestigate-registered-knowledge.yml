@@ -615,6 +615,12 @@ jobs:
                   print(f"一巡完了。次のサイクル {cycle} を開始します。")
 
               def needs_priority_review(record):
+                  # ChatGPTの手動監査が完了した項目（合格・要修正・保留）は、
+                  # reviewStatus/verificationStatusだけを理由に毎回優先枠へ戻さない。
+                  # 未解決公式URL問題は別管理のrecovery_batchで引き続き優先する。
+                  manual_status = str(record.get("manualAuditStatus", ""))
+                  if manual_status.startswith("手動監査済み"):
+                      return False
                   return (
                       record.get("reviewStatus") in ("未確認", "要監査", "要確認", "保留")
                       or record.get("verificationStatus") in (
