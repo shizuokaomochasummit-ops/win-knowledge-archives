@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:00:35.536Z",
+  "updatedAt": "2026-12-30T02:58:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2887,53 +2887,19 @@
       "id": "DRAFT-MS-STOP-0000001A",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x1A個別記事を確認。MEMORY_MANAGEMENTは重大なメモリ管理エラーで、Parameter 1が違反種別を示し、P2～P4はサブコードにより異なる。0x31のイメージ再配置テーブル破損、0x3FのページインCRCエラー、0x403のPTE/PFN不整合、0x411のPTE破損、0x1010の未ロックページ領域のunlockなどを確認。正式SC-0003へ統合するため重複候補は保留。"
+      "note": "0x0000001A MEMORY_MANAGEMENTは正式データSC-0003が既に存在し、Microsoft Learn個別記事のパラメーター別原因・対処もSC-0003に反映済み。今回SC-0003を再監査合格としたため、キュー候補は重複として保留し、別レコード登録しない。"
     },
     {
       "id": "SC-0003",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x1A個別記事を確認。MEMORY_MANAGEMENTは重大なメモリ管理エラーで、Parameter 1が違反種別を識別し、P2～P4の意味はサブコードで異なる。代表例は0x31=イメージ再配置修正テーブル/コードストリーム破損、0x3F=ページインCRCエラー、0x403=PTE/PFN不整合、0x411=PTE破損、0x1010=未ロックのページ可能領域をunlock、0x1233=ロックされていない物理ページのマッピング。0x1AだけでRAM故障と断定せず、該当P1のみを公式表で解釈する。",
-      "updates": {
-        "title": "MEMORY_MANAGEMENT（Bug Check 0x0000001A）",
-        "description": "重大なメモリ管理エラーを示すBug Check。Parameter 1が違反の種類を識別し、Parameter 2～4の意味はParameter 1のサブコードによって異なる。代表例として0x31=イメージ再配置修正テーブル/コードストリーム破損、0x3F=ページインCRCエラー、0x403=ページテーブルとPFNの不整合、0x411=PTE破損、0x1010=ロックされていないページ可能領域のunlock、0x1233=ロックされていない物理ページのマッピングがある。",
-        "cause": "サブコードにより異なる。メモリ管理構造の破損、ページイン時のCRC不一致、ページテーブルとPFNの不整合、PTE破損、ロック状態の不正な操作、無効なMDL/物理ページのマッピングなど。Microsoft資料は一部のサブコードでハードウェア障害の可能性を示すが、0x1AだけでRAM故障と断定できない。",
-        "solution": "WinDbgの!analyze -vでParameter 1を確認し、Microsoft公式資料の該当サブコードに従ってParameter 2～4を解釈する。RAM診断、ドライバー/DMA/MDL処理、ページファイル/ストレージなどを該当サブコードに応じて切り分ける。",
-        "steps": [
-          "停止パラメーター1～4を記録する。",
-          "Parameter 1をMicrosoft公式Bug Check 0x1Aサブコード表と照合する。",
-          "P1=0x3FならP2のページファイルオフセット、P3のページCRC、P4の期待CRCを確認する。",
-          "P1=0x403ならPTE/PFNの同期状態を確認し、P3/P4の差を調べる。",
-          "P1=0x411等のPTE破損系では公式表に従ってPTEアドレスや内容を調べる。",
-          "Windowsメモリ診断、メーカー診断、関連ドライバー/DMA/ストレージを必要に応じて確認する。",
-          "該当するP1の意味を確認する前にRAM故障と断定しない。"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
-        "sourceTitle": "Bug Check 0x1A: MEMORY_MANAGEMENT",
-        "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式"
-      }
+      "note": "Microsoft Learn公式Bug Check 0x1A個別記事を再確認。既存SC-0003はP1=0x31/0x3F/0x403/0x404等のサブタイプとP2～P4の解釈、RAM/ストレージ/ドライバーの可能性、WinDbg !analyze、メモリ診断、XMP/オーバークロック標準化等を既に整理している。0x1A単独でRAM故障と断定せず、P1の値に対応する原因のみ採用する注意も適切。既存内容を維持し監査合格。"
     },
     {
       "id": "DRAFT-MS-STOP-0000001B",
-      "decision": "pass",
+      "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x1B個別記事を確認。PFN_SHARE_COUNT（0x0000001B）はWindowsオペレーティングシステムでは現在使用されていない廃止済みBug Check。現行Windowsの発生原因・対処コードとして扱わず、旧コード名と廃止状態を明示して登録する。",
-      "updates": {
-        "title": "PFN_SHARE_COUNT（Bug Check 0x0000001B・廃止）",
-        "description": "PFN_SHARE_COUNTはBug Check 0x0000001B。Microsoft公式個別記事によると、このBug Checkコードは現在のWindowsオペレーティングシステムでは使用されていない。旧コードの索引用情報として扱い、現行Windowsの一般的な障害として案内しない。",
-        "cause": "現行WindowsではこのBug Checkコードは使用されていないため、現行環境向けの発生原因は該当しない。旧Windowsの発生条件を推測で補わない。",
-        "solution": "現行Windowsのトラブルシューティング対象としては扱わない。古いログや資料で0x0000001Bを見つけた場合は、Microsoft公式資料で廃止済みコードであることを確認する。",
-        "steps": [
-          "表示されたコードが0x0000001Bであることを確認する。",
-          "Microsoft公式個別記事でPFN_SHARE_COUNTが現行Windowsでは使用されていないことを確認する。",
-          "現行Windowsの障害原因と誤認せず、旧OSや過去のログの記録として扱う。"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1b--pfn-share-count",
-        "sourceTitle": "Bug Check 0x1B: PFN_SHARE_COUNT",
-        "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式"
-      }
+      "note": "Microsoft Learn公式Bug Check 0x1B個別記事を確認。PFN_SHARE_COUNTは0x0000001Bだが、MicrosoftはこのBug CheckコードがWindows OSでの使用を廃止されたと明記している。現行Windows向けの新規障害レコードとして登録せず、旧コード/廃止コードとして保留。"
     },
     {
       "id": "DRAFT-MS-STOP-0000001C",
@@ -2958,6 +2924,95 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "Microsoft公式Bug Check Code Referenceで0x0000001D=NO_SPIN_LOCK_AVAILABLEのコード名・番号のみ確認。個別の原因・パラメーター・対処は確認できないため、推測で補わず索引レコードとして保持し、個別情報は保留。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000001E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x1E個別記事を確認。KMODE_EXCEPTION_NOT_HANDLEDはカーネルモードプログラムがハンドラーに捕捉されない例外を生成した状態。Parameter 1は例外コード、2は例外アドレス、3/4は例外情報。代表例はSTATUS_DATATYPE_MISALIGNMENT、STATUS_BREAKPOINT、STATUS_ACCESS_VIOLATION。原因はドライバー/システムサービス障害、BIOS非互換、メモリ/IRQ競合等。WinDbgの!analyze、.trap、.exr、.cxr、kbの解析手順を確認し監査合格。",
+      "updates": {
+        "title": "KMODE_EXCEPTION_NOT_HANDLED（Bug Check 0x0000001E）",
+        "description": "カーネルモードプログラムがエラーハンドラーに捕捉されない例外を生成したことを示すBug Check。Parameter 1は未処理例外コード、2は例外発生アドレス、3/4は例外レコードの情報パラメーター。代表例は0x80000002 STATUS_DATATYPE_MISALIGNMENT、0x80000003 STATUS_BREAKPOINT、0xC0000005 STATUS_ACCESS_VIOLATION。Microsoft記事はプログラマー向け。",
+        "cause": "例外コードによって異なる。ドライバーまたはシステムサービスの障害、BIOS非互換、メモリ競合、IRQ競合、新規ハードウェアの非互換等が原因候補。STATUS_BREAKPOINTはカーネルデバッガー未接続時にブレークポイント/ASSERTが発生した場合、STATUS_ACCESS_VIOLATIONはメモリアクセス違反を示す。",
+        "solution": "WinDbgで!analyze -vを実行し、Parameter 1の例外コードとParameter 2の例外アドレスを調べる。ドライバー名が表示される場合は無効化/削除またはメーカー公式更新版へ変更する。Systemログ、最近追加したハードウェアの互換性、BIOS/メモリ診断も確認する。必要に応じて.trap、.exr、.cxr、kbで例外・コンテキスト・スタックを解析する。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 1をNTSTATUS一覧と照合する。",
+          "WinDbgで!analyze -vを実行し、Parameter 2の例外アドレスを確認する。",
+          "必要に応じて.trap、.exr、.cxr、kbでトラップ/例外/コンテキスト/スタックを調べる。",
+          "原因ドライバーが表示された場合は無効化またはメーカー公式更新版へ変更する。",
+          "Systemログ、BIOS互換性、メモリ診断、新規ハードウェアの互換性を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1e--kmode-exception-not-handled",
+        "sourceTitle": "バグ チェック 0x1E: KMODE_EXCEPTION_NOT_HANDLED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000022",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x22個別記事を確認。FILE_SYSTEMは0x00000022で、発生頻度が低いとされる。個別記事は根本原因の詳細を示さず、WinDbgの!analyzeで追加情報を取得する案内のみ。原因を推測せずコード名・番号と調査方法を確定して監査合格。",
+      "updates": {
+        "title": "FILE_SYSTEM（Bug Check 0x00000022）",
+        "description": "FILE_SYSTEMはBug Check 0x00000022。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーターは説明されていない。記事はプログラマー向けで、WinDbgの!analyzeによる根本原因調査を案内する。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。コード名だけで特定のファイルシステム障害やディスク故障と断定せず、ダンプ解析で確認する。",
+        "solution": "メモリダンプをWinDbgで開き、!analyze -vで根本原因と障害モジュールを調べる。イベントログのファイルシステム/ストレージ関連エラーと照合する。",
+        "steps": [
+          "停止コード0x22と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと障害モジュールを確認し、Systemログのファイルシステム/ストレージエラーと照合する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x22--file-system",
+        "sourceTitle": "バグ チェック 0x22: FILE_SYSTEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000023",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x23個別記事を確認。FAT_FILE_SYSTEMはFATファイルシステムの問題。原因候補はファイルシステム/ディスク破損、不良セクター、破損したSCSI/IDEドライバー、非ページプールメモリ枯渇。イベントログSCSI/FASTFAT/Autochk、ハードウェア診断、chkdsk /f /r、プール枯渇時の物理メモリ追加を確認し監査合格。",
+      "updates": {
+        "title": "FAT_FILE_SYSTEM（Bug Check 0x00000023）",
+        "description": "FATファイルシステムで問題が発生したことを示すBug Check。Parameter 1はソースファイル/行番号、2はFatExceptionFilterがスタックにある場合の例外レコード、3はコンテキストレコード、4は予約。",
+        "cause": "FATファイルシステムまたはディスクの破損、不良ブロック/セクター、破損したSCSI/IDEドライバー、非ページプールメモリの枯渇が原因候補。",
+        "solution": "イベントビューアーでSCSI/FASTFAT（Systemログ）またはAutochk（Applicationログ）のエラーを確認する。ウイルススキャナー、バックアップ、デフラグ等の継続監視ソフトを一時的に切り分け、メーカーのハードウェア診断を実行する。バックアップ後にchkdsk /f /rを実行する。非ページプール枯渇が原因の場合は物理メモリ増設が候補となる。",
+        "steps": [
+          "停止コード0x23とパラメーター1～4を記録する。",
+          "イベントビューアーでSCSI/FASTFAT/Autochkの関連エラーを確認する。",
+          "重要データをバックアップし、メーカーのストレージ診断を実行する。",
+          "必要に応じてchkdsk /f /rを実行する。",
+          "非ページプール枯渇が疑われる場合はメモリ使用量とカーネルプールを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x23--fat-file-system",
+        "sourceTitle": "バグ チェック 0x23: FAT_FILE_SYSTEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000025",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x25個別記事を確認。NPFS_FILE_SYSTEMはNPFSファイルシステムの問題。Parameter 1はソースファイル/行番号、2～4は予約。原因候補は非ページプールメモリ枯渇で、プールが完全に使い尽くされた場合や、インデックス処理中に他のカーネルドライバーが必要なプールを確保できない場合がある。公式対処は物理メモリ追加。監査合格。",
+      "updates": {
+        "title": "NPFS_FILE_SYSTEM（Bug Check 0x00000025）",
+        "description": "NPFSファイルシステムで問題が発生したことを示すBug Check。Parameter 1はソースファイル/行番号、2～4は予約。",
+        "cause": "非ページプールメモリの枯渇が原因候補。プールが完全に使い尽くされた場合や、インデックス作成中に別のカーネルモードドライバーが必要とする非ページプールが不足した場合に発生する可能性がある。",
+        "solution": "非ページプールの使用量とカーネルメモリ使用状況を確認する。Microsoft公式記事は非ページプール枯渇への対処として物理メモリ追加を挙げている。ダンプで原因ドライバーを調査する。",
+        "steps": [
+          "停止コード0x25とParameter 1を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "非ページプール使用量とメモリ不足の兆候を確認する。",
+          "メモリを大量に使用するカーネルドライバー/処理を調査し、必要に応じて物理メモリを増設する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x25--npfs-file-system",
+        "sourceTitle": "バグ チェック 0x25: NPFS_FILE_SYSTEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
