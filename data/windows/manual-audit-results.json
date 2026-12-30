@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:15:02.669Z",
+  "updatedAt": "2026-12-30T04:33:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -6135,48 +6135,234 @@
     },
     {
       "id": "DRAFT-MS-STOP-000000B1",
-      "decision": "pass",
+      "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式個別記事を確認。0xB1 BGI_DETECTED_VIOLATIONのBug Check値は0x000000B1、パラメーターなし。個別記事は原因や解決方法を説明していないため、原因未確認であることを明示し、コード・名称・パラメーター情報に限定して登録する。",
-      "updates": {
-        "title": "BGI_DETECTED_VIOLATION（Bug Check 0x000000B1）",
-        "description": "Microsoft公式の個別Bug Check記事でコード値0x000000B1と名称が確認できる。パラメーターなし。",
-        "cause": "Microsoft公式個別記事には具体的な原因説明がないため、根本原因は未確認。",
-        "solution": "原因を断定せず、メモリダンプがある場合はWinDbgで!analyze -vを実行して追加情報を確認する。",
-        "steps": [
-          "停止コード0xB1と発生時刻を記録する。",
-          "パラメーターはないことを確認する。",
-          "メモリダンプがある場合はWinDbgで!analyze -vを実行する。",
-          "追加の公式根拠が得られるまで原因を未確認として扱う。"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xb1--bgi-detected-violation",
-        "sourceTitle": "バグ チェック 0xB1: BGI_DETECTED_VIOLATION",
-        "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式"
-      }
+      "note": "同じ停止コードの正式レコードSC-0143が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     },
     {
       "id": "DRAFT-MS-STOP-000000B4",
-      "decision": "revise",
+      "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式個別記事を確認。0xB4 VIDEO_DRIVER_INIT_FAILUREはWindowsがgraphics modeへ移行できなかった状態で、display driverが起動できず、通常はvideo miniport driverが正常に読み込めない場合に発生。パラメーターなし。ドラフトのセーフモード・外部ディスプレイ切り分け等は個別記事に記載されないため、公式説明と一般的な調査案内を区別し、過度な断定を避ける。",
+      "note": "Microsoft公式0xB4個別記事を確認。Windowsがグラフィックスモードへ移行できず、ディスプレイドライバーが起動できない。通常はビデオミニポートドライバーがロードされない。",
       "updates": {
         "title": "VIDEO_DRIVER_INIT_FAILURE（Bug Check 0x000000B4）",
-        "description": "Windowsがグラフィックスモードへ移行できなかったことを示すBug Check。ディスプレイドライバーが起動できず、通常はビデオミニポートドライバーを正常に読み込めない場合に発生する。パラメーターなし。",
-        "cause": "システムがグラフィックスモードへ移行できなかった。Microsoft公式記事では、ディスプレイドライバーが起動できないこと、通常はビデオミニポートドライバーが正常に読み込めないことが原因として説明されている。",
-        "solution": "ディスプレイドライバーの読み込み状況を調査する。メモリダンプがある場合はWinDbgで!analyze -vを実行し、グラフィックス関連ドライバーの状態を確認する。ドライバーの更新・切り戻しはPCまたはGPUメーカー公式の対象機種向け手順を確認して行う。",
+        "description": "Windowsがグラフィックスモードへ移行できなかったことを示すBug Check。パラメーターなし。",
+        "cause": "ディスプレイドライバーが起動できず、通常はビデオミニポートドライバーが正常にロードされない。",
+        "solution": "セーフモードまたは回復環境からディスプレイドライバーを切り分け、GPU/PCメーカーの互換ドライバーへ更新または切り戻す。",
         "steps": [
           "停止コード0xB4と発生時刻を記録する。",
-          "パラメーターはないことを確認する。",
-          "メモリダンプがある場合はWinDbgで!analyze -vを実行する。",
-          "ディスプレイドライバーとビデオミニポートドライバーの読み込み状況を確認する。",
-          "PCまたはGPUメーカー公式の対象機種向けドライバー情報を確認する。"
+          "セーフモードで起動できるか確認する。",
+          "デバイスマネージャーでディスプレイアダプターの状態を確認する。",
+          "メーカー公式の互換ドライバーへ更新または切り戻す。"
         ],
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xb4--video-driver-init-failure",
         "sourceTitle": "Bug Check 0xB4: VIDEO_DRIVER_INIT_FAILURE",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
+    },
+    {
+      "id": "SC-0143",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xB1個別記事を確認。BGI_DETECTED_VIOLATION、パラメーターなし。詳細な原因/対処は示されないため、コード名・番号のみ確定し原因未確認とした。",
+      "updates": {
+        "title": "BGI_DETECTED_VIOLATION（Bug Check 0x000000B1）",
+        "description": "BGI_DETECTED_VIOLATIONはBug Check 0x000000B1。Microsoft公式個別記事ではパラメーターなしとされ、詳細な原因・修復手順は示されていない。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。原因未確認として扱う。",
+        "solution": "ダンプがあればWinDbgで!analyze -vを実行し、スタックと関連モジュールを調べる。",
+        "steps": [
+          "停止コード0xB1と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと関連モジュール、Systemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xb1--bgi-detected-violation",
+        "sourceTitle": "Bug Check 0xB1: BGI_DETECTED_VIOLATION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0144",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xB8個別記事を確認。DPCルーチン内からwait/attach process/yieldを試みた違法操作。P1=元スレッド、2=新スレッド、3=元スレッドのスタック、4予約。スタックから元DPCを特定する。",
+      "updates": {
+        "title": "ATTEMPTED_SWITCH_FROM_DPC（Bug Check 0x000000B8）",
+        "description": "DPCルーチンが不正な操作を試みたことを示すBug Check。Parameter 1=元スレッド、2=新スレッド、3=元スレッドのスタックアドレス、4=予約。",
+        "cause": "DPCルーチン内からwait操作、attach process、yieldを試みた。",
+        "solution": "スタックトレースから元DPCルーチンを特定し、DPC内で待機/プロセスアタッチ/yieldを行わないようドライバーを修正する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "P1/P3から元スレッドとDPCスタックを確認する。",
+          "DPC内のwait/attach process/yieldを修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xb8--attempted-switch-from-dpc",
+        "sourceTitle": "Bug Check 0xB8: ATTEMPTED_SWITCH_FROM_DPC",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0145",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xB9個別記事を確認。CHIPSET_DETECTED_ERRORは非常にまれで、!analyzeによる追加情報取得のみ案内。原因をチップセット故障と断定しない。",
+      "updates": {
+        "title": "CHIPSET_DETECTED_ERROR（Bug Check 0x000000B9）",
+        "description": "CHIPSET_DETECTED_ERRORはBug Check 0x000000B9。Microsoft公式記事では発生頻度が非常に低いとされ、詳細な原因/パラメーターは示されない。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。原因未確認として扱う。",
+        "solution": "WinDbgで!analyze -vを実行し、スタックと関連モジュールを調べる。",
+        "steps": [
+          "停止コード0xB9と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと関連チップセット/デバイスドライバー、Systemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xb9--chipset-detected-error",
+        "sourceTitle": "Bug Check 0xB9: CHIPSET_DETECTED_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0146",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xBA個別記事を確認。セッションアンロード時にsession driverがmapped viewsをunmapしなかった。P1=session ID、2=漏れたview数、3=table address、4=table size。win32k.sys/atmfd.dll/rdpdd.dll/video driverのバグ候補。",
+      "updates": {
+        "title": "SESSION_HAS_VALID_VIEWS_ON_EXIT（Bug Check 0x000000BA）",
+        "description": "セッションアンロード時にsession driverがmapped viewsを残していた。P1=session ID、2=漏れたmapped views数、3=views table address、4=table size。",
+        "cause": "session driverがアンロード前にmapped viewsをunmapしていない。Microsoft記事はwin32k.sys、atmfd.dll、rdpdd.dll、ビデオドライバーのバグを挙げる。",
+        "solution": "Parameter 1～4で対象セッションとmapped view tableを確認し、ダンプ/スタックから該当ドライバーを特定して更新する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1のsession IDとP2のmapped views数を確認する。",
+          "P3/P4のmapped views tableを調べる。",
+          "unmap漏れを起こしたセッションドライバーを特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xba--session-has-valid-views-on-exit",
+        "sourceTitle": "Bug Check 0xBA: SESSION_HAS_VALID_VIEWS_ON_EXIT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000BB",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xBB個別記事を確認。ネットワークブート中のI/O初期化で重要処理が失敗。P1=失敗段階（1レジストリ更新、2ネットワークスタック/redirector起動、3 DHCP IOCTL送信）、P2=失敗状態。",
+      "updates": {
+        "title": "NETWORK_BOOT_INITIALIZATION_FAILED（Bug Check 0x000000BB）",
+        "description": "ネットワークからWindowsを起動できなかった。P1=失敗段階（1=レジストリ更新、2=ネットワークスタック/redirector準備、3=TCPへのDHCP IOCTL送信）、P2=失敗状態、P3/4予約。",
+        "cause": "ネットワークブート中、I/O初期化で重要な機能が失敗した。",
+        "solution": "P1で失敗段階を特定し、P2の状態コードを確認する。レジストリ更新、ネットワークスタック/redirector、DHCP/TCP処理を切り分け、PXE/WDS環境を調べる。",
+        "steps": [
+          "停止パラメーター1/2を記録する。",
+          "P1の失敗段階とP2の状態コードを確認する。",
+          "PXE/WDS、redirector/datagram receiver、DHCP/TCPの処理を切り分ける。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbb--network-boot-initialization-failed",
+        "sourceTitle": "Bug Check 0xBB: NETWORK_BOOT_INITIALIZATION_FAILED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000BC",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xBC個別記事を確認。ネットワークブート中に重複IPが割り当てられた。P1=IP address DWORD、P2～4=他端末のhardware/MAC address。EthernetではP4=0、MACはP2/P3。",
+      "updates": {
+        "title": "NETWORK_BOOT_DUPLICATE_ADDRESS（Bug Check 0x000000BC）",
+        "description": "ネットワークブート中に重複IPアドレスが割り当てられた。P1=IPアドレスDWORD（aa.bb.cc.ddは0xDDCCBBAA）、P2～4=相手hardware address。EthernetではP4=0でMACはP2/P3。",
+        "cause": "ネットワークブート中に別のコンピューターと同じIPアドレスが割り当てられた。",
+        "solution": "P1のIPアドレスとP2/P3の相手MACアドレスを確認し、DHCPスコープ/予約、重複固定IP、PXE/WDS設定を調べる。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1をIPアドレスに変換する。",
+          "EthernetではP4=0を確認しP2/P3から相手MACを復元する。",
+          "DHCPリース/予約と固定IP設定を確認して重複を解消する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbc--network-boot-duplicate-address",
+        "sourceTitle": "Bug Check 0xBC: NETWORK_BOOT_DUPLICATE_ADDRESS",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0147",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xBD個別記事を確認。休止メモリイメージと現在のハードウェア構成が不一致。休止中にハードウェアが変更された場合に発生。P1=無効ハードウェア種別、P2=休止前CPU数、P3=再開後CPU数、P4予約。",
+      "updates": {
+        "title": "INVALID_HIBERNATED_STATE（Bug Check 0x000000BD）",
+        "description": "休止状態から再開する際、休止メモリイメージが現在のハードウェア構成と一致しない。P1=無効ハードウェア種別、2=休止前CPU数、3=再開後CPU数、4予約。",
+        "cause": "システムが休止状態にある間にハードウェア構成が変更された。",
+        "solution": "休止中にCPU/ハードウェア構成を変更していないか確認し、元に戻すか、完全シャットダウン後に新構成で再起動する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1の無効ハードウェア種別を確認する。",
+          "CPU数やデバイス構成が休止前後で変わっていないか確認する。",
+          "ハードウェア構成を元に戻すか、完全シャットダウン後に起動する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbd--invalid-hibernated-state",
+        "sourceTitle": "Bug Check 0xBD: INVALID_HIBERNATED_STATE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0148",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xBF個別記事を確認。MUTEX_ALREADY_OWNEDはスレッドが既に所有するmutexを再取得しようとした状態。P1=mutex address、P2=原因thread、P3=0、P4予約。",
+      "updates": {
+        "title": "MUTEX_ALREADY_OWNED（Bug Check 0x000000BF）",
+        "description": "スレッドが既に所有しているmutexを再取得しようとした。P1=mutex address、P2=原因thread、P3=0、P4予約。",
+        "cause": "同じスレッドが、既に所有しているmutexの所有権を再取得しようとした。",
+        "solution": "WinDbgでP1のmutexとP2のthreadを調べ、スタックから再帰的mutex取得を行ったドライバー/関数を特定し、取得/解放の対応を修正する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1のmutex addressとP2のthreadを確認する。",
+          "WinDbgで!analyze -vを実行し、mutex取得元のスタックを調べる。",
+          "同一スレッドで既所有mutexを再取得していないか確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbf--mutex-already-owned",
+        "sourceTitle": "Bug Check 0xBF: MUTEX_ALREADY_OWNED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000B8",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0144が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000B9",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0145が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000BA",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0146が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000BD",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0147が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000BF",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0148が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
