@@ -523,7 +523,7 @@ jobs:
                   }
                   fixtures = {
                       "chatgpt-audit-queue.json": {"updatedAt": "", "count": 2, "knowledge": [dict(base), dict(candidate)]},
-                      "knowledge.json": {"updatedAt": "", "count": 0, "knowledge": []},
+                      "knowledge.json": {"updatedAt": "", "count": 2 if legacy_queue_only else 0, "knowledge": [dict(base), dict(candidate)] if legacy_queue_only else []},
                       "knowledge-drafts.json": {
                           "updatedAt": "", "count": 1 if legacy_queue_only else 2,
                           "knowledge": [dict(candidate)] if legacy_queue_only else [dict(base), dict(candidate)]
@@ -574,7 +574,10 @@ jobs:
                       assert qmap["DRAFT-CAND"]["mergedIntoId"] == "DRAFT-BASE"
                       assert archive["count"] == 1 and archive["records"][0]["id"] == "DRAFT-CAND"
                       main = json.loads((root / "knowledge.json").read_text(encoding="utf-8"))
-                      assert main["knowledge"] == []
+                      if legacy_queue_only:
+                          assert main["knowledge"] == [base, candidate]
+                      else:
+                          assert main["knowledge"] == []
                   else:
                       if completed.returncode == 0:
                           raise SystemExit("mergeUpdatesなしの重複合格が誤って成功しました")
