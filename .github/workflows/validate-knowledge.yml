@@ -361,7 +361,8 @@ jobs:
           duplicate_held = {**representative, "id": "WI-0003"}
           separate = {**representative, "id": "WI-0004", "title": "Different issue"}
           different_level = {**representative, "id": "WI-0005", "eventLevels": ["error"]}
-          same_level = {**representative, "id": "WI-0006", "eventLevels": ["information"]}
+          same_level = {**representative, "id": "WI-0006", "eventLevels": ["information", "error"]}
+          reordered_level = {**representative, "id": "WI-0008", "eventLevels": ["error", "information"]}
           different_provider = {**representative, "id": "WI-0007", "eventProvider": "OtherProvider"}
           preserve_ns.update({
               "previous_queue": {x["id"]: x for x in [representative, duplicate_pending, duplicate_held, separate]},
@@ -381,6 +382,7 @@ jobs:
           event_error_key = preserve_ns["source_content_key"](different_level)
           provider_key = preserve_ns["source_content_key"](different_provider)
           assert event_level_key != event_error_key, "Event Level mismatch was treated as duplicate"
+          assert preserve_ns["source_content_key"](same_level) == preserve_ns["source_content_key"](reordered_level), "Event Level list order changed duplicate identity"
           assert preserve_ns["source_content_key"](representative) != provider_key, "Event Provider mismatch was treated as duplicate"
           print("Legacy pending duplicate queue preservation and Event Level/Provider identity fixtures passed")
 
