@@ -9096,6 +9096,215 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x163--worker-thread-test-condition",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x163: WORKER_THREAD_TEST_CONDITION"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000164",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でWin32kのcritical failureを確認。Parameter 1 subtype別にregion out of surface bounds、operator new使用、critical APISET missing、GDI sprite surface delete、pointer device exclusive open、public DC private member、font function table invalid ID、SAS registration failed等を照合。",
+      "updates": {
+        "title": "WIN32K_CRITICAL_FAILURE（Bug Check 0x164）",
+        "description": "Win32kで重大なエラーが発生したことを示します。Parameter 1が失敗の種類を示し、region境界外、メモリ割り当て方法、APISET欠落、GDI sprite削除、pointer device open、public DCのprivate member参照、font function table ID不正、SAS登録失敗など複数のサブタイプがあります。",
+        "cause": "Parameter 1の値によって原因が異なります。公式資料では、regionがsurface範囲外、operator newによる割り当て、critical extension APISET欠落、GDI sprite shape削除順序、pointer device exclusive open失敗、public DCからprocess所有objectへの参照、フォント関連function tableの不正ID、SAS key登録失敗等が挙げられています。",
+        "solution": "Parameter 1をMicrosoft公式のサブタイプ表と照合し、Parameter 2～4が示すDC、SURFACE、REGION、process ID、device名、vkey等をWinDbgで調べます。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1のサブタイプを公式表と照合する",
+          "該当サブタイプに応じてDC、SURFACE、REGION、device名、vkey等を確認する",
+          "WinDbgの !analyze -v でWin32k関連スタックを調べる",
+          "表示/GDI/入力関連ドライバーやWindowsコンポーネントの更新履歴を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x164--win32k-critical-failure",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x164: WIN32K_CRITICAL_FAILURE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000016C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でrundown protection APIの一つにcallerから無効flagsが渡された状態を確認。Parameter 1=invalid flags、2=rundown ref address、3・4予約。",
+      "updates": {
+        "title": "INVALID_RUNDOWN_PROTECTION_FLAGS（Bug Check 0x16C）",
+        "description": "Rundown Protection APIのいずれかに、呼び出し元から無効なflagsが渡されたことを示します。Parameter 1は無効flags、Parameter 2はrundown referenceのアドレス、3・4は予約済みです。",
+        "cause": "カーネルドライバー等がRundown Protection APIへ許可されないflagsを指定した状態です。",
+        "solution": "Parameter 1のflags値とParameter 2のrundown referenceをWinDbgで確認し、APIを呼び出したドライバーのrundown protection処理を調べます。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "WinDbgでParameter 2のrundown referenceを確認する",
+          "Parameter 1の無効flags値を調べる",
+          "呼び出しスタックからRundown Protection APIを呼んだドライバーを特定する",
+          "対象ドライバーのflags指定と参照終了処理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x16c--invalid-rundown-protection-flags",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x16C: INVALID_RUNDOWN_PROTECTION_FLAGS"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000016D",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でslot allocator APIの一つにcallerから無効flagsが渡された状態を確認。Parameter 1=invalid flags、2～4予約。",
+      "updates": {
+        "title": "INVALID_SLOT_ALLOCATOR_FLAGS（Bug Check 0x16D）",
+        "description": "Slot Allocator APIのいずれかに、呼び出し元から無効なflagsが渡されたことを示します。Parameter 1は無効flags、Parameter 2～4は予約済みです。",
+        "cause": "カーネルコンポーネントまたはドライバーがSlot Allocator APIへ無効なフラグを指定した状態です。",
+        "solution": "Parameter 1のflags値とWinDbgの呼び出しスタックからSlot Allocator APIを呼び出したドライバーを特定し、フラグ指定を確認します。",
+        "steps": [
+          "Parameter 1を記録する",
+          "WinDbgの !analyze -v で呼び出しスタックを確認する",
+          "Slot Allocator APIを呼び出したドライバーを特定する",
+          "Parameter 1のflags値とAPIの許容条件を照合する",
+          "該当ドライバーの修正版を開発元に確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x16d--invalid-slot-allocator-flags",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x16D: INVALID_SLOT_ALLOCATOR_FLAGS"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000016E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でExReleaseResourceForThreadLiteへ無効なtarget thread pointerが渡された状態を確認。Parameter 1=resource、2=current thread、3=incorrect target thread、4=reserved。ExSetOwnerPointerExをcross-thread release意図時に呼び忘れ、またはExGetCurrentResourceThread以外の値を誤渡し。",
+      "updates": {
+        "title": "ERESOURCE_INVALID_RELEASE（Bug Check 0x16E）",
+        "description": "ExReleaseResourceForThreadLiteに無効なtarget thread pointerが渡されたことを示します。Parameter 1は解放対象resource、2はcurrent thread、3は誤って渡されたtarget thread、4は予約済みです。",
+        "cause": "スレッド間のresource releaseを意図しているのにExSetOwnerPointerExの呼び出しを省略した、またはExGetCurrentResourceThreadが返した値以外を誤って渡した場合に発生します。",
+        "solution": "Parameter 1～3とExReleaseResourceForThreadLiteの呼び出し元をWinDbgで確認し、resource owner pointerの設定とtarget threadの指定を修正します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "WinDbgでresource、current thread、target thread pointerを確認する",
+          "ExReleaseResourceForThreadLiteの呼び出し元をスタックから特定する",
+          "cross-thread releaseを意図している場合はExSetOwnerPointerExの呼び出しを確認する",
+          "target threadがExGetCurrentResourceThread由来の正しい値か検証する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x16e--eresource-invalid-release",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x16E: ERESOURCE_INVALID_RELEASE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000170",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でCluster disconnectが進行していない状態を確認。Parameter 1=cluster disconnect処理thread ID、2=timeout milliseconds、3・4予約。",
+      "updates": {
+        "title": "CLUSTER_CSV_CLUSSVC_DISCONNECT_WATCHDOG（Bug Check 0x170）",
+        "description": "Cluster disconnect処理が進行していないことを示します。Parameter 1はcluster disconnectを処理しているスレッドID、Parameter 2はタイムアウト（ミリ秒）、3・4は予約済みです。",
+        "cause": "Cluster Service/Cluster Shared Volumes（CSV）の切断処理が前進せず、watchdog timeoutに達した状態です。",
+        "solution": "Parameter 1のスレッドとParameter 2のtimeoutを確認し、Failover Cluster/CSVのログとダンプを解析して切断処理が停止した箇所を調べます。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "Failover ClusterとCSV関連ログを同時刻で確認する",
+          "WinDbgでParameter 1のthreadとスタックを調べる",
+          "クラスターノード間通信、共有ストレージ、CSV所有権移動の状況を確認する",
+          "クラスターノードとストレージのメーカー診断・更新情報を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x170--cluster-csv-clussvc-disconnect-watchdog",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x170: CLUSTER_CSV_CLUSSVC_DISCONNECT_WATCHDOG"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000171",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でcrypto libraryの内部異常を確認。通常発生すべきでないanomalyで、呼び出し元へ安全に通知する方法がない状態。Parameter 1=failure ID、2～4予約。active attackの兆候である可能性もあるが断定しない。",
+      "updates": {
+        "title": "CRYPTO_LIBRARY_INTERNAL_ERROR（Bug Check 0x171）",
+        "description": "暗号化ライブラリ内部で異常が発生したことを示します。Microsoftは通常発生しない異常で、ライブラリに呼び出し元へ安全にエラーを通知する方法がない状態と説明しています。Parameter 1はfailure ID、2～4は予約済みです。",
+        "cause": "暗号化ライブラリが通常発生しない異常状態に遭遇したものです。Microsoftはアクティブな攻撃の兆候である可能性にも言及していますが、この停止コードだけで攻撃や侵害を断定できません。",
+        "solution": "Parameter 1のfailure ID、ダンプ、暗号化/セキュリティ関連ログを保存し、暗号化ライブラリや関連システムコンポーネントの整合性を確認します。セキュリティ侵害の可能性も含めて、組織のセキュリティ手順に沿って追加調査します。",
+        "steps": [
+          "Parameter 1のfailure IDを記録する",
+          "メモリダンプとセキュリティ関連イベントログを保全する",
+          "WinDbgの !analyze -v で暗号化ライブラリ関連スタックを確認する",
+          "Windows更新、暗号化API、セキュリティ製品の更新履歴を確認する",
+          "攻撃を断定せず、必要に応じてセキュリティ担当/メーカーへ解析を依頼する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x171--crypto-library-internal-error",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x171: CRYPTO_LIBRARY_INTERNAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000173",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事のページタイトルはCOREMSGCALL_INTERNAL_ERROR/0x173だが、本文冒頭に「PFN_SHARE_COUNT bug check has a value of 0x00000173」と別のBug Check名が混入している。続く説明はCoreMessageCallの回復不能エラー。文書内の名称不整合を解消できないため保留。",
+      "updates": {
+        "title": "COREMSGCALL_INTERNAL_ERROR（Bug Check 0x173）",
+        "description": "Microsoft公式個別記事のタイトルはCOREMSGCALL_INTERNAL_ERRORですが、本文冒頭にPFN_SHARE_COUNTという別のBug Check名が混在しています。CoreMessageCallが回復不能なエラーを検出したという説明はありますが、記事内の名称不整合が解消されるまで保留します。",
+        "cause": "公式記事内にBug Check名の不整合があるため、正しいコード固有の原因を確定できません。",
+        "solution": "Microsoft公式記事の修正または別の一次資料で名称・コード・パラメーターの整合性が確認できるまで、原因や対処を確定しません。",
+        "steps": [
+          "Bug Check 0x173と記事の不整合を記録する",
+          "メモリダンプを保存してWinDbgの !analyze -v で追加情報を確認する",
+          "Microsoft公式ページの修正履歴を確認する",
+          "別のMicrosoft一次資料でコード名と内容が一致するか再調査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x173--coremsgcall-internal-error",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x173: COREMSGCALL_INTERNAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000174",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でCoreMessagingが回復不能なエラーを検出した状態を確認。Parameter 1=failure type、2～4予約。",
+      "updates": {
+        "title": "COREMSG_INTERNAL_ERROR（Bug Check 0x174）",
+        "description": "CoreMessagingが回復不能なエラーを検出したことを示します。Parameter 1はfailure type、Parameter 2～4は予約済みです。",
+        "cause": "CoreMessaging内部で回復不能なエラーが検出された状態です。公開個別記事にはfailure typeの詳細分類は記載されていません。",
+        "solution": "Parameter 1とメモリダンプを保存し、WinDbgの !analyze -v でCoreMessaging関連スタックを確認します。",
+        "steps": [
+          "Parameter 1とWindowsビルドを記録する",
+          "メモリダンプをWinDbgの !analyze -v で解析する",
+          "CoreMessaging関連のスタックとfailure typeを確認する",
+          "直前のWindows更新やシェル/通知/アプリ基盤関連コンポーネントの変更を確認する",
+          "追加の公式情報が得られたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x174--coremsg-internal-error",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x174: COREMSG_INTERNAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000178",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でELAM driverがfatal errorを検出した状態を確認。Parameter 1=0x0 TPM attestation could not be revoked（P2=BDCB_IMAGE_INFORMATION pointer、P3=TBS_RESULT failure code）、0x10000 vendor-defined failure（P2・3 optional vendor values）、P4 optional vendor data block。",
+      "updates": {
+        "title": "ELAM_DRIVER_DETECTED_FATAL_ERROR（Bug Check 0x178）",
+        "description": "Early Launch Anti-Malware（ELAM）ドライバーが致命的なエラーを検出したことを示します。Parameter 1=0x0はTPM attestationを取り消せなかった状態、0x10000はELAMベンダー定義の失敗です。Parameter 2～4はサブタイプに応じてドライバー情報やベンダーデータを示します。",
+        "cause": "Parameter 1=0x0ではTPM attestationを取り消せない状態で、Parameter 2は検査対象ドライバーのBDCB_IMAGE_INFORMATION、Parameter 3はTBS_RESULT failure codeです。0x10000ではELAMベンダー定義の失敗で、追加情報はベンダー固有です。",
+        "solution": "Parameter 1の失敗種別を確認し、TPM/TBSとELAMドライバーの情報をWinDbgで解析します。ベンダー定義の失敗ではParameter 2～4のベンダーデータをセキュリティ製品メーカーに解析依頼します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1=0x0か0x10000かを確認する",
+          "0x0の場合はBDCB_IMAGE_INFORMATIONとTBS_RESULT failure codeを調べる",
+          "0x10000の場合はELAMベンダー固有データを保存する",
+          "TPM、Secure Boot、ELAM/セキュリティ製品の公式更新情報を確認し、メーカーへダンプを提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x178--elam-driver-detected-fatal-error",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x178: ELAM_DRIVER_DETECTED_FATAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000017B",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でBug Check 0x17Bと名称PROFILER_CONFIGURATION_ILLEGALの対応、およびパラメーターなしであることを確認。公開個別記事に原因・構成条件・解決方法の説明がなく、名称だけから具体的なプロファイラー設定を推測しないため保留。",
+      "updates": {
+        "title": "PROFILER_CONFIGURATION_ILLEGAL（Bug Check 0x17B）",
+        "description": "Microsoft公式資料でBug Check 0x17Bの名称がPROFILER_CONFIGURATION_ILLEGALであることを確認しました。個別記事ではパラメーターはなく、具体的な原因や不正な構成条件の説明はありません。",
+        "cause": "Microsoft公式個別記事から具体的な原因や違反したプロファイラー構成を確認できていません。名称だけから原因を推測しません。",
+        "solution": "停止コードとメモリダンプを保存し、WinDbgの !analyze -v で追加情報を確認します。公式の詳細説明が公開されるまで保留します。",
+        "steps": [
+          "停止コードとWindowsビルド、発生時刻を記録する",
+          "メモリダンプを保存する",
+          "WinDbgの !analyze -v で追加情報を確認する",
+          "直前に導入/更新したプロファイリング・診断関連ツールを記録する",
+          "Microsoft公式個別記事に原因・解決情報が追加されたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x17b--profiler-configuration-illegal",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x17B: PROFILER_CONFIGURATION_ILLEGAL"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
