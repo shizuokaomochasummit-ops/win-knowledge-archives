@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:52:00Z",
+  "updatedAt": "2026-12-30T02:00:35.536Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2852,6 +2852,112 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "同じ停止コードの正式レコードSC-0039が存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000018",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x18個別記事を確認。REFERENCE_BY_POINTERはオブジェクトの参照カウントが現在の状態に対して不正なことを示す。Parameter 1=参照カウントを減らす対象のobject type、2=対象object、3/4予約。通常はドライバーが参照カウントを過剰に減らすこと、ハンドルが開いたままカウントが0になること、または負数になることが原因。正式SC-0040へ統合するため重複候補は保留。"
+    },
+    {
+      "id": "SC-0040",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x18個別記事を確認。REFERENCE_BY_POINTERはオブジェクトの参照カウントが現在の状態に対して不正な状態。Parameter 1=参照カウントを減らすオブジェクトのtype、2=対象object、3/4予約。参照/逆参照ルーチンの呼び出し数が一致しない、ドライバーが過剰にdereferenceする、開いたハンドルが残る間に参照カウントが0になる、または負数になる場合がある。",
+      "updates": {
+        "title": "REFERENCE_BY_POINTER（Bug Check 0x00000018）",
+        "description": "オブジェクトの参照カウントが、そのオブジェクトの現在の状態に対して不正であることを示すBug Check。Parameter 1は参照カウントを減らす対象オブジェクトのtype、2は対象オブジェクト、3と4は予約。",
+        "cause": "ドライバーがオブジェクトポインターを使用すると参照カウントを増やし、使用終了時に減らす必要があるが、この増減が一致しない状態。通常はドライバーがdereferenceを過剰に実行することが原因。オブジェクトのハンドルが開いたまま参照カウントが0になる場合や、カウントが負数になる場合もある。",
+        "solution": "WinDbgで!analyze -vとスタックを確認し、参照カウントを増減するカーネルルーチンを呼び出したドライバーを特定する。対象オブジェクトの参照とdereferenceの対応が取れているか確認する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1のobject typeとParameter 2の対象objectを確認する。",
+          "WinDbgで!analyze -vを実行し、対象オブジェクトの参照カウントを減らした呼び出し元を調べる。",
+          "ドライバーの参照/逆参照ルーチンの呼び出し回数と所有権管理を確認する。",
+          "ハンドルが開いたまま参照カウントが0になっていないか、過剰なdereferenceがないか調査する。",
+          "該当ドライバーの修正・更新を行い、再発を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x18--reference-by-pointer",
+        "sourceTitle": "Bug Check 0x18: REFERENCE_BY_POINTER",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000001A",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x1A個別記事を確認。MEMORY_MANAGEMENTは重大なメモリ管理エラーで、Parameter 1が違反種別を示し、P2～P4はサブコードにより異なる。0x31のイメージ再配置テーブル破損、0x3FのページインCRCエラー、0x403のPTE/PFN不整合、0x411のPTE破損、0x1010の未ロックページ領域のunlockなどを確認。正式SC-0003へ統合するため重複候補は保留。"
+    },
+    {
+      "id": "SC-0003",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x1A個別記事を確認。MEMORY_MANAGEMENTは重大なメモリ管理エラーで、Parameter 1が違反種別を識別し、P2～P4の意味はサブコードで異なる。代表例は0x31=イメージ再配置修正テーブル/コードストリーム破損、0x3F=ページインCRCエラー、0x403=PTE/PFN不整合、0x411=PTE破損、0x1010=未ロックのページ可能領域をunlock、0x1233=ロックされていない物理ページのマッピング。0x1AだけでRAM故障と断定せず、該当P1のみを公式表で解釈する。",
+      "updates": {
+        "title": "MEMORY_MANAGEMENT（Bug Check 0x0000001A）",
+        "description": "重大なメモリ管理エラーを示すBug Check。Parameter 1が違反の種類を識別し、Parameter 2～4の意味はParameter 1のサブコードによって異なる。代表例として0x31=イメージ再配置修正テーブル/コードストリーム破損、0x3F=ページインCRCエラー、0x403=ページテーブルとPFNの不整合、0x411=PTE破損、0x1010=ロックされていないページ可能領域のunlock、0x1233=ロックされていない物理ページのマッピングがある。",
+        "cause": "サブコードにより異なる。メモリ管理構造の破損、ページイン時のCRC不一致、ページテーブルとPFNの不整合、PTE破損、ロック状態の不正な操作、無効なMDL/物理ページのマッピングなど。Microsoft資料は一部のサブコードでハードウェア障害の可能性を示すが、0x1AだけでRAM故障と断定できない。",
+        "solution": "WinDbgの!analyze -vでParameter 1を確認し、Microsoft公式資料の該当サブコードに従ってParameter 2～4を解釈する。RAM診断、ドライバー/DMA/MDL処理、ページファイル/ストレージなどを該当サブコードに応じて切り分ける。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1をMicrosoft公式Bug Check 0x1Aサブコード表と照合する。",
+          "P1=0x3FならP2のページファイルオフセット、P3のページCRC、P4の期待CRCを確認する。",
+          "P1=0x403ならPTE/PFNの同期状態を確認し、P3/P4の差を調べる。",
+          "P1=0x411等のPTE破損系では公式表に従ってPTEアドレスや内容を調べる。",
+          "Windowsメモリ診断、メーカー診断、関連ドライバー/DMA/ストレージを必要に応じて確認する。",
+          "該当するP1の意味を確認する前にRAM故障と断定しない。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
+        "sourceTitle": "Bug Check 0x1A: MEMORY_MANAGEMENT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000001B",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x1B個別記事を確認。PFN_SHARE_COUNT（0x0000001B）はWindowsオペレーティングシステムでは現在使用されていない廃止済みBug Check。現行Windowsの発生原因・対処コードとして扱わず、旧コード名と廃止状態を明示して登録する。",
+      "updates": {
+        "title": "PFN_SHARE_COUNT（Bug Check 0x0000001B・廃止）",
+        "description": "PFN_SHARE_COUNTはBug Check 0x0000001B。Microsoft公式個別記事によると、このBug Checkコードは現在のWindowsオペレーティングシステムでは使用されていない。旧コードの索引用情報として扱い、現行Windowsの一般的な障害として案内しない。",
+        "cause": "現行WindowsではこのBug Checkコードは使用されていないため、現行環境向けの発生原因は該当しない。旧Windowsの発生条件を推測で補わない。",
+        "solution": "現行Windowsのトラブルシューティング対象としては扱わない。古いログや資料で0x0000001Bを見つけた場合は、Microsoft公式資料で廃止済みコードであることを確認する。",
+        "steps": [
+          "表示されたコードが0x0000001Bであることを確認する。",
+          "Microsoft公式個別記事でPFN_SHARE_COUNTが現行Windowsでは使用されていないことを確認する。",
+          "現行Windowsの障害原因と誤認せず、旧OSや過去のログの記録として扱う。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1b--pfn-share-count",
+        "sourceTitle": "Bug Check 0x1B: PFN_SHARE_COUNT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000001C",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code Referenceで0x0000001C=PFN_REFERENCE_COUNTのコード名・番号は確認できるが、個別の原因・パラメーター・対処を説明する個別記事を確認できない。正式SC-0041と重複するため索引レコードとして保持し、個別情報は保留。"
+    },
+    {
+      "id": "SC-0041",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code Referenceで0x0000001C=PFN_REFERENCE_COUNTのコード名・番号のみ確認。個別の原因・パラメーター・対処は確認できないため、推測で補わず索引レコードとして保持し、個別情報は保留。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000001D",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code Referenceで0x0000001D=NO_SPIN_LOCK_AVAILABLEのコード名・番号は確認できるが、個別の原因・パラメーター・対処を説明する個別記事を確認できない。正式SC-0042と重複するため索引レコードとして保持し、個別情報は保留。"
+    },
+    {
+      "id": "SC-0042",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code Referenceで0x0000001D=NO_SPIN_LOCK_AVAILABLEのコード名・番号のみ確認。個別の原因・パラメーター・対処は確認できないため、推測で補わず索引レコードとして保持し、個別情報は保留。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
