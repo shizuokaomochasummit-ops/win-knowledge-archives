@@ -717,7 +717,7 @@
       "sourceTitle": "Microsoft Learn - Troubleshoot unexpected reboots using system event logs",
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Microsoft Learn公式「Troubleshoot unexpected reboots using system event logs」でSystemログのEvent ID 1001、Source WER-SystemErrorReporting、BugCheck後に再起動したこと、BugCheckコードとダンプ保存先を記録する定義を確認。候補に検出されたApplication Service CrashingページはApplicationログのEvent ID 1000/1001を扱う別用途の資料であり、今回のSystem/WER-SystemErrorReportingレコードの根拠には使用しない。正式データの出典を再起動調査資料に限定し、適用範囲注記を修正。",
       "causeHistory": []
     },
@@ -1066,7 +1066,7 @@
       ],
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Microsoft Learn公式資料の日本語版・英語版本文でEvent ID 129の定義を確認。Storport.sysがディスク要求をタイムアウトし、\\Device\\RaidPort等へのリセットが発行されること、LUN無応答やSANルーター等の要求ドロップが原因例であること、ストレージネットワーク/LUN応答確認、タイムアウト値をベンダー指示なしにレジストリ変更しない注意を照合。現行レコードの説明・原因・対処は公式記載と整合。Event ID 153とは同じストレージ障害領域でもタイムアウト検出層が異なるため別IDとして維持。",
       "causeHistory": []
     },
@@ -1116,7 +1116,7 @@
       ],
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Microsoft Learn公式資料の日本語版・英語版本文でEvent ID 153の定義を確認。Storportミニポート（アダプター/HBA）ドライバーが要求をタイムアウトした場合に記録され、Event ID 129はStorport.sys側のタイムアウトであると明確に区別されている。ストレージ過負荷、PerfMonによるトラフィック分布確認、コントローラー容量/スロットリング、iSCSI・MPIO構成、ベンダー照会の推奨を照合。現行レコードはイベント定義と安全な診断方針に整合し、129と統合せず独立したIDとして維持。",
       "causeHistory": []
     },
@@ -1716,31 +1716,41 @@
       "causeHistory": [],
       "causeLastCheckedAt": "2026-12-30T01:26:45.160770+00:00",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Dell公式の2000-4NNNシリーズ参照表を本文確認。2000-4221/4224/4249/4278はいずれもHard Drive - Drive error detectedで、意味と次の手順（BIOS更新、ドライブケーブル/接続の確認・再接続、診断再実行、継続時のePSAオンラインツール確認）が現行レコードと整合。日本語公式ページ https://www.dell.com/support/kbdoc/ja-jp/000181943/ にも同一コード群を確認。4コードを一括した系列レコードとして出典根拠は十分。"
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC000000F",
       "type": "windows_issue",
-      "title": "Windows Boot Manager エラー 0xC000000F",
+      "title": "Azure Windows VM ブートエラー 0xC000000F",
       "code": "0xC000000F",
       "occurrenceCodes": [],
-      "description": "Windowsが起動せず、Windows Boot ManagerにStatus 0xC000000Fが表示される起動エラーです。公式資料では、winload.exe、Boot\\BCD、重要なシステムドライバーなどの読み込み失敗例が示されています。対象はMicrosoftが案内するAzure Windows VMです。",
-      "cause": "ブート構成データ（BCD）の破損、またはBCD内のDEVICE・OSDEVICE参照が存在しない／不明であることなどが原因として示されています。",
-      "solution": "まず対象VMのバックアップやOSディスクの復旧手段を確認します。公式手順に従い、OSディスクを調査用VMへ接続してBCDストアとパーティションを確認し、DEVICE・OSDEVICEの参照を修復します。作業前に対象ディスクのバックアップを確保してください。",
-      "steps": "表示されたファイル名（winload.exe、Boot\\BCD、ドライバー）とStatusコードを記録する\nVMのOSディスクをバックアップする\nMicrosoft公式手順に従いBCDストアとDEVICE・OSDEVICEを確認する\n修復後、OSディスクを元のVMへ戻して起動を確認する",
+      "description": "Azure上のWindows仮想マシンが起動せず、Windows Boot ManagerにStatus 0xC000000Fが表示される障害。Microsoft公式資料では、winload.exe、Boot\\BCD、重要なシステムドライバーの読み込み失敗例が示されている。対象はAzure Windows VMであり、一般PC全般に同じ原因・修復手順を適用できるとは限らない。",
+      "cause": "Microsoft公式資料が示す原因は、ブート構成データ（BCD）の破損、BCD内のDEVICEまたはOSDEVICE参照が存在しない／不明であること、または画面に表示されたシステムバイナリがOSディスク上に存在しないこと。",
+      "solution": "Azure VMのバックアップを確認し、OSディスクを別のトラブルシューティングVMへデータディスクとして接続して、ブート／WindowsパーティションとBCDストアを確認する。表示されたファイルに応じてBCD参照または欠落・破損したシステムバイナリを修復する。破壊的なディスク操作の前にバックアップを確保し、Microsoft公式手順に従う。",
+      "steps": [
+        "Windows Boot ManagerのStatus、File、Infoを記録する。",
+        "Azure VMのバックアップを確認し、OSディスクを保全する。",
+        "OSディスクをトラブルシューティングVMへ接続し、BootパーティションとWindowsパーティションを特定する。",
+        "Microsoft公式手順に従ってBCDのDEVICE／OSDEVICE参照、または表示されたシステムバイナリを確認・修復する。",
+        "修復済みOSディスクからVMを起動し、再発の有無を確認する。"
+      ],
       "status": "未解決",
       "resolution": "",
       "resolutionCodes": [],
-      "windows": "Azure Windows VM",
-      "server": "Azure VM",
+      "windows": [
+        "Azure Windows VM"
+      ],
+      "server": [
+        "Azure VM"
+      ],
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc000000f",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
+      "reliability": "verified",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
       "matchedKeywords": [
         "0xC000000F",
         "Windows Boot Manager",
@@ -1758,34 +1768,46 @@
         "WinRE"
       ],
       "updatedAt": "2026-12-16",
-      "manualAuditStatus": "手動監査未完",
+      "manualAuditStatus": "手動監査済み・合格",
       "causeEvidenceStatus": "explicit_in_source",
       "causeFollowupStatus": "原因判明・監査待ち",
       "causeHistory": [],
-      "causeLastCheckedAt": "2026-12-29T15:18:28.775955+00:00"
+      "causeLastCheckedAt": "2026-12-29T15:18:28.775955+00:00",
+      "manualAuditDecision": "pass",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
+      "manualAuditNote": "Microsoft Learn日本語公式記事（KB4010130）の本文を確認。Azure Windows VMでStatus 0xC000000Fが表示される事例として、winload.exe、Boot\\BCD、重要なシステムドライバーの読み込み失敗を列挙。原因はBCD破損、DEVICE/OSDEVICE参照不備、OSディスク上に必要なバイナリがないこと。OSディスクを別VMへ接続してBCDを確認・修復する手順が示されている。コード単独の一般PC全般の原因とは扱わず、Azure VM限定をタイトル・説明で明示する条件で合格。"
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000225",
       "type": "windows_issue",
-      "title": "Windows Boot Manager エラー 0xC0000225",
+      "title": "Azure Windows VM ブートエラー 0xC0000225",
       "code": "0xC0000225",
       "occurrenceCodes": [],
-      "description": "Windowsが起動せず、Windows Boot Managerまたは回復画面にStatus 0xC0000225が表示されるエラーです。Microsoft公式資料では、必要なデバイスへアクセスできない場合、重要なドライバーが欠落・破損している場合、システムレジストリファイルに問題がある場合の例が説明されています。対象はMicrosoftが案内するAzure Windows VMです。",
-      "cause": "ブート選択に必要なデバイスへアクセスできないこと、重要なシステムドライバーが見つからない／エラーを含むこと、またはシステムレジストリファイルが見つからない／破損していることなどが示されています。",
-      "solution": "画面のInfo欄とFile欄を確認して原因を切り分けます。BCD関連の場合はブート構成データを確認し、ドライバーやレジストリファイルが示されている場合は該当ファイル・ディスクの状態を調査します。Azure VM向けの公式手順に従い、OSディスクのバックアップを確保してから修復してください。",
-      "steps": "エラー画面のStatus・Info・Fileの内容を記録する\nOSディスクのバックアップまたは復元ポイントを確保する\nInfo欄に応じてBCD、ドライバー、システムレジストリファイルを調査する\nMicrosoft公式のAzure VM向け修復手順を実施し、起動を確認する",
+      "description": "Azure上のWindows仮想マシンの起動時にWindows Boot Managerまたは回復画面へStatus 0xC0000225が表示される障害。Microsoft公式資料では、重要なドライバーの欠落・破損、起動に必要なデバイスへアクセスできない状態、システムレジストリファイルの問題など複数の症状を説明している。画面のFile／Info欄による切り分けが必要で、対象はAzure Windows VM。",
+      "cause": "表示されたFile／Infoにより異なる。Microsoft公式資料では、重要なシステムドライバーの欠落・破損、必要な起動デバイスへアクセスできないこと、または\\Windows\\System32\\config\\SYSTEMなどのシステムレジストリファイルの欠落・破損を挙げている。0xC0000225だけで原因を一つに断定しない。",
+      "solution": "Windows Boot Manager画面のFileとInfoを確認し、ドライバー、BCD／起動デバイス、SYSTEMレジストリハイブのどれが示されているかを切り分ける。Azure VMのOSディスクを保全し、Microsoft公式のAzure VM向け手順に従って該当箇所を修復する。",
+      "steps": [
+        "Status 0xC0000225と画面のFile／Info全文を記録する。",
+        "Azure VMのOSディスクのバックアップを確保する。",
+        "File／Infoに応じて、ドライバー、BCD・起動デバイス、SYSTEMレジストリハイブのいずれの問題かを切り分ける。",
+        "Microsoft公式のAzure VM向け修復手順を実施し、OSディスクを戻して起動を確認する。"
+      ],
       "status": "未解決",
       "resolution": "",
       "resolutionCodes": [],
-      "windows": "Azure Windows VM",
-      "server": "Azure VM",
+      "windows": [
+        "Azure Windows VM"
+      ],
+      "server": [
+        "Azure VM"
+      ],
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-status-not-found",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
+      "reliability": "verified",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
       "matchedKeywords": [
         "0xC0000225",
         "Windows Boot Manager",
@@ -1805,11 +1827,14 @@
         "WinRE"
       ],
       "updatedAt": "2026-12-16",
-      "manualAuditStatus": "手動監査未完",
+      "manualAuditStatus": "手動監査済み・合格",
       "causeEvidenceStatus": "explicit_in_source",
       "causeFollowupStatus": "原因判明・監査待ち",
       "causeHistory": [],
-      "causeLastCheckedAt": "2026-12-29T15:18:28.775960+00:00"
+      "causeLastCheckedAt": "2026-12-29T15:18:28.775960+00:00",
+      "manualAuditDecision": "pass",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
+      "manualAuditNote": "Microsoft Learn日本語公式記事（KB4010138）の本文を確認。Azure Windows VMの起動時に0xC0000225が表示される例として、ドライバー欠落・破損、必要デバイスへアクセスできない状態、SYSTEMレジストリハイブの欠落・破損を区別している。表示されるFile/Infoにより対処が異なる。Azure VM限定を明示し、コードだけで原因を単一化しない内容に修正して合格。"
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC000000E",
@@ -1832,7 +1857,7 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-diagnostics",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
+      "reviewStatus": "保留",
       "matchedKeywords": [
         "0XC000000E",
         "Windows Boot Manager",
@@ -1848,11 +1873,14 @@
         "WinRE"
       ],
       "updatedAt": "2026-12-16",
-      "manualAuditStatus": "手動監査未完",
+      "manualAuditStatus": "手動監査済み・保留",
       "causeEvidenceStatus": "explicit_in_source",
       "causeFollowupStatus": "原因判明・監査待ち",
       "causeHistory": [],
-      "causeLastCheckedAt": "2026-12-29T15:18:28.775964+00:00"
+      "causeLastCheckedAt": "2026-12-29T15:18:28.775964+00:00",
+      "manualAuditDecision": "hold",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
+      "manualAuditNote": "Microsoft Learn公式のAzure VMブート診断ページ本文を確認。0xC000000Eは一般的な起動エラー一覧に掲載されるが、このページは診断機能とコード一覧の説明が中心で、当該コード固有の原因・解決策を示していない。既存の個別記事（Winload.exe 0xc000000e等）と照合し、単独レコードの根拠・範囲を特定してから判断する必要がある。推測による原因記載を避け保留。"
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000011",
@@ -1875,7 +1903,7 @@
       "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-diagnostics",
       "reliability": "unassessed",
       "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
+      "reviewStatus": "保留",
       "matchedKeywords": [
         "0XC0000011",
         "Windows Boot Manager",
@@ -1891,34 +1919,48 @@
         "WinRE"
       ],
       "updatedAt": "2026-12-16",
-      "manualAuditStatus": "手動監査未完",
+      "manualAuditStatus": "手動監査済み・保留",
       "causeEvidenceStatus": "explicit_in_source",
       "causeFollowupStatus": "原因判明・監査待ち",
       "causeHistory": [],
-      "causeLastCheckedAt": "2026-12-29T15:18:28.775969+00:00"
+      "causeLastCheckedAt": "2026-12-29T15:18:28.775969+00:00",
+      "manualAuditDecision": "hold",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
+      "manualAuditNote": "Microsoft Learn公式のAzure VMブート診断ページ本文を確認。0xC0000011は一般的な起動エラー一覧に掲載されるものの、一覧ページだけではコード固有の症状、原因、修復方法を確認できない。個別のMicrosoft公式トラブルシューティング記事または一次資料を特定できるまで保留し、BCDやドライバー等を推測で原因として確定しない。"
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000034",
       "type": "windows_issue",
-      "title": "Windows起動エラー 0xC0000034",
+      "title": "Azure Windows VM ブートエラー 0xC0000034",
       "code": "0xC0000034",
       "occurrenceCodes": [],
-      "description": "Microsoft公式のAzure VMブート診断資料に、一般的なWindows起動エラーコードとして掲載されています。掲載一覧だけでは、このコード単独の原因や修復方法までは特定できません。エラー画面のFile・Info欄、ブート診断の内容、OS環境を確認してください。対象範囲はMicrosoftが案内するAzure Windows VMです。",
-      "cause": "コード一覧の掲載だけでは原因を断定できません。BCD、ブートデバイス、システムファイル、ドライバーなど、画面に表示された追加情報に基づく切り分けが必要です。",
-      "solution": "画面に表示されたFile・Info・Statusを記録し、OSディスクのバックアップを確保したうえで、Microsoft公式のブート診断・個別エラー資料を参照してください。Azure VM以外のPCへ手順をそのまま適用しないでください。",
-      "steps": "エラー画面のStatus・File・Infoを記録する\nブート診断のスクリーンショットを確認する\nOSディスクのバックアップを確保する\n追加情報に対応するMicrosoft公式の個別トラブルシューティングを確認する",
+      "description": "Azure上のWindows仮想マシンが起動せず、Windows Boot ManagerにFile: \\Boot\\BCD、Status: 0xC0000034が表示される障害。Microsoft公式資料では、ブートパーティションからWindowsフォルダーの場所を特定できないBCD破損が原因として説明されている。対象はAzure Windows VM。",
+      "cause": "ブート構成データ（BCD）が破損し、ブートパーティションからWindowsフォルダーの場所を特定できないこと。",
+      "solution": "Azure VMのバックアップを確認したうえで、Microsoft公式手順に従い修復／復旧VMを用意し、障害VMのOSディスクを接続する。BCDストアを列挙してWindowsブートローダーの識別子を確認し、必要なWindows Boot Manager設定を再作成・修復する。作業後、修復済みOSディスクからVMを再作成して起動を確認する。",
+      "steps": [
+        "エラー画面でFileが\\Boot\\BCD、Statusが0xC0000034であることを確認する。",
+        "Azure VMのバックアップを確保し、Microsoft公式の復旧VM手順に従って作業環境を用意する。",
+        "障害VMのOSディスクを復旧VMへ接続し、ブートパーティションとWindowsパーティションを特定する。",
+        "管理者としてbcdedit /store <Boot partition>:\\boot\\bcd /enum /vを実行し、Windowsブートローダーの識別子を確認する。",
+        "Microsoft公式手順に従ってBCDのWindows Boot Managerエントリと設定を修復する。",
+        "修復済みOSディスクからVMを作成し、起動を確認する。"
+      ],
       "status": "未解決",
       "resolution": "",
       "resolutionCodes": [],
-      "windows": "Azure Windows VM",
-      "server": "Azure VM",
+      "windows": [
+        "Azure Windows VM"
+      ],
+      "server": [
+        "Azure VM"
+      ],
       "manufacturer": "Microsoft",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-diagnostics",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000034",
+      "reliability": "verified",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
       "matchedKeywords": [
         "0XC0000034",
         "Windows Boot Manager",
@@ -1934,11 +1976,15 @@
         "WinRE"
       ],
       "updatedAt": "2026-12-16",
-      "manualAuditStatus": "手動監査未完",
+      "manualAuditStatus": "手動監査済み・合格",
       "causeEvidenceStatus": "explicit_in_source",
       "causeFollowupStatus": "原因判明・監査待ち",
       "causeHistory": [],
-      "causeLastCheckedAt": "2026-12-29T15:18:28.775973+00:00"
+      "causeLastCheckedAt": "2026-12-29T15:18:28.775973+00:00",
+      "sourceTitle": "Azure 上の Windows VM でのブートエラー 0xc0000034",
+      "manualAuditDecision": "pass",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
+      "manualAuditNote": "Microsoft Learn日本語公式の個別記事「Azure 上の Windows VM でのブートエラー 0xc0000034」（KB4010140）本文を確認。Status 0xc0000034、File \\Boot\\BCD、BCD破損によりブートパーティションからWindowsフォルダーの場所を特定できない症状・原因が明記されている。Azure VMの復旧VM作成、BCD列挙・再作成、ブートマネージャー設定の修復手順が掲載されている。元候補の一覧ページURLを個別記事URLへ差し替え、Azure VM限定を明記して合格。"
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000098",
@@ -6708,7 +6754,7 @@
       "eventProvider": "PowerChute Serial Shutdown for Business",
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Schneider Electric日本公式FAQ000260986で重大イベント「UPSバッテリー運転中に通信切断」の説明と、既定でシャットダウン設定となる旨を確認。公式PowerChute Serial Shutdown v1.6 User Guide p.14でも同イベントと適合通信ケーブル・正しい接続の確認を照合。原因を断定しない説明へ修正し、UPSログ・PowerChute EventLog.txtの確認手順を明確化。メーカー製品イベントでありWindows標準Event IDではないことを識別メタデータに記録。",
       "causeHistory": []
     },
@@ -6849,7 +6895,7 @@
       "eventProvider": "PowerChute Serial Shutdown for Business",
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Schneider Electric日本公式FAQ000260986で警告イベント「バッテリー消耗」のオンライン運転時の定義を確認。予測ランタイムがローバッテリー時間を下回ること、常時発生時はシャットダウン所要時間合計を確認すること、長時間放電後・ランタイム較正完了直後にも発生し得ることを照合。説明・原因・対処を公式記載に合わせて修正。メーカー製品イベントでありWindows標準Event IDではないことを識別メタデータに記録。",
       "causeHistory": []
     },
@@ -7763,7 +7809,7 @@
       "eventIdCategory": "Secure Boot DB/DBX update",
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Microsoft公式「セキュア ブート DB および DBX 変数の更新イベント」本文のEvent ID 1796節を確認。Systemログ、Provider TPM-WMI、Event ID 1796、Level Error。セキュア ブート更新が予期しないエラーで失敗した際に記録され、イベントデータにエラーコードとイベント種別（DBX、SBAT、Policy Update (SKU)、Windows UEFI CA 2023 (DB)、Option ROM CA 2023 (DB)、3P UEFI CA 2023 (DB)、KEK 2023、DBX SVN、Revoke UEFI CA 2011 (DBX)）が含まれる。Windowsは次回のシステム再起動時にファームウェアへの適用を再試行する。Root causeはイベント内のエラーコード確認が必要で、1796だけでファームウェア故障と断定しない。Microsoftの適用対象にWindows 10/11およびWindows Server 2012 ESU～Server 2025が含まれる。既存の未確認正式レコードを公式本文に基づき補完し、確認済みへ更新する。"
     },
     {
@@ -9272,7 +9318,7 @@
       "eventIdCategory": "manufacturer_event",
       "causeHistory": [],
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Dell公式OpenManage Version 11.1.0.0 Message Reference GuideのEvent ID 2127本文を確認。BGI of a virtual disk has started、Severity OK/Normal/Informational、Action None、Clear Alert Number 2130と一致。重複フラグは同じIDの正式登録済みレコードがあることを示すもので、別IDの重複レコードは正式データ・下書きに見つからなかった。監査キューのコピーと正式データの同一IDレコードを同時に更新し、Dell OpenManage固有の製品イベントとして区別する。",
       "eventIdentifierType": "manufacturer_product_event",
       "eventLevel": "informational"
@@ -37568,7 +37614,7 @@
       "manualAuditStatus": "手動監査済み・合格",
       "causeHistory": [],
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "富士通公式Intel VROC Software User Guide日本語版のp.40でEvent ID 4099、Severity Warning、Read PatrolがRAID Volumeのメンバー物理ディスクのLBAにBad Blockを検出する定義を確認。公式表の4099対処欄は「なし」。p.7のRead Patrol説明で、冗長性のあるRAID Volumeではミラー/パリティから検出箇所のデータを修復する旨を確認。4100は修復成功、4101は修復失敗で、4101の公式対処は読めないファイルをバックアップから復元。レコードを公式記載と安全な確認手順に修正。これはIntel VROCドライバがWindowsイベントログに記録するEvent IDであり、プロバイダはコントローラ別にiaStorE/iaStorB/iaVROC。",
       "eventIdentifierType": "windows_eventlog_provider",
       "eventProvider": "Intel VROC driver"
@@ -40253,7 +40299,7 @@
       "manualAuditStatus": "手動監査済み・合格",
       "causeHistory": [],
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Microsoft Learn公式のWindows Client向けEvent ID 41資料（日本語版・英語版）を本文確認。Event ID 41は正常なシャットダウンを経ずに再起動した事実を示す記録で、単独で原因を確定しない。BugcheckCodeが非0なら10進値を8桁の16進Stop codeへ変換してダンプと照合する。PowerButtonTimestampが非0なら電源ボタン長押しによる強制終了の記録。両値が0の場合は電源断・ハング・書き込み不能等を含め、volmgr Event ID 46とページファイル/ダンプ設定、6008等の周辺イベントを調査する。公式資料に沿って説明・診断手順を補正。適用対象はWindows Clientのまま維持し、Serverへ拡張しない。"
     },
     {
@@ -40618,7 +40664,7 @@
       "manualAuditStatus": "手動監査済み・合格",
       "causeHistory": [],
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T01:45:01.341701+00:00",
+      "manualAuditAt": "2026-12-30T01:45:56.412886+00:00",
       "manualAuditNote": "Microsoft公式SetServiceStatus関数ドキュメント（日本語）で、サービスがSERVICE_STOPPED状態をdwCurrentStateに設定し、dwWin32ExitCodeを非ゼロにしてSetServiceStatusを呼ぶと、SystemログにProvider=Service Control Manager、Event ID 7023、Type=Error、サービス名とエラー内容が記録されると確認。候補のWAS終了記事は7023の個別事例にすぎず、KDCとも一般定義とも異なるため一般Event ID 7023の根拠から除外。KDC専用のタイトル・原因・対処を外し、汎用定義へ修正。"
     },
     {
