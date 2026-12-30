@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T03:55:00Z",
+  "updatedAt": "2026-12-30T02:10:34.059Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -5190,19 +5190,21 @@
       "id": "SC-0118",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x75個別記事を確認。CANNOT_WRITE_CONFIGURATIONはSYSTEMレジストリハイブファイルをマップ済みファイルへ変換できない状態。Parameter 1=1、2=変換失敗理由NTSTATUS、3/4予約。通常はシステムがプール不足となりハイブを再度開けない場合。初期化の早い段階で変換されるため非常にまれ。",
+      "note": "Microsoft Learn公式Bug Check 0x75個別記事を確認。CANNOT_WRITE_CONFIGURATIONはSYSTEM registry hive fileをmapped fileへ変換できない状態。P1=1、P2=Hive変換失敗理由のNTSTATUS、P3/P4予約。通常はpool不足によりWindowsがHiveを再openできない場合に発生するが、Hive変換は初期化の早期段階で行われるためほぼ発生しない。",
       "updates": {
         "title": "CANNOT_WRITE_CONFIGURATION（Bug Check 0x00000075）",
-        "description": "SYSTEMレジストリハイブファイルをマップされたファイルへ変換できなかったことを示すBug Check。Parameter 1=1、2=ハイブ変換失敗と判断したNTSTATUS、3/4は予約。",
-        "cause": "通常、システムがプール不足となりWindowsがハイブを再度開けない場合に発生する。ハイブファイル変換はシステム初期化中の早い段階で行われ、十分なプールが使えるため非常にまれ。",
-        "solution": "Parameter 2のNTSTATUSとダンプを確認し、初期化時のプール不足やレジストリハイブの再オープン失敗を調査する。WinDbgの!analyzeで根本原因を特定する。",
+        "description": "SYSTEMレジストリHiveファイルをmapped fileへ変換できなかったことを示すBug Check。P1=1、P2=変換失敗理由のNTSTATUSコード、P3/P4は予約。",
+        "cause": "通常はpool不足によりWindowsがHiveを再openできない場合に発生する。Hiveファイルの変換はシステム初期化の早い段階で行われるため、MicrosoftはこのBug Checkはほぼ発生しないと説明している。",
+        "solution": "Parameter 2のNTSTATUSを!errorで調べ、pool資源不足の有無とHive再open処理をWinDbgで調査する。",
         "steps": [
-          "停止パラメーター1/2を記録する。",
-          "Parameter 2のNTSTATUSを確認する。",
-          "WinDbgで!analyze -vを実行し、初期化時のプール状態とレジストリ処理を調べる。"
+          "停止パラメーター1～4を記録する。",
+          "P1が1であること、P2がNTSTATUSであることを確認する。",
+          "P3/P4は予約値として扱う。",
+          "WinDbgで!errorを使いP2のNTSTATUSを調べる。",
+          "!analyze -vでHive変換処理とpool資源の状態を確認する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x75--cannot-write-configuration",
-        "sourceTitle": "バグ チェック 0x75: CANNOT_WRITE_CONFIGURATION",
+        "sourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x75--cannot-write-configuration",
+        "sourceTitle": "Bug Check 0x75: CANNOT_WRITE_CONFIGURATION",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -5211,21 +5213,23 @@
       "id": "DRAFT-MS-STOP-00000076",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x76個別記事を確認。PROCESS_HAS_LOCKED_PAGESはドライバーがI/O後にロック済みページを解放しなかった、または未ロック/既に解除済みのページを再度解除しようとした状態。Parameter 1=0x00は終了プロセスにロックページが残る、0x01はロックされていないページのunlock。Driver Verifier/TrackLockedPages、MDL/IRP探索でリークドライバーを特定する手順を確認し監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x76個別記事を確認。PROCESS_HAS_LOCKED_PAGESはドライバーがI/O後にlocked pagesをunlockし忘れた、または未lock/既unlockページをunlockした状態。P1=0x00の場合P2 process object、P3 locked page count、P4 driver stacks pointer（有効時）、終了するプロセスのlocked pagesを解放していない。P1=0x01の場合P2=MDL、P3=そのprocessのlocked page数、P4=driver stacks pointer（有効時）、未lock/既unlockページのunlock。!searchでMDL/IRP追跡、TrackLockedPages DWORD1設定後再起動でstack traces、再発すると0xCBとdriver名。",
       "updates": {
         "title": "PROCESS_HAS_LOCKED_PAGES（Bug Check 0x00000076）",
-        "description": "ドライバーがI/O操作後にロックされたページを解放できなかった、または既にロック解除されたページを再度解除しようとしたことを示すBug Check。Parameter 1=0x00は終了するプロセスにロックページが残っている、0x01はロックされていないページをunlockしようとした状態。Parameter 2～4は種別に応じてプロセスオブジェクト/MDL、ロックページ数、ドライバースタックを示す。",
-        "cause": "ドライバーがI/O後にロック済みページをunlockしない、または未ロック/既にunlock済みのページを再度unlockする。",
-        "solution": "WinDbgの!analyzeで情報を確認する。Parameter 1=0x00では物理メモリを!searchで検索してプロセスを指すMDLを見つけ、そこからIRPとページをリークしたドライバーを特定する。必要に応じてTrackLockedPagesをDWORD 1に設定して再現させ、リーク元のスタックを取得する。Parameter 1=0x01ではMDLを確認して誤ったunlock呼び出しを特定する。",
+        "description": "ドライバーがI/O操作後にロックされたページを解放しなかった、または既にロック解除されたページを再度unlockしようとしたことを示すBug Check。P1=0x00の場合、P2=process object pointer、P3=locked page数、P4=driver stack pointer（有効時）。P1=0x01の場合、P2=MDL、P3=そのプロセスのlocked memory page数、P4=driver stack pointer（有効時）。",
+        "cause": "P1=0x00はプロセス終了時にドライバーがロックしたメモリページをunlockしなかった状態。P1=0x01はドライバーが未lockまたは既にunlockされたページを再度unlockしようとした状態。",
+        "solution": "WinDbgの!analyzeで原因を調べる。P1=0x00では!searchでprocess pointerを参照するMDLを探し、さらにIRPを追跡してページを解放しないドライバーを特定する。P1=0x01ではTrackLockedPagesをDWORD 1に設定して再起動し、次回発生時のstack traceを保存する。",
         "steps": [
-          "停止パラメーター1～4を記録し、Parameter 1が0x00か0x01かを確認する。",
-          "WinDbgで!analyze -vを実行する。",
-          "0x00では!searchでプロセスを指すMDL/IRPを探し、リークしたドライバーを特定する。",
-          "0x01ではParameter 2のMDLを確認し、未ロックページのunlockを行ったドライバーを調べる。",
-          "必要に応じてTrackLockedPagesをDWORD 1に設定して再現し、ドライバースタックを取得する。"
+          "停止パラメーター1～4を記録する。",
+          "P1=0x00か0x01かで原因を区別する。",
+          "P1=0x00ではP2のprocess object、P3のlocked page数、P4のdriver stack pointerを確認する。",
+          "P1=0x00では!searchでprocess pointerを検索し、MDLからIRPをたどってページを解放していないドライバーを特定する。",
+          "P1=0x01ではP2のMDLとP3のlocked page数を確認する。",
+          "必要に応じてHKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\TrackLockedPagesをDWORD 1に設定し、再起動してstack traceを取得する。",
+          "再発してBug Check 0xCBになった場合は画面表示とKiBugCheckDriverのドライバー名を確認する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x76--process-has-locked-pages",
-        "sourceTitle": "バグ チェック 0x76: PROCESS_HAS_LOCKED_PAGES",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x76--process-has-locked-pages",
+        "sourceTitle": "Bug Check 0x76: PROCESS_HAS_LOCKED_PAGES",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -5234,21 +5238,24 @@
       "id": "DRAFT-MS-STOP-00000077",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x77個別記事を確認。KERNEL_STACK_INPAGE_ERRORはページングファイルからカーネルデータをメモリへ読み込めない状態。Parameter 1=0/1はスタック署名欠落（RAM等のハードウェア障害の可能性）、2はストレージスタックがページ全体を読めずに成功を返した不整合、その他はNTSTATUS。Parameter 2のI/O statusは不良セクター、未接続/ケーブル/終端、SCSI IRQ等の原因を示す。chkdsk /f /r、メモリ/ストレージ診断、ログ、ウイルス確認の公式手順を確認し監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x77個別記事を確認。KERNEL_STACK_INPAGE_ERRORはpagefileからkernel data pageをmemoryへ読み込めない状態。P1=0/1/2ならP2=stack signature位置の値、P3=0、P4=kernel stack上のsignature address。P1がそれ以外ならP1=NTSTATUS、P2=I/O status、P3=pagefile number、P4=pagefile offset。原因はRAM/ハードウェア、storage stackの不整合、pool不足、bad sectors、切断/不良ケーブル等。P2 I/O statusの解析、Autochk/CHKDSK /f /r、WinRE、RAM診断、ケーブル/カード確認を案内。",
       "updates": {
         "title": "KERNEL_STACK_INPAGE_ERROR（Bug Check 0x00000077）",
-        "description": "ページングファイルからカーネルデータの要求ページをメモリへ読み込めなかったことを示すBug Check。Parameter 1が0/1/2の場合はスタック署名/読み込み状態、その他の場合はNTSTATUS。Parameter 1=0/1ではParameter 2はスタック署名の期待値、4は署名アドレス。その他の場合はParameter 2=I/O状態コード、3=ページファイル番号、4=ページファイル内オフセット。",
-        "cause": "Parameter 1=0/1はカーネルスタック内の署名が見つからず、RAM等のハードウェア障害の可能性。2はストレージスタックがページ全体を読み取っていないのに成功を返した不整合。その他の値ではParameter 2のI/O状態コードが原因を示し、0xC000009Aは非ページプール不足/ストレージドライバー問題、0xC000009C/0xC000016Aは不良セクター、0xC000009Dはケーブル/接続/コントローラー、0xC0000185はSCSI終端/ケーブル/IRQの問題。ウイルス感染も原因候補。",
-        "solution": "不良セクターが疑われる場合はバックアップ後にシステムパーティションでchkdsk /f /rを実行する。起動できない場合は回復環境からchkdsk /rを実行する。RAM/ストレージのメーカー診断、ケーブル/終端、イベントログ、ウイルス検査を行う。Parameter 1=2ではストレージドライバーの読み取り処理を調査する。",
+        "description": "ページファイルからkernel data pageをメモリへ読み込めなかったことを示すBug Check。Parameter 1が0/1/2の場合、P2=stack signatureがあるべき場所の値、P3=0、P4=kernel stack上のsignature address。P1がそれ以外の場合、P1=NTSTATUS、P2=I/O status、P3=pagefile number、P4=pagefile offset。",
+        "cause": "P1=0または1の場合はkernel stack上に必要なsignatureが見つからず、RAM等のハードウェア不良が候補。P1=2の場合はstorage driver stackがページ全体を読み込んでいないのに成功を返す等の不整合。その他のP1ではNTSTATUSとP2のI/O statusにより異なる。代表例は0xC000009A=nonpaged pool不足、0xC000009C=ディスクbad sector、0xC000009D=デバイス未接続/ケーブル不良、0xC000016A=ディスク操作失敗、0xC0000185=I/O device error/ケーブル・終端・IRQ競合。",
+        "solution": "P1の範囲でパラメーターの意味を切り替えて解析する。bad sectorが疑われる場合はAutochkまたはシステムパーティションに対するCHKDSK /f /rを実行する。起動不能ならWinREでCHKDSK /rを実行する。RAM不良が疑われる場合はメーカーのハードウェア診断、特にメモリ診断を行う。I/O statusに応じてストレージケーブル、コントローラー、カードの装着状態を確認する。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "Parameter 1の値に応じてパラメーターの意味を選び、Parameter 2のI/O状態コードを照合する。",
-          "不良セクターが疑われる場合はバックアップ後にchkdsk /f /r、起動不能ならWinREからchkdsk /rを実行する。",
-          "RAM/ストレージのメーカー診断を行い、ケーブル・コントローラー・SCSI終端を確認する。",
-          "Systemログとウイルス検査結果を確認する。"
+          "P1が0/1/2の場合はP2のstack signature値、P3=0、P4のsignature addressとして解釈する。",
+          "P1がそれ以外の場合はP1=NTSTATUS、P2=I/O status、P3=pagefile number、P4=pagefile offsetとして解釈する。",
+          "P2のI/O statusを確認し、bad sector、device not connected、I/O error、resource shortage等を切り分ける。",
+          "bad sectorが疑われる場合はCHKDSK /f /rを実行し、起動不能ならWinREからCHKDSK /rを実行する。",
+          "メーカー提供のメモリ診断/ハードウェア診断を実行する。",
+          "ストレージケーブル、コントローラー、アダプターカードの装着状態を確認する。",
+          "イベントビューアーのSystemログで同時刻のストレージ関連エラーを照合する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x77--kernel-stack-inpage-error",
-        "sourceTitle": "バグ チェック 0x77: KERNEL_STACK_INPAGE_ERROR",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x77--kernel-stack-inpage-error",
+        "sourceTitle": "Bug Check 0x77: KERNEL_STACK_INPAGE_ERROR",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -5257,19 +5264,21 @@
       "id": "SC-0119",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x78個別記事を確認。PHASE0_EXCEPTIONはPhase 0初期化中に例外が発生したことを示す。記事は発生頻度が低いとし、!analyzeによるダンプ調査を案内する。原因の詳細を推測せず監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x78個別記事を確認。PHASE0_EXCEPTIONはHAL初期化中に予期しないbreakが発生した状態。boot settingに/breakを設定しているがkernel debuggingを有効にしていない場合に発生する可能性がある。",
       "updates": {
         "title": "PHASE0_EXCEPTION（Bug Check 0x00000078）",
-        "description": "WindowsのPhase 0初期化中に例外が発生したことを示すBug Check。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因/パラメーターは説明されていない。",
-        "cause": "Microsoft公式個別記事は根本原因を説明していない。原因未確認として扱う。",
-        "solution": "メモリダンプがあればWinDbgで!analyze -vを実行し、初期化時のスタックと関連モジュールを調べる。",
+        "description": "HALの初期化中に予期しないbreakが発生したことを示すBug Check。Microsoft公式記事では、boot settingに/breakパラメーターを設定した一方でkernel debuggingを有効にしていない場合に発生する可能性があると説明している。",
+        "cause": "HAL初期化中に予期しないbreakが発生すること。Microsoftが示す具体例は、起動設定に/breakを指定しているがkernel debuggingが有効になっていない構成。",
+        "solution": "BCD/boot configurationに/breakが設定されているか確認し、kernel debuggingを有効にするか、不要な/break設定を取り除く。",
         "steps": [
-          "停止コード0x78と発生時刻を記録する。",
-          "WinDbgで!analyze -vを実行する。",
-          "Phase 0初期化中のスタックと関連モジュールを確認する。"
+          "停止コード0x00000078と発生時の起動構成を記録する。",
+          "BCD/boot configurationに/breakパラメーターが設定されているか確認する。",
+          "kernel debuggingが有効になっているか確認する。",
+          "デバッグを意図しない環境では不要な/break設定を取り除く。",
+          "設定変更後に再起動し、HAL初期化が正常に進むか確認する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x78--phase0-exception",
-        "sourceTitle": "バグ チェック 0x78: PHASE0_EXCEPTION",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x78--phase0-exception",
+        "sourceTitle": "Bug Check 0x78: PHASE0_EXCEPTION",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -5278,20 +5287,22 @@
       "id": "SC-0120",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x79個別記事を確認。MISMATCHED_HALはHALのリビジョン/構成がカーネルまたはPCのリビジョンと不一致。Parameter 1=不一致種別、1=PRCBレベル、2=ビルド種別、3=ローダー/HALバージョン。原因はNtoskrnl.exe/Hal.dllの手動更新や片方の古いファイル、単一/マルチプロセッサ用カーネルとHALの組合せ違い。回復コンソールから正しいHAL/カーネルをセットアップメディアよりコピーする公式手順を確認し監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x79個別記事を確認。MISMATCHED_HALはHAL revision level/configurationがkernelまたはcomputerと一致しない状態。P1=不一致種別。P1=1ではNtoskrnl.exeとHal.dllのmajor PRCB level、P1=2ではbuild type、P1=3ではloader parameter extensionのsize/major/minor versionを比較。P1=2 build type 0/1=MP free/checked、2/3=UP free/checked。手動更新によるNtoskrnl.exe/Hal.dllの不一致、古いファイル、MP/UPの組み合わせ誤りが原因候補。MicrosoftのRecovery Consoleでインストールメディアからkernel/HALをコピーする手順は旧世代Windows向けとして限定。",
       "updates": {
         "title": "MISMATCHED_HAL（Bug Check 0x00000079）",
-        "description": "HALのリビジョンレベル/構成がカーネルまたはコンピューターのリビジョンレベルと一致しないことを示すBug Check。Parameter 1=不一致種別。0x1=PRCBレベル不一致、0x2=ntoskrnl.exeとHal.dllのビルド種別不一致、0x3=ローダーとHALのバージョン不一致。",
-        "cause": "Ntoskrnl.exeまたはHal.dllを手動更新した、片方が古い、またはマルチプロセッサHALとシングルプロセッサカーネル（またはその逆）が誤って組み合わされた。",
-        "solution": "Windows製品CD/セットアップディスクから回復コンソールを起動し、正しいHALまたはカーネルファイルを元のメディアから適切なフォルダーへコピーする。Parameter 1で不一致種別を判断し、同じWindowsビルド/CPU構成に対応したファイルを使用する。",
+        "description": "Hardware Abstraction Layer（HAL）のrevision levelまたは構成が、kernelまたはコンピューターと一致しないことを示すBug Check。P1が不一致の種類を示す。P1=1はNtoskrnl.exeとHal.dllのmajor PRCB level、P1=2はbuild type、P1=3はloader parameter extensionのsize/major/minor versionの不一致。",
+        "cause": "Ntoskrnl.exeまたはHal.dllを手動更新した場合、いずれかのファイルが古い場合、またはmultiprocessor HALとsingle-processor kernel（あるいは逆）の組み合わせが誤っている場合に発生し得る。P1=1はPRCB release levelの不一致、P1=2はbuild typeの不一致、P1=3はloaderとHALのversion不一致。",
+        "solution": "Parameter 1に応じてNtoskrnl.exe、Hal.dll、loader parameter extensionのrevision/buildを比較する。最近手動でkernel/HALを置き換えた場合は変更を戻す。MicrosoftのRecovery Consoleからインストールメディアの正しいHAL/kernelをコピーする手順は旧世代Windows向けの説明であり、現行Windowsでは適用可能な回復手段を別途確認する。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "Parameter 1でPRCBレベル、ビルド種別、ローダー/HALバージョンのどれが不一致か確認する。",
-          "Windowsセットアップメディアから回復コンソールを起動する。",
-          "同じビルドとCPU構成に対応する正しいHAL/カーネルファイルを元のメディアからコピーする。"
+          "P1=1ならNtoskrnl.exeとHal.dllのmajor PRCB levelを比較する。",
+          "P1=2なら両ファイルのbuild typeを比較する（0=MP free、1=MP checked、2=UP free、3=UP checked）。",
+          "P1=3ならloader parameter extensionのsize、major version、minor versionを比較する。",
+          "最近Ntoskrnl.exe/Hal.dllを手動で更新・置換した履歴を確認し、誤った組み合わせを戻す。",
+          "MicrosoftのRecovery Console手順は旧世代Windows向けであることを踏まえ、現行OSでは対応する回復環境/インストールメディアの正規修復方法を確認する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x79--mismatched-hal",
-        "sourceTitle": "バグ チェック 0x79: MISMATCHED_HAL",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x79--mismatched-hal",
+        "sourceTitle": "Bug Check 0x79: MISMATCHED_HAL",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -5366,7 +5377,7 @@
       "id": "DRAFT-MS-STOP-00000075",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0118が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x75個別記事を確認。CANNOT_WRITE_CONFIGURATIONはSYSTEM registry hive fileをmapped fileへ変換できない状態。P1=1、P2=失敗理由NTSTATUS、P3/P4予約。通常はpool不足でOSがHiveを再openできない場合に発生するが、初期化の早期段階で起きるためほぼ発生しない。正式SC-0118へ統合するため保留。"
     },
     {
       "id": "DRAFT-MS-STOP-0000007B",
@@ -5378,13 +5389,13 @@
       "id": "DRAFT-MS-STOP-00000078",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0119が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x78個別記事を確認。PHASE0_EXCEPTIONはHAL初期化中に予期しないbreakが発生した状態。boot settingで/breakを設定しているがkernel debuggingを有効にしていない場合に発生する可能性がある。正式SC-0119へ統合するため保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000079",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0120が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x79個別記事を確認。MISMATCHED_HALはHAL revision/configurationがkernelまたはcomputerと一致しない状態。P1=不一致種別。P1=1: Ntoskrnl.exe/Hal.dllのmajor PRCB level、P1=2: build type、P1=3: loader parameter extension size/major/minor version。P1=2のbuild type 0/1=MP free/checked、2/3=UP free/checked。手動でNtoskrnl.exe/Hal.dllを更新した場合や、kernel/HALが古い・MP/UPの組み合わせが誤りの場合。公式のRecovery Consoleコピー手順は旧世代Windows向けであることに注意。正式SC-0120へ統合するため保留。"
     },
     {
       "id": "DRAFT-MS-STOP-0000007C",
