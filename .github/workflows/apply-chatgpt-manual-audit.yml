@@ -221,7 +221,7 @@ jobs:
               if item_id in main_items and decision != "reject":
                   queue_candidate = queue_items.get(item_id)
                   # 更新候補はIDが既存正式IDと衝突した旧キューでも、監査適用時に正式データへ直接書き込まない。
-                  if not queue_candidate or queue_candidate.get("reconciliationAction") != "update":
+                  if not queue_candidate or queue_candidate.get("reconciliationAction") not in ("update", "duplicate_candidate"):
                       targets.append(main_items[item_id])
               if not targets and item_id in queue_items:
                   targets.append(queue_items[item_id])
@@ -261,6 +261,7 @@ jobs:
                   merge_allowed_fields = {
                       "description", "cause", "solution", "steps", "keywords",
                       "windows", "server", "sourceUrls", "relatedSourceUrl",
+                      "eventLevel", "eventLevels", "eventLog", "eventIds",
                       "supportingSourceNote", "platformScope", "platformScopeNote"
                   }
                   invalid_merge_fields = sorted(set(merge_updates) - merge_allowed_fields)
