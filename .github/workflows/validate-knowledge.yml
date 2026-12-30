@@ -224,6 +224,24 @@ jobs:
               "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
           }
+          event_1001_official = {
+              "type": "eventid", "code": "Event ID 1001 / WER-SystemErrorReporting",
+              "eventProviders": ["WER-SystemErrorReporting"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_6005_official = {
+              "type": "eventid", "code": "Event ID 6005 / EventLog",
+              "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_6009_official = {
+              "type": "eventid", "code": "Event ID 6009 / EventLog",
+              "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_6008_wrong_source = {
+              **event_6008_official, "sourceUrl": "https://example.com/reboot-events"
+          }
           event_6006_official = {
               "type": "eventid", "code": "Event ID 6006 / EventLog",
               "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
@@ -291,6 +309,14 @@ jobs:
           assert namespace["event_levels"](event_51_official) == "warning"
           assert namespace["event_log"](event_6008_official) == "system"
           assert namespace["event_levels"](event_6008_official) == ""
+          # 同じMicrosoft公式再起動調査記事に明記された1001/6005/6009もSystemログ。
+          # 記事は表示Levelを示していないため、レベルは補完しない。
+          for item in (event_1001_official, event_6005_official, event_6009_official):
+              assert namespace["event_log"](item) == "system"
+              assert namespace["event_levels"](item) == ""
+          # URLが異なる場合はEvent ID/Providerが同じでも補完しない。
+          assert namespace["event_log"](event_6008_wrong_source) == ""
+          assert namespace["event_levels"](event_6008_wrong_source) == ""
           # Event ID 6006はMicrosoft公式記事でSystemログに記録されることが確認できるが、表示レベルは明示されない。
           assert namespace["event_log"](event_6006_official) == "system"
           assert namespace["event_levels"](event_6006_official) == ""
