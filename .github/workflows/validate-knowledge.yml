@@ -322,6 +322,57 @@ jobs:
           compile(script, str(workflow), "exec")
           print("Manual audit application Python syntax OK")
 
+          # Exercise the actual legacy queue-preservation block with repeated source-content groups.
+          draft_workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          code_helper = re.search(
+              r"(?ms)^ {10}def normalized_code\\(value\\):\\n.*?(?=^ {10}def identity\\(item\\):)",
+              draft_workflow
+          )
+          source_helper = re.search(
+              r"(?ms)^ {10}def source_content_key\\(item\\):\\n.*?(?=^ {10}previous_source_keys =)",
+              draft_workflow
+          )
+          preserve_helper = re.search(
+              r"(?ms)^ {10}terminal_manual_audit_statuses = \\{\\n.*?(?=^ {10}# 現在の監査キュー)",
+              draft_workflow
+          )
+          if not code_helper or not source_helper or not preserve_helper:
+              raise SystemExit("旧監査キュー保全処理のテスト対象ブロックを抽出できません")
+
+          def clean(value):
+              if isinstance(value, list):
+                  return " ".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
+          preserve_ns = {"re": re, "clean": clean}
+          exec(textwrap.dedent(code_helper.group(0)), preserve_ns)
+          exec(textwrap.dedent(source_helper.group(0)), preserve_ns)
+          representative = {
+              "id": "WI-0001", "type": "windows_issue", "code": "",
+              "title": "Legacy duplicate issue", "sourceUrl": "https://learn.microsoft.com/legacy",
+              "description": "same details", "cause": "same cause", "solution": "same solution",
+              "steps": "same steps", "windows": "", "server": "",
+              "manualAuditStatus": "手動監査済み・保留", "manualAuditNote": "以前の保留理由"
+          }
+          duplicate_pending = {**representative, "id": "WI-0002", "manualAuditStatus": "手動監査未完"}
+          duplicate_held = {**representative, "id": "WI-0003"}
+          separate = {**representative, "id": "WI-0004", "title": "Different issue"}
+          preserve_ns.update({
+              "previous_queue": {x["id"]: x for x in [representative, duplicate_pending, duplicate_held, separate]},
+              "manual_audit_queue": [], "queued_ids": set(), "queued_source_keys": set()
+          })
+          exec(textwrap.dedent(preserve_helper.group(0)), preserve_ns)
+          preserved = preserve_ns["manual_audit_queue"]
+          preserved_map = {x["id"]: x for x in preserved}
+          assert len(preserved) == 4
+          assert preserved_map["WI-0002"]["reconciliationAction"] == "duplicate_candidate"
+          assert preserved_map["WI-0002"]["duplicateOfDraftId"] == "WI-0001"
+          assert preserved_map["WI-0003"]["reconciliationAction"] == "duplicate_candidate"
+          assert preserved_map["WI-0003"]["manualAuditStatus"] == "手動監査未完"
+          assert preserved_map["WI-0003"]["previousManualAudit"]["note"] == "以前の保留理由"
+          assert "reconciliationAction" not in preserved_map["WI-0004"]
+          print("Legacy pending duplicate queue preservation fixture passed")
+
           promotion_workflow = Path(".github/workflows/promote-approved-knowledge.yml")
           promotion_content = promotion_workflow.read_text(encoding="utf-8")
           promotion_blocks = re.findall(
