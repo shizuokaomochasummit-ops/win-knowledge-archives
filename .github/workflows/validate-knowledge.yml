@@ -343,7 +343,7 @@ jobs:
                   "manualAuditStatus": "手動監査未完", "reconciliationAction": "new"
               }
 
-          def run_candidate_fixture(action, mismatch=False, collide=False):
+          def run_candidate_fixture(action, mismatch=False, collide=False, identity_mismatch=False, provider_mismatch=False):
               with tempfile.TemporaryDirectory() as tmp:
                   root = Path(tmp) / "data" / "windows"
                   root.mkdir(parents=True)
@@ -356,6 +356,14 @@ jobs:
                       formal = [candidate_record("WI-0010", "0x80070005")]
                       formal[0]["description"] = "original formal description"
                       candidate["targetRecordId"] = "WI-0010"
+                      if identity_mismatch:
+                          candidate["manufacturer"] = "Vendor B"
+                          formal[0]["manufacturer"] = "Vendor A"
+                      if provider_mismatch:
+                          candidate["type"] = formal[0]["type"] = "eventid"
+                          candidate["code"] = formal[0]["code"] = "1001"
+                          candidate["eventProviders"] = ["Microsoft-Windows-Provider-B"]
+                          formal[0]["eventProviders"] = ["Microsoft-Windows-Provider-A"]
                   fixtures = {
                       "chatgpt-audit-queue.json": {"updatedAt": "", "count": 1, "knowledge": [dict(candidate)]},
                       "knowledge.json": {"updatedAt": "", "count": len(formal), "knowledge": formal},
@@ -373,9 +381,9 @@ jobs:
                   completed = subprocess.run([sys.executable, "-c", script], cwd=tmp, text=True, capture_output=True)
                   original_main = fixtures["knowledge.json"]["knowledge"]
                   current_main = json.loads((root / "knowledge.json").read_text(encoding="utf-8"))["knowledge"]
-                  if mismatch:
+                  if mismatch or identity_mismatch or provider_mismatch:
                       if completed.returncode == 0:
-                          raise SystemExit("更新先とコード不一致の候補が誤って承認されました")
+                          raise SystemExit("更新先と論理識別情報が不一致の候補が誤って承認されました")
                       assert current_main == original_main
                       assert json.loads(approved_path.read_text(encoding="utf-8"))["knowledge"] == []
                       return
@@ -396,7 +404,9 @@ jobs:
           run_candidate_fixture("update")
           run_candidate_fixture("update", mismatch=True)
           run_candidate_fixture("update", collide=True)
-          print("Manual duplicate merge and new/update staging fixtures OK")
+          run_candidate_fixture("update", identity_mismatch=True)
+          run_candidate_fixture("update", provider_mismatch=True)
+          print("Manual duplicate merge and new/update staging plus logical-identity rejection fixtures OK")
           PY
 
       - name: Validate scheduled reinvestigation workflow Python syntax
