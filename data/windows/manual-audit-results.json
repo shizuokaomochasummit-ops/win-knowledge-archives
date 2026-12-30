@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:58:00Z",
+  "updatedAt": "2026-12-30T03:02:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2857,28 +2857,26 @@
       "id": "DRAFT-MS-STOP-00000018",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x18個別記事を確認。REFERENCE_BY_POINTERはオブジェクトの参照カウントが現在の状態に対して不正なことを示す。Parameter 1=参照カウントを減らす対象のobject type、2=対象object、3/4予約。通常はドライバーが参照カウントを過剰に減らすこと、ハンドルが開いたままカウントが0になること、または負数になることが原因。正式SC-0040へ統合するため重複候補は保留。"
+      "note": "同じ停止コードの正式レコードSC-0040が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     },
     {
       "id": "SC-0040",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x18個別記事を確認。REFERENCE_BY_POINTERはオブジェクトの参照カウントが現在の状態に対して不正な状態。Parameter 1=参照カウントを減らすオブジェクトのtype、2=対象object、3/4予約。参照/逆参照ルーチンの呼び出し数が一致しない、ドライバーが過剰にdereferenceする、開いたハンドルが残る間に参照カウントが0になる、または負数になる場合がある。",
+      "note": "Microsoft Learn公式Bug Check 0x18個別記事を確認。REFERENCE_BY_POINTERはオブジェクトの現在状態に対して参照カウントが無効な状態。通常はドライバーが参照カウントを減らしすぎる余分なdereferenceで、開いたハンドルがあるのに0になる/0未満になる場合もある。Parameter 1はオブジェクト種別、2はオブジェクト、3/4予約。参照/逆参照呼び出しの対応、!object、Systemログ、ドライバー更新/無効化を確認し監査合格。",
       "updates": {
         "title": "REFERENCE_BY_POINTER（Bug Check 0x00000018）",
-        "description": "オブジェクトの参照カウントが、そのオブジェクトの現在の状態に対して不正であることを示すBug Check。Parameter 1は参照カウントを減らす対象オブジェクトのtype、2は対象オブジェクト、3と4は予約。",
-        "cause": "ドライバーがオブジェクトポインターを使用すると参照カウントを増やし、使用終了時に減らす必要があるが、この増減が一致しない状態。通常はドライバーがdereferenceを過剰に実行することが原因。オブジェクトのハンドルが開いたまま参照カウントが0になる場合や、カウントが負数になる場合もある。",
-        "solution": "WinDbgで!analyze -vとスタックを確認し、参照カウントを増減するカーネルルーチンを呼び出したドライバーを特定する。対象オブジェクトの参照とdereferenceの対応が取れているか確認する。",
+        "description": "オブジェクトの現在状態に対して参照カウントが無効であることを示すBug Check。Parameter 1は参照カウントを下げようとしているオブジェクトの種類、2は対象オブジェクト、3/4は予約。",
+        "cause": "通常、ドライバーがオブジェクトへの参照を増やす/減らすルーチンの呼び出しを一致させず、余分なdereferenceを行うことで発生する。開いたハンドルが残っているのに参照カウントが0になる場合や、参照カウントが0未満になる場合がある。",
+        "solution": "ドライバーが参照/逆参照ルーチンを対応させ、余分なdereferenceを行わないようにする。WinDbgで!analyzeと!object <Parameter 2 address>を使い、オブジェクトのハンドル数とポインター数を確認する。Systemログで関連デバイス/ドライバーのエラーを調べる。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "Parameter 1のobject typeとParameter 2の対象objectを確認する。",
-          "WinDbgで!analyze -vを実行し、対象オブジェクトの参照カウントを減らした呼び出し元を調べる。",
-          "ドライバーの参照/逆参照ルーチンの呼び出し回数と所有権管理を確認する。",
-          "ハンドルが開いたまま参照カウントが0になっていないか、過剰なdereferenceがないか調査する。",
-          "該当ドライバーの修正・更新を行い、再発を確認する。"
+          "WinDbgで!analyze -vを実行する。",
+          "!object <Parameter 2 address>で対象オブジェクトのハンドル/ポインター数を確認する。",
+          "参照/逆参照の対応が崩れたドライバーを特定し、メーカー公式更新版へ変更または無効化する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x18--reference-by-pointer",
-        "sourceTitle": "Bug Check 0x18: REFERENCE_BY_POINTER",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x18--reference-by-pointer",
+        "sourceTitle": "バグ チェック 0x18: REFERENCE_BY_POINTER",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -2905,25 +2903,56 @@
       "id": "DRAFT-MS-STOP-0000001C",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft公式Bug Check Code Referenceで0x0000001C=PFN_REFERENCE_COUNTのコード名・番号は確認できるが、個別の原因・パラメーター・対処を説明する個別記事を確認できない。正式SC-0041と重複するため索引レコードとして保持し、個別情報は保留。"
+      "note": "同じ停止コードの正式レコードSC-0041が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     },
     {
       "id": "SC-0041",
-      "decision": "hold",
+      "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft公式Bug Check Code Referenceで0x0000001C=PFN_REFERENCE_COUNTのコード名・番号のみ確認。個別の原因・パラメーター・対処は確認できないため、推測で補わず索引レコードとして保持し、個別情報は保留。"
+      "note": "Microsoft Learn公式Bug Check 0x1C個別記事を確認。PFN_REFERENCE_COUNTは参照カウントエラーで、カウンターのoverflow/underflowまたは解放後に使用されるオブジェクトで発生する。Parameter 1～4はすべて未使用。Memory Manager PFNに必ずしも関連せず、複数種類の参照カウントエラーを報告するコード。WinDbg !analyzeで根本原因を特定する。既存タイトルの誤解を防ぐ説明を追加し監査合格。",
+      "updates": {
+        "title": "PFN_REFERENCE_COUNT（Bug Check 0x0000001C）",
+        "description": "参照カウントエラーが検出されたことを示すBug Check。カウンターのオーバーフロー/アンダーフロー、または解放後に使用されるオブジェクトで発生する可能性がある。名前にPFNを含むが、Memory ManagerのPage Frame Numberに必ずしも関連せず、複数種類の参照カウントエラーを報告する。Parameter 1～4はすべて未使用。",
+        "cause": "オブジェクト参照カウンターのoverflow/underflow、または解放後に使用されるオブジェクト。コード名だけでPFNページフレーム管理の問題と決めつけない。",
+        "solution": "WinDbgの!analyzeで情報を確認し、スタックから参照カウントを操作したドライバー/カーネル処理を特定する。",
+        "steps": [
+          "停止コード0x1Cを記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックから参照カウント操作を行ったドライバー/関数を確認する。",
+          "対象ドライバーの参照/解放処理を調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1c--pfn-reference-count",
+        "sourceTitle": "バグ チェック 0x1C: PFN_REFERENCE_COUNT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-0000001D",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft公式Bug Check Code Referenceで0x0000001D=NO_SPIN_LOCK_AVAILABLEのコード名・番号は確認できるが、個別の原因・パラメーター・対処を説明する個別記事を確認できない。正式SC-0042と重複するため索引レコードとして保持し、個別情報は保留。"
+      "note": "同じ停止コードの正式レコードSC-0042が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     },
     {
       "id": "SC-0042",
-      "decision": "hold",
+      "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft公式Bug Check Code Referenceで0x0000001D=NO_SPIN_LOCK_AVAILABLEのコード名・番号のみ確認。個別の原因・パラメーター・対処は確認できないため、推測で補わず索引レコードとして保持し、個別情報は保留。"
+      "note": "Microsoft Learn公式Bug Check 0x1D個別記事を確認。NO_SPIN_LOCK_AVAILABLEは0x0000001Dで発生頻度が低いとされる。個別記事に原因/パラメーター/修復方法は記載されないため、根本原因を推測せずコード名・番号のみ確認済みとして監査合格。",
+      "updates": {
+        "title": "NO_SPIN_LOCK_AVAILABLE（Bug Check 0x0000001D）",
+        "description": "NO_SPIN_LOCK_AVAILABLEはBug Check 0x0000001D。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーター・修復手順は示されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。コード名からスピンロック枯渇などの具体的状況を推測しない。",
+        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックと関連ドライバーを調べる。",
+        "steps": [
+          "停止コード0x1Dと発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと関連ドライバー、同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d--no-spin-lock-available",
+        "sourceTitle": "バグ チェック 0x1D: NO_SPIN_LOCK_AVAILABLE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
     },
     {
       "id": "DRAFT-MS-STOP-0000001E",
@@ -3013,6 +3042,89 @@
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
+    },
+    {
+      "id": "SC-0043",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x1F個別記事を確認。SHARED_RESOURCE_CONV_ERRORは0x0000001Fで発生頻度が低いとされる。個別記事に原因/パラメーター/修復方法は記載されないため、根本原因を推測せずコード名・番号のみ確認済みとして監査合格。",
+      "updates": {
+        "title": "SHARED_RESOURCE_CONV_ERROR（Bug Check 0x0000001F）",
+        "description": "SHARED_RESOURCE_CONV_ERRORはBug Check 0x0000001F。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーター・修復手順は示されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。コード名から共有リソース変換の具体的失敗を推測しない。",
+        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックと関連ドライバーを調べる。",
+        "steps": [
+          "停止コード0x1Fと発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと関連ドライバー、同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1f--shared-resource-conv-error",
+        "sourceTitle": "バグ チェック 0x1F: SHARED_RESOURCE_CONV_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0044",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x20個別記事を確認。KERNEL_APC_PENDING_DURING_EXITはスレッド終了時にAPCが保留中。Parameter 1は保留APCアドレス、2はAPC disable count、3は現在IRQL、4予約。APC無効化/有効化呼び出し（KeEnterCriticalRegion/KeLeaveCriticalRegion、FsRtlEnterFileSystem/FsRtlExitFileSystem、mutex acquire/release）はペアで、終了時count=0が必要。通常はドライバーの重大なバグ。監査合格。",
+      "updates": {
+        "title": "KERNEL_APC_PENDING_DURING_EXIT（Bug Check 0x00000020）",
+        "description": "スレッド終了時に非同期プロシージャ呼び出し（APC）が保留中であることを示すBug Check。Parameter 1は終了時に保留中のAPCアドレス、2はスレッドのAPC disable count、3は現在IRQL、4は予約。",
+        "cause": "スレッド終了時のAPC disable countが0でない。KeEnterCriticalRegion/FsRtlEnterFileSystem/mutex取得によるdisableと、KeLeaveCriticalRegion/FsRtlExitFileSystem/mutex解放によるenableは必ずペアで呼び出す必要がある。負数はdisable後に再enableされていないこと、正数はその逆を示す。Parameter 3のIRQLは0である必要があり、異なる場合はドライバーのcompletion routine等が高いIRQLで戻った可能性がある。",
+        "solution": "WinDbgの!analyzeで情報を確認し、Parameter 2のAPC disable countとParameter 3のIRQLを調べる。APC disable/enable APIの呼び出しを必ずペアにし、非標準/追加ドライバーを重点的に調査する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 2が0か、Parameter 3のIRQLが0かを確認する。",
+          "ドライバー内のKeEnterCriticalRegion/KeLeaveCriticalRegion、FsRtlEnterFileSystem/FsRtlExitFileSystem、mutex取得/解放の対応を確認する。",
+          "WinDbgで!analyze -vを実行し、終了時に実行されていたドライバーを特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x20--kernel-apc-pending-during-exit",
+        "sourceTitle": "バグ チェック 0x20: KERNEL_APC_PENDING_DURING_EXIT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0045",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x21個別記事を確認。QUOTA_UNDERFLOWは特定ブロックに対し、以前に課金された量を超えるクォータを返したことで課金処理が誤った状態。Parameter 1は最初に課金されたプロセス（可能な場合）、2はクォータ種別、3は初期課金量、4は返されなかった残額。ドライバー/カーネルコードのクォータ管理エラーとして監査合格。",
+      "updates": {
+        "title": "QUOTA_UNDERFLOW（Bug Check 0x00000021）",
+        "description": "特定のブロックに対して、以前に課金された量より多いクォータを返したため、クォータ課金が誤って処理されたことを示すBug Check。Parameter 1は最初に課金されたプロセス（使用可能な場合）、2はクォータ種別、3は返されるクォータの初期課金額、4は返されなかったクォータの残額。",
+        "cause": "クォータ管理処理で、対象ブロックに最初に課金された量を超えるクォータを返そうとした。",
+        "solution": "ドライバー/カーネルコードのクォータ課金・返却処理を確認し、割り当て量と返却量が一致するよう修正する。Parameter 1～4を記録して、クォータ種別と初期課金量・残額を照合する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1で最初に課金されたプロセス、2でクォータ種別、3/4で課金量と残額を確認する。",
+          "WinDbgで!analyze -vを実行し、クォータ処理を行ったドライバー/関数を特定する。",
+          "ドライバーのクォータ課金と返却処理が一致するよう修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x21--quota-underflow",
+        "sourceTitle": "バグ チェック 0x21: QUOTA_UNDERFLOW",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000001F",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0043が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000020",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0044が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000021",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0045が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
