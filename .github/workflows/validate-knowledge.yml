@@ -88,7 +88,28 @@ jobs:
           assert identity(a) == identity(b)
           assert logical_identity(a) == logical_identity(b)
           assert logical_identity(a) != logical_identity(c)
-          print("Draft code normalization and Event Provider identity fixtures passed")
+          for script_path, end_marker in (
+              (".github/workflows/apply-chatgpt-manual-audit.yml", "          now = "),
+              (".github/workflows/promote-approved-knowledge.yml", "          if not os.path.exists(MAIN):")
+          ):
+              source = Path(script_path).read_text(encoding="utf-8")
+              start = source.index("          def normalized(value):")
+              end = source.index(end_marker, start)
+              identity_namespace = {"re": re}
+              exec(textwrap.dedent(source[start:end]), identity_namespace)
+              same = identity_namespace["same_logical_record"]
+              base = {"type": "windows_issue", "code": "0x80070005, PAGE_FAULT_IN_NONPAGED_AREA", "manufacturer": "Dell"}
+              reordered = {"type": "windows_issue", "code": "page_fault_in_nonpaged_area; 0X80070005", "manufacturer": "Dell"}
+              subset = {"type": "windows_issue", "code": "0x80070005", "manufacturer": "Dell"}
+              assert same(base, reordered), script_path + " did not normalize code order"
+              assert not same(base, subset), script_path + " merged a partial code set"
+              event_a = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "Kernel-Power"}
+              event_b = {"type": "eventid", "code": "Event ID 55, Event ID 41", "provider": "Kernel-Power"}
+              event_c = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "NTFS"}
+              assert same(event_a, event_b), script_path + " did not normalize Event ID order"
+              assert not same(event_a, event_c), script_path + " ignored Event Provider mismatch"
+
+          print("Draft, audit-apply, and promotion identity normalization fixtures passed")
           PY
 
       - name: Validate all data JSON files
