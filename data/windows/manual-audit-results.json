@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:51:00Z",
+  "updatedAt": "2026-12-30T01:55:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -608,6 +608,152 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "Microsoft Learn公式のWindows startup issues詳細トラブルシューティング記事を確認。PreBoot、Windows Boot Manager、OS Loader、Kernelの起動フェーズごとに診断・修復方法を説明し、BCD/ブートセクター/システムハイブ破損、STOP 0xC2、STOP 0x7B、0xC00002E1、0xC00002E2、Event ID 41等への参照やWinRE、Startup Repair、SFC、ログ確認手順を含む。Microsoftはサポート担当者・IT専門家向けと明記。候補code欄はSTOPコード、NTSTATUS系コード、Event ID、エラー名を混在させており、単一コードの意味・原因・対処としては不適切。個別コード情報と専門家向け起動診断ガイドを分けて整理するまで保留。"
+    },
+    {
+      "id": "DRAFT-5E70548D88CD",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式のWindows Server向け予期しない再起動調査記事を確認。候補はEvent ID 12/13/6005/6009の表の一部だけを抽出した断片で、Event ID番号はプロバイダーごとに意味が異なるため、Kernel-GeneralとEventLogの組合せを明示している点は有用だが、単独レコードとしての説明・原因・対処は不足。同一URLのDRAFT-6E56A96C6550も同じ記事の別断片である。Event ID 41/6008/1074/1001/7045等の時系列調査と合わせて、既存イベントIDデータへ必要な情報を統合するまで保留。Windows Server対象の記事であり、Client用の同番号イベントと混同しない。"
+    },
+    {
+      "id": "DRAFT-6E56A96C6550",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式のWindows Server向け予期しない再起動調査記事を確認。候補はEvent ID 13/41/1074/6008/6009の表から抜き出した断片で、Kernel-General、Kernel-Power、User32、EventLogの各ソースが異なる。記事本文は正常再起動と予期しない再起動の区別、Event ID 19/41/1001/1074/7045による原因調査も説明している。単一Event IDのレコードとしては情報が断片的で、同一URLのDRAFT-5E70548D88CDと合わせて既存イベントIDレコードへの統合を検討するまで保留。"
+    },
+    {
+      "id": "DRAFT-B53731225973",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式のWindows Client向けEvent ID 41詳細トラブルシューティング記事を確認。Event ID 41単独では原因を特定できず、BugcheckCode、PowerButtonTimestamp、Event ID 46、6008等を使って切り分ける内容。正式データEV-0117が既に同一記事を根拠に詳細な説明・手順を持ち、Windows Client限定で監査合格済み。候補は同じ内容の総合説明で重複するため、EV-0117へ統合済みとして重複整理待ちで保留。"
+    },
+    {
+      "id": "DRAFT-ECB25D3E591F",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じMicrosoft Learn公式Event ID 41記事のScenario 1を確認。BugcheckCodeがEvent ID 41に含まれる場合、イベントデータの10進値を8桁の16進STOPコードへ変換し、Bug Check Code Referenceやダンプ解析へ進む手順が記載されている。正式データEV-0117にBugcheckCodeの変換・Stop code/ダンプ照合手順が既に反映されているため、重複するシナリオ断片としてEV-0117との統合確認待ちで保留。"
+    },
+    {
+      "id": "DRAFT-0D8A19D6A97B",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じMicrosoft Learn公式Event ID 41記事のScenario 3を確認。Event ID 41が記録されない、またはBugcheckCode/PowerButtonTimestampが0の場合に、ハング、電源断、書き込み不能、ダンプ初期化失敗を調べ、volmgr Event ID 46やページファイル/ダンプ設定を確認する内容。正式データEV-0117にこの切り分け手順が既に含まれるため、重複するシナリオ断片として統合確認待ちで保留。"
+    },
+    {
+      "id": "DRAFT-2A76782675B8",
+      "decision": "revise",
+      "sourceChecked": true,
+      "note": "Dell公式KB 000223952の本文を確認。Dell Trusted Device 6.1以降、Windows 10/11、Latitude/OptiPlex/Precision/XPS向けのメーカー固有イベントログガイド。BIOS Verification、Secured Component Verification、CVE関連のイベントID・レベル・Task Categoryを明示し、ログ場所はApplications and Services Logs > Dell Trusted Device。Event ID 41はこのDellログ内のSCVイベントであり、Microsoft-Windows-Kernel-PowerのEvent ID 41とは別物。メーカー別情報として保持し、汎用Windows Event IDと混同しないようタイトル・ログ名・ID一覧を整理する。",
+      "updates": {
+        "title": "Dell Trusted Device：BIOS検証・SCV・CVEイベント一覧",
+        "description": "Dell Trusted Device 6.1以降のWindows 10/11環境で、Dell Trusted Deviceのイベントログを確認するためのメーカー公式ガイド。対象ハードウェアはLatitude、OptiPlex、Precision、XPS。ログはイベントビューアーの[アプリケーションとサービスログ] > [Dell Trusted Device]。BIOS VerificationではEvent ID 9（Verification Passed、Information、Task 1）、2（Verification Failed、Error、Task 1）、1（Image Captured、Warning、Task 2）、2（Duplicate Image Captured、Warning、Task 2）、40（BIOS is out of date、Warning、Task 8）、2（BIOS Version Not Currently Supported、Error、Task 1）。SCVでは41（Verification Success/Failed、Information、Task 9）、43（Server Internal Error/Network Error、Error、Task 9）、42（Unsupported Platform、Warning、Task 9）。CVEでは46（Success、Information、Task 10）、47（Network connection error、Tampering detected、Unknown error、Platform not supported、Warning、Task 10）。同じEvent IDでもTask Categoryとイベント内容が異なるため、IDだけで意味を決めない。",
+        "cause": "Dell Trusted DeviceのBIOS VerificationはBIOSバージョンが最新でない場合や検証に失敗した場合にイベントを記録する。SCVはCPU、TPM、ストレージ、ネットワーク、メモリ、マザーボード等のコンポーネント整合性を検証し、CVE機能はBIOSバージョンとDell Security Advisories/CVEを照合する。これらはDell Trusted Device内の検証・セキュリティ状態を示すメーカー固有イベントであり、同じEvent ID番号のWindows標準イベントとは意味が異なる。",
+        "solution": "Dell Trusted Deviceログのイベントを確認するときは、Event IDだけでなくTask Category、Level、イベント名、詳細データを併せて確認する。BIOS Verificationの失敗やBIOS outdatedは対象機種の最新BIOSとDellの案内を確認する。BIOS Events & Indicators of AttackはBIOS属性変更を監視する機能で、DellはSIEMでログを収集しSOCチームで適切な対処を判断することを推奨している。SCV/CVEの失敗はイベント詳細と対象コンポーネント・ネットワーク状態を確認し、Dell Trusted Deviceの該当ガイダンスに従う。",
+        "steps": [
+          "Dell Trusted Device Local Consoleの[Windows System Links]から[Event Viewer]を開く。",
+          "イベントビューアーで[Applications and Services Logs]を展開し、[Dell Trusted Device]を選択する。",
+          "Level、Date and Time、Source、Event ID、Task Categoryの列で対象イベントを絞り込む。",
+          "BIOS Verification、SCV、CVEのどの機能が記録したイベントかをTask Categoryとイベント内容で識別する。同じIDが異なるTask Categoryで使われる場合があるためIDだけで判断しない。",
+          "BIOS Events & Indicators of Attackのログは必要に応じてSIEMへ収集し、SOCチームと内容を確認する。"
+        ],
+        "eventIds": [
+          "1",
+          "2",
+          "9",
+          "40",
+          "41",
+          "42",
+          "43",
+          "46",
+          "47"
+        ],
+        "eventLog": "Applications and Services Logs > Dell Trusted Device",
+        "eventIdCategory": "Dell Trusted Device（BIOS Verification / SCV / CVE）",
+        "eventLevels": [
+          "Informational",
+          "Warning",
+          "Error"
+        ],
+        "windows": [
+          "Windows 10",
+          "Windows 11"
+        ],
+        "manufacturer": "Dell",
+        "product": "Dell Trusted Device",
+        "models": [
+          "Latitude",
+          "OptiPlex",
+          "Precision",
+          "XPS"
+        ],
+        "sourceTitle": "How to View Dell Trusted Device Events in Windows Event Viewer",
+        "sourceType": "manufacturer_official",
+        "sourceLabel": "Dell公式"
+      }
+    },
+    {
+      "id": "DRAFT-0E9E313D9311",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式「セキュア ブート DB および DBX 変数の更新イベント」本文を確認。候補はTPM-WMI / System / Event ID 1796 / Errorの内容を示すが、同じ公式URLに対応する正式データDRAFT-EVENT-23ACC513DA13が既に存在する。正式データ側を今回の監査で詳細化・検証するため、このキュー候補は正式レコードへ統合する重複候補として保留。"
+    },
+    {
+      "id": "DRAFT-8B8FDC7008E9",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式「アプリ コントロール イベントについて」本文を確認。CodeIntegrity - OperationalとAppLocker - MSI and Scriptの2つのイベントログに、App Controlポリシーの読み込み、ファイル/ドライバー/スクリプト/COM/MSIXのブロック、監査モード等のイベントIDが一覧化されている。候補はイベントIDや説明を構造化せず記事導入部のみを抽出しているため、3004/3033/3034/3076/3077/3089/8028/8029/8036/8037/8038/8039/8040/3095～3103等をログ・カテゴリ別に個別抽出するまで保留。"
+    },
+    {
+      "id": "DRAFT-959EF2B9C11C",
+      "decision": "reject",
+      "sourceChecked": true,
+      "note": "Dell公式サポートライブラリーのカテゴリ索引ページを確認。製品モデルやキーワードから一般サポート記事・チュートリアルを検索するための入口であり、個別のWindows障害、エラーコード、Event ID、原因、対処手順を定義していない。一般的なサポートカテゴリ・検索導線に該当し、障害ナレッジとしての内容がないため、この候補レコードを不採用とする。"
+    },
+    {
+      "id": "DRAFT-EVENT-23ACC513DA13",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式「セキュア ブート DB および DBX 変数の更新イベント」本文のEvent ID 1796節を確認。Systemログ、Provider TPM-WMI、Event ID 1796、Level Error。セキュア ブート更新が予期しないエラーで失敗した際に記録され、イベントデータにエラーコードとイベント種別（DBX、SBAT、Policy Update (SKU)、Windows UEFI CA 2023 (DB)、Option ROM CA 2023 (DB)、3P UEFI CA 2023 (DB)、KEK 2023、DBX SVN、Revoke UEFI CA 2011 (DBX)）が含まれる。Windowsは次回のシステム再起動時にファームウェアへの適用を再試行する。Root causeはイベント内のエラーコード確認が必要で、1796だけでファームウェア故障と断定しない。Microsoftの適用対象にWindows 10/11およびWindows Server 2012 ESU～Server 2025が含まれる。既存の未確認正式レコードを公式本文に基づき補完し、確認済みへ更新する。",
+      "updates": {
+        "title": "TPM-WMI - Event ID 1796 セキュア ブート更新の予期しないエラー",
+        "description": "セキュア ブート関連の更新プログラムがファームウェアへ適用される際に、他のイベントで扱われない予期しないエラーが発生したことを示す。Windowsは次回のシステム再起動時に更新の適用を再試行する。イベントデータには具体的なエラーコードとイベント種別が記録される。対象イベント種別はDBX、SBAT、Policy Update (SKU)、Windows UEFI CA 2023 (DB)、Option ROM CA 2023 (DB)、3P UEFI CA 2023 (DB)、KEK 2023、DBX SVN、Revoke UEFI CA 2011 (DBX)。",
+        "cause": "セキュア ブート更新をファームウェアへ適用する際の予期しないエラー。Microsoftはこのイベントの詳細データにエラーコードとイベント種別が含まれると説明している。ファームウェアが更新をサポートしない、脆弱または信頼されないブートローダーが存在する、セキュア ブートキーがカスタマイズされている等はセキュア ブート更新全般で考慮される条件だが、Event ID 1796単独から特定の原因を断定できない。",
+        "solution": "SystemログのEvent ID 1796を開き、イベント種別とエラーコードを記録してMicrosoftのSecure Boot DB/DBX更新イベントの公式ガイダンスと照合する。Windowsは次回のシステム再起動時に更新を再試行するため、再起動後に同じイベントが再発するか確認する。エラーコードが示す具体的なファームウェア・デバイス固有の問題は、対象PCのメーカー公式情報で確認する。Secure BootキーやDB/DBXを根拠なく手動変更しない。",
+        "steps": [
+          "イベントビューアーで[Windowsログ] > [システム]を開き、Source=TPM-WMI、Event ID=1796のイベントを確認する。",
+          "イベント詳細からイベント種別（DBX、SBAT、Policy Update等）とエラーコードを記録する。",
+          "Microsoft公式の「セキュア ブート DB および DBX 変数の更新イベント」で該当するイベント種別とエラーコードの案内を確認する。",
+          "次回のシステム再起動後にセキュア ブート更新が再試行されるため、Event ID 1796が再記録されるか確認する。",
+          "再発する場合は、イベント内のエラーコードとデバイスの型番・ファームウェア情報を基に、PCメーカーの公式ファームウェア情報を確認する。"
+        ],
+        "eventLog": "System",
+        "eventProvider": "TPM-WMI",
+        "eventProviders": [
+          "TPM-WMI"
+        ],
+        "eventIds": [
+          "1796"
+        ],
+        "eventLevels": [
+          "Error"
+        ],
+        "eventIdCategory": "Secure Boot DB/DBX update",
+        "windows": [
+          "Windows 10",
+          "Windows 11"
+        ],
+        "server": [
+          "Windows Server 2012 ESU",
+          "Windows Server 2012 R2 ESU",
+          "Windows Server 2016",
+          "Windows Server 2019",
+          "Windows Server 2022",
+          "Windows Server 2025"
+        ],
+        "sourceTitle": "セキュア ブート DB および DBX 変数の更新イベント",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:47:30Z"
