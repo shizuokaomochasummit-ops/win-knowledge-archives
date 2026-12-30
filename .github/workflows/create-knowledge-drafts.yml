@@ -1164,6 +1164,12 @@ jobs:
               return {
                   "id": "DRAFT-" + digest,
                   "type": "windows_issue",
+                  "candidateCategory": clean(record.get("candidateCategory", "")),
+                  "collectionScope": (
+                      "Windows Error Code"
+                      if record.get("candidateCategory") == "error_code"
+                      else clean(record.get("collectionScope", ""))
+                  ),
                   "title": title,
                   "code": code,
                   "occurrenceCodes": issue_kbs,
@@ -4990,6 +4996,11 @@ jobs:
                   if not event_provider(item):
                       return "Providerを特定できない"
               elif kind == "windows_issue":
+                  if item.get("collectionScope") == "Windows Error Code" and not re.search(
+                      r"(?:0x[0-9a-f]{4,16}|\\b(?:ERROR|STATUS)_[A-Z0-9_]{2,80}\\b|System Error \\d{1,5})",
+                      as_text(item.get("code")), re.I
+                  ):
+                      return "Windowsエラーコードの識別子を確認できない"
                   cause_status = item.get("causeEvidenceStatus")
                   if not as_text(item.get("cause")) and cause_status == "not_explicit_in_extracted_source":
                       # 原因未記載を原因判明と誤認せず、未確認状態を明示して登録対象にする。
@@ -5139,22 +5150,31 @@ jobs:
               if str(item_id).strip()
           }
 
-          # 新規のwindows_issue等はアクティブ下書きへ追加しない。
-          # 以前から存在する下書きは記録を保持するが、自動登録候補にはしない。
+          # 新規のwindows_issueは原則対象外。ただしWindowsエラーコードとして
+          # 新規収集フィルターを通過した記録だけは下書き・監査対象に含める。
+          # 既存下書きは従来どおり保持する。
+          def is_new_windows_error_draft(item):
+              return (
+                  item.get("type") == "windows_issue"
+                  and item.get("collectionScope") == "Windows Error Code"
+                  and item.get("candidateCategory") == "error_code"
+              )
           out_of_scope_draft_count = sum(
               1 for item in drafts
               if item.get("type") not in ("stopcode", "eventid")
+              and not is_new_windows_error_draft(item)
               and clean(item.get("id", "")) not in previous_draft_ids
           )
           drafts = [
               item for item in drafts
               if item.get("type") in ("stopcode", "eventid")
+              or is_new_windows_error_draft(item)
               or clean(item.get("id", "")) in previous_draft_ids
           ]
 
           selected = {}
           for item in drafts:
-              if item.get("type") not in ("stopcode", "eventid"):
+              if item.get("type") not in ("stopcode", "eventid") and not is_new_windows_error_draft(item):
                   continue
               fill_explicit_scope(item)
               reason = audit_reason(item)
@@ -5437,7 +5457,7 @@ jobs:
               "heldCount": audit_counts["要確認"],
               "duplicateCount": audit_counts["重複"],
               "outOfScopeNewDraftsSkipped": out_of_scope_draft_count,
-              "collectionScope": ["stopcode", "eventid"],
+              "collectionScope": ["stopcode", "error_code", "eventid"],
               "manualAuditPendingCount": sum(
                   1 for item in drafts
                   if item.get("manualAuditStatus") == "手動監査未完"
