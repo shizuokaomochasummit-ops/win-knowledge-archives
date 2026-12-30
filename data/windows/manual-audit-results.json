@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T05:00:00Z",
+  "updatedAt": "2026-12-30T04:56:04.777Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -7011,6 +7011,218 @@
       "decision": "hold",
       "sourceChecked": false,
       "note": "個別のMicrosoft公式Bug Check記事をこの監査で確認できなかった。Bug Check Code Reference上の名称だけでは原因/パラメーター/対処を確定できないため、推測で補わず保留。個別公式資料が確認できた段階で再監査する。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000E0",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事「Bug Check 0xE0: ACPI_BIOS_FATAL_ERROR」でコード値、BIOSがパラメーターを発行し解釈はハードウェアベンダーのみ可能であること、BIOSがWindows動作不能なほどのコンポーネント障害を報告すること、診断ツールまたはPCメーカーへの連絡を確認。索引だけの説明から個別記事に基づく説明へ更新。",
+      "updates": {
+        "title": "ACPI_BIOS_FATAL_ERROR（Bug Check 0xE0）",
+        "description": "停止コード0x000000E0は、BIOSがWindowsの動作を継続できないほど重大なコンポーネント障害を報告したことを示します。停止パラメーターはBIOSが発行し、その解釈はハードウェアベンダーが行います。",
+        "cause": "BIOSが、コンピューター内のコンポーネントに重大な障害がありWindowsを動作させられないと判断してBug Checkを発行します。具体的にどのコンポーネントかは、停止パラメーターを解釈できるPC・ハードウェアメーカーの確認が必要です。",
+        "solution": "PCメーカーが提供する診断ディスクまたは診断ツールを実行します。該当ツールがない場合は、停止コードとパラメーターを記録してPCメーカーへ連絡します。Microsoftではなくハードウェアベンダーによる解析が必要です。",
+        "steps": [
+          "停止コード0x000000E0と表示された4つのパラメーターを記録する",
+          "PCメーカー提供のハードウェア診断ツールを実行する",
+          "診断結果と停止パラメーターを添えてPCメーカーのサポートへ問い合わせる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe0--acpi-bios-fatal-error",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xE0: ACPI_BIOS_FATAL_ERROR",
+        "platformScopeNote": "MicrosoftのWindowsカーネルBug Check資料。パラメーターの解釈はBIOS/ハードウェアベンダー向けであり、一般利用者が独自に値を解釈しないこと。"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000E1",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事「Bug Check 0xE1」で、ワーカースレッドがIRQL >= DISPATCH_LEVELで終了・復帰したこと、パラメーター1がワーカールーチンのアドレス、2が復帰時IRQLであること、lnコマンドでドライバー特定を試みる手順を確認。",
+      "updates": {
+        "title": "WORKER_THREAD_RETURNED_AT_BAD_IRQL（Bug Check 0xE1）",
+        "description": "停止コード0x000000E1は、ワーカースレッドがIRQLをDISPATCH_LEVEL以上にしたまま処理を終了して戻ったことを示します。主にWindowsカーネルドライバーの不正な処理を調査するためのBug Checkです。",
+        "cause": "ワーカースレッドが終了時にIRQLをDISPATCH_LEVEL未満へ戻していません。Microsoft資料では、パラメーター1がワーカールーチンのアドレス、パラメーター2がスレッド復帰時のIRQLを示します。",
+        "solution": "メモリダンプをWinDbgで解析し、パラメーター1のアドレスから原因ドライバーを調査します。Microsoft資料ではデバッガーのln（List Nearest Symbols）コマンドで該当アドレスのシンボルを確認する方法が示されています。",
+        "steps": [
+          "停止パラメーター1～4を記録する",
+          "メモリダンプをWinDbgで開き !analyze -v を実行する",
+          "パラメーター1のワーカールーチンアドレスに対して ln アドレス を実行する",
+          "特定されたドライバーの更新・修正状況をベンダーに確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe1--worker-thread-returned-at-bad-irql",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xE1: WORKER_THREAD_RETURNED_AT_BAD_IRQL",
+        "platformScopeNote": "Windowsカーネルドライバー開発・デバッグ向け資料。一般利用者向けの単純な設定変更手順ではなく、ダンプ解析を要する。"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000E2",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事と「Forcing a System Crash from the Debugger/Keyboard」で、0xE2がデバッガーまたは設定済みキーボード操作によってユーザーが意図的にクラッシュダンプを取得した状態であることを確認。通常の障害原因を示すコードではないため説明を修正。",
+      "updates": {
+        "title": "MANUALLY_INITIATED_CRASH（Bug Check 0xE2）",
+        "description": "停止コード0x000000E2は、カーネルデバッガーまたは事前設定されたキーボード操作によって、ユーザーが意図的にシステムクラッシュを発生させたことを示します。通常のハードウェア故障やドライバー障害を直接示すコードではありません。",
+        "cause": "デバッガーからシステムクラッシュを強制した場合、またはCrashOnCtrlScrollを設定したキーボード操作でクラッシュダンプを取得した場合に発生します。",
+        "solution": "意図してダンプを取得した場合は、作業目的に応じて生成されたメモリダンプを解析します。意図しない発生の場合は、デバッグ作業・CrashOnCtrlScroll設定・管理者による操作履歴を確認します。",
+        "steps": [
+          "発生時にデバッガー操作やダンプ取得作業を行っていたか確認する",
+          "CrashOnCtrlScroll設定の有無を確認する",
+          "意図したダンプ取得であれば生成されたダンプをWinDbgで解析する",
+          "意図しない場合は発生時刻と操作履歴を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe2--manually-initiated-crash",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xE2: MANUALLY_INITIATED_CRASH",
+        "relatedSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/forcing-a-system-crash-from-the-keyboard",
+        "platformScopeNote": "Windowsのデバッグ・クラッシュダンプ取得機能に関する資料。0xE2単独から根本障害を推定しない。"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000E3",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事「Bug Check 0xE3」で、スレッドが所有していないリソースを解放しようとしたこと、およびパラメーター1～3の意味を確認。原因をドライバー側の同期・リソース所有権管理に限定して記載。",
+      "updates": {
+        "title": "RESOURCE_NOT_OWNED（Bug Check 0xE3）",
+        "description": "停止コード0x000000E3は、スレッドが自分の所有していないリソースを解放しようとしたことを示します。Windowsカーネルのリソース管理・同期処理を調査するためのBug Checkです。",
+        "cause": "ドライバーなどのカーネルコードが、所有権を持たないリソースに対して解放処理を実行した可能性があります。パラメーター1はリソースのアドレス、2はスレッドのアドレス、3は存在する場合の所有者テーブルのアドレスです。",
+        "solution": "メモリダンプをWinDbgで解析し、停止時のスタックトレースからリソースを解放したドライバーや処理を特定します。ドライバー開発元の修正版があるか確認します。",
+        "steps": [
+          "停止パラメーター1～4を記録する",
+          "WinDbgでダンプを開き !analyze -v とスタックトレースを確認する",
+          "パラメーター1のリソースとパラメーター2のスレッドを手掛かりに呼び出し元を調べる",
+          "該当ドライバーの更新またはベンダーへの解析依頼を行う"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe3--resource-not-owned",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xE3: RESOURCE_NOT_OWNED",
+        "platformScopeNote": "Windowsカーネルのリソース同期・ドライバー開発向け資料。"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000E4",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事「Bug Check 0xE4」で、work itemを格納すべきでないメモリにexecutive work itemが存在する、または実行中work itemを再キューした状態を確認。パラメーター1別の違反とドライバーがwork itemを含むメモリを解放するケースを反映。",
+      "updates": {
+        "title": "WORKER_INVALID（Bug Check 0xE4）",
+        "description": "停止コード0x000000E4は、Executive work itemを含むべきでないメモリにwork itemが存在する、または実行中のwork itemが再度キューに登録されたことを示します。",
+        "cause": "多くの場合、Executive work itemを含むメモリをドライバーが解放したことが原因です。パラメーター1は違反位置・種類を示し、値により解放済みwork itemの再利用、実行中work itemの再キュー、不正なオブジェクトやキュー種別などを区別します。",
+        "solution": "メモリダンプのパラメーター1とスタックトレースをWinDbgで確認し、work itemの確保・キュー登録・解放を行ったドライバーを特定します。該当ドライバーの更新または修正を確認します。",
+        "steps": [
+          "停止パラメーター1～4を記録する",
+          "WinDbgで !analyze -v を実行しパラメーター1の違反種別を確認する",
+          "スタックトレースからwork itemを操作したドライバーを特定する",
+          "ドライバーの更新またはベンダーへの解析依頼を行う"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe4--worker-invalid",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xE4: WORKER_INVALID",
+        "platformScopeNote": "WindowsカーネルのExecutive worker・ドライバー開発向け資料。"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000E6",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事「Bug Check 0xE6」でDMA Verification違反とParameter 1の違反分類を確認。既存記載は概ね整合するが、Verifier無効時にもE6が観測され得るという公式注記と、意図しないVerifier設定の確認を含めて修正。",
+      "updates": {
+        "title": "DRIVER_VERIFIER_DMA_VIOLATION（Bug Check 0xE6）",
+        "description": "停止コード0x000000E6は、DMA Verificationに関する違反を示します。Parameter 1が違反の種類を示し、DMAバッファーの範囲外アクセス、二重解放、不正なマッピング、IOMMUによるDMA違反など複数の種類があります。Driver Verifierが有効でない環境でも、このメジャーコードが観測される場合があります。",
+        "cause": "DMAを利用するドライバーまたはデバイスが、DMAバッファーやアダプター、マップレジスター等を不正に扱った可能性があります。Parameter 1の値により具体的な違反内容が異なるため、値とダンプ内の追加メッセージを確認する必要があります。",
+        "solution": "Parameter 1をMicrosoft公式の違反一覧と照合し、WinDbgの !analyze -v と追加メッセージから対象ドライバーを特定します。Driver Verifierを意図的に有効にしていない場合も、コードだけで無効化を断定せず、設定状態とダンプを確認します。意図せずVerifierを有効にしている場合は、対象ドライバーを確認したうえで無効化を検討します。",
+        "steps": [
+          "Parameter 1～4とデバッガーの追加メッセージを記録する",
+          "Parameter 1をMicrosoft公式DMA違反一覧と照合する",
+          "WinDbgの !analyze -v で違反を起こしたドライバーを調べる",
+          "Driver Verifierの設定状態と監視対象ドライバーを確認する",
+          "対象ドライバーの更新・切り戻し、またはベンダーへの解析依頼を行う"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe6--driver-verifier-dma-violation",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xE6: DRIVER_VERIFIER_DMA_VIOLATION",
+        "platformScopeNote": "WindowsカーネルのDMA・ドライバー検証向け資料。Parameter 1ごとの原因を一律に扱わない。"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000E7",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事「Bug Check 0xE7」で、スレッドに保存された浮動小数点状態が無効であること、Parameter 1が失敗した検証種別を示すこと、保存時IRQLや所有スレッドとの不一致等の詳細を確認。",
+      "updates": {
+        "title": "INVALID_FLOATING_POINT_STATE（Bug Check 0xE7）",
+        "description": "停止コード0x000000E7は、スレッドに保存されていた浮動小数点状態を復元しようとした際、その状態が無効と判定されたことを示します。",
+        "cause": "保存されたコンテキストのフラグが不正、保存時と現在のIRQLが一致しない、または保存された状態が現在のスレッドに属していないなど、Parameter 1で示される検証に失敗しています。",
+        "solution": "停止パラメーターとメモリダンプを保全し、WinDbgで !analyze -v とスタックトレースを確認します。Microsoft資料はドライバー開発者向けの原因説明を提供していますが、一般利用者向けの単一の修復操作は示していません。対象ドライバーを特定できた場合は更新状況を確認します。",
+        "steps": [
+          "停止パラメーター1～4を記録する",
+          "WinDbgで !analyze -v とスタックトレースを確認する",
+          "Parameter 1の値に応じて保存コンテキストの検証失敗内容を照合する",
+          "直前に更新したドライバーやカーネル関連ソフトウェアを確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe7--invalid-floating-point-state",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xE7: INVALID_FLOATING_POINT_STATE",
+        "platformScopeNote": "Windowsカーネル・ドライバー開発向け資料。公式記事に一般利用者向けResolutionは記載されていないため、具体的な修復原因を断定しない。"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000E8",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事「Bug Check 0xE8」で、IoCancelFileOpenに無効なfile objectが渡されたこと、Parameter 1がfile object、2がdevice objectであり、呼び出したドライバー側の不正であることを確認。",
+      "updates": {
+        "title": "INVALID_CANCEL_OF_FILE_OPEN（Bug Check 0xE8）",
+        "description": "停止コード0x000000E8は、IoCancelFileOpen関数に無効なファイルオブジェクトが渡されたことを示します。",
+        "cause": "IoCancelFileOpenを呼び出したドライバーが、参照カウントが1であるべきファイルオブジェクトについて無効なオブジェクトを渡したことが原因です。Parameter 1は渡されたファイルオブジェクト、Parameter 2はデバイスオブジェクトを示します。",
+        "solution": "メモリダンプをWinDbgで解析し、IoCancelFileOpenを呼び出したドライバーをスタックトレースから特定します。対象ドライバーの更新・修正版の有無を確認し、必要に応じてベンダーへダンプを提供します。",
+        "steps": [
+          "停止パラメーター1～4を記録する",
+          "WinDbgで !analyze -v とスタックトレースを確認する",
+          "IoCancelFileOpenを呼び出したドライバーを特定する",
+          "対象ドライバーの更新またはベンダーへの解析依頼を行う"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe8--invalid-cancel-of-file-open",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xE8: INVALID_CANCEL_OF_FILE_OPEN",
+        "platformScopeNote": "WindowsカーネルのファイルI/O・ドライバー開発向け資料。"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000E9",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事「Bug Check 0xE9」で、Executive worker threadがworker rundown codeを経ずに終了させられたこと、ExWorkerQueueへ登録されたwork itemはスレッドを終了させてはならないこと、スタックトレースから原因を調べることを確認。",
+      "updates": {
+        "title": "ACTIVE_EX_WORKER_THREAD_TERMINATION（Bug Check 0xE9）",
+        "description": "停止コード0x000000E9は、実行中のExecutive worker threadが終了させられたことを示します。",
+        "cause": "Executive worker threadがworker thread rundown codeを通らずに終了しています。ExWorkerQueueに登録されたwork itemは、そのスレッドを終了させてはならないとMicrosoftは説明しています。",
+        "solution": "メモリダンプのスタックトレースを確認し、worker threadの終了を引き起こしたドライバーや処理を特定します。",
+        "steps": [
+          "停止パラメーター1～4を記録する",
+          "WinDbgで !analyze -v とスタックトレースを確認する",
+          "Parameter 1のETHREADと呼び出し履歴を手掛かりに原因を調べる",
+          "関連するドライバーやカーネルコンポーネントの更新状況を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe9--active-ex-worker-thread-termination",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xE9: ACTIVE_EX_WORKER_THREAD_TERMINATION",
+        "platformScopeNote": "WindowsカーネルのExecutive worker・ドライバー開発向け資料。"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000EB",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事「Bug Check 0xEB」で、空きページ不足、ファイルシステムドライバースタックのデッドロック、ストレージドライバーの要求未処理等を確認。Parameter 1/2のdirty pages数、Windows Vista以降のParameter 4の意味、!vm 3および!process 0 7の調査方法を反映。",
+      "updates": {
+        "title": "DIRTY_MAPPED_PAGES_CONGESTION（Bug Check 0xEB）",
+        "description": "停止コード0x000000EBは、処理を続けるための空きページがなくなった状態を示します。Microsoft資料では、ファイルシステムドライバースタックのデッドロックなどにより、変更済みページを書き出せず再利用できない状況が説明されています。",
+        "cause": "ファイルシステムまたはフィルタードライバーが変更済みページの書き込みを妨げてデッドロックしている、ストレージドライバーが要求を処理していない、またはストレージキューが応答しないなどの可能性があります。Parameter 1はdirty pages総数、2はページファイル向けdirty pages数です。Windows Vista以降ではParameter 3は予約、Parameter 4は直近のmodified write error statusです。",
+        "solution": "メモリダンプをWinDbgで解析します。Microsoft資料では !vm 3 でメモリ統計を確認し、Parameter 1/2が大きい場合はファイルシステム・フィルタードライバーのデッドロックやストレージドライバーの停止を調査する方法が示されています。必要に応じて !process 0 7 でプロセス・スレッド状態を確認します。",
+        "steps": [
+          "停止パラメーター1～4を記録する",
+          "WinDbgで !analyze -v と !vm 3 を実行する",
+          "dirty pages数が大きい場合はファイルシステム・フィルタードライバーのスタックを調べる",
+          "ストレージ要求やキューが停止していないか確認し、必要に応じて !process 0 7 を実行する",
+          "ストレージ・ファイルシステム関連ドライバーの更新とイベントログを確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xeb--dirty-mapped-pages-congestion",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xEB: DIRTY_MAPPED_PAGES_CONGESTION",
+        "platformScopeNote": "Windows Vista以降のParameter 3/4の扱いを明記。Windows Server 2003ではParameter 3/4の意味が異なるため、対象OSに応じて公式記事を参照する。"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
