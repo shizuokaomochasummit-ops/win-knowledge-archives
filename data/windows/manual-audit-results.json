@@ -10357,6 +10357,216 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xbff--bc-bthmini-verifier-fault",
         "sourceTitle": "Microsoft Learn - Bug Check 0xBFF: BC_BTHMINI_VERIFIER_FAULT"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-1000007E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で0x1000007Eは0x7E SYSTEM_THREAD_EXCEPTION_NOT_HANDLEDと同じ意味・パラメーターを持つことを確認。システムスレッドが未処理例外を生成。Parameter 1=exception code、2=exception address、3=exception record、4=context record。",
+      "updates": {
+        "title": "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED_M（Bug Check 0x1000007E）",
+        "description": "システムスレッドが、エラーハンドラーで処理されなかった例外を生成したことを示します。0x1000007Eは0x7E SYSTEM_THREAD_EXCEPTION_NOT_HANDLEDと同じ意味・パラメーターです。Parameter 1は未処理例外コード、2は例外発生アドレス、3はException Record、4はContext Recordです。",
+        "cause": "システムスレッドで未処理例外が発生した状態です。例外コードにより原因が異なり、代表例はSTATUS_DATATYPE_MISALIGNMENT、STATUS_BREAKPOINT、STATUS_ACCESS_VIOLATIONです。",
+        "solution": "Parameter 1の例外コードを特定し、Parameter 2の例外発生アドレスからドライバー/関数を調べます。WinDbgの !analyze、必要に応じて!thread、dds/dps/dqsで解析します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1の例外コードをNTSTATUSと照合する",
+          "Parameter 2の例外発生アドレスから障害ドライバー/関数を特定する",
+          "Parameter 3のException RecordとParameter 4のContext RecordをWinDbgで確認する",
+          "Systemログと最近更新したドライバー/ファームウェアを確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1000007e--system-thread-exception-not-handled-m",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1000007E: SYSTEM_THREAD_EXCEPTION_NOT_HANDLED_M"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-1000007F",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で0x1000007Fは0x7F UNEXPECTED_KERNEL_MODE_TRAPと同じ意味・パラメーターを持つことを確認。Intel CPUがtrapを生成しkernelがcatchできない。Parameter 1=trap number、その他は0x7Fの定義を継承。double faultはstack overflowやhardware fault等。",
+      "updates": {
+        "title": "UNEXPECTED_KERNEL_MODE_TRAP_M（Bug Check 0x1000007F）",
+        "description": "Intel CPUがトラップを生成し、カーネルが捕捉できなかったことを示します。0x1000007Fは0x7F UNEXPECTED_KERNEL_MODE_TRAPと同じ意味・パラメーターです。Parameter 1はtrap numberで、double fault等のトラップ種別を識別します。",
+        "cause": "バインドされたトラップやdouble faultが発生した状態です。double faultは先行するfaultの処理中に別のfaultが発生したもので、カーネルスタックoverflow、メモリ/ハードウェア異常、複数フィルタードライバーの再帰などが原因候補です。",
+        "solution": "WinDbgの !analyze -v とkvで解析し、task gateなら.tss、trap frameなら.trapで状態を確認します。メモリ、CPU、ドライバー、BIOS/UEFIの整合性を切り分けます。",
+        "steps": [
+          "Parameter 1のtrap numberを記録する",
+          "WinDbgの !analyze -v とkvで初期解析する",
+          "trap frameがある場合は.trap、task gateなら.tssを使用する",
+          "double faultの場合は!threadとkbでstack overflow/再帰を調べる",
+          "メモリ診断、最近追加したハードウェア、BIOS/UEFI、ドライバーを確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1000007f--unexpected-kernel-mode-trap-m",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1000007F: UNEXPECTED_KERNEL_MODE_TRAP_M"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-1000008E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で0x1000008Eは0x8E KERNEL_MODE_EXCEPTION_NOT_HANDLEDと同じ意味・パラメーターを持つことを確認。kernel-mode programが未処理例外を生成。Parameter 1=exception code、2=exception address、3=trap frame、4=reserved。",
+      "updates": {
+        "title": "KERNEL_MODE_EXCEPTION_NOT_HANDLED_M（Bug Check 0x1000008E）",
+        "description": "カーネルモードプログラムが、エラーハンドラーで処理されなかった例外を生成したことを示します。0x1000008Eは0x8E KERNEL_MODE_EXCEPTION_NOT_HANDLEDと同じ意味・パラメーターです。Parameter 1は未処理例外コード、2は例外発生アドレス、3はtrap frame、4は予約済みです。",
+        "cause": "カーネルモードの未処理例外です。例外コードを特定する必要があり、代表例はSTATUS_DATATYPE_MISALIGNMENT、STATUS_BREAKPOINT、STATUS_ACCESS_VIOLATIONです。ドライバー/システムサービス、ハードウェアやBIOS互換性が原因候補です。",
+        "solution": "Parameter 2の例外アドレスから原因ドライバー/関数を特定し、WinDbgの !analyze で解析します。Parameter 3のtrap frameも確認します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "Parameter 1の例外コードをNTSTATUSと照合する",
+          "Parameter 2の例外発生アドレスからドライバー/関数を特定する",
+          "Parameter 3のtrap frameをWinDbgで確認する",
+          "Systemログ、ドライバー、BIOS/UEFI、メモリ診断結果を照合する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1000008e--kernel-mode-exception-not-handled-m",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1000008E: KERNEL_MODE_EXCEPTION_NOT_HANDLED_M"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-100000EA",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で0x100000EAは0xEA THREAD_STUCK_IN_DEVICE_DRIVERと同じ意味・パラメーターを持つことを確認。device driver threadが無限loop。Parameter 1=stuck thread、2=DEFERRED_WATCHDOG、3=offending driver name pointer、4=debugger counter/BSOD時1。",
+      "updates": {
+        "title": "THREAD_STUCK_IN_DEVICE_DRIVER_M（Bug Check 0x100000EA）",
+        "description": "デバイスドライバー内のスレッドが無限ループしていることを示します。0x100000EAは0xEA THREAD_STUCK_IN_DEVICE_DRIVERと同じ意味・パラメーターです。Parameter 1は停止したthread object、2はDEFERRED_WATCHDOG、3は問題ドライバー名へのポインター、4はdebuggerでの検出回数（ブルースクリーンでは1）です。",
+        "cause": "デバイスドライバーのスレッドが、通常はハードウェアがidleになるのを待つ処理などで無限に回り続けた状態です。ハードウェア自体の問題、デバイスを制御するドライバーの実装不良が考えられ、ビデオカード/ディスプレイドライバーがよくある例です。",
+        "solution": "Parameter 1を使って.threadでthread contextを設定し、kbで停止位置を調べます。Parameter 3のドライバー名とWinDbgの !analyze を照合します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgで .thread <Parameter 1> を実行する",
+          "続けて kb でthreadが停止しているコード位置を確認する",
+          "Parameter 3のドライバー名とスタックを照合する",
+          "対象デバイスのドライバーとファームウェアを公式配布元で更新/切り戻しする"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x100000ea--thread-stuck-in-device-driver-m",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x100000EA: THREAD_STUCK_IN_DEVICE_DRIVER_M"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-4000008A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でdriverがKMUTEXを取得したthreadがmutex解放前に終了した状態を確認。user modeへmutex未解放で戻る、またはmutex保持中の未処理例外でthread終了が原因候補。Parameter 1=owning KTHREAD、2=owned KMUTEX、3・4 reserved。callstack、!pool、ln parameter2でowner特定。",
+      "updates": {
+        "title": "THREAD_TERMINATE_HELD_MUTEX（Bug Check 0x4000008A）",
+        "description": "ドライバーがKMUTEXを取得したスレッドが、mutexを解放する前に終了したことを示します。Parameter 1はKMUTEXを所有するKTHREAD、2は所有されているKMUTEX、3・4は予約済みです。",
+        "cause": "ドライバーがmutexを解放せずにuser modeへ戻った、またはmutexを保持中に未処理例外が発生し、実行中threadが終了した可能性があります。",
+        "solution": "call stackを調べ、例外処理ルーチンとthread termination routineの直前に現れるドライバーを特定します。該当しない場合は!poolまたはlnをParameter 2に使ってmutex所有者を調べます。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "WinDbgでParameter 1のKTHREADとParameter 2のKMUTEXを確認する",
+          "call stackでdriver→exception handling→thread terminationの並びがないか調べる",
+          "通常のthread terminationしかない場合は!poolまたは ln <Parameter 2> でmutex所有者を調べる",
+          "mutexを解放してからthreadを終了するようドライバーを修正する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x4000008a--thread-terminate-held-mutex",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x4000008A: THREAD_TERMINATE_HELD_MUTEX"
+      }
+    },
+    {
+      "id": "DRAFT-320E1410EB30",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Schneider Electric公式PowerChute Network Shutdown v5.2既知問題ページを確認。Windows Event ViewerのPowerChuteイベントについて、ID100の一部はユーザーガイド未掲載、ID201は複数UPS構成で1台が再びオンになった際の「電源オフ状態のUPSが通常電源動作に切り換わりました」、ID220はPowerChuteがNetwork Management Cardとネットワーク通信できない場合の「PowerChuteがNMCと通信できません」。ID100の個別本文/原因はこのページでは未特定のため推測しない。",
+      "updates": {
+        "title": "PowerChute Network Shutdown v5.2：WindowsイベントID 100・201・220の既知情報",
+        "description": "Schneider Electric公式資料では、PowerChuteのWindowsイベントID 100の一部はユーザーガイドに掲載されていないと説明されています。イベントID 201は複数UPS構成で1台のUPSが再びオンになった際に「電源オフ状態のUPSが通常電源動作に切り換わりました」と記録されます。イベントID 220はPowerChuteがネットワーク経由でNetwork Management Card（NMC）と通信できない場合に「PowerChuteがNMCと通信できません」と記録されます。",
+        "cause": "ID 201は複数UPS構成でUPSの一台が通常電源動作へ戻った状態、ID 220はPowerChuteとNMC間のネットワーク通信失敗です。ID 100の一部は公式ページ上でユーザーガイド未掲載とされ、個別原因はこの資料だけでは確認できません。",
+        "solution": "ID 201ではUPS構成と復電状態を確認します。ID 220ではPowerChuteサーバーからNMCへのネットワーク到達性、NMC状態、登録/証明書設定を確認します。ID 100は実際のイベント本文とPowerChuteユーザーガイドで個別に照合します。",
+        "steps": [
+          "WindowsイベントビューアーでPowerChuteイベントのIDと本文を記録する",
+          "ID 201では複数UPS構成と復電したUPSを確認する",
+          "ID 220ではPowerChuteからNMCへのIP通信、NMC稼働状態、証明書/登録状態を確認する",
+          "ID 100では実際のイベント本文を保存し、ユーザーガイドやメーカー資料で個別照合する",
+          "PowerChute v5.2とNMCファームウェアの公式既知問題・更新情報を確認する"
+        ],
+        "sourceUrl": "https://www.se.com/jp/ja/faqs/FAQ000274587/",
+        "sourceTitle": "Schneider Electric - PowerChute Network Shutdown v5.2 既知の問題"
+      }
+    },
+    {
+      "id": "DRAFT-A64F566BA971",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式ガイダンス本文を確認。Windows Serverのdisk/filesystem/storage issuesによりdrive access不能、file/folder corruption、drive state変化、application/backup error。推奨はstorage health scan、chkdsk /scan、関連Event ID 55/98/129/153/157、MPIO/iSCSI/RAID/HBA/DSM確認。",
+      "updates": {
+        "title": "Windows Server：データ破損とディスクエラーのトラブルシューティング",
+        "description": "Windows Serverでディスク、ファイルシステム、ストレージに問題が発生すると、ドライブへアクセスできない、ファイル/フォルダー破損、ドライブ状態の予期しない変更、アプリケーション/バックアップエラーにつながる場合があります。Microsoftは、ストレージ健康状態の確認、chkdsk /scan、イベントID 55/98/129/153/157の確認、MPIO/iSCSI/RAID/HBA/DSM構成の調査を案内しています。",
+        "cause": "原因はストレージ装置、ファイルシステム、接続経路、コントローラー、ドライバー、MPIO/iSCSI構成など多岐にわたります。Microsoft資料はイベントID 129/153のtimeoutや157の突然のディスク取り外しなど、具体的な兆候ごとの切り分けを示しています。",
+        "solution": "変更を加えないchkdsk /scanでストレージを確認し、イベントID 55/98/129/153/157を照合します。RAIDコントローラー、HBA、iSCSIポート、DSM、MPIO等のドライバー/診断ツールはハードウェアベンダーの最新情報を確認します。",
+        "steps": [
+          "イベントビューアーでSystemログのID 55、98、129、153、157を確認する",
+          "管理者コマンドプロンプトで chkdsk /scan を実行する",
+          "RAIDコントローラー、HBA、iSCSIポート、DSM、MPIOの状態とドライバーを確認する",
+          "ストレージネットワーク、SAN fabric、SCSI bus、LUN応答性、ディスク状態を確認する",
+          "ディスクタイムアウト値はベンダーの指示なしにレジストリ変更しない"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "sourceTitle": "Microsoft Learn - データの破損とディスク エラーのトラブルシューティングに関するガイダンス"
+      }
+    },
+    {
+      "id": "DRAFT-84E72CEC784C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式ページでEvent ID 153はstorage subsystem overloadによるrequest timeoutを示すと確認。Storport miniport（adapter/HBA）driverがrequest timeoutした場合に記録され、Storport.sysのdisk request timeoutで記録されるID129と区別。原因はtraffic/controller overload、iSCSI cable/network adapter、MPIO構成等。",
+      "updates": {
+        "title": "イベントID 153：ディスクの論理ブロックアドレスでI/O操作が再試行された",
+        "description": "イベントID 153はストレージサブシステムの過負荷により要求がタイムアウトし、I/O操作が再試行されたことを示します。Storport miniport（adapter/HBA）ドライバーが要求をタイムアウトした場合に記録されます。Storport.sys自身がディスク要求をタイムアウトしたイベントID 129とは記録元が異なります。",
+        "cause": "ストレージサブシステムの過負荷、コントローラー容量不足、iSCSIケーブル/ネットワークアダプター障害、MPIOの不足または誤構成などによりminiport側の要求がタイムアウトした可能性があります。",
+        "solution": "トラフィック分布とコントローラー負荷を確認し、高負荷ドライブを複数コントローラーへ分散することを検討します。iSCSI/MPIO構成とminiportドライバーのtimeout条件をベンダーと確認します。",
+        "steps": [
+          "イベント本文のディスク番号と論理ブロックアドレス、発生時刻を記録する",
+          "Performance Monitor等でストレージトラフィックとcontroller負荷を確認する",
+          "高負荷ドライブが単一controllerへ集中していないか確認する",
+          "iSCSIケーブル/ネットワークアダプター、MPIO構成、ストレージ経路を確認する",
+          "Storport miniport/HBAドライバーのtimeout情報をハードウェアベンダーへ確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "sourceTitle": "Microsoft Learn - Event ID 153: Disk I/O operation retried"
+      }
+    },
+    {
+      "id": "DRAFT-A223DD5216F9",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式ページでEvent ID 129はStorport.sysがdisk requestをtimeoutした際に記録されることを確認。storage subsystem overload、LUN無応答、故障したSAN router等による要求dropが原因候補。event infoに関連HBA/miniport driver名が含まれる。レジストリtimeout変更はベンダー指示なしに行わない。",
+      "updates": {
+        "title": "イベントID 129：デバイスへのリセットが発行された",
+        "description": "イベントID 129はStorport.sysがディスクへの要求をタイムアウトした際に記録されます。ストレージサブシステムの過負荷を示し、イベント情報には関連するHBA/miniportドライバー名が含まれる場合があります。",
+        "cause": "LUNが応答しない、故障したSAN router等のハードウェア問題で要求がdropされる、ストレージサブシステムが過負荷になるなどが原因候補です。",
+        "solution": "ストレージネットワークが安定しLUNが応答していることを確認します。ディスクtimeout値の調整が必要な場合はストレージベンダーへ相談し、ベンダーの指示なしにレジストリ値を変更しません。",
+        "steps": [
+          "イベント本文のRaidPort番号、ディスク、関連HBA/miniport driver名を記録する",
+          "ストレージネットワークとLUNの応答性を確認する",
+          "SAN router、fabric、ケーブル、controllerのエラーを確認する",
+          "イベントID 153など同時刻のStorport/miniportイベントと照合する",
+          "timeout設定はベンダーの指示を得てから変更する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "sourceTitle": "Microsoft Learn - Event ID 129: Reset to device was issued"
+      }
+    },
+    {
+      "id": "DRAFT-D0D1EF41C233",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式ページでEvent ID 157はClasspnp.sysがnon-removable diskに対するsurprise removal requestをPnP managerから受信した状態と確認。通常はsystem-disk communication interruption。原因候補SAN fabric error、SCSI bus issue、disk failure、稼働中の物理取り外し。",
+      "updates": {
+        "title": "イベントID 157：ディスクが突然削除された",
+        "description": "イベントID 157はClasspnp.sysが、移動不可能なディスクについてPnPマネージャーから突然の削除要求を受け取ったことを示します。システムとディスク間の通信が中断された場合に多く発生します。",
+        "cause": "SAN fabricエラー、SCSIバス問題、ディスク障害、システム稼働中のディスク物理取り外しなどが原因候補です。",
+        "solution": "ストレージ接続経路とディスクの状態を確認し、SAN fabric、SCSI bus、ケーブル、controller、ディスク本体を切り分けます。",
+        "steps": [
+          "イベント本文のディスク番号と発生時刻を記録する",
+          "ディスクが稼働中に物理的に取り外されていないか確認する",
+          "SAN fabric、SCSI bus、ケーブル、HBA/controllerのエラーを確認する",
+          "ディスク障害やストレージ装置の診断を実施する",
+          "同時刻のEvent ID 129/153やMPIOログと照合する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+        "sourceTitle": "Microsoft Learn - Event ID 157: Disk has been surprise removed"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
