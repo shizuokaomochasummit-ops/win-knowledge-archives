@@ -537,7 +537,7 @@ jobs:
           run_promotion_identity_fixture("windows_issue", "", no_code=True)
           print("Approved promotion rejects identity mismatches and supports verified no-code legacy Windows issue updates")
 
-          def run_fixture(include_merge_updates, identity_mismatch=False, legacy_queue_only=False):
+          def run_fixture(include_merge_updates, identity_mismatch=False, legacy_queue_only=False, context_mismatch=False):
               with tempfile.TemporaryDirectory() as tmp:
                   root = Path(tmp) / "data" / "windows"
                   root.mkdir(parents=True)
@@ -545,7 +545,7 @@ jobs:
                       "id": "DRAFT-BASE", "type": "windows_issue",
                       "code": "" if legacy_queue_only else "0x80070005", "manufacturer": "",
                       "title": "Representative issue", "description": "old description",
-                      "sourceUrl": "https://learn.microsoft.com/legacy-example" if legacy_queue_only else "",
+                      "sourceUrl": "https://learn.microsoft.com/legacy-example" if legacy_queue_only else "https://learn.microsoft.com/example",
                       "eventLevels": ["error"] if legacy_queue_only else [],
                       "manualAuditStatus": "手動監査済み・保留",
                       "verificationStatus": "unverified", "reliability": "unassessed",
@@ -554,7 +554,7 @@ jobs:
                   candidate = {
                       "id": "DRAFT-CAND", "type": "windows_issue",
                       "code": "" if legacy_queue_only else ("0x80070006" if identity_mismatch else "0x80070005"), "manufacturer": "",
-                      "title": "Representative issue" if legacy_queue_only else "Duplicate issue",
+                      "title": "Different issue" if context_mismatch else "Representative issue",
                       "description": "candidate details",
                       "eventLevels": ["error", "情報"] if legacy_queue_only else [],
                       "sourceType": "microsoft_official",
@@ -589,9 +589,9 @@ jobs:
                       [sys.executable, "-c", script], cwd=tmp,
                       text=True, capture_output=True
                   )
-                  if identity_mismatch:
+                  if identity_mismatch or context_mismatch:
                       if completed.returncode == 0:
-                          raise SystemExit("論理識別情報が異なる重複候補を誤って統合しました")
+                          raise SystemExit("論理識別情報・タイトル・出典が異なる重複候補を誤って統合しました")
                       queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
                       assert queue["knowledge"][0]["description"] == "old description"
                       assert not (root / "reconciled-duplicates.json").exists()
@@ -629,6 +629,7 @@ jobs:
           run_fixture(True)
           run_fixture(False)
           run_fixture(True, identity_mismatch=True)
+          run_fixture(True, context_mismatch=True)
           run_fixture(True, legacy_queue_only=True)
 
           def candidate_record(candidate_id, code):
