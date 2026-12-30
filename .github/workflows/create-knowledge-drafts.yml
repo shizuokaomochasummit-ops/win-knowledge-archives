@@ -5526,6 +5526,12 @@ jobs:
           )
           queued_ids = set()
           queued_source_keys = set()
+          used_candidate_ids = set(existing_ids)
+          used_candidate_ids.update(
+              str(item.get("id", "")).strip()
+              for item in drafts + additions
+              if isinstance(item, dict) and str(item.get("id", "")).strip()
+          )
           duplicate_reviewed_draft_count = 0
           for draft in drafts:
               if not isinstance(draft, dict):
@@ -5547,8 +5553,13 @@ jobs:
                   prefix = prefixes.get(kind)
                   if not prefix or kind not in next_numbers:
                       raise SystemExit(f"更新候補の仮IDを採番できません: {draft_id}")
-                  draft_id = f"{prefix}-{next_numbers[kind]:04d}"
-                  next_numbers[kind] += 1
+                  while True:
+                      candidate_id = f"{prefix}-{next_numbers[kind]:04d}"
+                      next_numbers[kind] += 1
+                      if candidate_id not in used_candidate_ids:
+                          draft_id = candidate_id
+                          break
+                  used_candidate_ids.add(draft_id)
                   draft["id"] = draft_id
                   update_candidate_by_draft_id[draft_id] = update_match
                   update_candidate_by_draft_id.pop(original_draft_id, None)
