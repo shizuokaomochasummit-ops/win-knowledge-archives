@@ -261,19 +261,19 @@ jobs:
           import sys
           import tempfile
 
-          def run_fixture(include_merge_updates):
+          def run_fixture(include_merge_updates, identity_mismatch=False):
               with tempfile.TemporaryDirectory() as tmp:
                   root = Path(tmp) / "data" / "windows"
                   root.mkdir(parents=True)
                   base = {
-                      "id": "DRAFT-BASE", "type": "windows_issue",
+                      "id": "DRAFT-BASE", "type": "windows_issue", "code": "0x80070005", "manufacturer": "",
                       "title": "Representative issue", "description": "old description",
                       "manualAuditStatus": "手動監査済み・合格",
                       "verificationStatus": "verified", "reliability": "verified",
                       "reviewStatus": "確認済み"
                   }
                   candidate = {
-                      "id": "DRAFT-CAND", "type": "windows_issue",
+                      "id": "DRAFT-CAND", "type": "windows_issue", "code": "0x80070006" if identity_mismatch else "0x80070005", "manufacturer": "",
                       "title": "Duplicate issue", "description": "candidate details",
                       "sourceType": "microsoft_official", "sourceUrl": "https://learn.microsoft.com/example",
                       "reconciliationAction": "duplicate_candidate", "duplicateOfDraftId": "DRAFT-BASE",
@@ -328,6 +328,7 @@ jobs:
 
           run_fixture(True)
           run_fixture(False)
+          run_fixture(True, identity_mismatch=True)
 
           def candidate_record(candidate_id, code):
               return {
