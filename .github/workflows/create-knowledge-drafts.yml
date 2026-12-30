@@ -4828,7 +4828,8 @@ jobs:
                       value = norm(providers)
               aliases = {
                   "kernel-power": "microsoft-windows-kernel-power",
-                  "microsoft-windows-kernel-power": "microsoft-windows-kernel-power"
+                  "microsoft-windows-kernel-power": "microsoft-windows-kernel-power",
+                  "powerchute network shutdown v5.2": "powerchute"
               }
               return aliases.get(value, value)
 
@@ -4846,7 +4847,24 @@ jobs:
           def verified_event_metadata(item):
               # Microsoft公式資料でEvent ID・Provider・URLの組み合わせまで確認した値だけを、
               # 保存データを書き換えずに照合キーへ補完する。未確認の値は推測しない。
-              if norm(item.get("type")) != "eventid" or norm(item.get("sourceType")) != "microsoft_official":
+              if norm(item.get("type")) != "eventid":
+                  return {}
+              source_type = norm(item.get("sourceType"))
+              if source_type == "manufacturer_official":
+                  # Schneider Electricの公式PowerChute v5.2ガイドは、PowerChuteイベントを
+                  # Windows Logs > Application、Source=PowerChuteへ記録すると明記。
+                  # 製品・Provider・出典URLの完全一致時だけ照合用ログ名を補完する。
+                  manufacturer = norm(item.get("manufacturer"))
+                  provider = event_provider(item)
+                  source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+                  if (
+                      manufacturer == "apc (schneider electric)"
+                      and provider == "powerchute"
+                      and source_url == "https://download.se.com/files?p_doc_ref=spd_pmar-9e5lvY_en"
+                  ):
+                      return {"eventLog": "application"}
+                  return {}
+              if source_type != "microsoft_official":
                   return {}
               code_ids = sorted(set(re.findall(r"\bevent\s*id\s*(\d+)\b", as_text(item.get("code")), flags=re.I)))
               if len(code_ids) != 1:
