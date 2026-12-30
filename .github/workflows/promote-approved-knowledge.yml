@@ -73,12 +73,24 @@ jobs:
 
           def same_logical_record(left, right):
               kind = normalized(left.get("type"))
-              if kind != normalized(right.get("type")) or not normalized(left.get("code")):
+              if kind != normalized(right.get("type")):
                   return False
-              if normalized_code(left.get("code")) != normalized_code(right.get("code")):
+              left_codes = normalized_code(left.get("code"))
+              right_codes = normalized_code(right.get("code"))
+              if left_codes != right_codes:
                   return False
               if normalized(left.get("manufacturer")) != normalized(right.get("manufacturer")):
                   return False
+              if not left_codes:
+                  # 旧Windows障害情報のコードなしレコードは、公式URLとタイトルの両方が一致する場合のみ更新を許可する。
+                  if kind != "windows_issue":
+                      return False
+                  left_url = normalized(left.get("sourceUrl") or left.get("url")).rstrip("/")
+                  right_url = normalized(right.get("sourceUrl") or right.get("url")).rstrip("/")
+                  left_title = normalized(left.get("title"))
+                  right_title = normalized(right.get("title"))
+                  if not left_url or left_url != right_url or not left_title or left_title != right_title:
+                      return False
               if kind == "eventid":
                   left_provider = provider_signature(left)
                   right_provider = provider_signature(right)
