@@ -325,6 +325,34 @@
       "decision": "pass",
       "sourceChecked": true,
       "note": "Microsoft Learn公式資料の日本語版・英語版本文でEvent ID 153の定義を確認。Storportミニポート（アダプター/HBA）ドライバーが要求をタイムアウトした場合に記録され、Event ID 129はStorport.sys側のタイムアウトであると明確に区別されている。ストレージ過負荷、PerfMonによるトラフィック分布確認、コントローラー容量/スロットリング、iSCSI・MPIO構成、ベンダー照会の推奨を照合。現行レコードはイベント定義と安全な診断方針に整合し、129と統合せず独立したIDとして維持。"
+    },
+    {
+      "id": "EV-0117",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式のWindows Client向けEvent ID 41資料（日本語版・英語版）を本文確認。Event ID 41は正常なシャットダウンを経ずに再起動した事実を示す記録で、単独で原因を確定しない。BugcheckCodeが非0なら10進値を8桁の16進Stop codeへ変換してダンプと照合する。PowerButtonTimestampが非0なら電源ボタン長押しによる強制終了の記録。両値が0の場合は電源断・ハング・書き込み不能等を含め、volmgr Event ID 46とページファイル/ダンプ設定、6008等の周辺イベントを調査する。公式資料に沿って説明・診断手順を補正。適用対象はWindows Clientのまま維持し、Serverへ拡張しない。",
+      "updates": {
+        "title": "Kernel-Power - Event ID 41 正常なシャットダウンを経ない再起動",
+        "description": "Windows Clientで前回の終了が正常なシャットダウン手順を完了しなかった場合、次回起動時にSystemログへ記録されるイベント。電源断やStopエラーなどの可能性を示すが、Event ID 41単独では発生原因を特定できない。",
+        "cause": "電源供給の中断、Stopエラー（Bugcheck）、電源ボタン長押しによる強制終了、システムのハング、またはエラー情報をディスクへ書き込めない状態など。BugcheckCodeやPowerButtonTimestamp等のイベントデータと周辺ログを確認して切り分ける必要がある。",
+        "solution": "イベントXMLのBugcheckCodeとPowerButtonTimestampを確認する。BugcheckCodeが非0なら10進数から8桁の16進数へ変換し、該当Stop codeとメモリダンプを調査する。PowerButtonTimestampが非0なら電源ボタン長押しによる強制終了を確認する。両値が0の場合は電源断・ハング・ダンプ書き込み失敗等を考慮し、volmgr Event ID 46、ページファイル/ダンプ設定、Event ID 6008や直前のSystem/Applicationログを照合する。",
+        "steps": [
+          "イベントビューアーの Windowsログ > システム で Provider=Microsoft-Windows-Kernel-Power、Event ID 41を開き、イベントXMLを保存する。",
+          "BugcheckCode、BugcheckParameter1～4、PowerButtonTimestamp、SleepInProgress、BootAppStatus等、実際に記録された値を確認する。",
+          "BugcheckCodeが非0の場合は10進数を8桁の16進数へ変換し、対応するStop codeとメモリダンプを調査する。必要に応じてWinDbgで!analyze -vを実行する。",
+          "PowerButtonTimestampが非0の場合は電源ボタン長押しによる強制終了の可能性を確認する。ハング時以外は通常のWindowsシャットダウンを使用する。",
+          "BugcheckCodeとPowerButtonTimestampが0の場合、電源断、バッテリー/ACアダプター、電源ユニット、ハング、書き込み不能などを候補として扱い、単独の原因に断定しない。",
+          "BugcheckCodeが0でダンプもない場合は、同時刻のvolmgr Event ID 46（Crash dump initialization failed!）の有無とページファイル/ダンプ設定を確認する。",
+          "EventLog 6008、WER-SystemErrorReporting 1001、User32 1074、Kernel-General 12/13等を時系列で照合し、直前のWHEA-Logger、Disk、storport、Kernel-PnP等も確認する。",
+          "発生時の電源・バッテリー・周辺機器・負荷・温度・スリープ復帰条件を記録し、必要に応じてメーカー診断を行う。1回のEvent ID 41だけで電源ユニットやマザーボード故障と断定しない。"
+        ],
+        "sourceTitle": "イベント ID 41 システムが最初に正常にシャットダウンされずに再起動しました",
+        "eventLevel": "Critical",
+        "eventLevels": [
+          "Critical"
+        ],
+        "supportingSourceNote": "Microsoft Learn公式資料のWindows Client向けEvent ID 41トラブルシューティング本文を確認。Systemログ、Provider Microsoft-Windows-Kernel-Power、Event ID 41、Criticalの説明、BugcheckCode・PowerButtonTimestampの判定、BugcheckCodeの10進→16進変換、値が0の場合の電源/ハング/ダンプ初期化失敗（volmgr 46）確認を反映。Serverへの適用はこの資料から確認していないためWindows Client限定を維持。"
+      }
     }
   ]
 }
