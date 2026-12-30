@@ -473,6 +473,38 @@ jobs:
           run_candidate_fixture("update", collide=True)
           run_candidate_fixture("update", identity_mismatch=True)
           run_candidate_fixture("update", provider_mismatch=True)
+          # A rejected candidate whose ID collides with a formal record must be archived
+          # and removed from the audit queue without deleting or changing formal knowledge.
+          with tempfile.TemporaryDirectory() as tmp:
+              root = Path(tmp) / "data" / "windows"
+              root.mkdir(parents=True)
+              formal_record = candidate_record("WI-0010", "0x80070005")
+              formal_record["description"] = "formal record must remain unchanged"
+              rejected_candidate = candidate_record("WI-0010", "0x80070005")
+              rejected_candidate["description"] = "candidate rejected after audit"
+              fixtures = {
+                  "chatgpt-audit-queue.json": {"updatedAt": "", "count": 1, "knowledge": [dict(rejected_candidate)]},
+                  "knowledge.json": {"updatedAt": "", "count": 1, "knowledge": [dict(formal_record)]},
+                  "knowledge-drafts.json": {"updatedAt": "", "count": 1, "knowledge": [dict(rejected_candidate)]},
+                  "manual-audit-results.json": {"results": [{
+                      "id": "WI-0010", "decision": "reject", "sourceChecked": False,
+                      "note": "Candidate evidence is insufficient."
+                  }]},
+                  "rejected-knowledge.json": {"updatedAt": "", "count": 0, "knowledge": []}
+              }
+              for name, payload in fixtures.items():
+                  (root / name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+              completed = subprocess.run([sys.executable, "-c", script], cwd=tmp, text=True, capture_output=True)
+              if completed.returncode != 0:
+                  raise SystemExit("rejected-ID-collision fixture failed: " + completed.stderr + completed.stdout)
+              current_main = json.loads((root / "knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+              queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))["knowledge"]
+              rejected = json.loads((root / "rejected-knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+              assert current_main == [formal_record], "reject decision modified or deleted formal knowledge"
+              assert not queue, "rejected candidate remained in the manual audit queue"
+              assert len(rejected) == 1 and rejected[0]["id"] == "WI-0010"
+              assert rejected[0]["manualAuditDecision"] == "reject"
+          print("Rejected candidate ID-collision safety fixture OK")
           print("Manual duplicate merge and new/update staging plus logical-identity rejection fixtures OK")
           PY
 
