@@ -9515,6 +9515,219 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x197--win32k-security-failure",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x197: WIN32K_SECURITY_FAILURE"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000199",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でstorage slotを使用中のobjectがあるため解放できない状態を確認。Parameter 1=storage array address、2～4 reserved。",
+      "updates": {
+        "title": "KERNEL_STORAGE_SLOT_IN_USE（Bug Check 0x199）",
+        "description": "ストレージスロットを使用しているオブジェクトが存在するため、そのスロットを解放できないことを示します。Parameter 1はstorage arrayのアドレス、Parameter 2～4は予約済みです。",
+        "cause": "ストレージスロットを参照/使用中のオブジェクトが残っており、スロットを解放できない状態です。",
+        "solution": "Parameter 1のstorage arrayをWinDbgで調べ、スロットを参照しているオブジェクトと解放処理の順序を確認します。",
+        "steps": [
+          "Parameter 1のstorage array addressを記録する",
+          "WinDbgでstorage arrayと使用中slotの状態を確認する",
+          "slotを参照しているobjectと参照カウントを調べる",
+          "slotの確保/使用/解放を行ったカーネルドライバーをスタックから特定する",
+          "該当ドライバーのstorage slot lifecycle管理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x199--kernel-storage-slot-in-use",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x199: KERNEL_STORAGE_SLOT_IN_USE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000019A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でworker threadがsiloにattachしたままdetachせずreturnした状態を確認。Parameter 1=worker routine address、2=WorkItem parameter、3=WorkItem address、4=reserved。ln Parameter 1でmisbehaving driverを特定する公式手順。",
+      "updates": {
+        "title": "WORKER_THREAD_RETURNED_WHILE_ATTACHED_TO_SILO（Bug Check 0x19A）",
+        "description": "ワーカースレッドがsiloにattachしたまま、return前にdetachしなかったことを示します。Parameter 1はworker routine address、2はWorkItem parameter、3はWorkItem address、4は予約済みです。",
+        "cause": "worker routineがsiloにattachした後、終了前にdetach処理を行わなかった状態です。",
+        "solution": "WinDbgのlnコマンドをParameter 1のアドレスに対して実行し、問題のあるドライバーを特定します。siloへのattach/detach処理とWorkItemの戻り経路を確認します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "WinDbgの ln <Parameter 1> でworker routineとドライバーを特定する",
+          "Parameter 2・3からWorkItemを追跡する",
+          "worker routineのsilo attach/detach処理とreturn経路を確認する",
+          "該当ドライバーの修正版を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x19a--worker-thread-returned-while-attached-to-silo",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x19A: WORKER_THREAD_RETURNED_WHILE_ATTACHED_TO_SILO"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000019B",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でTerminal Topology Managerがfatal errorを経験したことを確認。Parameter 1 failure type 0x1=terminal object生成失敗、2=NTSTATUS、3・4 reserved。",
+      "updates": {
+        "title": "TTM_FATAL_ERROR（Bug Check 0x19B）",
+        "description": "Terminal Topology Manager（TTM）で致命的なエラーが発生したことを示します。Parameter 1はfailure type、0x1はterminal objectを生成できなかったことを示し、Parameter 2は失敗のNTSTATUSです。Parameter 3・4は予約済みです。",
+        "cause": "Terminal Topology Managerがterminal objectを生成できないなどの致命的エラーを検出した状態です。",
+        "solution": "Parameter 1のfailure typeとParameter 2のNTSTATUSを確認し、Terminal Topology Manager、表示デバイス、terminal topology関連のドライバー/コンポーネントを解析します。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "Parameter 1が0x1か確認する",
+          "Parameter 2のNTSTATUSを確認する",
+          "WinDbgの !analyze -v でTTM関連スタックを調べる",
+          "表示デバイス、ドライバー、Windows更新の変更履歴を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x19b--ttm-fatal-error",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x19B: TTM_FATAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000019C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でWin32kがmonitorを適時にonできなかったことを確認。Parameter 1 POWER_WATCHDOG_TYPE: 0x10 power request queue no progress（P2 thread、P3 user lock、P4 request）、0x20 PO power state、0x30 GDI、0x40 DWM、0x50 monitor driver（各P2 worker thread）。!analyze推奨。",
+      "updates": {
+        "title": "WIN32K_POWER_WATCHDOG_TIMEOUT（Bug Check 0x19C）",
+        "description": "Win32kがモニターを適時にオンにできなかったことを示します。Parameter 1はPOWER_WATCHDOG_TYPEで、0x10はpower request queue停滞、0x20はPOの電源状態設定、0x30はGDI、0x40はDWM、0x50はmonitor driverの電源投入処理を示します。Parameter 2～4は種類に応じたthread、lock、power request等のポインターです。",
+        "cause": "モニター電源投入のための処理がタイムアウトした状態です。失敗箇所はpower request queue、PO、GDI、DWM、monitor driverのいずれかで、Parameter 1の値により切り分けます。",
+        "solution": "WinDbgの !analyze でParameter 1の種類を確認し、対応するworker thread、win32k user lock、power requestを解析します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を0x10/0x20/0x30/0x40/0x50の公式分類と照合する",
+          "0x10ではpower request queue、thread、user lock、requestを確認する",
+          "0x20～0x50では該当するworker threadとPO/GDI/DWM/monitor driver処理を調べる",
+          "ディスプレイドライバー、モニターファームウェア、電源管理関連の更新履歴を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x19c--win32k-power-watchdog-timeout",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x19C: WIN32K_POWER_WATCHDOG_TIMEOUT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001A0",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でTerminal Topology Managerがconfigured timeout内にdevice-specific operationが完了しないことを検出。Parameter 1 failure type 0x1 device assignment停滞、0x2 close callback、0x3 set-input-mode、0x4 set-display-state、0x5 built-in panel state、0x6 primary display visible state。P2 device、P3 worker thread、P4 callout routine。",
+      "updates": {
+        "title": "TTM_WATCHDOG_TIMEOUT（Bug Check 0x1A0）",
+        "description": "Terminal Topology Managerが、設定されたタイムアウト内にデバイス固有の操作が完了しなかったことを検出した状態です。Parameter 1は失敗種別、2はdevice、3はworker thread、4はcallout routineへのポインターです。",
+        "cause": "Parameter 1=0x1ではdevice assignment、0x2ではclose callback、0x3ではset-input-mode callback、0x4ではset-display-state callback、0x5ではbuilt-in panel state設定、0x6ではprimary display visible state更新が進行していない状態です。",
+        "solution": "Parameter 1のfailure typeとParameter 2～4のdevice/thread/callout routineをWinDbgで確認し、表示・入力・電源管理デバイスの応答停止箇所を特定します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を0x1～0x6の公式分類と照合する",
+          "Parameter 2のdevice、3のworker thread、4のcallout routineを確認する",
+          "WinDbgの !analyze -v でTTM関連スタックを解析する",
+          "対象デバイスのドライバー、ファームウェア、表示/入力状態遷移を切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1a0--ttm-watchdog-timeout",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1A0: TTM_WATCHDOG_TIMEOUT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001A2",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で0x1A2はWin32k calloutが迅速にreturnしなかったことを示すライブダンプ専用コードと確認。real Bug Checkではなくlive dumpであり、現在のqueueではstopcode分類のため、正式登録前にtype再分類が必要。Parameter 1=returnをblockしたthread、2～4 reserved。",
+      "updates": {
+        "title": "WIN32K_CALLOUT_WATCHDOG_BUGCHECK（Live Dump 0x1A2）",
+        "description": "通常のブルースクリーン停止コードではなくライブダンプ識別コードです。Win32kへのcalloutが速やかにreturnしなかったことを示します。Parameter 1はWin32k calloutからのreturnを妨げたスレッド、2～4は予約済みです。",
+        "cause": "Win32kへのcalloutを行ったスレッドが速やかにreturnしなかった状態です。",
+        "solution": "Live dumpをWinDbgで解析し、Parameter 1のthreadとWin32k calloutの呼び出し先を確認します。通常のBug Checkではないため、ナレッジの分類をlive dumpへ変更する必要があります。",
+        "steps": [
+          "0x1A2が通常のBSODではなくlive dumpであることを確認する",
+          "LiveKernelReports内のダンプを保存する",
+          "Parameter 1のthreadとcallout先をWinDbgで調べる",
+          "Win32k calloutから戻らない処理をスタックで特定する",
+          "ナレッジ分類をstopcodeからlive dumpへ変更する検討を行う"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1a2--win32k-callout-watchdog-bugcheck",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1A2: WIN32K_CALLOUT_WATCHDOG_BUGCHECK"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001AA",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でexception dispatch/unwindがinvalid kernel stackへ移行した状態を確認。stack pointer corruptionまたはdriverがlegalでないstack上で実行の可能性。Parameter 1=current stack pointer、2=estimated stack type、3=context record、4=active exception record。!analyze、.trap、!thread、kf、.cxr、!vm、!stacksの解析手順を確認。",
+      "updates": {
+        "title": "EXCEPTION_ON_INVALID_STACK（Bug Check 0x1AA）",
+        "description": "例外ディスパッチが無効なカーネルスタックへ移行したことを示します。例外ディスパッチ/アンワインド中のkernel stack pointer破損、または正規のカーネルスタックではない場所でドライバーが実行された可能性があります。Parameter 1=current stack、2=推定stack type、3=context record、4=active exception recordです。",
+        "cause": "カーネルスタックが無効な範囲へアクセスされた状態です。スタックポインター/フレームポインターの破損、カーネルスタックの使い過ぎ、正規のカーネルスタック以外でのドライバー実行などが原因候補です。",
+        "solution": "WinDbgの !analyze でパラメーターを確認し、必要に応じて.trap、!thread、kf、.cxr、!vm、!stacksを使用してスタック、context、メモリ使用量を調べます。Parameter 4のException Recordは.exrで表示します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgの !analyze -v でfaulting moduleとsource lineを確認する",
+          "出力のtrap frameに対して .trap を実行し、!threadで実行中threadを確認する",
+          "kfでスタック使用量と異常なフレームを調べる",
+          "Parameter 3に対して .cxr、Parameter 4に対して .exr を実行する",
+          "!vmや!stacksでkernel stackの使用量と繰り返しパターンを確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1aa--exception-on-invalid-stack",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1AA: EXCEPTION_ON_INVALID_STACK"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001AB",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でstack unwindが有効kernel stack範囲外のmemoryへアクセスした状態を確認。exception recordはinvalid access時に利用不可。Parameter 1=current stack pointer、2=推定stack limit type、3=context record、4=常に0/reserved。!analyze、.trap、!thread、kf、.cxr、!vm、!stacksによる調査を確認。",
+      "updates": {
+        "title": "UNWIND_ON_INVALID_STACK（Bug Check 0x1AB）",
+        "description": "有効なカーネルスタック範囲外のメモリへアクセスしようとし、stack unwindが無効なカーネルスタックへ移行したことを示します。無効アクセス時にexception recordは利用できません。Parameter 1=current stack、2=推定stack type、3=context record、4は常に0です。",
+        "cause": "例外ディスパッチ/アンワインド中のkernel stack pointerやframe pointerの破損、またはドライバーが正規のカーネルスタックではないスタック上で実行された可能性があります。",
+        "solution": "WinDbgの !analyze で情報を取得し、.trap、!thread、kf、Parameter 3への.cxr、!vm、!stacksで不正アクセスとスタック使用量を調べます。Parameter 4のexception recordは利用できません。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgの !analyze -v でfaulting source lineとmodule nameを確認する",
+          "出力のtrap frameに対して .trap を実行する",
+          "!threadとkfで実行中thread、stack type、stack使用量を確認する",
+          "Parameter 3に対して .cxr を実行し、!vmと!stacksでメモリ/スタック使用状況を調べる",
+          "Parameter 4は常に0でexception recordがないことを前提に解析する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1ab--unwind-on-invalid-stack",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1AB: UNWIND_ON_INVALID_STACK"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001C6",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でcurrent threadがFast Resource routineに無効なcallを実行したことを確認。Parameter 1 violation type 0x0～0x16。IRQL過大、未初期化/既使用owner entry、legacy/fast resource不一致、outstanding lock、DPC/Special APC/Normal APC、所有thread不一致、recursive exclusive等。!analyze推奨。",
+      "updates": {
+        "title": "FAST_ERESOURCE_PRECONDITION_VIOLATION（Bug Check 0x1C6）",
+        "description": "現在のスレッドがFast Resource routineに無効な呼び出しを行ったことを示します。Parameter 1が違反種別（0x0～0x16）を示し、IRQL、owner entry、resource種別、ロック取得状態、APC/DPC状態、thread所有権などの違反に分類されます。",
+        "cause": "Parameter 1の値に応じて、routineの最大許容IRQL超過、未初期化/既使用owner entry、legacy/fast resourceの不一致、未解放lock acquisition、DPC/Special Kernel APC内からの呼び出し、Normal Kernel APC無効化漏れ、owner entryとresource/threadの不一致、recursive lock状態での不正操作などが原因となります。",
+        "solution": "WinDbgの !analyze で初期解析し、Parameter 1を公式違反表と照合してParameter 2～4のIRQL、owner entry、resource、threadポインターを確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を0x0～0x16の公式違反分類と照合する",
+          "該当するIRQL、owner entry、resource、thread pointer、acquisition typeを確認する",
+          "WinDbgの !analyze -v で呼び出し元と対象ドライバーを特定する",
+          "Fast/legacy resource routineの使い分け、owner entryとlock acquisitionのライフサイクルを修正する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1c6--fast-eresource-precondition-violation",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1C6: FAST_ERESOURCE_PRECONDITION_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001C7",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でStore componentがdata structuresのcorruptionを検出した状態を確認。Corruption ID 0x0 chunk heap hash mismatch、0x1 store thread unhandled exception+hash mismatch、0x2 read中page record heap hash mismatch、0x3 read開始後にpage record changed。原因候補 defective RAM、driver/device incorrect DMA or MDL、hardware/firmware memory corruption。Windows Memory Diagnostics ToolとEvent Viewer MemoryDiagnostics-Resultsを公式案内。",
+      "updates": {
+        "title": "STORE_DATA_STRUCTURE_CORRUPTION（Bug Check 0x1C7）",
+        "description": "Storeコンポーネントがデータ構造の破損を検出したことを示します。Parameter 1はCorruption IDで、0x0/0x1はchunk heap buffer hash mismatch、0x2はread中のpage record hash mismatch、0x3はread開始後にpage recordが変更された状態です。",
+        "cause": "Microsoft公式資料では、物理メモリアクセスによるメモリ破損が原因候補として示されています。具体例はRAM故障、ドライバー/デバイスによる誤ったDMAまたはMDLを介したphysical page変更、電源遷移中にfirmwareがphysical pageを不正変更した状態です。",
+        "solution": "Parameter 1のCorruption IDに応じてParameter 2～4のchunk heap buffer、期待hash、破損page frame number、page record pointerを確認します。RAM故障の可能性にはWindows Memory Diagnostics Toolを実行し、Event ViewerのMemoryDiagnostics-Resultsを確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を0x0～0x3の公式Corruption IDと照合する",
+          "該当IDに応じてchunk heap buffer、expected hash、PFN、page record pointerを確認する",
+          "Windows Memory Diagnostics ToolでRAMを診断する",
+          "Event ViewerのSystemログでMemoryDiagnostics-Resultsを確認する",
+          "DMA/MDLを使うドライバー、デバイス、firmwareの更新履歴と電源遷移時の異常を調べる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1c7--store-data-structure-corruption",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1C7: STORE_DATA_STRUCTURE_CORRUPTION"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
