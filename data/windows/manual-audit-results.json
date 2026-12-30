@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:58:21.904Z",
+  "updatedAt": "2026-12-30T02:48:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2464,6 +2464,114 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "同じ停止コードの正式レコードSC-0026が既に存在する。今回、個別Microsoft公式記事を確認して正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして正式登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000000B",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xB個別記事を確認。NO_EXCEPTION_HANDLING_SUPPORTは0x0000000Bで、発生頻度が低いとされる。個別記事は原因・パラメーターを詳述せず、WinDbgの!analyzeで情報を確認するよう案内。根本原因を推測せず、コード名・値と調査方法のみ確定して監査合格。",
+      "updates": {
+        "title": "NO_EXCEPTION_HANDLING_SUPPORT（Bug Check 0x0000000B）",
+        "description": "NO_EXCEPTION_HANDLING_SUPPORTはBug Check 0x0000000B。Microsoft公式個別記事では発生頻度が低いとされ、詳細なパラメーターや根本原因は記載されていない。記事はプログラマー向けで、WinDbgの!analyzeによる追加情報収集を案内する。",
+        "cause": "Microsoft公式個別記事は根本原因を特定していない。原因はダンプと!analyzeの結果が得られるまで未確認とする。",
+        "solution": "メモリダンプを取得できる場合はWinDbgで!analyze -vを実行し、関連スタックと障害モジュールを調べる。",
+        "steps": [
+          "停止コード0xBと発生時刻を記録する。",
+          "メモリダンプがあればWinDbgで!analyze -vを実行する。",
+          "スタックと障害モジュールを確認し、イベントログと照合する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xb--no-exception-handling-support",
+        "sourceTitle": "バグ チェック 0xB: NO_EXCEPTION_HANDLING_SUPPORT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000000C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xC個別記事を確認。MAXIMUM_WAIT_OBJECTS_EXCEEDEDは現在のスレッドが許可された待機オブジェクト数を超えた状態。KeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsの不適切な使用で、WaitBlockArrayの有無に応じたMAXIMUM_WAIT_OBJECTS/THREAD_WAIT_OBJECTS上限をCountが超えた場合に発生する。原因と上限条件を公式本文から確認し監査合格。",
+      "updates": {
+        "title": "MAXIMUM_WAIT_OBJECTS_EXCEEDED（Bug Check 0x0000000C）",
+        "description": "現在のスレッドが許可されている待機オブジェクト数を超えたことを示すBug Check。Microsoft公式記事はKeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsの不適切な使用を原因としている。WaitBlockArrayが指定される場合CountはMAXIMUM_WAIT_OBJECTS以下、指定されない場合はTHREAD_WAIT_OBJECTS以下でなければならず、上限を超えると発生する。パラメーターはなし。",
+        "cause": "KeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsの呼び出しで、Countが許容上限を超えている。WaitBlockArrayの有無によって上限（MAXIMUM_WAIT_OBJECTSまたはTHREAD_WAIT_OBJECTS）が異なる。",
+        "solution": "ドライバー/カーネルコードで待機オブジェクト数を確認し、Countが適切な上限を超えないよう修正する。WaitBlockArrayを使用する場合と使用しない場合で適用される上限を区別する。",
+        "steps": [
+          "停止コード0xCを記録する。",
+          "ダンプとWinDbgの!analyzeで停止したスレッドと呼び出し元を確認する。",
+          "KeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsのCount値を確認する。",
+          "WaitBlockArrayの有無に応じてMAXIMUM_WAIT_OBJECTS/THREAD_WAIT_OBJECTSの上限を守るよう修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc--maximum-wait-objects-exceeded",
+        "sourceTitle": "バグ チェック 0xC: MAXIMUM_WAIT_OBJECTS_EXCEEDED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000000D",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xD個別記事を確認。MUTEX_LEVEL_NUMBER_VIOLATIONは0x0000000Dで、発生頻度が低いとされる。個別記事は詳細な原因・パラメーター・修復手順を説明していないため、名称と番号以外の原因を推測せず、ダンプ/WinDbgによる追加調査が必要と明記して監査合格。",
+      "updates": {
+        "title": "MUTEX_LEVEL_NUMBER_VIOLATION（Bug Check 0x0000000D）",
+        "description": "MUTEX_LEVEL_NUMBER_VIOLATIONはBug Check 0x0000000D。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーターは説明されていない。記事はプログラマー向けで、原因はダンプ等の追加情報が必要。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。名前から推測してmutexの具体的な誤用を断定せず、原因未確認として扱う。",
+        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックと停止直前のカーネル/ドライバー処理を確認する。",
+        "steps": [
+          "停止コード0xDと発生時刻を記録する。",
+          "ダンプがあればWinDbgで!analyze -vを実行する。",
+          "スタックと関連ドライバーを確認し、同時刻のSystemログと照合する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd--mutex-level-number-violation",
+        "sourceTitle": "バグ チェック 0xD: MUTEX_LEVEL_NUMBER_VIOLATION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000000E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xE個別記事を確認。NO_USER_MODE_CONTEXTは、システムスレッドを開始するプロセスで最初のスレッドプロシージャから制御が戻った場合に発生する。WinDbg !analyzeで根本原因を調査する案内がある。記事の説明に沿って原因を特定し監査合格。",
+      "updates": {
+        "title": "NO_USER_MODE_CONTEXT（Bug Check 0x0000000E）",
+        "description": "NO_USER_MODE_CONTEXTはBug Check 0x0000000E。システムスレッドを開始するプロセスで、最初のスレッドプロシージャから制御が戻った場合に発生する。Microsoft公式個別記事はWinDbgの!analyzeで根本原因を調査するよう案内する。記事はプログラマー向け。",
+        "cause": "システムスレッドを開始するプロセスで、最初のスレッドプロシージャから制御が戻ってしまうこと。",
+        "solution": "WinDbgの!analyze -vでダンプ情報を調べ、システムスレッドの開始元と最初のスレッドプロシージャの処理を確認する。",
+        "steps": [
+          "停止コード0xEと発生時刻を記録する。",
+          "メモリダンプがあればWinDbgで!analyze -vを実行する。",
+          "システムスレッドを開始したプロセスと最初のスレッドプロシージャのスタックを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xe--no-user-mode-context",
+        "sourceTitle": "バグ チェック 0xE: NO_USER_MODE_CONTEXT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000000F",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xF個別記事を確認。SPIN_LOCK_ALREADY_OWNEDは既に所有されているスピンロックの取得が開始された状態。通常は再帰的取得要求で、ロック保持中の同一スレッドが呼び出した関数も同じロックを取得しようとする場合や、ロック保持中にスレッドIRQLをロックIRQLより低くして別スレッドが同じロックを取得する場合に発生する。公式解決は再帰取得とIRQL低下を避けること。監査合格。",
+      "updates": {
+        "title": "SPIN_LOCK_ALREADY_OWNED（Bug Check 0x0000000F）",
+        "description": "既に所有されているスピンロックの取得が開始されたことを示すBug Check。パラメーターはなし。Microsoft公式記事はプログラマー向け。",
+        "cause": "通常はスピンロックに対する再帰的取得要求。例として、スレッドがロックを取得した後に呼び出した関数も同じロックを取得しようとする場合がある。また、ロックを保持するスレッドがIRQLをそのロックのIRQLより低くすると、別スレッドが同じロックを取得しようとして発生する場合がある。",
+        "solution": "スピンロックを再帰的に取得していないことを確認する。ロックを保持しているスレッドのIRQLを、保持中のスピンロックのIRQLより低いレベルへ下げない。",
+        "steps": [
+          "停止コード0xFを記録する。",
+          "ダンプでスピンロックを取得したスレッドと呼び出しスタックを確認する。",
+          "同一スレッド内でロック取得が再帰していないか確認する。",
+          "スピンロック保持中にIRQLをロックIRQLより低くしていないか確認する。",
+          "ドライバーのロック取得/解放順序とIRQL管理を修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf--spin-lock-already-owned",
+        "sourceTitle": "バグ チェック 0xF: SPIN_LOCK_ALREADY_OWNED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
