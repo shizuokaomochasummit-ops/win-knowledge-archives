@@ -144,10 +144,12 @@ jobs:
           if rejected_by_id:
               rejected_ids = set(rejected_by_id)
               main["knowledge"] = [x for x in main.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids]
-              rejected_urls = {str(x.get("sourceUrl", "")).strip().rstrip("/").lower() for x in rejected_items if isinstance(x, dict) and x.get("sourceUrl")}
+              # Reject only the audited record IDs. A shared source URL may contain
+              # multiple distinct codes or useful manufacturer guidance, so URL-wide
+              # deletion would incorrectly discard unrelated queue records.
               before = len(queue.get("knowledge", []))
-              queue["knowledge"] = [x for x in queue.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids and str(x.get("sourceUrl", "")).strip().rstrip("/").lower() not in rejected_urls]
-              print("不採用履歴により監査キューから除外:", before - len(queue["knowledge"]))
+              queue["knowledge"] = [x for x in queue.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids]
+              print("不採用IDにより監査キューから除外:", before - len(queue["knowledge"]))
           rejected_archive["updatedAt"] = now
           rejected_archive["count"] = len(rejected_items)
           rejected_path.write_text(json.dumps(rejected_archive, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
