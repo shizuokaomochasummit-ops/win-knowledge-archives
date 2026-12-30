@@ -12149,6 +12149,194 @@
       "sourceChecked": true,
       "note": "NEC公式Smart Storage Administrator User Guide（2025年6月）でEvent ID 345を確認。Source raidsrv、Warning、物理デバイスのメディアエラー多発、対処は物理デバイス交換。NEC RAID通報サービス固有イベントとして一般Event ID検索から分離しメーカー別情報へ分類するため保留。",
       "updates": {}
+    },
+    {
+      "id": "EV-0099",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "NEC公式Smart Storage Administrator User Guide（2025年6月）でEvent ID 439を確認。RAIDSRVソースの異常イベントで論理ドライブOffline、故障物理デバイス交換後に論理ドライブを再作成しバックアップから復旧する対処が記載。NEC RAID通報サービス固有イベントのため一般Event ID検索から分離しメーカー別情報へ分類するため保留。",
+      "updates": {}
+    },
+    {
+      "id": "EV-0100",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4768個別記事でKDCがTGTを発行するたびドメインコントローラーに生成される監査イベントと確認。成功/失敗双方。TGT発行失敗はResult Code != 0x0。0x10/0x18は4768ではなく4771が生成されるため失敗コード混同を防ぐ。2025-01-14以降の累積更新でServer 2016以降はEvent Version 2へ更新。",
+      "updates": {
+        "title": "Security - Event ID 4768 Kerberos TGT要求",
+        "description": "ドメインコントローラーのKDCがKerberos Ticket Granting Ticket（TGT）を発行するたびに記録される監査イベントです。成功・失敗の両方があり、TGT発行失敗はResult Codeが0x0以外になります。",
+        "cause": "ユーザーまたはコンピューターがKerberos認証を開始し、KDCへTGTを要求したことを示します。失敗時はResult Codeやアカウント、送信元IP、暗号化方式等から原因を調べます。Result Code 0x10/0x18は4768ではなく通常4771として記録されます。",
+        "solution": "ドメインコントローラーのSecurityログでTarget Account、Client Address、Result Code、Pre-Authentication Type、Ticket Encryption Type等を確認し、4771など関連イベントと照合します。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 4768を確認する",
+          "Target Account、Service Name、Client Address/Portを確認する",
+          "Result Codeが0x0か確認し、失敗時は値を記録する",
+          "Pre-Authentication TypeとTicket Encryption Typeを確認する",
+          "Result Code 0x10/0x18等は4771との関係を確認する",
+          "Windows Server 2016以降で2025年1月以降の更新が適用済みならEvent Version 2の追加フィールドも確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768",
+        "sourceTitle": "Microsoft Learn - 4768(S, F): A Kerberos authentication ticket (TGT) was requested"
+      }
+    },
+    {
+      "id": "EV-0101",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4769個別記事でKDCがTGSサービスチケット要求を受けるたびドメインコントローラーに生成されると確認。Failure Code != 0x0は失敗。0x20はサービスチケット期限切れを示すことが多く、頻発しても通常は情報的でセキュリティ関連性が低い。",
+      "updates": {
+        "title": "Security - Event ID 4769 Kerberosサービスチケット要求",
+        "description": "ドメインコントローラーのKDCがKerberos Ticket Granting Service（TGS）サービスチケット要求を受けるたびに記録される監査イベントです。成功・失敗の両方があり、Failure Codeが0x0以外なら失敗です。",
+        "cause": "ユーザーやコンピューターがネットワークリソースへアクセスするためのサービスチケットを要求したことを示します。Failure Code 0x20はサービスチケット期限切れを示すことが多く、頻発しても通常は情報的でセキュリティ上の意味が小さい場合があります。",
+        "solution": "Target Account、Service Name、Client Address、Ticket Encryption Type、Failure Code等を確認し、対象サービスと認証要求の発生元を特定します。0x20は他の失敗コードと区別して評価します。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 4769を確認する",
+          "Target AccountとService Nameを確認する",
+          "Client Address/PortとTicket Encryption Typeを確認する",
+          "Failure Codeが0x0か確認する",
+          "0x20の場合はチケット期限切れの情報イベントとして他の異常と区別する",
+          "短時間の大量発生や不審なサービス要求はアカウント/端末/サービスと関連付けて調査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769",
+        "sourceTitle": "Microsoft Learn - 4769(S, F): A Kerberos service ticket was requested"
+      }
+    },
+    {
+      "id": "EV-0102",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4771個別記事でKDCがTGTを発行できなかった場合にドメインコントローラーで生成されると確認。原因例はDCのスマートカード認証用証明書不足、パスワード期限切れ、誤パスワード。アカウントにDo not require Kerberos preauthentication設定がある場合は生成されない。",
+      "updates": {
+        "title": "Security - Event ID 4771 Kerberos事前認証失敗",
+        "description": "ドメインコントローラーのKDCがKerberos TGTを発行できなかったときに生成されるFailure監査イベントです。",
+        "cause": "誤ったパスワード、期限切れパスワード、スマートカード認証用のドメインコントローラー証明書不足などが原因となります。アカウントにKerberos事前認証を要求しない設定がある場合、このイベントは生成されません。",
+        "solution": "Target Account、Client Address、Service Name、Status等を確認し、パスワード状態、スマートカード認証用DC証明書、事前認証ポリシーを調べます。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 4771を確認する",
+          "Target AccountとClient Addressを記録する",
+          "StatusコードとPre-Authentication Typeを確認する",
+          "誤パスワード/期限切れパスワードの可能性を確認する",
+          "スマートカード認証の場合はDC証明書の有無と有効性を確認する",
+          "対象アカウントのKerberos事前認証設定を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771",
+        "sourceTitle": "Microsoft Learn - 4771(F): Kerberos pre-authentication failed"
+      }
+    },
+    {
+      "id": "EV-0103",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4776個別記事でNTLM資格情報検証が発生するたび権威ある資格情報を保持するコンピューターに記録されると確認。ドメインアカウントはDC、ローカルアカウントはローカルPC。成功/失敗双方。Source Workstationは認証元で、宛先コンピューター情報は記録されない。",
+      "updates": {
+        "title": "Security - Event ID 4776 NTLM資格情報の検証",
+        "description": "NTLM認証による資格情報検証が行われるたび、資格情報の権威元コンピューターに記録される監査イベントです。ドメインアカウントでは通常ドメインコントローラー、ローカルアカウントでは資格情報を保持するローカルコンピューターに記録されます。",
+        "cause": "NTLM認証の資格情報検証が行われたことを示します。成功・失敗の両方があり、Error Codeが0x0以外の場合は検証失敗です。Source Workstationは認証元端末であり、宛先コンピューター名はこのイベントには含まれません。",
+        "solution": "Logon Account、Source Workstation、Error Codeを確認し、認証元端末とアカウントを特定します。宛先の特定には4624/4625等のアクセス先側イベントと照合します。",
+        "steps": [
+          "資格情報の権威元コンピューターのSecurityログでEvent ID 4776を確認する",
+          "Authentication PackageがMICROSOFT_AUTHENTICATION_PACKAGE_V1_0か確認する",
+          "Logon AccountとSource Workstationを記録する",
+          "Error Codeが0x0か確認する",
+          "宛先コンピューターの特定が必要な場合は宛先側の4624/4625等と時刻・アカウントを照合する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4776",
+        "sourceTitle": "Microsoft Learn - 4776(S, F): The computer attempted to validate the credentials for an account"
+      }
+    },
+    {
+      "id": "EV-0104",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4770個別記事でTGSサービスチケットの更新ごとにドメインコントローラーに生成される成功監査イベントと確認。一般に情報目的で、Target Account、Service Name、Client Address等を確認できる。",
+      "updates": {
+        "title": "Security - Event ID 4770 Kerberosサービスチケット更新",
+        "description": "Kerberos Ticket Granting Service（TGS）サービスチケットが更新されるたびにドメインコントローラーで生成される成功監査イベントです。新規サービスチケット要求の4769とは異なります。",
+        "cause": "既に発行されているKerberosサービスチケットの更新要求が処理されたことを示します。通常は情報目的のイベントです。",
+        "solution": "Target Account、Service Name、Client Address、Ticket Options、Ticket Encryption Typeを確認し、必要に応じて4769の新規要求と区別します。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 4770を確認する",
+          "Target AccountとService Nameを確認する",
+          "Client Address/Portを確認する",
+          "Ticket OptionsとTicket Encryption Typeを確認する",
+          "新規TGS要求の4769と混同せず、更新イベントとして時系列を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4770",
+        "sourceTitle": "Microsoft Learn - 4770(S): A Kerberos service ticket was renewed"
+      }
+    },
+    {
+      "id": "EV-0105",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Event 4772記事で、Event 4772は定義されているものの現在のWindows OSでは生成されず呼び出されないと明記。TGT要求失敗は4768のFailureイベントとして記録される。実際に発生するイベントIDとして検索対象に登録するのは不適切なため保留。",
+      "updates": {}
+    },
+    {
+      "id": "EV-0106",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4624個別記事でログオンセッションが作成されたアクセス先コンピューターに生成されると確認。Security/Microsoft-Windows-Security-Auditing。Logon Type等で対話・ネットワーク・サービス・RDP等を区別。単独で不正アクセスと断定しない。",
+      "updates": {
+        "title": "Security - Event ID 4624 ログオン成功",
+        "description": "ログオンセッションが作成されたとき、アクセス先コンピューターのSecurityログに記録される成功監査イベントです。",
+        "cause": "ユーザーまたはサービス等のログオンセッションが正常に作成されたことを示します。イベント単独で不正アクセスを意味するものではありません。",
+        "solution": "Logon Type、New Logon、Authentication Package、Workstation Name、Source Network Address、Logon ID等を確認し、想定した接続かを判断します。",
+        "steps": [
+          "アクセス先コンピューターのSecurityログでEvent ID 4624を確認する",
+          "Target/New Logonのアカウント情報を確認する",
+          "Logon Typeで対話、ネットワーク、バッチ、サービス、RDP等を分類する",
+          "Authentication Package、Workstation Name、Source Network Addressを確認する",
+          "Logon IDを使って4634/4647等の関連イベントと照合する",
+          "通常の管理操作やサービス動作かを確認し、単独で侵害と判断しない"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624",
+        "sourceTitle": "Microsoft Learn - 4624(S): An account was successfully logged on"
+      }
+    },
+    {
+      "id": "EV-0107",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4625個別記事でログオン試行が失敗したコンピューターに生成され、DC/メンバーサーバー/ワークステーションで発生すると確認。Status/SubStatus、Logon Type、Authentication Package、Workstation等から原因を調査する。",
+      "updates": {
+        "title": "Security - Event ID 4625 ログオン失敗",
+        "description": "ログオン試行が失敗したコンピューターのSecurityログに記録される監査イベントです。ドメインコントローラー、メンバーサーバー、ワークステーションで生成されます。",
+        "cause": "パスワード誤り、アカウント状態、認証方式、ログオン権限、接続先の設定などによりログオン試行が失敗した状態です。具体的原因はStatus/SubStatus等で確認します。",
+        "solution": "Target Account、Logon Type、Status/SubStatus、Authentication Package、Workstation Name、送信元情報を確認し、失敗理由と発生元を特定します。",
+        "steps": [
+          "ログオン試行先コンピューターのSecurityログでEvent ID 4625を確認する",
+          "Target AccountとSubject情報を確認する",
+          "Logon TypeとLogon Process、Authentication Packageを確認する",
+          "StatusとSubStatusを記録し、失敗理由を調べる",
+          "Workstation Nameと送信元IP/ポートを確認する",
+          "短時間に同一アカウント/送信元から大量発生していないか関連イベントと照合する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
+        "sourceTitle": "Microsoft Learn - 4625(F): An account failed to log on"
+      }
+    },
+    {
+      "id": "EV-0108",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4634個別記事でログオンセッションが終了し存在しなくなったことを示す成功監査イベントと確認。4647はユーザーがログオフ処理を開始したイベントで異なる。Logon IDで4624と相関可能。正常終了時だけ生成され、電源断等では記録されない場合がある。",
+      "updates": {
+        "title": "Security - Event ID 4634 ログオンセッション終了",
+        "description": "ログオンセッションが終了し、存在しなくなったことを示す成功監査イベントです。ユーザーがログオフ処理を開始したことを示す4647とは異なり、4634はセッション終了を記録します。",
+        "cause": "ユーザー、サービス、バッチ等のログオンセッションが終了した状態です。",
+        "solution": "Target Account、Logon ID、Logon Typeを確認し、同じコンピューターの4624とLogon IDで照合します。4647がある場合はユーザーがログオフを開始した流れも確認します。電源断や異常終了では4634が記録されないことがあります。",
+        "steps": [
+          "対象コンピューターのSecurityログでEvent ID 4634を確認する",
+          "Target AccountとLogon IDを記録する",
+          "Logon Typeを確認する",
+          "同一コンピューターのEvent ID 4624とLogon IDで対応付ける",
+          "Event ID 4647があればユーザー開始のログオフ処理と区別する",
+          "イベントがないことだけでログオフ未実施と断定せず、シャットダウン等も考慮する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4634",
+        "sourceTitle": "Microsoft Learn - 4634(S): An account was logged off"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
