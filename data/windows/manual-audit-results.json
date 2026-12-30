@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T03:20:00Z",
+  "updatedAt": "2026-12-30T02:04:41.645Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -3838,20 +3838,22 @@
       "id": "DRAFT-MS-STOP-00000044",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x44個別記事を確認。MULTIPLE_IRP_COMPLETE_REQUESTSは既に完了したIRPをドライバーが再度完了しようとした状態。Parameter 1はIRPアドレス、2～4予約。原因はIoCompleteRequestの二重呼び出し、または2つの別ドライバーが同じIRPを自分の所有と誤認して完了させようとすること。IRPスタック位置のDeviceObjectフィールドからドライバーを追跡する手順を確認し監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x44個別記事を確認。MULTIPLE_IRP_COMPLETE_REQUESTSはドライバーが既に完了したIRPを再度完了しようとした状態。P1=IRPアドレス、P2～P4予約。IoCompleteRequestの二重実行や、複数ドライバーが同じIRPの所有権を誤認して完了させようとすることが原因。二重完了を試みた2つ目のドライバーが痕跡を覆うため、現在の要求の各stack locationにあるdevice object fieldsを調べてdriver stackを追跡する。",
       "updates": {
         "title": "MULTIPLE_IRP_COMPLETE_REQUESTS（Bug Check 0x00000044）",
-        "description": "ドライバーが既に完了しているIRP（I/O Request Packet）の完了を再度要求したことを示すBug Check。Parameter 1はIRPアドレス、2～4は予約。",
-        "cause": "ドライバーがIoCompleteRequestを呼び出した時点でIRPは既に完了している。単一ドライバーが同じIRPを2回完了する場合もあるが、より可能性が高いのは別々の2つのドライバーが同じIRPを自分の所有物と考えて完了しようとするケース。",
-        "solution": "WinDbgでParameter 1のIRPを調べ、現在の要求に関係するドライバースタックの各スタック位置にあるDeviceObjectフィールドを確認する。最初のドライバーの証跡が2番目のドライバーにより損なわれる場合があり、特定が難しいためIRPの所有権・完了責任を追跡する。",
+        "description": "既に完了したIRP（I/O Request Packet）をドライバーが再度完了しようとしたことを示すBug Check。Parameter 1はIRPのアドレス、Parameter 2～4は予約。",
+        "cause": "ドライバーがIoCompleteRequestを呼び出してIRPを完了させようとしたが、そのIRPは既に完了していた。単一ドライバーによる二重完了だけでなく、別々のドライバーが同じIRPの所有権を持つと誤認し、それぞれが完了を試みるケースが多い。",
+        "solution": "Parameter 1のIRPアドレスを調べ、現在の要求の各stack locationにあるdevice object fieldsを確認してドライバースタックを追跡する。IRPの所有権とIoCompleteRequestを呼び出す責任が複数ドライバーで重複していないか調査する。",
         "steps": [
-          "停止コード0x44とParameter 1のIRPアドレスを記録する。",
-          "WinDbgでIRP構造体とスタック位置を確認する。",
-          "各スタック位置のDeviceObjectフィールドからIRPを扱ったドライバーを特定する。",
-          "複数ドライバーが同じIRPを完了していないか、IoCompleteRequestの呼び出し責任を調べる。"
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1のIRPアドレスをWinDbgで確認する。",
+          "現在の要求にある各stack locationのdevice object fieldsを調べる。",
+          "ドライバースタックをたどり、IRPを完了したドライバーを特定する。",
+          "IoCompleteRequestを複数ドライバーが呼び出していないか、IRPの所有権移譲と完了責任を確認する。",
+          "該当ドライバーのIRP完了処理を修正し、テストする。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x44--multiple-irp-complete-requests",
-        "sourceTitle": "バグ チェック 0x44: MULTIPLE_IRP_COMPLETE_REQUESTS",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x44--multiple-irp-complete-requests",
+        "sourceTitle": "Bug Check 0x44: MULTIPLE_IRP_COMPLETE_REQUESTS",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -3915,6 +3917,106 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "同じ停止コードの正式レコードSC-0005が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000040",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x40個別記事を確認。TARGET_MDL_TOO_SMALLはドライバーがIoBuildPartialMdlを不適切に使用し、source MDLの一部をmapするために渡されたtarget MDLが要求アドレス範囲を収容するには小さすぎる状態。個別パラメーターはNone。source/target MDLとmap範囲長を確認する。正式SC-0070へ統合するため保留。"
+    },
+    {
+      "id": "SC-0070",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x40個別記事を確認。TARGET_MDL_TOO_SMALLはIoBuildPartialMdlの不適切な使用。source MDLの一部をmapするために渡したtarget MDLが、要求されたアドレス範囲全体を収容できない状態。個別パラメーターはNone。source/target MDLとmap範囲長がIoBuildPartialMdlの第1、第2、第4引数であるため、関数のスタックトレースとtarget MDLサイズ計算を調査する。",
+      "updates": {
+        "title": "TARGET_MDL_TOO_SMALL（Bug Check 0x00000040）",
+        "description": "ドライバーがIoBuildPartialMdlを不適切に使用したことを示すBug Check。source MDLの一部をmapするために渡したtarget MDLが、要求されたアドレス範囲全体を収容できる大きさではない状態。Microsoft公式記事では個別パラメーターは定義されていない。",
+        "cause": "ドライバーがIoBuildPartialMdlにsource MDLの一部をmapするよう要求した際、target MDLが要求されたアドレス範囲全体をmapするには小さすぎる。",
+        "solution": "WinDbgでIoBuildPartialMdlのスタックトレースを確認し、source MDL、target MDL、map対象アドレス範囲の長さを調べる。target MDLに必要なサイズを正しく計算するようドライバーを修正する。",
+        "steps": [
+          "停止コード0x00000040と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "IoBuildPartialMdlの呼び出し元をスタックトレースで特定する。",
+          "source MDL、target MDL、要求されたアドレス範囲長を確認する。",
+          "target MDLが要求範囲全体をmapできるサイズか計算を確認する。",
+          "ドライバーを修正し、テスト環境で再発しないことを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x40--target-mdl-too-small",
+        "sourceTitle": "Bug Check 0x40: TARGET_MDL_TOO_SMALL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000041",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x41個別記事を確認。MUST_SUCCEED_POOL_EMPTYはkernel-mode threadがmust-succeed poolを過剰に要求した状態。P1=満たせなかった要求サイズ、P2=nonpaged pool使用ページ数、P3=PAGE_SIZEより大きいnonpaged pool要求数、P4=利用可能ページ数。must-succeed pool要求はドライバーに許可されておらず、通常poolを要求し空きがない場合を適切に処理する必要がある。正式SC-0071へ統合するため保留。"
+    },
+    {
+      "id": "SC-0071",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x41個別記事を確認。MUST_SUCCEED_POOL_EMPTYはkernel-mode threadがmust-succeed poolを過剰に要求した状態。P1=満たせなかった要求サイズ、P2=nonpaged pool使用ページ数、P3=PAGE_SIZEより大きいnonpaged pool要求数、P4=利用可能ページ数。ドライバーはmust-succeed poolを要求してはならず、通常poolを要求して一時的に空の場合を適切に処理する必要がある。kbでドライバーを特定し、!vm 1/!poolused 2/!poolused 4でpool使用状況を調べる。",
+      "updates": {
+        "title": "MUST_SUCCEED_POOL_EMPTY（Bug Check 0x00000041）",
+        "description": "kernel-mode threadがmust-succeed poolを過剰に要求し、要求を満たせなかったことを示すBug Check。P1=満たせなかった要求サイズ、P2=nonpaged poolで使用中のページ数、P3=PAGE_SIZEより大きいnonpaged pool要求数、P4=利用可能ページ数。",
+        "cause": "must-succeed pool要求が満たせなかったこと。Microsoftはドライバーがmust-succeed poolを要求することを許可していない。",
+        "solution": "要求を行ったドライバーをkbで特定し、must-succeed pool要求を通常のpool要求へ置き換え、一時的にpoolが空の場合を適切に処理する。別コンポーネントがpoolを枯渇させた可能性もあるため、!vm 1、!poolused 2、!poolused 4で使用状況を調べる。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1の要求サイズ、P2のnonpaged pool使用ページ数、P3の大きな要求数、P4の利用可能ページ数を確認する。",
+          "WinDbgのkbで要求を行ったドライバーを特定する。",
+          "!vm 1で全体のpool使用量を確認する。",
+          "!poolused 2と!poolused 4でnonpaged/paged poolのtag別使用量を確認する。",
+          "must-succeed pool要求を行っているドライバーを修正し、通常poolを使い一時的な枯渇を処理する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x41--must-succeed-pool-empty",
+        "sourceTitle": "Bug Check 0x41: MUST_SUCCEED_POOL_EMPTY",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000042",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x42個別記事を確認。ATDISK_DRIVER_INTERNALは非常にまれで、個別パラメーターや原因の詳細は掲載されず、!analyzeで原因調査するよう案内される。正式SC-0072へ統合するため保留。"
+    },
+    {
+      "id": "SC-0072",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x42個別記事を確認。ATDISK_DRIVER_INTERNAL（0x00000042）は非常にまれなBug Check。個別記事はコード名・番号と!analyzeデバッグ拡張機能による原因調査を案内するが、個別パラメーターや具体的原因は掲載していない。推測を追加せず公式記載範囲で合格。",
+      "updates": {
+        "title": "ATDISK_DRIVER_INTERNAL（Bug Check 0x00000042）",
+        "description": "ATDISK_DRIVER_INTERNALを示す非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と、!analyzeデバッグ拡張機能でBug Check情報を取得して原因調査する方法を案内している。個別パラメーターや具体的な原因分類は掲載されていない。",
+        "cause": "Microsoft公式個別記事は個別の根本原因やパラメーターを説明していない。コード名だけで特定のATA/IDEデバイスやドライバーを原因と断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
+        "steps": [
+          "停止コード0x00000042と4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x42--atdisk-driver-internal",
+        "sourceTitle": "Bug Check 0x42: ATDISK_DRIVER_INTERNAL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000043",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code Referenceで0x00000043=NO_SUCH_PARTITIONのコード名・番号は確認できるが、個別の発生条件、パラメーター、原因、対処を説明する個別記事を確認できない。正式SC-0073と重複するため索引レコードとして保持し、個別情報は保留。"
+    },
+    {
+      "id": "SC-0073",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code Referenceで0x00000043=NO_SUCH_PARTITIONのコード名・番号のみ確認。個別の原因・パラメーター・対処を説明する個別記事は確認できないため、推測で補わず索引レコードとして保持し、詳細は保留。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
