@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:48:00Z",
+  "updatedAt": "2026-12-30T01:59:24.645Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2467,88 +2467,27 @@
     },
     {
       "id": "DRAFT-MS-STOP-0000000B",
-      "decision": "pass",
+      "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0xB個別記事を確認。NO_EXCEPTION_HANDLING_SUPPORTは0x0000000Bで、発生頻度が低いとされる。個別記事は原因・パラメーターを詳述せず、WinDbgの!analyzeで情報を確認するよう案内。根本原因を推測せず、コード名・値と調査方法のみ確定して監査合格。",
-      "updates": {
-        "title": "NO_EXCEPTION_HANDLING_SUPPORT（Bug Check 0x0000000B）",
-        "description": "NO_EXCEPTION_HANDLING_SUPPORTはBug Check 0x0000000B。Microsoft公式個別記事では発生頻度が低いとされ、詳細なパラメーターや根本原因は記載されていない。記事はプログラマー向けで、WinDbgの!analyzeによる追加情報収集を案内する。",
-        "cause": "Microsoft公式個別記事は根本原因を特定していない。原因はダンプと!analyzeの結果が得られるまで未確認とする。",
-        "solution": "メモリダンプを取得できる場合はWinDbgで!analyze -vを実行し、関連スタックと障害モジュールを調べる。",
-        "steps": [
-          "停止コード0xBと発生時刻を記録する。",
-          "メモリダンプがあればWinDbgで!analyze -vを実行する。",
-          "スタックと障害モジュールを確認し、イベントログと照合する。"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xb--no-exception-handling-support",
-        "sourceTitle": "バグ チェック 0xB: NO_EXCEPTION_HANDLING_SUPPORT",
-        "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式"
-      }
+      "note": "Microsoft Learn公式Bug Check 0xB個別記事を確認。NO_EXCEPTION_HANDLING_SUPPORTは非常にまれで、個別パラメーターや原因の詳細は掲載されておらず、!analyzeによる調査を案内するのみ。正式SC-0027へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-0000000C",
-      "decision": "pass",
+      "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0xC個別記事を確認。MAXIMUM_WAIT_OBJECTS_EXCEEDEDは現在のスレッドが許可された待機オブジェクト数を超えた状態。KeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsの不適切な使用で、WaitBlockArrayの有無に応じたMAXIMUM_WAIT_OBJECTS/THREAD_WAIT_OBJECTS上限をCountが超えた場合に発生する。原因と上限条件を公式本文から確認し監査合格。",
-      "updates": {
-        "title": "MAXIMUM_WAIT_OBJECTS_EXCEEDED（Bug Check 0x0000000C）",
-        "description": "現在のスレッドが許可されている待機オブジェクト数を超えたことを示すBug Check。Microsoft公式記事はKeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsの不適切な使用を原因としている。WaitBlockArrayが指定される場合CountはMAXIMUM_WAIT_OBJECTS以下、指定されない場合はTHREAD_WAIT_OBJECTS以下でなければならず、上限を超えると発生する。パラメーターはなし。",
-        "cause": "KeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsの呼び出しで、Countが許容上限を超えている。WaitBlockArrayの有無によって上限（MAXIMUM_WAIT_OBJECTSまたはTHREAD_WAIT_OBJECTS）が異なる。",
-        "solution": "ドライバー/カーネルコードで待機オブジェクト数を確認し、Countが適切な上限を超えないよう修正する。WaitBlockArrayを使用する場合と使用しない場合で適用される上限を区別する。",
-        "steps": [
-          "停止コード0xCを記録する。",
-          "ダンプとWinDbgの!analyzeで停止したスレッドと呼び出し元を確認する。",
-          "KeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsのCount値を確認する。",
-          "WaitBlockArrayの有無に応じてMAXIMUM_WAIT_OBJECTS/THREAD_WAIT_OBJECTSの上限を守るよう修正する。"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xc--maximum-wait-objects-exceeded",
-        "sourceTitle": "バグ チェック 0xC: MAXIMUM_WAIT_OBJECTS_EXCEEDED",
-        "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式"
-      }
+      "note": "Microsoft Learn公式Bug Check 0xC個別記事を確認。MAXIMUM_WAIT_OBJECTS_EXCEEDEDは現在のスレッドが許可された待機オブジェクト数を超えた状態。KeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsの不適切な使用で、WaitBlockArrayを渡す場合CountはMAXIMUM_WAIT_OBJECTS以下、渡さない場合はTHREAD_WAIT_OBJECTS以下である必要がある。正式SC-0028へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-0000000D",
-      "decision": "pass",
+      "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0xD個別記事を確認。MUTEX_LEVEL_NUMBER_VIOLATIONは0x0000000Dで、発生頻度が低いとされる。個別記事は詳細な原因・パラメーター・修復手順を説明していないため、名称と番号以外の原因を推測せず、ダンプ/WinDbgによる追加調査が必要と明記して監査合格。",
-      "updates": {
-        "title": "MUTEX_LEVEL_NUMBER_VIOLATION（Bug Check 0x0000000D）",
-        "description": "MUTEX_LEVEL_NUMBER_VIOLATIONはBug Check 0x0000000D。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーターは説明されていない。記事はプログラマー向けで、原因はダンプ等の追加情報が必要。",
-        "cause": "Microsoft公式個別記事は根本原因を説明していない。名前から推測してmutexの具体的な誤用を断定せず、原因未確認として扱う。",
-        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックと停止直前のカーネル/ドライバー処理を確認する。",
-        "steps": [
-          "停止コード0xDと発生時刻を記録する。",
-          "ダンプがあればWinDbgで!analyze -vを実行する。",
-          "スタックと関連ドライバーを確認し、同時刻のSystemログと照合する。"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xd--mutex-level-number-violation",
-        "sourceTitle": "バグ チェック 0xD: MUTEX_LEVEL_NUMBER_VIOLATION",
-        "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式"
-      }
+      "note": "Microsoft Learn公式Bug Check 0xD個別記事を確認。MUTEX_LEVEL_NUMBER_VIOLATIONは非常にまれと説明されるが、個別記事にパラメーター・原因・対処の詳細は掲載されていない。正式SC-0029へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-0000000E",
-      "decision": "pass",
+      "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0xE個別記事を確認。NO_USER_MODE_CONTEXTは、システムスレッドを開始するプロセスで最初のスレッドプロシージャから制御が戻った場合に発生する。WinDbg !analyzeで根本原因を調査する案内がある。記事の説明に沿って原因を特定し監査合格。",
-      "updates": {
-        "title": "NO_USER_MODE_CONTEXT（Bug Check 0x0000000E）",
-        "description": "NO_USER_MODE_CONTEXTはBug Check 0x0000000E。システムスレッドを開始するプロセスで、最初のスレッドプロシージャから制御が戻った場合に発生する。Microsoft公式個別記事はWinDbgの!analyzeで根本原因を調査するよう案内する。記事はプログラマー向け。",
-        "cause": "システムスレッドを開始するプロセスで、最初のスレッドプロシージャから制御が戻ってしまうこと。",
-        "solution": "WinDbgの!analyze -vでダンプ情報を調べ、システムスレッドの開始元と最初のスレッドプロシージャの処理を確認する。",
-        "steps": [
-          "停止コード0xEと発生時刻を記録する。",
-          "メモリダンプがあればWinDbgで!analyze -vを実行する。",
-          "システムスレッドを開始したプロセスと最初のスレッドプロシージャのスタックを確認する。"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xe--no-user-mode-context",
-        "sourceTitle": "バグ チェック 0xE: NO_USER_MODE_CONTEXT",
-        "sourceType": "microsoft_official",
-        "sourceLabel": "Microsoft公式"
-      }
+      "note": "Microsoft Learn公式Bug Check 0xE個別記事を確認。NO_USER_MODE_CONTEXTはシステムスレッド開始処理中に初期スレッドプロシージャから制御が戻った場合に発生する。記事は!analyzeで原因調査を案内するが詳細パラメーター表はない。正式SC-0030へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-0000000F",
@@ -2569,6 +2508,128 @@
         ],
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf--spin-lock-already-owned",
         "sourceTitle": "バグ チェック 0xF: SPIN_LOCK_ALREADY_OWNED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000000A",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xA個別記事を確認。IRQLが高い状態でWindowsまたはカーネルモードドライバーが無効アドレスのページ可能メモリへアクセスした状態。Parameter 1=アクセスできなかった仮想アドレス、2=障害時IRQL、3=読み/書き/実行操作、4=命令ポインター。NULL参照、ページ可能メモリ、スピンロック未解放、use-after-free等が説明される。正式レコードSC-0002へ詳細を統合するため重複候補は保留。"
+    },
+    {
+      "id": "SC-0002",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xA個別記事の本文・パラメーター表を確認。IRQL_NOT_LESS_OR_EQUALは高いIRQLで無効アドレスまたはページ可能メモリへアクセスした状態。Parameter 1=アクセス不能仮想アドレス、2=障害時IRQL、3=read/write/execute操作ビット、4=障害時命令ポインター。原因は不正ポインター、pageability問題、DISPATCH_LEVELで呼べない関数、スピンロック未解放、use-after-free等。WinDbgの!pool/!pte/!address/ln、!analyze、スタック、Systemログを使う。Driver Verifierは対象ドライバーを絞り過剰な有効化を避ける。",
+      "updates": {
+        "title": "IRQL_NOT_LESS_OR_EQUAL（Bug Check 0x0000000A）",
+        "description": "Windowsまたはカーネルモードドライバーが、IRQLを上げた状態で無効なアドレスのページ可能メモリにアクセスしたことを示すBug Check。Parameter 1はアクセスできなかった仮想アドレス、2は障害時IRQL、3はread/write/executeの操作種別、4は障害時の命令ポインター。",
+        "cause": "通常は不正なメモリーポインターまたはドライバーコードのpageability問題。DISPATCH_LEVELで呼び出せない関数を呼ぶ、スピンロックを解放し忘れる、ページ可能コードを高IRQLから実行する、use-after-freeやbit-flippingによる不正ポインターなどがMicrosoft資料に挙げられている。",
+        "solution": "WinDbgで!analyze -vとスタックを確認する。Parameter 1は!pool、!pte、!address、lnで調査し、Parameter 3から読み取り・書き込み・実行を判別する。障害ドライバーが判明した場合は更新またはロールバックを行う。Driver Verifierは対象を疑わしいドライバーに絞って使用する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1を!pool、!pte、!address、lnで調べ、Parameter 2のIRQLを確認する。",
+          "Parameter 3でread（0x0）、write（0x1）、execute（0x8）を区別する。",
+          "WinDbgで!analyze -vとk/kb/kvを実行し、障害命令と呼び出しスタックを確認する。",
+          "Systemログとブルースクリーン表示のドライバー名を照合する。",
+          "直前に更新したドライバー、サービス、BIOS、追加ハードウェアを確認する。",
+          "必要に応じて疑わしいドライバーだけを対象にDriver Verifierを使用する。全ドライバーを無差別に検証しない。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa--irql-not-less-or-equal",
+        "sourceTitle": "Bug Check 0xA: IRQL_NOT_LESS_OR_EQUAL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0027",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xB個別記事を確認。NO_EXCEPTION_HANDLING_SUPPORT（0x0000000B）は非常にまれなBug Check。個別記事は!analyzeデバッグ拡張機能が原因調査に役立つ情報を表示することを案内している。パラメーターや詳細原因は掲載されていないため、未確認の原因を推測せず公式記載範囲に限定して合格。",
+      "updates": {
+        "title": "NO_EXCEPTION_HANDLING_SUPPORT（Bug Check 0x0000000B）",
+        "description": "NO_EXCEPTION_HANDLING_SUPPORTを示す非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と、!analyzeデバッグ拡張機能で原因調査に役立つ情報を取得できることを説明している。個別の停止パラメーターや具体的原因分類は掲載されていない。",
+        "cause": "Microsoft公式個別記事は個別の根本原因やパラメーターを説明していない。コード名だけで特定のドライバーや例外処理の失敗箇所を断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
+        "steps": [
+          "停止コード0x0000000Bと4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xb--no-exception-handling-support",
+        "sourceTitle": "Bug Check 0xB: NO_EXCEPTION_HANDLING_SUPPORT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0028",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xC個別記事を確認。MAXIMUM_WAIT_OBJECTS_EXCEEDEDは現在のスレッドが許可された待機オブジェクト数を超えた状態。KeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsの不適切な使用が原因で、WaitBlockArrayを指定する場合CountはMAXIMUM_WAIT_OBJECTSを超えず、指定しない場合CountはTHREAD_WAIT_OBJECTSを超えてはならない。個別Parameter表はNoneと明記。",
+      "updates": {
+        "title": "MAXIMUM_WAIT_OBJECTS_EXCEEDED（Bug Check 0x0000000C）",
+        "description": "現在のスレッドが許可された待機オブジェクト数を超えたことを示すBug Check。Microsoft公式記事では個別のBug Checkパラメーターは定義されていない。",
+        "cause": "KeWaitForMultipleObjectsまたはFsRtlCancellableWaitForMultipleObjectsの不適切な使用。WaitBlockArrayバッファーを指定した場合、CountはMAXIMUM_WAIT_OBJECTSを超えてはならない。バッファーを指定しない場合、CountはTHREAD_WAIT_OBJECTSを超えてはならない。",
+        "solution": "ドライバー実装で待機APIのCountとWaitBlockArrayの指定を確認し、APIの上限を超えないよう修正する。WinDbgの!analyzeとスタックで呼び出し元を特定する。",
+        "steps": [
+          "停止コード0x0000000Cと発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行し、待機APIを呼び出したドライバー/ルーチンを確認する。",
+          "KeWaitForMultipleObjectsおよびFsRtlCancellableWaitForMultipleObjectsの呼び出し箇所を調べる。",
+          "WaitBlockArrayを渡している場合はCountがMAXIMUM_WAIT_OBJECTS以下か確認する。",
+          "WaitBlockArrayを渡していない場合はCountがTHREAD_WAIT_OBJECTS以下か確認する。",
+          "修正したドライバーをテスト環境で検証する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc--maximum-wait-objects-exceeded",
+        "sourceTitle": "Bug Check 0xC: MAXIMUM_WAIT_OBJECTS_EXCEEDED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0029",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xD個別記事を確認。MUTEX_LEVEL_NUMBER_VIOLATION（0x0000000D）は非常にまれなBug Check。個別記事はコード名・番号と発生頻度が低いことを説明しているが、個別パラメーターや具体的な原因・対処は掲載していない。未確認の原因を推測せず、!analyzeで追加情報を取得する基本調査を記載して合格。",
+      "updates": {
+        "title": "MUTEX_LEVEL_NUMBER_VIOLATION（Bug Check 0x0000000D）",
+        "description": "MUTEX_LEVEL_NUMBER_VIOLATIONを示す非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と発生頻度が低いことを説明しているが、個別のパラメーターや具体的な原因・対処は掲載していない。",
+        "cause": "Microsoft公式個別記事では個別の根本原因は詳述されていない。コード名だけで特定のmutex操作やドライバーを原因と断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
+        "steps": [
+          "停止コード0x0000000Dと4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd--mutex-level-number-violation",
+        "sourceTitle": "Bug Check 0xD: MUTEX_LEVEL_NUMBER_VIOLATION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0030",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xE個別記事を確認。NO_USER_MODE_CONTEXT（0x0000000E）はシステムスレッド開始中に初期スレッドプロシージャから制御が戻った場合に発生する。Microsoftは!analyzeでBug Check情報を取得して原因調査するよう案内。個別パラメーターは掲載されていないため原因を拡張推測しない。",
+      "updates": {
+        "title": "NO_USER_MODE_CONTEXT（Bug Check 0x0000000E）",
+        "description": "システムスレッドの開始処理中に、初期スレッドプロシージャから制御が戻った場合に発生するBug Check。Microsoft公式個別記事は具体的なパラメーター表を掲載していない。",
+        "cause": "システムスレッドの初期スレッドプロシージャが処理を継続せず、呼び出し元へ制御を戻したこと。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、システムスレッドを開始したドライバー/ルーチンのスタックを調査する。",
+        "steps": [
+          "停止コード0x0000000Eと発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行し、関連モジュールとスタックを確認する。",
+          "システムスレッドの初期スレッドプロシージャを実装するドライバーを特定する。",
+          "初期スレッドプロシージャが終了時に呼び出し元へ戻っていないか実装を確認する。",
+          "修正したドライバーをテスト環境で検証する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe--no-user-mode-context",
+        "sourceTitle": "Bug Check 0xE: NO_USER_MODE_CONTEXT",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
