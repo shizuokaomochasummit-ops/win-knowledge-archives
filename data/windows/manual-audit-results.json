@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T04:45:00Z",
+  "updatedAt": "2026-12-30T05:00:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -6653,6 +6653,364 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "同じ停止コードの正式レコードSC-0158が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "SC-0159",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xD0個別記事を確認。DRIVER_CORRUPTED_MMPOOLはprocess IRQLが高すぎる時にシステムが無効メモリへアクセスした状態。P1=参照メモリ、2=IRQL、3=0 read/1 write、4=参照命令アドレス。",
+      "updates": {
+        "title": "DRIVER_CORRUPTED_MMPOOL（Bug Check 0x000000D0）",
+        "description": "process IRQLが高すぎる状態でシステムが無効メモリにアクセスしたことを示すBug Check。P1=参照メモリアドレス、2=参照時IRQL、3=0 read/1 write、4=参照命令アドレス。",
+        "cause": "ドライバー/カーネルコードが高IRQLで無効またはアクセス不可のメモリを参照した。",
+        "solution": "WinDbgで!analyze -vを実行し、P1～4とスタックから原因ドライバーを特定する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "P4の参照命令アドレスとスタックから原因ドライバーを特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd0--driver-corrupted-mmpool",
+        "sourceTitle": "Bug Check 0xD0: DRIVER_CORRUPTED_MMPOOL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0007",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xD1個別記事を再確認。DRIVER_IRQL_NOT_LESS_OR_EQUALはkernel-mode driverがIRQL高値でpageable memoryへアクセスした状態。P1=参照メモリ、2=IRQL、3=0 read/1 write、4=参照命令アドレス。既存SC-0007の説明を公式パラメーターに合わせて更新し監査合格。",
+      "updates": {
+        "title": "DRIVER_IRQL_NOT_LESS_OR_EQUAL（Bug Check 0x000000D1）",
+        "description": "kernel-mode driverがprocess IRQLが高すぎる状態でpageable memoryへアクセスしたことを示すBug Check。P1=参照メモリアドレス、2=参照時IRQL、3=0 read/1 write、4=参照命令アドレス。",
+        "cause": "kernel-mode driverがIRQLが高い状態でpageable memoryへアクセスした。無効ポインターや解放済みメモリ参照も調査対象となるが、実際の原因はP1～4とスタックで特定する。",
+        "solution": "WinDbgで!analyze -vを実行し、P1～4とスタックから原因ドライバーを特定する。KiBugCheckDriverにドライバー名が記録されている場合は確認し、メーカー公式更新版へ変更または切り戻す。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "P4の参照命令アドレスとスタック、KiBugCheckDriverから原因ドライバーを特定する。",
+          "原因ドライバーをメーカー公式更新版へ変更または切り戻す。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
+        "sourceTitle": "Bug Check 0xD1: DRIVER_IRQL_NOT_LESS_OR_EQUAL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0160",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xD2個別記事を確認。BUGCODE_ID_DRIVERはNDISドライバー問題を示す。サブタイプにより高IRQLでの共有メモリ割当、reset pendingなしでNdisMResetComplete、未割当共有メモリ解放、packet array所有権/破損、AddDevice/Unload処理不正、割り込み/タイマー解除漏れ等を分類。NDISミニポートドライバーの違反として監査合格。",
+      "updates": {
+        "title": "BUGCODE_ID_DRIVER（Bug Check 0x000000D2）",
+        "description": "NDISドライバーで問題が発生したことを示すBug Check。パラメーターの意味はメッセージ/サブタイプにより異なる。代表例はDISPATCH_LEVEL以上でのNdisMAllocateSharedMemory、pending resetなしでのNdisMResetComplete、NDIS共有メモリ以外の解放、所有していないpacketのindicate、MiniBlockのAddDevice/Unload不整合、interrupt/timer deregister漏れ等。",
+        "cause": "NDISミニポートドライバーが共有メモリ割当/解放、reset完了、packet array所有権、MiniBlock参照、割り込み/タイマー解除等の規則に違反した。詳細はP1～4とメッセージを照合する。",
+        "solution": "Microsoft公式のP1～4/メッセージ対応表で違反サブタイプを特定し、NDISミニポートドライバーの該当API呼び出しと所有権/解除処理を修正する。",
+        "steps": [
+          "停止パラメーター1～4とブルースクリーンのメッセージを記録する。",
+          "公式0xD2表でP1～4/メッセージを照合する。",
+          "NDIS miniport block、shared memory、packet array、interrupt/timer等の対象を確認する。",
+          "該当NDIS APIのIRQL、所有権、完了/解除処理を修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd2--bugcode-id-driver",
+        "sourceTitle": "Bug Check 0xD2: BUGCODE_ID_DRIVER",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0161",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xD3個別記事を確認。DRIVER_PORTION_MUST_BE_NONPAGEDはIRQLが高い時にpageable memoryへアクセス。P1=メモリ、2=IRQL、3=0 read/1 write、4=参照命令アドレス。通常原因はドライバーが自分のコード/データを誤ってpageableとマークしたこと。KiBugCheckDriver、!analyze、kbで特定。",
+      "updates": {
+        "title": "DRIVER_PORTION_MUST_BE_NONPAGED（Bug Check 0x000000D3）",
+        "description": "IRQLが高すぎる状態でpageable memoryへアクセスしたことを示すBug Check。P1=参照メモリ、2=IRQL、3=0 read/1 write、4=参照命令アドレス。",
+        "cause": "通常、ドライバーが自身のコードまたはデータを誤ってpageableとしてマークしたことが原因。",
+        "solution": "WinDbgで!analyze -vとkbを実行し、KiBugCheckDriver/スタックから原因ドライバーを特定する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "kbでスタックを確認し、KiBugCheckDriverから原因ドライバーを特定する。",
+          "ドライバーのコード/データのpageable指定を修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd3--driver-portion-must-be-nonpaged",
+        "sourceTitle": "Bug Check 0xD3: DRIVER_PORTION_MUST_BE_NONPAGED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0163",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xD5個別記事を確認。DRIVER_PAGE_FAULT_IN_FREED_SPECIAL_POOLはDriver Verifier Special Poolが解放済みメモリへのdriver accessを検出。P1=参照メモリ、2=0 read/1 write、3=参照命令アドレス、4予約。KiBugCheckDriver/!analyzeで特定。",
+      "updates": {
+        "title": "DRIVER_PAGE_FAULT_IN_FREED_SPECIAL_POOL（Bug Check 0x000000D5）",
+        "description": "Driver Verifier Special Poolがドライバーによる解放済みメモリへのアクセスを検出したことを示すBug Check。P1=参照メモリアドレス、2=0 read/1 write、3=参照命令アドレス、4予約。",
+        "cause": "Driver VerifierのSpecial Poolが、ドライバーが以前解放されたメモリを参照したことを検出した。",
+        "solution": "WinDbgで!analyze -vを実行し、KiBugCheckDriverとスタックから原因ドライバーを特定する。Special Pool/Driver Verifier情報で解放後アクセスを起こした処理を調べる。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行しKiBugCheckDriverを確認する。",
+          "P1のメモリアドレスとP3の参照命令アドレスを調べる。",
+          "Special Pool情報からuse-after-freeを起こしたドライバーを特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd5--driver-page-fault-in-freed-special-pool",
+        "sourceTitle": "Bug Check 0xD5: DRIVER_PAGE_FAULT_IN_FREED_SPECIAL_POOL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0164",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xD6個別記事を確認。DRIVER_PAGE_FAULT_BEYOND_END_OF_ALLOCATIONはdriverがpool allocation末尾を越えて参照。P1=参照メモリ、2=0 read/1 write、3=参照命令アドレス、4予約。Driver Verifier Special Poolがn byte割当を超えたアクセスを検出。",
+      "updates": {
+        "title": "DRIVER_PAGE_FAULT_BEYOND_END_OF_ALLOCATION（Bug Check 0x000000D6）",
+        "description": "ドライバーがpool allocationの終端を超えてメモリを参照したことを示すBug Check。P1=参照メモリアドレス、2=0 read/1 write、3=参照命令アドレス、4予約。",
+        "cause": "ドライバーがnバイトを割り当てた後、nバイトを超えてアクセスした。Driver Verifier Special Poolが境界違反を検出した。",
+        "solution": "WinDbgで!analyze -vとKiBugCheckDriverを確認し、Special Pool情報から割り当てサイズと境界外アクセスを起こしたドライバーを特定する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行しKiBugCheckDriverを確認する。",
+          "P1の参照アドレスとP3の参照命令アドレスを調べる。",
+          "Special Poolで割り当てサイズと境界外アクセスを特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd6--driver-page-fault-beyond-end-of-allocation",
+        "sourceTitle": "Bug Check 0xD6: DRIVER_PAGE_FAULT_BEYOND_END_OF_ALLOCATION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0165",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xD7個別記事を確認。DRIVER_UNMAPPING_INVALID_VIEWはdriverがマップされていないアドレスをunmap。P1=unmapするvirtual address、2=1 view unmapping/2 view committing、3/4=0。!analyzeとkbで原因driverを特定。",
+      "updates": {
+        "title": "DRIVER_UNMAPPING_INVALID_VIEW（Bug Check 0x000000D7）",
+        "description": "ドライバーがマップされていないアドレスをunmapしようとしたことを示すBug Check。P1=unmapするvirtual address、2=1 view unmapping/2 view committing、3/4=0。",
+        "cause": "ドライバーが有効なマッピングでないvirtual addressをunmapしようとした。",
+        "solution": "WinDbgの!analyze -vとkbでスタックを取得し、無効なviewをunmapしたドライバーを特定する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1のvirtual addressとP2の操作種別を確認する。",
+          "WinDbgで!analyze -vとkbを実行する。",
+          "無効なviewをunmapしたドライバーのmap/unmap対応を修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd7--driver-unmapping-invalid-view",
+        "sourceTitle": "Bug Check 0xD7: DRIVER_UNMAPPING_INVALID_VIEW",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0166",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xD8個別記事を確認。DRIVER_USED_EXCESSIVE_PTESはsystem PTEが枯渇。P1=原因driver名ポインターまたは0、2=driver使用PTE数、3=空きsystem PTE、4=総数。通常原因はdriverがメモリ使用を適切にcleanupしない。P1は最もPTEを消費したdriver、stackが実際の原因を示す。両driver修正/総PTE増加が必要な場合。",
+      "updates": {
+        "title": "DRIVER_USED_EXCESSIVE_PTES（Bug Check 0x000000D8）",
+        "description": "system page table entries（PTE）が残っていないことを示すBug Check。P1=原因driver名のUNICODE_STRINGポインターまたは0、2=原因driverが使用したPTE数、3=空きsystem PTE数、4=system PTE総数。",
+        "cause": "通常、ドライバーがメモリ使用を適切にcleanupしていない。P1は最もPTEを消費したドライバーを示すが、実際の原因はスタックから判断する。",
+        "solution": "WinDbgで!analyze -vを実行し、KiBugCheckDriverとスタックを確認する。P1で示されたドライバーと実際に原因となったドライバーの両方を修正する必要がある場合がある。system PTE総数の増加が必要な場合もある。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1のdriver名、P2の使用PTE数、P3の空き数、P4の総数を確認する。",
+          "WinDbgで!analyze -vを実行し、スタックから実際の原因ドライバーを特定する。",
+          "ドライバーのメモリcleanupを修正し、必要に応じてsystem PTE総数を見直す。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd8--driver-used-excessive-ptes",
+        "sourceTitle": "Bug Check 0xD8: DRIVER_USED_EXCESSIVE_PTES",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0167",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xD9個別記事を確認。LOCKED_PAGES_TRACKER_CORRUPTIONはinternal locked-page tracking structureの破損。P1 subtypeによりMDLがprocess list/systemwide listへ二重挿入、free時にprocess listで二重検出、削除済みMDLがsystemwide listに残存する等。P2-P4はtracking structure/MDL/page count。",
+      "updates": {
+        "title": "LOCKED_PAGES_TRACKER_CORRUPTION（Bug Check 0x000000D9）",
+        "description": "内部locked-page tracking structuresが破損したことを示すBug Check。P1が違反種別。0x01=MDLを同一process listへ二重挿入、0x02=systemwide listへ二重挿入、0x03=free時にprocess listでMDLを二重検出、0x04=削除後のMDLがsystemwide listに残存。P2～4はtracking structure/MDL/page countを示す。",
+        "cause": "ドライバーのlocked-page/MDL管理不整合。Parameter 1に応じてMDLの二重挿入、二重検出、削除後の残存が発生している。",
+        "solution": "Parameter 1を公式サブタイプ表と照合し、tracking structure、MDL、対象processのlocked pages数を確認する。MDLのlock/unlock/insert/removeの対応を修正する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1の違反種別を公式表と照合する。",
+          "P2/P3のtracking structureとMDL、P4のpage countを確認する。",
+          "MDLの二重挿入/二重削除/削除漏れを起こしたドライバーを特定し修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd9--locked-pages-tracker-corruption",
+        "sourceTitle": "Bug Check 0xD9: LOCKED_PAGES_TRACKER_CORRUPTION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0168",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xDA個別記事を確認。SYSTEM_PTE_MISUSEはPTE routineの不正使用。P1 subtype 0x01 duplicate mapping free、0x02 incorrect number of mappings、0x03 incorrect mapping address、0x04 MDL first PFN changed、0x05 start virtual address changed、0x06 MDL never/currently not mapped。0x07-0x0AはWindows 2000のみ。",
+      "updates": {
+        "title": "SYSTEM_PTE_MISUSE（Bug Check 0x000000DA）",
+        "description": "page table entry（PTE）routineが不適切に使用されたことを示すBug Check。P1が違反種別。0x01=duplicate mapping free、0x02=解放mapping数不正、0x03=解放mapping address不正、0x04=MDL先頭PFN変更、0x05=MDL開始virtual address変更、0x06=未マップ/既にunmapされたMDLの解放。0x07～0x0AはWindows 2000のみ。",
+        "cause": "ドライバーがPTE mapping/unmapping routineを不適切に使用し、同じmappingを二重解放、誤った数/アドレスで解放、マップ済みMDLのPFN/virtual address変更、未マップMDLの解放等を行った。",
+        "solution": "P1を公式サブタイプ表と照合し、MDL、mapping address、mapping count、PFNの期待値と実値を比較する。Windows 2000専用サブタイプを現行Windowsの原因として扱わない。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1の違反種別を公式表と照合する。",
+          "P2～4のMDL/mapping address/count/PFNを比較する。",
+          "map/unmapとMDL所有権の対応を修正する。",
+          "P1=0x07～0x0AはWindows 2000のみであることを区別する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xda--system-pte-misuse",
+        "sourceTitle": "Bug Check 0xDA: SYSTEM_PTE_MISUSE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0170",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xDC個別記事を確認。DRIVER_INVALID_STACK_ACCESSはdriverがthread stack pointerより低いstack addressへアクセス。パラメーターなし。!analyzeで根本原因を調査。",
+      "updates": {
+        "title": "DRIVER_INVALID_STACK_ACCESS（Bug Check 0x000000DC）",
+        "description": "ドライバーが、そのスタックを所有するスレッドのstack pointerより低いstack addressにアクセスしたことを示すBug Check。パラメーターなし。",
+        "cause": "ドライバーがthreadのstack pointerより下にある無効なstack addressを参照した。",
+        "solution": "WinDbgで!analyze -vを実行し、stack pointerより低いアドレスへアクセスしたドライバーとスタックを特定する。",
+        "steps": [
+          "停止コード0xDCと発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックポインターとアクセス先アドレス、原因ドライバーを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xdc--driver-invalid-stack-access",
+        "sourceTitle": "Bug Check 0xDC: DRIVER_INVALID_STACK_ACCESS",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0171",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式0xDE個別記事を確認。POOL_CORRUPTION_IN_FILE_AREAはdriverがdiskへ書き出すページを保持するpool memoryを破損。Memory Managerがfile dereference時に破損を検出。パラメーターなし。!analyzeで調査。",
+      "updates": {
+        "title": "POOL_CORRUPTION_IN_FILE_AREA（Bug Check 0x000000DE）",
+        "description": "ドライバーが、ディスクへ書き出す予定のページを保持するpool memoryを破損したことを示すBug Check。パラメーターなし。Memory Managerがファイルをdereferenceした際にpool memoryの破損を検出する。",
+        "cause": "ドライバーがディスクへ書き出すページを保持するpool memoryを破損した。",
+        "solution": "WinDbgの!analyzeで追加情報を確認し、pool corruptionを起こしたドライバーとスタックを調べる。",
+        "steps": [
+          "停止コード0xDEと発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "pool corruptionを起こしたドライバー/スタックを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xde--pool-corruption-in-file-area",
+        "sourceTitle": "Bug Check 0xDE: POOL_CORRUPTION_IN_FILE_AREA",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D0",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0159が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D1",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0007が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D2",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0160が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D3",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0161が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D5",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0163が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D6",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0164が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D7",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0165が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D8",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0166が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D9",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0167が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000DA",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0168が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000DC",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0170が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000DE",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0171が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "SC-0162",
+      "decision": "hold",
+      "sourceChecked": false,
+      "note": "個別のMicrosoft公式Bug Check記事をこの監査で確認できなかった。Bug Check Code Reference上の名称だけでは原因/パラメーター/対処を確定できないため、推測で補わず保留。個別公式資料が確認できた段階で再監査する。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000D4",
+      "decision": "hold",
+      "sourceChecked": false,
+      "note": "個別のMicrosoft公式Bug Check記事をこの監査で確認できなかった。Bug Check Code Reference上の名称だけでは原因/パラメーター/対処を確定できないため、推測で補わず保留。個別公式資料が確認できた段階で再監査する。"
+    },
+    {
+      "id": "SC-0169",
+      "decision": "hold",
+      "sourceChecked": false,
+      "note": "個別のMicrosoft公式Bug Check記事をこの監査で確認できなかった。Bug Check Code Reference上の名称だけでは原因/パラメーター/対処を確定できないため、推測で補わず保留。個別公式資料が確認できた段階で再監査する。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000DB",
+      "decision": "hold",
+      "sourceChecked": false,
+      "note": "個別のMicrosoft公式Bug Check記事をこの監査で確認できなかった。Bug Check Code Reference上の名称だけでは原因/パラメーター/対処を確定できないため、推測で補わず保留。個別公式資料が確認できた段階で再監査する。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
