@@ -2098,6 +2098,18 @@ jobs:
                               else []
                           )
                       }
+                      if (
+                          "overview-of-ntlm-auditing-enhancements" in source_url.lower()
+                          and int(event_id) in {4020, 4021, 4022, 4023, 4030, 4031, 4032, 4033}
+                      ):
+                          # 既存正式NTLMレコードと同じServer適用範囲で照合し、毎回新規下書きを再生成しない。
+                          platform_probe["server"] = [
+                              "Windows Server 2025",
+                              "Windows Server 2022 (updates released on or after 2026-10-13)",
+                              "Windows Server 2019 (updates released on or after 2026-10-13)"
+                          ]
+                          if int(event_id) in {4020, 4021, 4022, 4023}:
+                              platform_probe["windows"] = ["Windows 11 version 24H2 and later"]
                       key = (event_code, event_platform(platform_probe))
                       if key in existing_event_keys:
                           continue
