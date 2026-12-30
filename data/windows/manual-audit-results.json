@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:53:53.005Z",
+  "updatedAt": "2026-12-30T02:28:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -1922,6 +1922,107 @@
       "decision": "reject",
       "sourceChecked": true,
       "note": "Microsoft Learn公式ページを開いて本文確認。WI-0257のURL /windows/client-management/advanced-troubleshooting-boot-problems は /troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting へリダイレクトされる。正式データDRAFT-MS-WINCLIENT-BOOTLOADER-GENERALが同じ記事本文をフェーズ別起動診断ガイドとして監査合格・登録済みであり、WI-0267とも同一URL/同一内容。正式登録済みのDRAFT-MS-WINCLIENT-BOOTLOADER-GENERALを保持し、WI-0257は重複不採用とする。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000F7",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xF7個別記事を確認。DRIVER_OVERRAN_STACK_BUFFERはドライバーがスタックベースのバッファー/ローカル変数を超えて書き込み、関数の戻りアドレスを上書きし得る状態。セキュリティCookieのParameter 1=実値、2=期待値、3=期待値のビット反転、4=0。公式解決はkbでスタックを取得し、破損処理の直前にあるルーチンを特定すること。プログラマー向けである点を明記し監査合格。",
+      "updates": {
+        "title": "DRIVER_OVERRAN_STACK_BUFFER（Bug Check 0x000000F7）",
+        "description": "ドライバーがスタックベースのバッファーまたはローカル変数の領域を超えて書き込み、関数の戻りアドレスを上書きし得る状態を示すBug Check。Parameter 1はスタック上の実際のSecurity Check Cookie、2は期待値、3は期待値のビット反転、4は0。Microsoft記事はプログラマー向け。",
+        "cause": "ドライバーがスタックベースのバッファー/ローカル変数の境界を越えて書き込み、関数の戻りアドレス等を破損する状態。Windowsは不正な制御フローにつながる危険を防ぐため停止する。",
+        "solution": "WinDbgでkbを実行してスタックバックトレースを取得する。バッファーオーバーラン処理とBug Check呼び出しの直前にあるルーチンが、ローカル変数/スタックバッファーを上書きした箇所を示す。原因ドライバーを特定した後、提供元で修正されたドライバーへ更新する。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Cookieの実値・期待値を保存する。",
+          "メモリダンプをWinDbgで開き、kbでスタックバックトレースを取得する。",
+          "バッファーオーバーラン処理とBug Check呼び出し直前のルーチンを確認する。",
+          "原因ドライバーが特定された場合は提供元の修正版へ更新する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xf7--driver-overran-stack-buffer",
+        "sourceTitle": "Bug Check 0xF7: DRIVER_OVERRAN_STACK_BUFFER",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000101",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x101個別記事を確認。CLOCK_WATCHDOG_TIMEOUTはマルチプロセッサシステムでセカンダリプロセッサのクロック割り込みが割当時間内に届かなかった状態。Parameter 1はタイムアウト間隔、2は0、3は応答しないプロセッサのPRCBアドレス、4はハングしたプロセッサのインデックス。原因はプロセッサの無応答またはデッドロック。公式デバッグコマンド!analyze、スタック、!pcr、!prcb、!irqlを確認し、監査合格。",
+      "updates": {
+        "title": "CLOCK_WATCHDOG_TIMEOUT（Bug Check 0x00000101）",
+        "description": "マルチプロセッサシステムで、セカンダリプロセッサに対するクロック割り込みが割り当て時間内に受信されなかったことを示すBug Check。Parameter 1はクロック割り込みタイムアウト間隔、2は0、3は応答しないプロセッサのPRCBアドレス、4はハングしたプロセッサのインデックス。Microsoft記事はプログラマー向け。",
+        "cause": "指定されたプロセッサが割り込みを処理していない状態。通常、プロセッサが応答しないかデッドロックしている場合に発生する。",
+        "solution": "ダンプで停止したプロセッサの状態、IRQLレベル、実行中コードを調査する。Microsoft公式はWinDbgの!analyze、スタックバックトレース、!pcr、!prcb、!irqlを使用して、どのコードがフォワード実行を妨げているか特定する方法を案内している。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 3のPRCBアドレスとParameter 4のハングプロセッサ番号を確認する。",
+          "WinDbgで!analyze -vを実行し、スタックバックトレースを確認する。",
+          "!pcr、!prcb、!irqlを使って停止プロセッサの状態とIRQLを調べる。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x101---clock-watchdog-timeout",
+        "sourceTitle": "バグ チェック 0x101: CLOCK_WATCHDOG_TIMEOUT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000109",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x109個別記事を確認。CRITICAL_STRUCTURE_CORRUPTIONはカーネルが重要なコード/データ破損を検出した状態。Parameter 1～3は予約、4が破損領域の種類を示し、IDT/GDT、プロセスリスト、ドライバーオブジェクト、インポートテーブル、プール等を分類。原因はドライバーによる誤/意図的改変、デバッガー未接続時の通常ブレークポイント設定、ハードウェア破損。WinDbg !analyze/スタック、Systemログ、ドライバー、メモリ診断、メーカー診断を確認し監査合格。",
+      "updates": {
+        "title": "CRITICAL_STRUCTURE_CORRUPTION（Bug Check 0x00000109）",
+        "description": "カーネルが重要なカーネルコードまたはデータの破損を検出したことを示すBug Check。Parameter 1～3は予約、Parameter 4が破損領域の種類を示す。代表例は0x2=IDT、0x3=GDT、0x4/0x5/0x1A/0x1B=プロセスリスト、0x1C=ドライバーオブジェクト、0xD/0xE=インポートテーブル、0x27～0x29=プール破損、0x102=win32k.sys変更。Microsoft記事はプログラマー向け。",
+        "cause": "一般的な原因は、ドライバーによる重要なカーネルコード/データの誤ったまたは意図的な変更、起動時に接続されていないカーネルデバッガーで通常ブレークポイントを設定しようとしたこと、またはメモリ等のハードウェア破損。",
+        "solution": "WinDbgの!analyzeとスタックバックトレースで破損種別と関連モジュールを調べる。デバッグできない場合はイベントビューアーのSystemログ、停止メッセージで特定されたドライバー、Windowsメモリ診断、メーカーのハードウェア診断、新規ハードウェアの互換性を確認する。",
+        "steps": [
+          "停止パラメーター1～4を記録し、特にParameter 4を公式表と照合する。",
+          "WinDbgで!analyze -vとk/kvを実行してスタックトレースを確認する。",
+          "Systemログで関連するデバイス/ドライバーのエラーを調べる。",
+          "停止メッセージにドライバー名がある場合は無効化またはメーカー公式更新版へ変更する。",
+          "Windowsメモリ診断とメーカーのハードウェア診断を実行し、新規機器の互換性を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x109---critical-structure-corruption",
+        "sourceTitle": "バグ チェック 0x109: CRITICAL_STRUCTURE_CORRUPTION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000119",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x119個別記事を確認。VIDEO_SCHEDULER_INTERNAL_ERRORはビデオスケジューラーが致命的違反を検出した状態。Parameter 1が違反を特定し、無効Fence ID、コマンド送信/パッチ失敗、flip capability不正、致命的GPUページフォールト、DMA fault parameters不正等が列挙される。解決は!analyzeで障害モジュールを確認し、ビデオドライバーならベンダー更新を確認すること。監査合格。",
+      "updates": {
+        "title": "VIDEO_SCHEDULER_INTERNAL_ERROR（Bug Check 0x00000119）",
+        "description": "ビデオスケジューラーが致命的な違反を検出したことを示すBug Check。Parameter 1が違反種別を識別し、0x1は無効Fence ID、0x2はコマンド送信失敗、0x3はコマンドバッファーパッチ失敗、0x4はflip capability不正、0xCは致命的GPU page fault、0xDはDMA page faultパラメーター不正等を示す。0xFは未使用。Microsoft記事はプログラマー向け。",
+        "cause": "ビデオスケジューラーが致命的違反を検出した。違反種別はParameter 1で識別され、GPUドライバーのFence/コマンド処理、flip queue、DMA page fault、または内部OS状態のメモリ破損・ハードウェア問題等に分類される。",
+        "solution": "WinDbgの!analyzeでBug Check情報と障害モジュールを確認する。!analyzeの結果でfaulting moduleがビデオドライバーの場合は、GPUベンダーから更新版が提供されているか確認する。",
+        "steps": [
+          "停止パラメーター1を記録し、公式の0x119サブタイプ表と照合する。",
+          "WinDbgで!analyze -vを実行し、faulting moduleを確認する。",
+          "ビデオドライバーが示された場合はGPUベンダー公式の更新版を確認する。",
+          "同時刻のグラフィックス関連イベントと再発状況を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x119---video-scheduler-internal-error",
+        "sourceTitle": "Bug Check 0x119: VIDEO_SCHEDULER_INTERNAL_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000124",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x124個別記事を確認。既存正式データSC-NEW-124が同一コード・同一公式記事を参照し、WHEA_ERROR_RECORD、Parameter 1のエラーソース別解釈、!errrec解析、物理ハードウェア障害の原因候補、温度/メモリ/電源/冷却の切り分けを既に詳細に記載している。重複レコードを新規登録せず、SC-NEW-124を代表データとして保持するため保留。"
+    },
+    {
+      "id": "SC-NEW-124",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x124個別記事を再確認。0x124は致命的ハードウェアエラーで、Parameter 1はエラーソース、Parameter 2はWHEA_ERROR_RECORD構造体アドレス。Parameter 3/4はP1=0かつ対応CPUの場合にMCA bankのMCi_STATUS上位/下位32bitとして解釈する。原因は物理ハードウェア障害が中心で、熱、ハードウェア、メモリ、CPU、まれにドライバーが関与。!errrec、!whea、!errpkt等の解析手順と、オーバークロック無効化、冷却確認、メモリ診断、メーカー診断が正式データに反映済み。監査合格。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
