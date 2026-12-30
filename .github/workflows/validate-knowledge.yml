@@ -189,6 +189,34 @@ jobs:
               "eventProviders": ["Disk"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157"
           }
+          # 公式資料が問題内容のみを列挙し、Event Viewerのログ名・表示レベルを確定しないもの。
+          event_metadata_unverified = [
+              {
+                  "type": "eventid", "code": "Event ID 55 / Ntfs",
+                  "eventProviders": ["Ntfs"], "sourceType": "microsoft_official",
+                  "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+              },
+              {
+                  "type": "eventid", "code": "Event ID 129 / Storport",
+                  "eventProviders": ["storport"], "sourceType": "microsoft_official",
+                  "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+              },
+              {
+                  "type": "eventid", "code": "Event ID 153 / Disk",
+                  "eventProviders": ["Disk"], "sourceType": "microsoft_official",
+                  "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+              },
+              {
+                  "type": "eventid", "code": "Event ID 7009 / Service Control Manager",
+                  "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
+                  "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"
+              },
+              {
+                  "type": "eventid", "code": "Event ID 7011 / Service Control Manager",
+                  "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
+                  "sourceUrl": "https://learn.microsoft.com/en-us/windows/win32/services/service-control-manager"
+              }
+          ]
           event_6008_official = {
               "type": "eventid", "code": "Event ID 6008 / EventLog",
               "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
@@ -237,6 +265,10 @@ jobs:
           # 専用Microsoft公式記事を直接出典とする場合だけSystem/Warningを補完する。
           assert namespace["event_log"](event_157_dedicated_source) == "system"
           assert namespace["event_levels"](event_157_dedicated_source) == "warning"
+          # 55/129/153/7009/7011は現時点の公式出典ではログ名・重要度の完全一致条件を満たさず、空欄を維持する。
+          for item in event_metadata_unverified:
+              assert namespace["event_log"](item) == ""
+              assert namespace["event_levels"](item) == ""
           assert namespace["event_log"](event_42_untrusted) == ""
           assert namespace["event_levels"](event_42_untrusted) == ""
           assert namespace["event_log"](event_42_wrong_url) == ""
