@@ -4843,10 +4843,44 @@ jobs:
               ]
               return "|".join(sorted(set(tokens)))
 
+          def verified_event_metadata(item):
+              # Microsoft公式資料でEvent ID・Provider・URLの組み合わせまで確認した値だけを、
+              # 保存データを書き換えずに照合キーへ補完する。未確認の値は推測しない。
+              if norm(item.get("type")) != "eventid" or norm(item.get("sourceType")) != "microsoft_official":
+                  return {}
+              code_ids = sorted(set(re.findall(r"\\bevent\\s*id\\s*(\\d+)\\b", as_text(item.get("code")), flags=re.I)))
+              if len(code_ids) != 1:
+                  return {}
+              event_id = code_ids[0]
+              provider = event_provider(item)
+              source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+              verified = {
+                  ("41", "microsoft-windows-kernel-power", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart"): ("system", "critical"),
+                  ("41", "microsoft-windows-kernel-power", "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart"): ("system", "critical"),
+                  ("42", "microsoft-windows-kernel-power", "https://learn.microsoft.com/en-us/azure/virtual-machines/windows/hibernate-resume-troubleshooting-windows"): ("system", "information"),
+                  ("107", "microsoft-windows-kernel-power", "https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/hibernate-resume-troubleshooting-windows"): ("system", "information"),
+                  ("6008", "eventlog", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"): ("system", ""),
+                  ("1001", "wer-systemerrorreporting", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"): ("system", ""),
+                  ("6005", "eventlog", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"): ("system", ""),
+                  ("6009", "eventlog", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"): ("system", ""),
+                  ("6006", "eventlog", "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart"): ("system", ""),
+                  ("7000", "service control manager", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"): ("system", ""),
+                  ("51", "disk", "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-id-51-information"): ("system", "warning"),
+                  ("157", "disk", "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157"): ("system", "warning")
+              }
+              match = verified.get((event_id, provider, source_url))
+              if not match:
+                  return {}
+              return {"eventLog": match[0], "eventLevels": [match[1]] if match[1] else []}
+
           def event_levels(item):
               value = item.get("eventLevels") or item.get("eventLevel") or item.get("level")
               values = value if isinstance(value, list) else ([value] if value else [])
-              return "|".join(sorted({norm(x) for x in values if norm(x)}))
+              normalized = "|".join(sorted({norm(x) for x in values if norm(x)}))
+              if normalized:
+                  return normalized
+              inferred = verified_event_metadata(item)
+              return "|".join(sorted({norm(x) for x in inferred.get("eventLevels", []) if norm(x)}))
 
           def event_log(item):
               value = item.get("eventLog") or item.get("eventLogs") or item.get("logName") or item.get("eventChannel") or item.get("channel")
@@ -4854,21 +4888,7 @@ jobs:
               normalized = "|".join(sorted({norm(x) for x in values if norm(x)}))
               if normalized:
                   return normalized
-              # Microsoft公式Event ID 41資料はSystemログを明記する。
-              # 対象URL・Event ID・公式ソース種別・Providerが全て一致する場合だけ照合用に補完する。
-              source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
-              if (
-                  norm(item.get("type")) == "eventid"
-                  and normalized_code(item.get("code")) == "event id 41"
-                  and norm(item.get("sourceType")) == "microsoft_official"
-                  and source_url in {
-                      "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart",
-                      "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart"
-                  }
-                  and event_provider(item) == "microsoft-windows-kernel-power"
-              ):
-                  return "system"
-              return ""
+              return norm(verified_event_metadata(item).get("eventLog", ""))
 
           def identity(item):
               kind = norm(item.get("type"))
