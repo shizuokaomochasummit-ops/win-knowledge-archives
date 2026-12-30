@@ -35,8 +35,11 @@ jobs:
           main_path = Path("data/windows/knowledge.json")
           result_path = Path("data/windows/manual-audit-results.json")
           rejected_path = Path("data/windows/rejected-knowledge.json")
+          drafts_path = Path("data/windows/knowledge-drafts.json")
+          approved_path = Path("data/approved-knowledge.json")
+          merged_archive_path = Path("data/windows/reconciled-duplicates.json")
 
-          for path in (queue_path, main_path, result_path, rejected_path):
+          for path in (queue_path, main_path, result_path, rejected_path, drafts_path):
               if not path.exists():
                   raise SystemExit(f"必要なファイルがありません: {path}")
 
@@ -44,6 +47,19 @@ jobs:
           main = json.loads(main_path.read_text(encoding="utf-8"))
           payload = json.loads(result_path.read_text(encoding="utf-8"))
           rejected_archive = json.loads(rejected_path.read_text(encoding="utf-8"))
+          drafts_data = json.loads(drafts_path.read_text(encoding="utf-8"))
+          if approved_path.exists():
+              approved_data = json.loads(approved_path.read_text(encoding="utf-8"))
+          else:
+              approved_data = {"updatedAt": "", "knowledge": []}
+          if not isinstance(approved_data.get("knowledge"), list):
+              raise SystemExit("承認用データのknowledgeが配列ではありません。")
+          if merged_archive_path.exists():
+              merged_archive = json.loads(merged_archive_path.read_text(encoding="utf-8"))
+          else:
+              merged_archive = {"updatedAt": "", "count": 0, "records": []}
+          if not isinstance(merged_archive.get("records"), list):
+              raise SystemExit("統合済み重複アーカイブのrecordsが配列ではありません。")
           rejected_items = rejected_archive.setdefault("knowledge", [])
           rejected_by_id = {str(x.get("id", "")): x for x in rejected_items if isinstance(x, dict)}
 
@@ -84,6 +100,7 @@ jobs:
 
           queue_items = {str(x.get("id", "")): x for x in queue.get("knowledge", []) if isinstance(x, dict)}
           main_items = {str(x.get("id", "")): x for x in main.get("knowledge", []) if isinstance(x, dict)}
+          draft_items = {str(x.get("id", "")): x for x in drafts_data.get("knowledge", []) if isinstance(x, dict)}
           rejected_archive = json.loads(rejected_path.read_text(encoding="utf-8"))
           rejected_items = rejected_archive.setdefault("knowledge", [])
           rejected_by_id = {str(x.get("id", "")): x for x in rejected_items if isinstance(x, dict)}
@@ -97,6 +114,119 @@ jobs:
           if missing:
               raise SystemExit("監査キューに存在しないID: " + ", ".join(missing))
 
+          def normalized(value):
+              if isinstance(value, list):
+                  return sorted({str(x).strip().casefold() for x in value if str(x).strip()})
+              return str(value or "").strip().casefold()
+
+          def normalized_code(value):
+              values = value if isinstance(value, list) else [value]
+              tokens = []
+              for entry in values:
+                  for line in str(entry or "").splitlines() or [str(entry or "")]:
+                      for token in line.replace(";", ",").replace("|", ",").split(","):
+                          token = token.strip().casefold()
+                          if token:
+                              tokens.append(token)
+              return sorted(set(tokens))
+
+          def provider_signature(item):
+              for field in ("provider", "eventProvider", "eventSource", "sourceProvider"):
+                  value = normalized(item.get(field))
+                  if value:
+                      return [value] if isinstance(value, str) else value
+              providers = normalized(item.get("eventProviders"))
+              if providers:
+                  return providers if isinstance(providers, list) else [providers]
+              title = str(item.get("title", ""))
+              if " - " in title:
+                  prefix = title.split(" - ", 1)[0].strip().casefold()
+                  if prefix and not prefix.startswith("event id"):
+                      return [prefix]
+              code = str(item.get("code", ""))
+              if " / " in code:
+                  suffix = code.split(" / ", 1)[-1].strip().casefold()
+                  if suffix and not suffix.startswith("event id"):
+                      return [suffix]
+              return []
+
+          def same_logical_record(left, right):
+              kind = normalized(left.get("type"))
+              if kind != normalized(right.get("type")):
+                  return False
+              left_codes = normalized_code(left.get("code"))
+              right_codes = normalized_code(right.get("code"))
+              if left_codes != right_codes:
+                  return False
+              if normalized(left.get("manufacturer")) != normalized(right.get("manufacturer")):
+                  return False
+              if not left_codes:
+                  # 旧Windows障害情報にはコードがないものがある。
+                  # その場合は出典URLとタイトルの両方が一致するときだけ同一候補とする。
+                  if kind != "windows_issue":
+                      return False
+                  left_url = normalized(left.get("sourceUrl") or left.get("url")).rstrip("/")
+                  right_url = normalized(right.get("sourceUrl") or right.get("url")).rstrip("/")
+                  left_title = normalized(left.get("title"))
+                  right_title = normalized(right.get("title"))
+                  if not left_url or left_url != right_url or not left_title or left_title != right_title:
+                      return False
+              if kind == "eventid":
+                  left_provider = provider_signature(left)
+                  right_provider = provider_signature(right)
+                  if not left_provider or left_provider != right_provider:
+                      return False
+
+                  def event_signature(item, fields):
+                      for field in fields:
+                          value = normalized(item.get(field))
+                          if value:
+                              return value if isinstance(value, list) else [value]
+                      return []
+
+                  # Event IDはProviderだけでなく、既知の重要度とログ名も照合する。
+                  # 片側だけに値がある場合も同一性を断定せず、手動監査へ回す。
+                  for fields in (
+                      ("eventLevels", "eventLevel", "level"),
+                      ("eventLog", "eventLogs", "logName", "eventChannel", "channel")
+                  ):
+                      left_value = event_signature(left, fields)
+                      right_value = event_signature(right, fields)
+                      # 両方欠落している場合も同一性の根拠不足として拒否する。
+                      if not left_value or not right_value or left_value != right_value:
+                          return False
+                  return True
+              return True
+
+          def same_duplicate_candidate(left, right):
+              if not same_logical_record(left, right):
+                  return False
+              kind = normalized(left.get("type"))
+              if kind == "windows_issue":
+                  left_url = normalized(left.get("sourceUrl") or left.get("url")).rstrip("/")
+                  right_url = normalized(right.get("sourceUrl") or right.get("url")).rstrip("/")
+                  left_title = normalized(left.get("title"))
+                  right_title = normalized(right.get("title"))
+                  # Windows issue duplicates require source URL and title to match even when codes match.
+                  if not left_url or left_url != right_url or not left_title or left_title != right_title:
+                      return False
+              if kind == "eventid":
+                  for fields in (
+                      ("eventLevels", "eventLevel", "level"),
+                      ("eventLog", "eventLogs", "logName", "eventChannel", "channel")
+                  ):
+                      def signature(item):
+                          for field in fields:
+                              value = normalized(item.get(field))
+                              if value:
+                                  return value if isinstance(value, list) else [value]
+                          return []
+                      left_signature = signature(left)
+                      right_signature = signature(right)
+                      if bool(left_signature) != bool(right_signature) or left_signature != right_signature:
+                          return False
+              return True
+
           now = datetime.now(timezone.utc).isoformat()
           labels = {
               "pass": ("手動監査済み・合格", "確認済み"),
@@ -105,6 +235,7 @@ jobs:
               "reject": ("手動監査済み・不採用", "不採用"),
           }
 
+          merge_events = []
           for result in results:
               item_id = str(result["id"]).strip()
               decision = str(result.get("decision", "")).strip().lower()
@@ -134,8 +265,14 @@ jobs:
               targets = []
               if item_id in queue_items:
                   targets.append(queue_items[item_id])
+                  # 下書き候補にも監査結果・修正内容を同期する。
+                  if item_id in draft_items:
+                      targets.append(draft_items[item_id])
               if item_id in main_items and decision != "reject":
-                  targets.append(main_items[item_id])
+                  queue_candidate = queue_items.get(item_id)
+                  # 更新候補はIDが既存正式IDと衝突した旧キューでも、監査適用時に正式データへ直接書き込まない。
+                  if not queue_candidate or queue_candidate.get("reconciliationAction") not in ("update", "duplicate_candidate"):
+                      targets.append(main_items[item_id])
               if not targets and item_id in queue_items:
                   targets.append(queue_items[item_id])
               updates = result.get("updates", {})
@@ -153,6 +290,85 @@ jobs:
               invalid_update_fields = sorted(set(updates) - allowed_update_fields)
               if invalid_update_fields:
                   raise SystemExit(f"更新禁止フィールドが含まれています: {item_id}: {invalid_update_fields}")
+
+              # 重複候補は、出典本文を確認した合格判定と明示的なmergeUpdatesがある場合だけ統合する。
+              candidate = queue_items.get(item_id)
+              if (
+                  candidate
+                  and candidate.get("reconciliationAction") == "duplicate_candidate"
+                  and decision == "pass"
+              ):
+                  target_id = str(candidate.get("duplicateOfDraftId", "")).strip()
+                  target_queue = queue_items.get(target_id)
+                  target_draft = draft_items.get(target_id)
+                  if not target_id or target_id == item_id or not target_queue:
+                      raise SystemExit(f"重複候補の統合先が監査キューにありません: {item_id} -> {target_id}")
+                  if not same_duplicate_candidate(target_queue, candidate):
+                      raise SystemExit(f"重複候補と統合先の論理識別情報・タイトル・出典・Event Level/Logが一致しません: {item_id} -> {target_id}")
+                  merge_updates = result.get("mergeUpdates")
+                  if not isinstance(merge_updates, dict) or not merge_updates:
+                      raise SystemExit(f"重複候補の合格には、統合後の内容を示すmergeUpdatesが必要です: {item_id}")
+                  merge_allowed_fields = {
+                      "description", "cause", "solution", "steps", "keywords",
+                      "windows", "server", "sourceUrls", "relatedSourceUrl",
+                      "eventLevel", "eventLevels", "eventLog", "eventIds",
+                      "supportingSourceNote", "platformScope", "platformScopeNote"
+                  }
+                  invalid_merge_fields = sorted(set(merge_updates) - merge_allowed_fields)
+                  if invalid_merge_fields:
+                      raise SystemExit(f"重複統合で更新できないフィールドが含まれています: {item_id}: {invalid_merge_fields}")
+                  if not any(
+                      key in merge_updates and merge_updates[key] not in ("", None, [], {})
+                      for key in merge_allowed_fields
+                  ):
+                      raise SystemExit(f"重複統合の内容が空です: {item_id}")
+
+                  candidate_snapshot = dict(candidate)
+                  source_snapshot = {
+                      key: candidate.get(key)
+                      for key in ("id", "title", "type", "code", "sourceType", "sourceLabel", "sourceUrl", "sourceTitle")
+                      if candidate.get(key) not in (None, "")
+                  }
+                  source_snapshot["manualAuditNote"] = note
+                  source_snapshot["manualAuditAt"] = now
+                  # 旧キュー由来の候補は正式な下書きファイルに存在しない場合がある。
+                  # その場合も監査キューの代表項目へ統合し、正式データには触れない。
+                  for target in (target_queue, target_draft):
+                      if target is None:
+                          continue
+                      target.update(merge_updates)
+                      merged_sources = target.setdefault("mergedSources", [])
+                      if not isinstance(merged_sources, list):
+                          raise SystemExit(f"統合先のmergedSourcesが配列ではありません: {target_id}")
+                      if not any(str(x.get("id", "")) == item_id for x in merged_sources if isinstance(x, dict)):
+                          merged_sources.append(dict(source_snapshot))
+                      merged_ids = target.setdefault("mergedCandidateIds", [])
+                      if not isinstance(merged_ids, list):
+                          raise SystemExit(f"統合先のmergedCandidateIdsが配列ではありません: {target_id}")
+                      if item_id not in merged_ids:
+                          merged_ids.append(item_id)
+                      # 統合で内容が変わった代表レコードは、統合後の全体を再監査する。
+                      target["manualAuditStatus"] = "手動監査未完"
+                      target.pop("manualAuditAt", None)
+                      target.pop("manualAuditNote", None)
+                      target.pop("manualAuditDecision", None)
+                      target["verificationStatus"] = "unverified"
+                      target["reliability"] = "unassessed"
+                      target["reviewStatus"] = "未確認"
+                  merge_events.append({
+                      "candidateId": item_id,
+                      "targetId": target_id,
+                      "record": {
+                          **candidate_snapshot,
+                          "manualAuditDecision": "pass",
+                          "manualAuditNote": note,
+                          "manualAuditAt": now,
+                          "reconciliationAction": "merged",
+                          "mergedIntoId": target_id,
+                          "mergeUpdates": merge_updates
+                      }
+                  })
+
               for item in targets:
                   item.update(updates)
                   item["manualAuditStatus"] = status
@@ -166,10 +382,59 @@ jobs:
                   else:
                       item["reliability"] = item.get("reliability") or "unassessed"
 
+              # 新規・更新候補は手動監査合格後に承認待ちへ送る。
+              # この段階では正式knowledge.jsonを変更しない。
+              candidate = queue_items.get(item_id)
+              if decision == "pass" and source_checked and candidate:
+                  action = candidate.get("reconciliationAction", "new")
+                  if action in ("new", "update"):
+                      staged = dict(draft_items.get(item_id) or candidate)
+                      staged.update(updates)
+                      target_id = str(candidate.get("targetRecordId", "")).strip()
+                      if action == "update":
+                          target = main_items.get(target_id)
+                          if not target_id or not target:
+                              raise SystemExit(f"更新候補の正式データ更新先がありません: {item_id} -> {target_id}")
+                          if not same_logical_record(target, staged):
+                              raise SystemExit(f"更新候補と正式データの論理識別情報（種別・コード・メーカー・Event Provider）が一致しません: {item_id} -> {target_id}")
+                          staged["id"] = target_id
+                          staged["targetRecordId"] = target_id
+                      else:
+                          if item_id in main_items:
+                              raise SystemExit(f"新規候補IDが正式データと重複しています: {item_id}")
+                      staged["reconciliationAction"] = action
+                      staged["manualAuditStatus"] = status
+                      staged["manualAuditDecision"] = decision
+                      staged["manualAuditAt"] = now
+                      staged["manualAuditNote"] = note
+                      staged["reviewStatus"] = review
+                      staged["verificationStatus"] = "verified"
+                      staged["reliability"] = "verified"
+                      approved_items = approved_data.setdefault("knowledge", [])
+                      existing_approved = next((x for x in approved_items if isinstance(x, dict) and str(x.get("id", "")) == str(staged.get("id", ""))), None)
+                      if existing_approved:
+                          if existing_approved.get("type") != staged.get("type") or str(existing_approved.get("code", "")).strip().casefold() != str(staged.get("code", "")).strip().casefold():
+                              raise SystemExit(f"承認待ちデータに異なる情報の同一IDがあります: {staged.get('id')}")
+                          approved_items[approved_items.index(existing_approved)] = staged
+                      else:
+                          approved_items.append(staged)
+
+          approved_data["updatedAt"] = now
+          approved_data["count"] = len(approved_data.get("knowledge", []))
+          for merge_event in merge_events:
+              candidate = queue_items[merge_event["candidateId"]]
+              candidate["reconciliationAction"] = "merged"
+              candidate["mergedIntoId"] = merge_event["targetId"]
+              if merge_event["candidateId"] in draft_items:
+                  draft_items[merge_event["candidateId"]]["reconciliationAction"] = "merged"
+                  draft_items[merge_event["candidateId"]]["mergedIntoId"] = merge_event["targetId"]
+              merged_archive["records"].append(merge_event["record"])
+          merged_archive["updatedAt"] = now
+          merged_archive["count"] = len(merged_archive["records"])
+
           if rejected_by_id:
               rejected_ids = set(rejected_by_id)
-              main["knowledge"] = [x for x in main.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids]
-              # Reject only audited record IDs. Do not remove other records sharing a URL.
+              # 不採用は候補・監査キューから除外するだけ。正式 knowledge.json は変更しない。
               before = len(queue.get("knowledge", []))
               queue["knowledge"] = [x for x in queue.get("knowledge", []) if str(x.get("id", "")) not in rejected_ids]
               removed = before - len(queue["knowledge"])
@@ -195,9 +460,20 @@ jobs:
 
           queue_path.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           main_path.write_text(json.dumps(main, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          drafts_data["updatedAt"] = now
+          drafts_data["count"] = len(drafts_data.get("knowledge", []))
+          drafts_path.write_text(json.dumps(drafts_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          approved_path.write_text(json.dumps(approved_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          merged_archive_path.write_text(json.dumps(merged_archive, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           json.loads(queue_path.read_text(encoding="utf-8"))
           json.loads(main_path.read_text(encoding="utf-8"))
+          json.loads(drafts_path.read_text(encoding="utf-8"))
+          json.loads(approved_path.read_text(encoding="utf-8"))
+          json.loads(merged_archive_path.read_text(encoding="utf-8"))
           json.loads(rejected_path.read_text(encoding="utf-8"))
+          print("重複候補の統合件数:", len(merge_events))
+          print("統合後の再監査待ち代表レコード:", sum(1 for x in queue.get("knowledge", []) if x.get("mergedCandidateIds") and x.get("manualAuditStatus") == "手動監査未完"))
+          print("統合済み重複履歴件数:", len(merged_archive["records"]))
           print("不採用履歴件数:", len(rejected_items))
           print("ChatGPT手動監査の反映件数:", len(results))
           print("手動監査未完:", counts.get("手動監査未完", 0))
@@ -208,7 +484,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/windows/chatgpt-audit-queue.json data/windows/knowledge.json data/windows/rejected-knowledge.json
+          git add data/windows/chatgpt-audit-queue.json data/windows/knowledge.json data/windows/knowledge-drafts.json data/approved-knowledge.json data/windows/rejected-knowledge.json data/windows/reconciled-duplicates.json
           if git diff --cached --quiet; then
             echo "変更がないためコミットをスキップします"
           else

@@ -118,8 +118,11 @@ jobs:
 
                   # Microsoftの一覧では数値・定数名が短いspan/code/dt/dd/tdに分割される。
                   # 30文字未満の値も保持し、後段でコードとして判定する。
+                  # Microsoft Release Health pages may use h4-h6 for individual issue titles.
+                  # Capture every heading level so later issue splitting can keep each issue's
+                  # resolution text separate instead of appending the next issue to the prior one.
                   if tag in (
-                      "h1", "h2", "h3", "p", "li",
+                      "h1", "h2", "h3", "h4", "h5", "h6", "p", "li",
                       "td", "th", "dt", "dd", "code", "span", "a"
                   ):
                       if not self.active:
@@ -797,14 +800,7 @@ jobs:
           event_candidates = [
               item for item in candidates
               if item.get("candidateCategory") == "eventid"
-              and (
-                  item.get("sourceType") == "microsoft_official"
-                  or str(item.get("sourceDomain", "")).lower() in (
-                      "learn.microsoft.com", "support.microsoft.com",
-                      "answers.microsoft.com", "techcommunity.microsoft.com",
-                      "blogs.windows.com", "windows.com"
-                  )
-              )
+              and item.get("sourceType") == "microsoft_official"
           ]
 
           def source_rank(item):
@@ -847,11 +843,6 @@ jobs:
               and (
                   item.get("candidateCategory") != "eventid"
                   or item.get("sourceType") == "microsoft_official"
-                  or str(item.get("sourceDomain", "")).lower() in (
-                      "learn.microsoft.com", "support.microsoft.com",
-                      "answers.microsoft.com", "techcommunity.microsoft.com",
-                      "blogs.windows.com", "windows.com"
-                  )
               )
           ][:MAX_PAGES]
 

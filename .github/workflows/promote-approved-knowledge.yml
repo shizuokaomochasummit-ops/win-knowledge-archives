@@ -35,6 +35,89 @@ jobs:
 
           def fail(message):
               sys.exit("登録中止: " + message)
+          def normalized(value):
+              if isinstance(value, list):
+                  return sorted({str(x).strip().casefold() for x in value if str(x).strip()})
+              return str(value or "").strip().casefold()
+
+          def normalized_code(value):
+              values = value if isinstance(value, list) else [value]
+              tokens = []
+              for entry in values:
+                  for line in str(entry or "").splitlines() or [str(entry or "")]:
+                      for token in line.replace(";", ",").replace("|", ",").split(","):
+                          token = token.strip().casefold()
+                          if token:
+                              tokens.append(token)
+              return sorted(set(tokens))
+
+          def provider_signature(item):
+              for field in ("provider", "eventProvider", "eventSource", "sourceProvider"):
+                  value = normalized(item.get(field))
+                  if value:
+                      return [value] if isinstance(value, str) else value
+              providers = normalized(item.get("eventProviders"))
+              if providers:
+                  return providers if isinstance(providers, list) else [providers]
+              title = str(item.get("title", ""))
+              if " - " in title:
+                  prefix = title.split(" - ", 1)[0].strip().casefold()
+                  if prefix and not prefix.startswith("event id"):
+                      return [prefix]
+              code = str(item.get("code", ""))
+              if " / " in code:
+                  suffix = code.split(" / ", 1)[-1].strip().casefold()
+                  if suffix and not suffix.startswith("event id"):
+                      return [suffix]
+              return []
+
+          def same_logical_record(left, right):
+              kind = normalized(left.get("type"))
+              if kind != normalized(right.get("type")):
+                  return False
+              left_codes = normalized_code(left.get("code"))
+              right_codes = normalized_code(right.get("code"))
+              if left_codes != right_codes:
+                  return False
+              if normalized(left.get("manufacturer")) != normalized(right.get("manufacturer")):
+                  return False
+              if not left_codes:
+                  # 旧Windows障害情報のコードなしレコードは、公式URLとタイトルの両方が一致する場合のみ更新を許可する。
+                  if kind != "windows_issue":
+                      return False
+                  left_url = normalized(left.get("sourceUrl") or left.get("url")).rstrip("/")
+                  right_url = normalized(right.get("sourceUrl") or right.get("url")).rstrip("/")
+                  left_title = normalized(left.get("title"))
+                  right_title = normalized(right.get("title"))
+                  if not left_url or left_url != right_url or not left_title or left_title != right_title:
+                      return False
+              if kind == "eventid":
+                  left_provider = provider_signature(left)
+                  right_provider = provider_signature(right)
+                  if not left_provider or left_provider != right_provider:
+                      return False
+
+                  def event_signature(item, fields):
+                      for field in fields:
+                          value = normalized(item.get(field))
+                          if value:
+                              return value if isinstance(value, list) else [value]
+                      return []
+
+                  # Event IDはProviderだけでなく、既知の重要度とログ名も照合する。
+                  # 片側だけに値がある場合も同一性を断定せず、手動監査へ回す。
+                  for fields in (
+                      ("eventLevels", "eventLevel", "level"),
+                      ("eventLog", "eventLogs", "logName", "eventChannel", "channel")
+                  ):
+                      left_value = event_signature(left, fields)
+                      right_value = event_signature(right, fields)
+                      # 両方欠落している場合も同一性の根拠不足として拒否する。
+                      if not left_value or not right_value or left_value != right_value:
+                          return False
+                  return True
+              return True
+
 
           if not os.path.exists(MAIN):
               fail("正式データがありません")
@@ -84,6 +167,9 @@ jobs:
 
           new_ids = set()
           new_titles = set()
+          update_targets = set()
+          validated_updates = []
+          validated_additions = []
 
           for i, item in enumerate(additions, 1):
 
@@ -167,26 +253,78 @@ jobs:
               if not isinstance(item["manufacturer"], str):
                   fail(f"{i}件目のmanufacturerが不正です")
 
-              if item["id"] in existing_ids:
+              action = item.get("reconciliationAction", "new")
+              if action not in ("new", "update"):
+                  fail(f"{i}件目のreconciliationActionが不正です: {action}")
+
+              target_id = str(item.get("targetRecordId", "")).strip() if action == "update" else ""
+              if action == "update":
+                  if not target_id or target_id not in existing_ids:
+                      fail(f"{i}件目の更新対象IDが正式データにありません: {target_id}")
+                  if target_id in update_targets:
+                      fail(f"同じ正式レコードへの更新が複数あります: {target_id}")
+                  target = next((x for x in existing if x.get("id") == target_id), None)
+                  if not target or not same_logical_record(target, item):
+                      fail(f"更新対象と論理識別情報（種別・コード・メーカー・Event Provider）が一致しません: {target_id}")
+                  if item["id"] != target_id:
+                      fail(f"更新レコードのIDは既存IDを維持してください: {target_id}")
+                  update_targets.add(target_id)
+              elif item["id"] in existing_ids:
                   fail(f"既存IDと重複しています: {item['id']}")
 
-              if item["id"] in new_ids:
+              if action == "new" and item["id"] in new_ids:
                   fail(f"登録対象内でIDが重複しています: {item['id']}")
 
               normalized_title = item["title"].strip().casefold()
+              target_old_title = ""
+              if action == "update":
+                  target = next(x for x in existing if x.get("id") == target_id)
+                  target_old_title = str(target.get("title", "")).strip().casefold()
 
-              if normalized_title in existing_titles:
+              if normalized_title in existing_titles and not (
+                  action == "update" and normalized_title == target_old_title
+              ):
                   fail(f"既存タイトルと重複しています: {item['title']}")
 
               if normalized_title in new_titles:
-                  fail(f"登録対象内でタイトルが重複しています: {item['title']}")
+                  fail(f"登録対象内でタイトルと重複しています: {item['title']}")
 
               new_ids.add(item["id"])
               new_titles.add(normalized_title)
+              if action == "update":
+                  validated_updates.append(item)
+              else:
+                  validated_additions.append(item)
 
-          # 全件の検証が完了してから追加する
+          # 全件の検証が完了してから反映する。更新前レコードは履歴に残す。
+          update_by_id = {str(x["targetRecordId"]): x for x in validated_updates}
+          merged_knowledge = []
+          for current in existing:
+              update = update_by_id.get(str(current.get("id", "")))
+              if not update:
+                  merged_knowledge.append(current)
+                  continue
+              revised = dict(update)
+              revised.pop("reconciliationAction", None)
+              revised.pop("targetRecordId", None)
+              history = current.get("revisionHistory", [])
+              if not isinstance(history, list):
+                  history = []
+              history = list(history)
+              history.append({
+                  "recordedAt": date.today().isoformat(),
+                  "replacedByManualAudit": True,
+                  "previousRecord": dict(current)
+              })
+              revised["revisionHistory"] = history
+              revised["id"] = current["id"]
+              revised["createdAt"] = current.get("createdAt", current.get("updatedAt", ""))
+              revised["updatedAt"] = date.today().isoformat()
+              merged_knowledge.append(revised)
+
+          # 新規情報のみ末尾へ追加し、更新情報は既存IDの位置で置換する。
           new_main = dict(main)
-          new_main["knowledge"] = existing + additions
+          new_main["knowledge"] = merged_knowledge + validated_additions
           new_main["updatedAt"] = date.today().isoformat()
 
           temp = MAIN + ".tmp"
@@ -216,13 +354,17 @@ jobs:
           os.replace(approved_temp, APPROVED)
 
           print("正式登録データの作成成功")
-          print("追加件数:", len(additions))
+          print("新規追加件数:", len(validated_additions))
+          print("既存更新件数:", len(validated_updates))
           print("登録前の総件数:", len(existing))
           print("登録後の総件数:", len(new_main["knowledge"]))
-          print("追加した種類:")
-
-          for kind in sorted(set(x["type"] for x in additions)):
-              count = sum(1 for x in additions if x["type"] == kind)
+          print("新規追加した種類:")
+          for kind in sorted(set(x["type"] for x in validated_additions)):
+              count = sum(1 for x in validated_additions if x["type"] == kind)
+              print("-", kind, count, "件")
+          print("更新した種類:")
+          for kind in sorted(set(x["type"] for x in validated_updates)):
+              count = sum(1 for x in validated_updates if x["type"] == kind)
               print("-", kind, count, "件")
 
           PY

@@ -67,6 +67,16 @@ jobs:
 
           INPUT = Path("data/review-report.json")
           OUTPUT = Path("data/windows/knowledge-drafts.json")
+          MERGED_DUPLICATES = Path("data/windows/reconciled-duplicates.json")
+          reconciled_duplicate_ids = set()
+          if MERGED_DUPLICATES.exists():
+              with MERGED_DUPLICATES.open("r", encoding="utf-8") as f:
+                  merged_archive = json.load(f)
+              reconciled_duplicate_ids = {
+                  str(item.get("id", "")).strip()
+                  for item in merged_archive.get("records", [])
+                  if isinstance(item, dict) and str(item.get("id", "")).strip()
+              }
 
           if not INPUT.exists():
               raise SystemExit("data/review-report.json がありません")
@@ -395,7 +405,7 @@ jobs:
               return True
 
           def is_issue_heading(section):
-              if section["type"] not in ("h1", "h2", "h3", "h4"):
+              if section["type"] not in ("h1", "h2", "h3", "h4", "h5", "h6"):
                   return False
 
               text = section["text"]
@@ -423,7 +433,7 @@ jobs:
                   kind = section["type"]
                   text = section["text"]
 
-                  if kind in ("h1", "h2", "h3", "h4"):
+                  if kind in ("h1", "h2", "h3", "h4", "h5", "h6"):
                       if current:
                           groups.append(current)
                           current = None
@@ -513,7 +523,7 @@ jobs:
               groups = []
               current = None
               for section in sections:
-                  if section["type"] in ("h1", "h2", "h3", "h4"):
+                  if section["type"] in ("h1", "h2", "h3", "h4", "h5", "h6"):
                       if current:
                           groups.append(current)
                           current = None
@@ -563,7 +573,7 @@ jobs:
               # 見出し構造がないページは、具体的な症状がある場合だけ採用。
               evidence = [
                   section["text"] for section in sections
-                  if section["type"] not in ("h1", "h2", "h3", "h4")
+                  if section["type"] not in ("h1", "h2", "h3", "h4", "h5", "h6")
                   and len(section["text"]) >= 20
                   and (
                       has_specific_manufacturer_issue(section["text"])
@@ -1870,6 +1880,69 @@ jobs:
               and not is_generic_faq_draft(item)
           ]
 
+          # 下書きの最終対象範囲ゲート。一般障害解説・メーカー独自コード・
+          # Microsoft以外のEvent IDを次回以降の実行で再投入しない。
+          def has_numeric_event_id(item):
+              values = item.get("eventIds", [])
+              if not isinstance(values, list):
+                  return False
+              return any(re.fullmatch(r"\d{1,6}", str(value).strip()) for value in values)
+
+          def is_in_scope_draft(item):
+              item_type = clean(item.get("type", "")).lower()
+              source_type = clean(item.get("sourceType", "")).lower()
+              code = clean(item.get("code", ""))
+              title = clean(item.get("title", ""))
+
+              if item_type == "stopcode":
+                  return bool(code)
+              if item_type == "eventid":
+                  return source_type == "microsoft_official" and has_numeric_event_id(item)
+              if item_type != "windows_issue":
+                  return False
+              if source_type == "microsoft_official" and has_numeric_event_id(item):
+                  return True
+
+              stop_name = bool(re.search(
+                  r"\b(INACCESSIBLE_BOOT_DEVICE|MEMORY_MANAGEMENT|PAGE_FAULT_IN_NONPAGED_AREA|"
+                  r"SYSTEM_SERVICE_EXCEPTION|KMODE_EXCEPTION_NOT_HANDLED|CRITICAL_PROCESS_DIED|"
+                  r"DRIVER_IRQL_NOT_LESS_OR_EQUAL|VIDEO_TDR_FAILURE|BAD_POOL_HEADER|"
+                  r"SYSTEM_THREAD_EXCEPTION_NOT_HANDLED|BAD_SYSTEM_CONFIG_INFO|"
+                  r"WHEA_UNCORRECTABLE_ERROR|MACHINE_CHECK_EXCEPTION|DPC_WATCHDOG_VIOLATION)\b",
+                  code, re.I
+              ))
+              stop_hex = bool(re.search(r"\b0x000000[0-9a-f]{2,4}\b", code, re.I))
+              if stop_name or stop_hex:
+                  return True
+
+              error_category = (
+                  clean(item.get("category", "")).lower() == "error_code"
+                  or clean(item.get("candidateCategory", "")).lower() == "error_code"
+              )
+              error_token = bool(re.search(r"\b(?:ERROR_[A-Z0-9_]+|STATUS_[A-Z0-9_]+)\b", code, re.I))
+              hex_code = bool(re.search(r"\b0x[0-9a-f]{4,10}\b", code, re.I))
+              # エラーコードの一覧ページでも、実際のコードを抽出できない
+              # 空欄レコードは下書きへ入れない。タイトルだけでは対象と判定しない。
+              if source_type == "microsoft_official" and code and (
+                  error_category or error_token or hex_code
+              ):
+                  return True
+              if source_type == "cloud_provider_official" and hex_code:
+                  return True
+              return False
+
+          previous_drafts = [
+              item for item in previous_drafts
+              if is_in_scope_draft(item)
+              and str(item.get("id", "")).strip() not in reconciled_duplicate_ids
+              and item.get("reconciliationAction") != "merged"
+          ]
+          drafts = [
+              item for item in drafts
+              if is_in_scope_draft(item)
+              and str(item.get("id", "")).strip() not in reconciled_duplicate_ids
+          ]
+
           merged_by_id = {}
           for item in previous_drafts:
               if not isinstance(item, dict):
@@ -1879,18 +1952,68 @@ jobs:
                   merged_by_id.setdefault(item_id, item)
 
           new_added = 0
+          draft_revision_updates = 0
+          draft_diff_fields = (
+              "title", "code", "description", "cause", "solution",
+              "steps", "windows", "server", "manufacturer",
+              "sourceType", "sourceUrl", "sourceTitle"
+          )
+
+          def draft_comparable(value):
+              if isinstance(value, str):
+                  return re.sub(r"\s+", " ", value).strip().casefold()
+              if isinstance(value, list):
+                  return [draft_comparable(x) for x in value]
+              if isinstance(value, dict):
+                  return {str(k): draft_comparable(v) for k, v in sorted(value.items())}
+              return value
+
           for item in drafts:
               item_id = clean(item.get("id", ""))
               if not item_id:
                   continue
               if item_id in merged_by_id:
-                  # 同じ障害の下書きは最新の抽出結果で更新する。
-                  # コード抽出ルール修正を既存下書きにも反映する。
+                  # 同一IDの既存下書きと新しい抽出結果を比較し、旧版を監査履歴に残す。
+                  previous = merged_by_id[item_id]
+                  changed = [
+                      field for field in draft_diff_fields
+                      if draft_comparable(previous.get(field)) != draft_comparable(item.get(field))
+                  ]
+                  if changed:
+                      history = previous.get("draftRevisionHistory", [])
+                      if not isinstance(history, list):
+                          history = []
+                      history = list(history)
+                      snapshot = {
+                          field: previous.get(field)
+                          for field in draft_diff_fields
+                          if field in previous
+                      }
+                      snapshot["recordedAt"] = previous.get("updatedAt") or previous.get("createdAt") or ""
+                      # 下書きの旧版履歴は直前の1世代だけ保持し、肥大化を防ぐ。
+                      item["draftRevisionHistory"] = [snapshot]
+                      item["draftChangedFields"] = changed
+                      item["draftChangeStatus"] = "既存下書き更新候補・手動監査待ち"
+                      # 変更があった下書きに以前の監査合格を引き継がない。
+                      item["manualAuditStatus"] = "手動監査未完"
+                      item.pop("manualAuditAt", None)
+                      item.pop("manualAuditNote", None)
+                      item.pop("manualAuditDecision", None)
+                      draft_revision_updates += 1
+                  else:
+                      for field in ("draftRevisionHistory", "draftChangedFields", "draftChangeStatus"):
+                          if field in previous and field not in item:
+                              item[field] = previous[field]
+                      excluded["duplicate"] += 1
+                  for field in ("mergedCandidateIds", "mergedSources"):
+                      if field in previous and field not in item:
+                          item[field] = previous[field]
                   merged_by_id[item_id] = item
-                  excluded["duplicate"] += 1
                   continue
               merged_by_id[item_id] = item
               new_added += 1
+
+          print("既存下書きの内容変更・監査待ち:", draft_revision_updates)
 
           drafts = [
               item for item in merged_by_id.values()
@@ -1957,6 +2080,9 @@ jobs:
               source_type = clean(source_record.get("sourceType", "web_unclassified"))
               source_label = clean(source_record.get("sourceLabel", ""))
               manufacturer_name = clean(source_record.get("manufacturer", ""))
+              # 自動収集するEvent IDはMicrosoft公式のWindowsイベント情報に限定。
+              if source_type != "microsoft_official":
+                  continue
               if not source_url or not source_title:
                   continue
 
@@ -2152,24 +2278,8 @@ jobs:
           # Windows Event ID・レベル・説明が表形式で明記されているため、
           # PDF本文取得に失敗しても公式出典を保持した確認用下書きとして生成する。
           # 対応機種・世代には依存する。正式ナレッジへは自動昇格しない。
-          hp_surestart_events = [
-              ("30", "warning", "Sure Startが共有フラッシュメモリ内のプライマリBIOSの破損または欠落を検出。BIOS更新の中断や攻撃などが原因となる可能性があります。"),
-              ("31", "warning", "Sure StartがバックアップBIOSの破損または欠落を検出。BIOS更新の中断などが原因となる可能性があります。"),
-              ("32", "warning", "Sure Startが共有フラッシュメモリの構成が工場出荷時の設定と異なることを検出。"),
-              ("34", "information", "Sure Startが共有フラッシュメモリ内のプライマリBIOSを復旧。"),
-              ("35", "information", "Sure StartがBIOSのバックアップコピーを更新。"),
-              ("36", "warning", "Sure Startが共有フラッシュメモリの構成差異を検出し、修復。"),
-              ("38", "warning", "スリープからの復帰時、共有フラッシュメモリ内のプライマリBIOSがシステム起動時の状態と異なることを検出。"),
-              ("40", "error", "BIOS Update PolicyがLockedに設定されているが、BIOSバックアップの破損または欠落によりポリシーを適用できない。"),
-              ("43", "error", "工場出荷時の重要なパラメーターのバックアップコピーに対する整合性チェックに失敗し、そのコピーを使用停止。"),
-              ("44", "error", "重要なネットワークパラメーターのバックアップデータに対する整合性チェックに失敗し、そのコピーを使用停止。"),
-              ("45", "error", "共有メモリレイアウト記述子のバックアップコピーに対する整合性チェックに失敗し、そのコピーを使用停止。"),
-              ("46", "warning", "ログ記録に問題があり、一部のログデータが失われた可能性があります。"),
-              ("47", "error", "Sure Startのポリシー設定が破損し、工場出荷時の既定値に戻された。"),
-              ("48", "warning", "システムが製造プログラミングモードに設定された。"),
-              ("49", "information", "システムが製造プログラミングモードから解除された。"),
-              ("50", "information", "Sure StartがBIOSのバックアップコピーとプライマリコピーの不一致を検出。")
-          ]
+          # メーカー製品固有Event IDは自動収集対象外。
+          hp_surestart_events = []
           hp_source_url = "https://h10032.www1.hp.com/ctg/Manual/c05163901.pdf"
           hp_source_title = "HP Sure Start Technical White Paper (May 2016) Table 4"
           for hp_event_id, hp_level, hp_description in hp_surestart_events:
@@ -2213,68 +2323,9 @@ jobs:
           # 000223952: BIOS Verification / SCV / CVE。
           dell_security_url = "https://www.dell.com/support/kbdoc/ja-jp/000233967/what-are-the-windows-events-associated-to-security-score-results"
           dell_events_url = "https://www.dell.com/support/kbdoc/ja-jp/000223952/windows-event-viewerでdellの信頼できるデバイス-イベントを表示する方法"
-          dell_records = [
-              ("13", "Trusted Device | Security Assessment", ["information"], "セキュリティスコア評価が完了し、結果はPASS。", dell_security_url),
-              ("14", "Trusted Device | Security Assessment", ["warning"], "セキュリティスコア評価が完了し、PASSだが警告を含む。", dell_security_url),
-              ("15", "Trusted Device | Security Assessment", ["error"], "セキュリティスコア評価がFAILED。", dell_security_url),
-              ("4", "Dell Trusted Device | Intel BIOS Verification", ["error"], "BIOS検証失敗またはBIOS改ざん検知。", dell_security_url),
-              ("2", "Dell Trusted Device | Intel BIOS Verification", ["error", "warning"], "Task Category 1はBIOS検証失敗・ドライバー・ネットワーク・未サポートBIOS等（エラー）。Task Category 2はBIOSイメージ取得・重複取得（警告）。", dell_events_url),
-              ("9", "Dell Trusted Device | Intel BIOS Verification", ["information"], "BIOS検証に合格。", dell_events_url),
-              ("1", "Dell Trusted Device | Intel BIOS Verification", ["warning"], "BIOSイメージをキャプチャ。", dell_events_url),
-              ("40", "Dell Trusted Device | Intel BIOS Verification", ["warning"], "BIOSが最新ではない。", dell_events_url),
-              ("10", "Dell Trusted Device | BIOS Events and IoA", ["information"], "攻撃インジケーターの脅威チェーンがクリアされた。", dell_security_url),
-              ("11", "Dell Trusted Device | BIOS Events and IoA", ["warning"], "部分的な攻撃を検知、または完全な攻撃状態から部分状態へ低下。", dell_security_url),
-              ("12", "Dell Trusted Device | BIOS Events and IoA", ["error"], "攻撃インジケーターが完全な攻撃状態に到達、または完全な攻撃を検知。", dell_security_url),
-              ("18", "Trusted Device | Intel ME Verification", ["information"], "Intel ME検証に成功。", dell_security_url),
-              ("19", "Trusted Device | Intel ME Verification", ["warning"], "Intel ME検証で無効なパラメーター等の警告。", dell_security_url),
-              ("20", "Trusted Device | Intel ME Verification", ["error"], "Intel ME検証失敗。ドライバー、ネットワーク、未サポート環境、改ざん等。", dell_security_url),
-              ("41", "Dell Trusted Device | Secured Component Verification", ["information"], "Dell PC内コンポーネントの整合性検証結果。成功・失敗のどちらも情報レベル。", dell_events_url),
-              ("43", "Dell Trusted Device | Secured Component Verification", ["error"], "Secured Component Verificationでサーバー内部またはネットワーク障害。", dell_events_url),
-              ("42", "Dell Trusted Device | Secured Component Verification", ["warning"], "Secured Component Verificationで未サポートプラットフォームを検出。", dell_events_url),
-              ("46", "Dell Trusted Device | CVE", ["information"], "BIOS関連CVEの評価が成功。", dell_events_url),
-              ("47", "Dell Trusted Device | CVE", ["warning"], "CVE評価でネットワーク接続、改ざん、不明な事象、未サポートプラットフォーム等を検出。重大度は警告。", dell_events_url)
-          ]
-          # 旧版のDellレコードを置換し、誤った説明・重複したEvent ID 2を残さない。
-          dell_source_urls = {dell_security_url, dell_events_url}
-          drafts = [
-              item for item in drafts
-              if not (
-                  item.get("type") == "eventid"
-                  and item.get("manufacturer") == "Dell"
-                  and item.get("sourceUrl", "").rstrip("/") in {url.rstrip("/") for url in dell_source_urls}
-              )
-          ]
-          for dell_id, dell_provider, dell_levels, dell_description, dell_source_url in dell_records:
-              dell_code = "Event ID " + dell_id
-              dell_digest = hashlib.sha256((dell_source_url + "|" + dell_code + "|" + dell_provider).encode("utf-8")).hexdigest()[:12].upper()
-              drafts.append({
-                  "id": "DRAFT-EVENT-DELL-" + dell_digest,
-                  "type": "eventid",
-                  "title": dell_code,
-                  "code": dell_code,
-                  "eventIds": [dell_id],
-                  "eventProviders": [dell_provider],
-                  "eventLevels": dell_levels,
-                  "description": dell_description + "（Dell Trusted Device固有ログ。対応製品・バージョンを公式資料で確認してください。）",
-                  "cause": "",
-                  "solution": "",
-                  "steps": [],
-                  "status": "未解決",
-                  "resolution": "",
-                  "resolutionCodes": [],
-                  "windows": ["Windows 10", "Windows 11"],
-                  "server": [],
-                  "manufacturer": "Dell",
-                  "sourceType": "manufacturer_official",
-                  "sourceLabel": "メーカー公式",
-                  "sourceUrl": dell_source_url,
-                  "sourceUrls": [dell_security_url, dell_events_url],
-                  "sourceTitle": "Dell Trusted Device Windows Event Log 公式資料",
-                  "reliability": "unassessed",
-                  "verificationStatus": "unverified",
-                  "reviewStatus": "未確認",
-                  "matchedKeywords": ["Event ID", "イベントログ", "Dell Trusted Device", dell_provider] + dell_levels
-              })
+          # Dell Trusted Deviceなどメーカー製品固有Event IDは自動収集しない。
+          dell_records = []
+          # 既存の正式登録データは削除せず、今後の自動収集対象からのみ除外する。
 
           # Event ID下書きは必ず1レコード=1 IDに正規化する。
           # 説明文中の複数ID列挙を1つのcodeへ混在させない。
@@ -4751,38 +4802,172 @@ jobs:
 
           def event_provider(item):
               # Event IDは番号だけでなくProviderも識別する。
-              # 明示フィールドを優先し、未設定時はタイトル接頭辞やcode表記を補助利用する。
+              # Microsoft公式資料で同一Providerの短縮表記と完全名が確認できる場合だけ正規化する。
+              value = ""
               for field in ("provider", "eventProvider", "eventSource", "sourceProvider"):
                   value = norm(item.get(field))
                   if value:
-                      return value
-              title = as_text(item.get("title"))
-              if " - " in title:
-                  prefix = title.split(" - ", 1)[0].strip()
-                  if prefix and not prefix.casefold().startswith("event id"):
-                      return norm(prefix)
-              code = as_text(item.get("code"))
-              if " / " in code:
-                  suffix = code.split(" / ", 1)[-1].strip()
-                  if suffix and not suffix.casefold().startswith("event id"):
-                      return norm(suffix)
-              # 既存レコードのeventProvidersも利用。複数候補は一意に決めない。
-              providers = item.get("eventProviders")
-              if isinstance(providers, list) and len(providers) == 1:
-                  return norm(providers[0])
-              if isinstance(providers, str) and providers.strip():
-                  return norm(providers)
-              return ""
+                      break
+              if not value:
+                  title = as_text(item.get("title"))
+                  if " - " in title:
+                      prefix = title.split(" - ", 1)[0].strip()
+                      if prefix and not prefix.casefold().startswith("event id"):
+                          value = norm(prefix)
+              if not value:
+                  code = as_text(item.get("code"))
+                  if " / " in code:
+                      suffix = code.split(" / ", 1)[-1].strip()
+                      if suffix and not suffix.casefold().startswith("event id"):
+                          value = norm(suffix)
+              if not value:
+                  providers = item.get("eventProviders")
+                  if isinstance(providers, list) and len(providers) == 1:
+                      value = norm(providers[0])
+                  elif isinstance(providers, str) and providers.strip():
+                      value = norm(providers)
+              aliases = {
+                  "kernel-power": "microsoft-windows-kernel-power",
+                  "microsoft-windows-kernel-power": "microsoft-windows-kernel-power",
+                  "powerchute network shutdown v5.2": "powerchute"
+              }
+              return aliases.get(value, value)
+
+          def normalized_code(value):
+              # コード欄に複数コードがある場合、順序・区切り・大文字小文字の違いを吸収する。
+              # 部分一致は行わず、コード集合が完全一致した場合だけ同一キーとする。
+              raw = clean(value)
+              tokens = [
+                  re.sub(r"\s+", " ", token).strip().casefold()
+                  for token in re.split(r"[,;\n|]+", raw)
+                  if token.strip()
+              ]
+              return "|".join(sorted(set(tokens)))
+
+          def verified_event_metadata(item):
+              # Microsoft公式資料でEvent ID・Provider・URLの組み合わせまで確認した値だけを、
+              # 保存データを書き換えずに照合キーへ補完する。未確認の値は推測しない。
+              if norm(item.get("type")) != "eventid":
+                  return {}
+              source_type = norm(item.get("sourceType"))
+              if source_type == "manufacturer_official":
+                  # Schneider Electricの公式PowerChute v5.2ガイドは、PowerChuteイベントを
+                  # Windows Logs > Application、Source=PowerChuteへ記録すると明記。
+                  # 製品・Provider・出典URLの完全一致時だけ照合用ログ名を補完する。
+                  manufacturer = norm(item.get("manufacturer"))
+                  provider = event_provider(item)
+                  source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+                  if (
+                      manufacturer == "apc (schneider electric)"
+                      and provider == "powerchute"
+                      and source_url == "https://download.se.com/files?p_doc_ref=spd_pmar-9e5lvY_en"
+                  ):
+                      return {"eventLog": "application"}
+                  return {}
+              if source_type != "microsoft_official":
+                  return {}
+              code_ids = sorted(set(re.findall(r"\bevent\s*id\s*(\d+)\b", as_text(item.get("code")), flags=re.I)))
+              if len(code_ids) != 1:
+                  return {}
+              event_id = code_ids[0]
+              provider = event_provider(item)
+              source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+              verified = {
+                  ("41", "microsoft-windows-kernel-power", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart"): ("system", "critical"),
+                  ("41", "microsoft-windows-kernel-power", "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart"): ("system", "critical"),
+                  ("42", "microsoft-windows-kernel-power", "https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/hibernate-resume-troubleshooting-windows"): ("system", "information"),
+                  ("107", "microsoft-windows-kernel-power", "https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/hibernate-resume-troubleshooting-windows"): ("system", "information"),
+                  ("6008", "eventlog", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"): ("system", ""),
+                  ("1001", "wer-systemerrorreporting", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"): ("system", ""),
+                  ("1074", "user32", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"): ("system", ""),
+                  ("6005", "eventlog", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"): ("system", ""),
+                  ("6009", "eventlog", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"): ("system", ""),
+                  ("6006", "eventlog", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart"): ("system", ""),
+                  ("6006", "eventlog", "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart"): ("system", ""),
+                  ("7000", "service control manager", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"): ("system", ""),
+                  ("7000", "service control manager", "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"): ("system", ""),
+                  ("51", "disk", "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-id-51-information"): ("system", "warning"),
+                  ("51", "disk", "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information"): ("system", "warning"),
+                  ("7001", "service control manager", "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures"): ("system", "error"),
+                  ("7000", "service control manager", "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"): ("system", ""),
+                  ("7009", "service control manager", "https://learn.microsoft.com/en-us/system-center/scsm/resolve-upgrade-problems?view=sc-sm-2022"): ("system", "error"),
+                  ("10016", "microsoft-windows-distributedcom", "https://learn.microsoft.com/en-us/troubleshoot/windows-client/application-management/event-10016-logged-when-accessing-dcom"): ("system", ""),
+                  ("4770", "microsoft-windows-security-auditing", "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4770"): ("security", ""),
+                  # Event ID 157専用のMicrosoft公式資料はSystem / disk / Warningを明示。
+                  ("157", "disk", "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157"): ("system", "warning"),
+                  # Microsoft Japan Windows Support BlogはEvent ID 153の記録例でSystem / Disk / Warningを明示。
+                  ("153", "disk", "https://jpwinsup.github.io/blog/2022/08/05/storage/management/disk153"): ("system", "warning"),
+              }
+              match = verified.get((event_id, provider, source_url))
+              if not match:
+                  return {}
+              return {"eventLog": match[0], "eventLevels": [match[1]] if match[1] else []}
+
+          def event_levels(item):
+              value = item.get("eventLevels") or item.get("eventLevel") or item.get("level")
+              values = value if isinstance(value, list) else ([value] if value else [])
+              normalized = "|".join(sorted({norm(x) for x in values if norm(x)}))
+              if normalized:
+                  return normalized
+              inferred = verified_event_metadata(item)
+              return "|".join(sorted({norm(x) for x in inferred.get("eventLevels", []) if norm(x)}))
+
+          def event_log(item):
+              value = item.get("eventLog") or item.get("eventLogs") or item.get("logName") or item.get("eventChannel") or item.get("channel")
+              values = value if isinstance(value, list) else ([value] if value else [])
+              normalized = "|".join(sorted({norm(x) for x in values if norm(x)}))
+              if normalized:
+                  return normalized
+              if (
+                  norm(item.get("type")) == "eventid"
+                  and norm(item.get("sourceType")) == "manufacturer_official"
+                  and norm(item.get("manufacturer")) == "apc (schneider electric)"
+                  and event_provider(item) == "powerchute"
+                  and as_text(item.get("sourceUrl")).rstrip("/").casefold()
+                      == "https://download.se.com/files?p_doc_ref=spd_pmar-9e5lvy_en"
+              ):
+                  return "application"
+              return norm(verified_event_metadata(item).get("eventLog", ""))
 
           def identity(item):
+              kind = norm(item.get("type"))
+              code = normalized_code(item.get("code"))
+              if not kind or not code:
+                  return ""
               parts = [
-                  norm(item.get("type")), norm(item.get("code")),
-                  norm(item.get("windows")), norm(item.get("server")),
+                  kind, code, norm(item.get("windows")), norm(item.get("server")),
                   norm(item.get("manufacturer"))
               ]
-              if norm(item.get("type")) == "eventid":
-                  parts.append(event_provider(item))
+              if kind == "eventid":
+                  provider = event_provider(item)
+                  levels = event_levels(item)
+                  log_name = event_log(item)
+                  if not provider or not levels or not log_name:
+                      return ""
+                  parts.extend([provider, levels, log_name])
               return "|".join(parts)
+
+          # コードがないレコードは自動照合・自動登録せず、手動確認へ送る。
+          # Event IDは番号・Provider・重要度・ログ名がすべて揃った場合のみ同一性を判定する。
+          def logical_identity(item):
+              kind = norm(item.get("type"))
+              code = normalized_code(item.get("code"))
+              if not kind or not code:
+                  return ""
+              parts = [kind, code, norm(item.get("manufacturer"))]
+              if kind == "eventid":
+                  provider = event_provider(item)
+                  levels = event_levels(item)
+                  log_name = event_log(item)
+                  if not provider or not levels or not log_name:
+                      return ""
+                  parts.extend([provider, levels, log_name])
+              return "|".join(parts)
+
+          # 同じコード集合の並び替えは同一、部分集合・上位集合は別候補として扱う。
+          assert normalized_code("0x80070005, PAGE_FAULT_IN_NONPAGED_AREA") == normalized_code("page_fault_in_nonpaged_area; 0X80070005")
+          assert normalized_code("Event ID 41; Event ID 55") == normalized_code("event id 55, event id 41")
+          assert normalized_code("0x80070005, 0x80070006") != normalized_code("0x80070005")
 
           existing_by_id = {
               str(record.get("id", "")): record
@@ -5173,6 +5358,24 @@ jobs:
           ]
 
           selected = {}
+          update_candidate_by_draft_id = {}
+          existing_by_identity = {}
+          for current in existing:
+              if isinstance(current, dict):
+                  logical_key = logical_identity(current)
+                  if logical_key:
+                      existing_by_identity.setdefault(logical_key, []).append(current)
+
+          diff_fields = (
+              "title", "description", "cause", "solution", "steps",
+              "windows", "server", "sourceUrl", "sourceTitle",
+              "eventProviders", "eventLevels", "manufacturer"
+          )
+          def comparable(value):
+              if isinstance(value, list):
+                  return "|".join(sorted(norm(x) for x in value))
+              return norm(value)
+
           for item in drafts:
               if item.get("type") not in ("stopcode", "eventid") and not is_new_windows_error_draft(item):
                   continue
@@ -5187,9 +5390,57 @@ jobs:
                   continue
               key = identity(item)
               title_key = norm(item.get("title"))
-              if str(item.get("id", "")).strip() in existing_ids or key in existing_keys:
-                  audit_counts["重複"] += 1
-                  audit_status_by_id[str(item.get("id", ""))] = "重複"
+              logical_key = logical_identity(item)
+              if not logical_key:
+                  audit_counts["要確認"] += 1
+                  audit_reasons["コードまたはEvent IDのProvider・重要度・ログ名が不足し、自動照合できない"] = (
+                      audit_reasons.get("コードまたはEvent IDのProvider・重要度・ログ名が不足し、自動照合できない", 0) + 1
+                  )
+                  audit_status_by_id[str(item.get("id", ""))] = "要確認"
+                  continue
+              matched_records = existing_by_identity.get(logical_key, [])
+              item_id = str(item.get("id", "")).strip()
+              # 同じIDの正式レコードがある場合は、論理識別キーも一致することを確認してから
+              # 更新先として扱う。IDだけが一致してコードやProviderが異なる場合は誤更新せず保留する。
+              if item_id in existing_ids:
+                  same_id_target = existing_by_id.get(item_id)
+                  if (
+                      same_id_target
+                      and logical_key
+                      and logical_identity(same_id_target) == logical_key
+                  ):
+                      matched_records = [same_id_target]
+                  else:
+                      audit_counts["要確認"] += 1
+                      audit_reasons["既存IDは一致するが種別・コード・メーカー・Providerの論理識別キーが一致しない"] = (
+                          audit_reasons.get("既存IDは一致するが種別・コード・メーカー・Providerの論理識別キーが一致しない", 0) + 1
+                      )
+                      audit_status_by_id[item_id] = "要確認"
+                      continue
+              if item_id in existing_ids or matched_records:
+                  if len(matched_records) == 1:
+                      target = matched_records[0]
+                      changed_fields = [
+                          field for field in diff_fields
+                          if comparable(item.get(field)) != comparable(target.get(field))
+                      ]
+                      if changed_fields:
+                          update_candidate_by_draft_id[str(item.get("id", ""))] = {
+                              "targetRecordId": str(target.get("id", "")),
+                              "changedFields": changed_fields
+                          }
+                          audit_status_by_id[str(item.get("id", ""))] = "更新候補・手動監査待ち"
+                          audit_counts.setdefault("更新候補", 0)
+                          audit_counts["更新候補"] += 1
+                      else:
+                          audit_counts["重複"] += 1
+                          audit_status_by_id[str(item.get("id", ""))] = "重複"
+                  else:
+                      audit_counts["要確認"] += 1
+                      audit_reasons["同一識別キーの正式データが複数あり更新先を特定できない"] = (
+                          audit_reasons.get("同一識別キーの正式データが複数あり更新先を特定できない", 0) + 1
+                      )
+                      audit_status_by_id[str(item.get("id", ""))] = "要確認"
                   continue
               audit_status_by_id[str(item.get("id", ""))] = "合格"
               score = (
@@ -5199,6 +5450,21 @@ jobs:
               )
               if key not in selected or score > selected[key][0]:
                   selected[key] = (score, item)
+
+          # 同一収集ブロック内で同じ論理識別キーになった候補を記録する。
+          # 内容を自動破棄せず、代表候補との統合をChatGPT手動監査で判断できるようにする。
+          duplicate_candidate_by_draft_id = {}
+          for draft in drafts:
+              draft_id = str(draft.get("id", "")).strip()
+              if not draft_id or audit_status_by_id.get(draft_id) != "合格":
+                  continue
+              draft_key = identity(draft)
+              winner = selected.get(draft_key)
+              if not winner:
+                  continue
+              winner_id = str(winner[1].get("id", "")).strip()
+              if winner_id and draft_id != winner_id:
+                  duplicate_candidate_by_draft_id[draft_id] = winner_id
 
           additions = []
           today = datetime.now(timezone.utc).date().isoformat()
@@ -5251,19 +5517,35 @@ jobs:
                   raise SystemExit("既存の手動監査キューを読み取れません。上書きを中止します。")
 
           # IDが変わっても同一の公式資料・同一障害内容なら再投入しない。
-          # cause/solution/stepsは抽出品質の揺れで変化するため、出典本文の主要識別には
-          # URL・種別・コード・タイトル・descriptionを使用する。descriptionが変われば
-          # 新しい資料内容として更新候補にできる。
+          # URL・種別・コード・タイトル・description・cause・solution・steps・適用範囲を照合する。
+          # 内容差分がある場合は同一レコードの更新候補として手動監査へ回す。
           def source_content_key(item):
               def normalized_text(value):
-                  value = clean(value).casefold()
+                  if isinstance(value, list):
+                      value = "|".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
+                  else:
+                      value = str(value or "").strip().casefold()
                   return re.sub(r"\s+", " ", value)
               url = clean(item.get("sourceUrl") or item.get("url")).rstrip("/").lower()
               fields = (
                   normalized_text(item.get("type")),
-                  normalized_text(item.get("code")),
+                  normalized_code(item.get("code")),
+                  normalized_text(item.get("manufacturer")),
+                  normalized_text(item.get("eventProvider")),
+                  normalized_text(item.get("eventProviders")),
+                  normalized_text(item.get("eventLevel")),
+                  normalized_text(item.get("eventLevels")),
+                  normalized_text(item.get("eventLog")),
+                  normalized_text(item.get("eventIds")),
+                  normalized_text(item.get("eventIdentifierType")),
+                  normalized_text(item.get("sourceTitle")),
                   normalized_text(item.get("title")),
-                  normalized_text(item.get("description"))
+                  normalized_text(item.get("description")),
+                  normalized_text(item.get("cause")),
+                  normalized_text(item.get("solution")),
+                  normalized_text(item.get("steps")),
+                  normalized_text(item.get("windows")),
+                  normalized_text(item.get("server"))
               )
               return "|".join((url, *fields)) if url else ""
 
@@ -5372,13 +5654,26 @@ jobs:
               "id", "type", "title", "code", "description", "cause",
               "solution", "steps", "windows", "server", "manufacturer",
               "sourceType", "sourceLabel", "sourceUrl", "sourceTitle",
+              "eventIdentifierType", "eventProvider", "eventProviders", "eventLevel",
+              "eventLevels", "eventLog", "eventIds", "eventIdCategory", "keywords",
               "causeEvidenceStatus", "causeFollowupStatus", "causeHistory",
               "causeLastCheckedAt",
+              "mergedCandidateIds", "mergedSources",
               "collectionMethod", "manualAuditStatus", "verificationStatus",
+              "reconciliationAction", "reconciliationKind", "targetRecordId", "changedFields",
+              "createdAt", "updatedAt",
+              "duplicateOfDraftId", "mergedIntoId", "mergedCandidateIds", "mergedSources",
+              "draftChangeStatus", "draftChangedFields", "draftRevisionHistory",
               "reliability", "reviewStatus"
           )
           queued_ids = set()
           queued_source_keys = set()
+          used_candidate_ids = set(existing_ids)
+          used_candidate_ids.update(
+              str(item.get("id", "")).strip()
+              for item in drafts + additions
+              if isinstance(item, dict) and str(item.get("id", "")).strip()
+          )
           duplicate_reviewed_draft_count = 0
           for draft in drafts:
               if not isinstance(draft, dict):
@@ -5390,31 +5685,73 @@ jobs:
               if source_key and source_key in queued_source_keys:
                   duplicate_reviewed_draft_count += 1
                   continue
+              draft_id = str(draft.get("id", "")).strip()
+              original_draft_id = draft_id
+              update_match = update_candidate_by_draft_id.get(draft_id)
+              # 既存正式IDと候補IDが衝突する場合、候補側に新しい仮IDを割り当てる。
+              # 監査キューIDと正式更新先IDを分離し、監査適用時の誤上書きを防ぐ。
+              if update_match and draft_id == str(update_match.get("targetRecordId", "")):
+                  kind = draft.get("type")
+                  prefix = prefixes.get(kind)
+                  if not prefix or kind not in next_numbers:
+                      raise SystemExit(f"更新候補の仮IDを採番できません: {draft_id}")
+                  while True:
+                      candidate_id = f"{prefix}-{next_numbers[kind]:04d}"
+                      next_numbers[kind] += 1
+                      if candidate_id not in used_candidate_ids:
+                          draft_id = candidate_id
+                          break
+                  used_candidate_ids.add(draft_id)
+                  draft["id"] = draft_id
+                  update_candidate_by_draft_id[draft_id] = update_match
+                  update_candidate_by_draft_id.pop(original_draft_id, None)
+                  audit_status_by_id[draft_id] = audit_status_by_id.get(original_draft_id, "更新候補・手動監査待ち")
+              duplicate_of = duplicate_candidate_by_draft_id.get(original_draft_id)
               queue_item = {
                   key: draft[key]
                   for key in queue_fields
                   if key in draft
               }
+              if duplicate_of:
+                  # 同一ブロック内の重複候補も監査キューに残し、代表候補との内容統合を手動判断する。
+                  queue_item["reconciliationAction"] = "duplicate_candidate"
+                  queue_item["duplicateOfDraftId"] = duplicate_of
+              elif update_match:
+                  # 候補自身のIDは維持し、正式データの更新先はtargetRecordIdで別管理する。
+                  queue_item["reconciliationAction"] = "update"
+                  queue_item["targetRecordId"] = update_match["targetRecordId"]
+                  queue_item["changedFields"] = update_match["changedFields"]
+              else:
+                  queue_item["reconciliationAction"] = "new"
               queue_item["autoAuditStatus"] = audit_status_by_id.get(
                   str(draft.get("id", "")), "未判定"
               )
               queue_item.setdefault("manualAuditStatus", "手動監査未完")
-              manual_audit_queue.append(preserve_manual_audit(queue_item))
-              queued_ids.add(str(draft.get("id", "")))
+              queue_item = preserve_manual_audit(queue_item)
+              if update_match or draft.get("draftChangeStatus") == "既存下書き更新候補・手動監査待ち":
+                  # 正式データ更新候補・既存下書き更新候補には過去の監査判定を引き継がない。
+                  queue_item["manualAuditStatus"] = "手動監査未完"
+                  for field in ("manualAuditAt", "manualAuditNote", "manualAuditDecision"):
+                      queue_item.pop(field, None)
+              manual_audit_queue.append(queue_item)
+              queued_ids.add(str(queue_item.get("id", draft.get("id", ""))))
               if source_key:
                   queued_source_keys.add(source_key)
 
           print("過去に手動監査済みの同一出典内容・キュー内重複を除外:", duplicate_reviewed_draft_count)
 
           # 既に正式データへ登録済みの自動収集レコードも監査待ちに含める。
-          # 出自が明確なものだけを対象とし、他の既存レコードには触れない。
+          # ただし統合済み重複IDは正式データに履歴として残し、監査キューへ再投入しない。
+          def is_reconciled_duplicate_id(record_id):
+              return str(record_id or "").strip() in reconciled_duplicate_ids
+
           for record in existing:
               if not isinstance(record, dict):
                   continue
               if not record.get("manualAuditStatus"):
                   continue
               record_id = str(record.get("id", ""))
-              if not record_id or record_id in queued_ids:
+              if not record_id or record_id in queued_ids or is_reconciled_duplicate_id(record_id):
                   continue
               queue_item = {
                   key: record[key]
@@ -5426,6 +5763,138 @@ jobs:
               )
               manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(record_id)
+
+          # 正式データ内に残っている同一内容のWindows障害情報を、監査キュー上で重複候補として分類する。
+          # 正式knowledge.jsonは変更せず、統合先・差分・過去の監査結果をキューに記録する。
+          def formal_logical_key(item):
+              # 同じ公式ページ上の同じタイトル・コード・メーカーを同一障害候補として束ねる。
+              # eventLevelsや説明文などの差分はキーから除外し、changedFieldsに残して手動監査へ回す。
+              url = clean(item.get("sourceUrl") or item.get("url")).rstrip("/").casefold()
+              title = norm(item.get("title"))
+              kind = norm(item.get("type"))
+              if not url or not title or not kind:
+                  return ""
+              parts = (
+                  kind,
+                  normalized_code(item.get("code")),
+                  norm(item.get("manufacturer")),
+                  event_provider(item) if kind == "eventid" else "",
+                  norm(item.get("sourceTitle")),
+                  title
+              )
+              return "|".join((url, *parts))
+
+          formal_windows_groups = {}
+          for queue_item in manual_audit_queue:
+              if not isinstance(queue_item, dict) or queue_item.get("type") != "windows_issue":
+                  continue
+              content_key = formal_logical_key(queue_item)
+              if content_key:
+                  formal_windows_groups.setdefault(content_key, []).append(queue_item)
+
+          formal_duplicate_candidate_count = 0
+          formal_duplicate_group_count = 0
+          for group in formal_windows_groups.values():
+              if len(group) < 2:
+                  continue
+              group.sort(key=lambda item: str(item.get("id", "")))
+              representative = group[0]
+              representative_id = str(representative.get("id", "")).strip()
+              if not representative_id:
+                  continue
+              formal_duplicate_group_count += 1
+              representative["reconciliationAction"] = "update"
+              representative["reconciliationKind"] = "update_target"
+              representative["targetRecordId"] = representative_id
+              for duplicate in group[1:]:
+                  duplicate_id = str(duplicate.get("id", "")).strip()
+                  if not duplicate_id or duplicate_id == representative_id:
+                      continue
+                  previous_status = str(duplicate.get("manualAuditStatus", "")).strip()
+                  if previous_status and previous_status != "手動監査未完":
+                      duplicate["previousManualAudit"] = {
+                          "status": previous_status,
+                          "at": duplicate.get("manualAuditAt", ""),
+                          "decision": duplicate.get("manualAuditDecision", ""),
+                          "note": duplicate.get("manualAuditNote", "")
+                      }
+                  duplicate["reconciliationAction"] = "duplicate_candidate"
+                  duplicate["duplicateOfDraftId"] = representative_id
+                  duplicate["changedFields"] = [
+                      field for field in diff_fields
+                      if comparable(duplicate.get(field)) != comparable(representative.get(field))
+                  ]
+                  duplicate["reconciliationKind"] = (
+                      "update_candidate" if duplicate["changedFields"] else "duplicate"
+                  )
+                  duplicate["manualAuditStatus"] = "手動監査未完"
+                  duplicate.pop("manualAuditAt", None)
+                  duplicate.pop("manualAuditDecision", None)
+                  duplicate.pop("manualAuditNote", None)
+                  formal_duplicate_candidate_count += 1
+          print("正式Windows障害情報の完全一致重複グループ:", formal_duplicate_group_count)
+          print("正式データを変更せず監査キューに分類した重複候補:", formal_duplicate_candidate_count)
+
+          # 今回の再収集結果に現れなかった既存の未完了監査項目を保持する。
+          # 同じ出典・同じ内容の別IDが複数ある場合も黙って捨てず、
+          # 代表キュー項目を統合先とするduplicate_candidateとして残す。
+          terminal_manual_audit_statuses = {
+              "手動監査済み・合格",
+              "手動監査済み・不採用",
+              "不採用",
+              "重複"
+          }
+          preserved_by_source_key = {}
+          for queued_item in manual_audit_queue:
+              queued_key = source_content_key(queued_item)
+              queued_id = str(queued_item.get("id", "")).strip()
+              if queued_key and queued_id:
+                  preserved_by_source_key.setdefault(queued_key, queued_item)
+
+          preserved_pending_queue_count = 0
+          preserved_duplicate_candidate_count = 0
+          for previous_item in sorted(
+              previous_queue.values(),
+              key=lambda item: str(item.get("id", "")) if isinstance(item, dict) else ""
+          ):
+              if not isinstance(previous_item, dict):
+                  continue
+              previous_id = str(previous_item.get("id", "")).strip()
+              if not previous_id or previous_id in queued_ids:
+                  continue
+              previous_status = str(previous_item.get("manualAuditStatus", "")).strip()
+              if previous_status in terminal_manual_audit_statuses:
+                  continue
+              previous_key = source_content_key(previous_item)
+              retained_item = dict(previous_item)
+              representative = preserved_by_source_key.get(previous_key) if previous_key else None
+              representative_id = str((representative or {}).get("id", "")).strip()
+              if representative_id and representative_id != previous_id:
+                  # 完全一致した内容だけを重複候補にする。IDと出典スナップショットは保持する。
+                  retained_item["reconciliationAction"] = "duplicate_candidate"
+                  retained_item["duplicateOfDraftId"] = representative_id
+                  if previous_status and previous_status != "手動監査未完":
+                      retained_item["previousManualAudit"] = {
+                          "status": previous_status,
+                          "at": previous_item.get("manualAuditAt", ""),
+                          "decision": previous_item.get("manualAuditDecision", ""),
+                          "note": previous_item.get("manualAuditNote", "")
+                      }
+                  retained_item["manualAuditStatus"] = "手動監査未完"
+                  retained_item.pop("manualAuditAt", None)
+                  retained_item.pop("manualAuditDecision", None)
+                  retained_item.pop("manualAuditNote", None)
+                  preserved_duplicate_candidate_count += 1
+              else:
+                  if previous_key:
+                      preserved_by_source_key[previous_key] = retained_item
+              manual_audit_queue.append(retained_item)
+              queued_ids.add(previous_id)
+              if previous_key:
+                  queued_source_keys.add(previous_key)
+              preserved_pending_queue_count += 1
+          print("再収集結果に現れなかった未完了監査項目の保持件数:", preserved_pending_queue_count)
+          print("既存キュー内の完全一致重複候補として保持:", preserved_duplicate_candidate_count)
 
           # 現在の監査キューにある原因根拠・再確認状態を、同じIDの正式データにも同期する。
           # cause本文そのものは自動上書きせず、ChatGPTの手動監査で確認する。
@@ -5470,7 +5939,10 @@ jobs:
               "count": len(manual_audit_queue),
               "status": "手動監査未完",
               "notice": (
-                  "自動収集された下書きの監査待ち一覧です。"
+                  "自動収集された下書き・更新候補の監査待ち一覧です。"
+                  "reconciliationAction=newは新規候補、updateは既存正式データの更新候補です。"
+                  "updateではtargetRecordIdが更新対象ID、changedFieldsが差分項目です。"
+                  "更新候補は過去の合格判定を引き継がず、必ず新しい手動監査が必要です。"
                   "autoAuditStatusは一次自動監査の結果であり、"
                   "ChatGPTによる手動監査の完了を意味しません。"
               ),

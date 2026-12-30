@@ -45,6 +45,371 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test Microsoft issue section boundaries (h1-h6 and paragraph titles)
+        run: |
+          python - <<'PY'
+          import re
+          import textwrap
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          match = re.search(
+              r"(?ms)^ {10}def is_issue_title\(section\):\n.*?(?=^ {10}def split_manufacturer_issues)",
+              workflow
+          )
+          if not match:
+              raise SystemExit("Microsoft issue-splitting functions were not found")
+
+          never = re.compile(r"(?!)")
+          namespace = {
+              "re": re,
+              "excluded_title": never,
+              "navigation_title": never,
+              "excluded_sentence": never,
+              "generic_manufacturer_title": never,
+              "has_issue_signal": lambda value: value.startswith("ISSUE:"),
+              "has_specific_manufacturer_issue": lambda value: False,
+              "hex_code_pattern": re.compile(r"(?!)"),
+              "event_id_pattern": re.compile(r"(?!)"),
+              "stop_name_pattern": re.compile(r"(?!)"),
+          }
+          exec(textwrap.dedent(match.group(0)), namespace)
+          split = namespace["split_microsoft_issues"]
+
+          sections = [
+              {"type": "h5", "text": "ISSUE: Bluetooth hands-free failure"},
+              {"type": "p", "text": "Bluetooth-specific symptom and resolution."},
+              {"type": "h6", "text": "ISSUE: USB Audio device failure"},
+              {"type": "p", "text": "USB-specific symptom and resolution."},
+          ]
+          groups = split(sections)
+          assert len(groups) == 2, f"expected 2 groups, got {len(groups)}"
+          assert groups[0]["title"].endswith("Bluetooth hands-free failure")
+          assert groups[1]["title"].endswith("USB Audio device failure")
+          assert "USB-specific" not in " ".join(x["text"] for x in groups[0]["sections"])
+          assert "Bluetooth-specific" not in " ".join(x["text"] for x in groups[1]["sections"])
+
+          paragraph_sections = [
+              {"type": "p", "text": "ISSUE: First paragraph-style issue title"},
+              {"type": "p", "text": "First issue details."},
+              {"type": "p", "text": "ISSUE: Second paragraph-style issue title"},
+              {"type": "p", "text": "Second issue details."},
+          ]
+          paragraph_groups = split(paragraph_sections)
+          assert len(paragraph_groups) == 2, f"expected 2 paragraph groups, got {len(paragraph_groups)}"
+          assert "Second issue details." not in " ".join(x["text"] for x in paragraph_groups[0]["sections"])
+          print("Microsoft issue boundary regression tests passed (h5, h6, paragraph titles).")
+          PY
+
+      - name: Test draft reconciliation code normalization
+        run: |
+          python - <<'PY'
+          import re
+          import textwrap
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          match = re.search(
+              r"(?ms)^ {10}def normalized_code\(value\):\n.*?(?=^ {10}existing_by_id =)",
+              workflow
+          )
+          if not match:
+              raise SystemExit("draft reconciliation normalization helper was not found")
+
+          def clean(value):
+              if isinstance(value, list):
+                  return " ".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
+          def norm(value):
+              if isinstance(value, list):
+                  return ",".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
+              return str(value or "").strip().casefold()
+
+          def event_provider(item):
+              value = norm(item.get("provider") or item.get("eventProvider") or item.get("eventProviders"))
+              return {
+                  "kernel-power": "microsoft-windows-kernel-power",
+                  "microsoft-windows-kernel-power": "microsoft-windows-kernel-power",
+                  "powerchute network shutdown v5.2": "powerchute"
+              }.get(value, value)
+
+          namespace = {"re": re, "clean": clean, "norm": norm, "as_text": clean, "event_provider": event_provider}
+          exec(textwrap.dedent(match.group(0)), namespace)
+
+          normalize = namespace["normalized_code"]
+          identity = namespace["identity"]
+          logical_identity = namespace["logical_identity"]
+          assert normalize("0x80070005, PAGE_FAULT_IN_NONPAGED_AREA") == normalize("page_fault_in_nonpaged_area; 0X80070005")
+          assert normalize("Event ID 41; Event ID 55") == normalize("event id 55, event id 41")
+          assert normalize("0x80070005, 0x80070006") != normalize("0x80070005")
+          a = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "Kernel-Power", "eventLevels": ["error", "warning"], "eventLog": "System"}
+          b = {"type": "eventid", "code": "Event ID 55, Event ID 41", "provider": "Kernel-Power", "eventLevels": ["warning", "error"], "eventLog": "System"}
+          c = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "NTFS", "eventLevels": ["error", "warning"], "eventLog": "System"}
+          missing_code = {"type": "windows_issue", "code": "", "title": "same title", "sourceUrl": "https://example.com"}
+          missing_event_metadata = {"type": "eventid", "code": "Event ID 41", "provider": "Kernel-Power"}
+          event_41_short = {
+              "type": "eventid", "code": "Event ID 41", "title": "Kernel-Power - Event ID 41",
+              "eventProviders": ["Kernel-Power"], "eventLevels": ["critical"],
+              "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart"
+          }
+          event_41_full = {
+              "type": "eventid", "code": "Event ID 41", "title": "Kernel-Power - Event ID 41",
+              "eventProviders": ["Microsoft-Windows-Kernel-Power"], "eventLevels": ["Critical"],
+              "eventLog": "System", "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart"
+          }
+          event_41_wrong_source = {**event_41_short, "sourceUrl": "https://example.com/event-id-41"}
+          event_42_official = {
+              "type": "eventid", "code": "Event ID 42 / Kernel-Power",
+              "eventProviders": ["Kernel-Power"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/hibernate-resume-troubleshooting-windows"
+          }
+          event_42_other_official_url = {
+              **event_42_official,
+              "sourceUrl": "https://learn.microsoft.com/en-us/windows/client-management/troubleshoot-sleep-states"
+          }
+          event_107_official = {
+              "type": "eventid", "code": "Event ID 107 / Kernel-Power",
+              "eventProviders": ["Kernel-Power"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/hibernate-resume-troubleshooting-windows"
+          }
+          event_51_official = {
+              "type": "eventid", "code": "Event ID 51 / Disk",
+              "eventProviders": ["Disk"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information"
+          }
+          event_157_unlinked_source = {
+              "type": "eventid", "code": "Event ID 157 / Disk",
+              "eventProviders": ["Disk"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+          }
+          event_157_dedicated_source = {
+              "type": "eventid", "code": "Event ID 157 / Disk",
+              "eventProviders": ["Disk"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157"
+          }
+          event_153_microsoft_blog_supported = {
+              "type": "eventid", "code": "Event ID 153",
+              "eventProviders": ["Disk"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://jpwinsup.github.io/blog/2022/08/05/Storage/Management/Disk153/"
+          }
+          event_153_general_learn_source = {
+              "type": "eventid", "code": "Event ID 153",
+              "eventProviders": ["Disk"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+          }
+          # 公式資料が問題内容のみを列挙し、Event Viewerのログ名・表示レベルを確定しないもの。
+          event_metadata_unverified = [
+              {
+                  "type": "eventid", "code": "Event ID 55 / Ntfs",
+                  "eventProviders": ["Ntfs"], "sourceType": "microsoft_official",
+                  "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+              },
+              {
+                  "type": "eventid", "code": "Event ID 129 / Storport",
+                  "eventProviders": ["storport"], "sourceType": "microsoft_official",
+                  "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+              },
+
+              {
+                  "type": "eventid", "code": "Event ID 7011 / Service Control Manager",
+                  "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
+                  "sourceUrl": "https://learn.microsoft.com/en-us/windows/win32/services/service-control-manager"
+              }
+          ]
+          event_6008_official = {
+              "type": "eventid", "code": "Event ID 6008 / EventLog",
+              "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_1001_official = {
+              "type": "eventid", "code": "Event ID 1001 / WER-SystemErrorReporting",
+              "eventProviders": ["WER-SystemErrorReporting"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_6005_official = {
+              "type": "eventid", "code": "Event ID 6005 / EventLog",
+              "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_6009_official = {
+              "type": "eventid", "code": "Event ID 6009 / EventLog",
+              "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_6008_wrong_source = {
+              **event_6008_official, "sourceUrl": "https://example.com/reboot-events"
+          }
+          event_6006_official = {
+              "type": "eventid", "code": "Event ID 6006 / EventLog",
+              "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart"
+          }
+          event_1074_official = {
+              "type": "eventid", "code": "Event ID 1074 / User32",
+              "eventProviders": ["User32"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_7009_official = {
+              "type": "eventid", "code": "Event ID 7009 / Service Control Manager",
+              "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/system-center/scsm/resolve-upgrade-problems?view=sc-sm-2022"
+          }
+          event_7009_existing_source = {
+              **event_7009_official,
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"
+          }
+          event_7001_official = {
+              "type": "eventid", "code": "Event ID 7001 / Service Control Manager",
+              "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures"
+          }
+          event_7000_trace_manager = {
+              "type": "eventid", "code": "Event ID 7000 / Service Control Manager",
+              "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"
+          }
+          event_218_powerchute = {
+              "type": "eventid", "code": "Event ID 218 / PowerChute Network Shutdown v5.2",
+              "eventProviders": ["PowerChute Network Shutdown v5.2"],
+              "manufacturer": "APC (Schneider Electric)", "sourceType": "manufacturer_official",
+              "sourceUrl": "https://download.se.com/files?p_Doc_Ref=SPD_PMAR-9E5LVY_EN",
+              "eventLevels": ["warning"]
+          }
+          event_218_powerchute_wrong_source = {
+              **event_218_powerchute, "sourceUrl": "https://example.com/powerchute-guide"
+          }
+          event_218_powerchute_wrong_manufacturer = {
+              **event_218_powerchute, "manufacturer": "Other Vendor"
+          }
+          event_10016_official = {
+              "type": "eventid", "code": "Event ID 10016 / Microsoft-Windows-DistributedCOM",
+              "eventProviders": ["Microsoft-Windows-DistributedCOM"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/application-management/event-10016-logged-when-accessing-dcom"
+          }
+          event_4770_official = {
+              "type": "eventid", "code": "Event ID 4770",
+              "eventProviders": ["Microsoft-Windows-Security-Auditing"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4770"
+          }
+          event_42_untrusted = {**event_42_official, "sourceType": "web_unclassified"}
+          event_42_wrong_url = {**event_42_official, "sourceUrl": "https://example.com/event-id-42"}
+          event_multiple_ids = {**event_42_official, "code": "Event ID 42; Event ID 107"}
+          # Event ID 42は正式レコードと完全一致するMicrosoft公式URLからSystem/Informationを補完する。
+          assert namespace["event_log"](event_42_official) == "system"
+          assert namespace["event_levels"](event_42_official) == "information"
+          # 内容が同じEvent IDの別公式URLでも、登録済み出典URLと一致しない場合は補完しない。
+          assert namespace["event_log"](event_42_other_official_url) == ""
+          assert namespace["event_levels"](event_42_other_official_url) == ""
+          assert namespace["event_log"](event_107_official) == "system"
+          assert namespace["event_levels"](event_107_official) == "information"
+          assert namespace["event_log"](event_51_official) == "system"
+          assert namespace["event_levels"](event_51_official) == "warning"
+          assert namespace["event_log"](event_6008_official) == "system"
+          assert namespace["event_levels"](event_6008_official) == ""
+          # 同じMicrosoft公式再起動調査記事に明記された1001/6005/6009もSystemログ。
+          # 記事は表示Levelを示していないため、レベルは補完しない。
+          for item in (event_1001_official, event_6005_official, event_6009_official):
+              assert namespace["event_log"](item) == "system"
+              assert namespace["event_levels"](item) == ""
+          # URLが異なる場合はEvent ID/Providerが同じでも補完しない。
+          assert namespace["event_log"](event_6008_wrong_source) == ""
+          assert namespace["event_levels"](event_6008_wrong_source) == ""
+          # Event ID 6006はMicrosoft公式記事でSystemログに記録されることが確認できるが、表示レベルは明示されない。
+          assert namespace["event_log"](event_6006_official) == "system"
+          assert namespace["event_levels"](event_6006_official) == ""
+          # Event ID 1074はMicrosoft公式の再起動記事でSystemログのUser32イベントとして記載。
+          assert namespace["event_log"](event_1074_official) == "system"
+          assert namespace["event_levels"](event_1074_official) == ""
+          assert namespace["event_log"](event_7001_official) == "system"
+          assert namespace["event_levels"](event_7001_official) == "error"
+          # Event ID 7000の対象記事はsystem event logとProvider/IDを示すが、Levelは明記しない。
+          assert namespace["event_log"](event_7000_trace_manager) == "system"
+          assert namespace["event_levels"](event_7000_trace_manager) == ""
+          # PowerChute公式ガイドはWindows Logs > Application / Source=PowerChuteを明記。
+          assert namespace["event_provider"](event_218_powerchute) == "powerchute"
+          assert namespace["event_log"](event_218_powerchute) == "application"
+          assert namespace["event_levels"](event_218_powerchute) == "warning"
+          assert namespace["event_log"](event_218_powerchute_wrong_source) == ""
+          assert namespace["event_log"](event_218_powerchute_wrong_manufacturer) == ""
+          # Microsoft LearnのSystem Center記事にEvent ID 7009のSystem/SCM/Errorが明記されている。
+          assert namespace["event_log"](event_7009_official) == "system"
+          assert namespace["event_levels"](event_7009_official) == "error"
+          # 既存の7000記事は7009の具体的な表示メタデータを示さないため適用しない。
+          assert namespace["event_log"](event_7009_existing_source) == ""
+          assert namespace["event_levels"](event_7009_existing_source) == ""
+          assert namespace["event_log"](event_10016_official) == "system"
+          assert namespace["event_levels"](event_10016_official) == ""
+          assert namespace["event_log"](event_4770_official) == "security"
+          # Event XMLのLevel=0はEvent Viewerの表示レベルへ単純変換せず、空欄を維持する。
+          assert namespace["event_levels"](event_4770_official) == ""
+          # 既存ドラフトの一般ストレージURLだけでは補完しない。
+          assert namespace["event_log"](event_157_unlinked_source) == ""
+          assert namespace["event_levels"](event_157_unlinked_source) == ""
+          # 専用Microsoft公式記事を直接出典とする場合だけSystem/Warningを補完する。
+          assert namespace["event_log"](event_157_dedicated_source) == "system"
+          assert namespace["event_levels"](event_157_dedicated_source) == "warning"
+          # Microsoft Japan社員執筆記事の正確なURLに一致するEvent ID 153のみSystem/Disk/Warningを補完。
+          assert namespace["event_log"](event_153_microsoft_blog_supported) == "system"
+          assert namespace["event_levels"](event_153_microsoft_blog_supported) == "warning"
+          # 一般的なMicrosoft Learn記事は表示メタデータを明示しないため補完しない。
+          assert namespace["event_log"](event_153_general_learn_source) == ""
+          assert namespace["event_levels"](event_153_general_learn_source) == ""
+          # Event ID 129はMicrosoft資料上のProviderが実機ごとのMiniport Driver Nameであり、既存レコードのStorport表記と一致しないため未補完。
+          # 55/129/7009/7011は現状の正式レコードの出典・Provider条件では確定できず、空欄を維持する。
+          for item in event_metadata_unverified:
+              assert namespace["event_log"](item) == ""
+              assert namespace["event_levels"](item) == ""
+          assert namespace["event_log"](event_42_untrusted) == ""
+          assert namespace["event_levels"](event_42_untrusted) == ""
+          assert namespace["event_log"](event_42_wrong_url) == ""
+          assert namespace["event_levels"](event_42_wrong_url) == ""
+          assert namespace["event_log"](event_multiple_ids) == ""
+          assert namespace["event_levels"](event_multiple_ids) == ""
+          assert identity(a) == identity(b)
+          assert logical_identity(a) == logical_identity(b)
+          assert logical_identity(a) != logical_identity(c)
+          assert logical_identity(event_41_short) == logical_identity(event_41_full)
+          assert identity(missing_code) == ""
+          assert logical_identity(missing_code) == ""
+          assert identity(missing_event_metadata) == ""
+          assert logical_identity(missing_event_metadata) == ""
+          assert logical_identity(event_41_wrong_source) == ""
+          assert logical_identity(missing_event_metadata) == ""
+          for script_path, end_marker in (
+              (".github/workflows/apply-chatgpt-manual-audit.yml", "          now = "),
+              (".github/workflows/promote-approved-knowledge.yml", "          if not os.path.exists(MAIN):")
+          ):
+              source = Path(script_path).read_text(encoding="utf-8")
+              start = source.index("          def normalized(value):")
+              end = source.index(end_marker, start)
+              identity_namespace = {"re": re}
+              exec(textwrap.dedent(source[start:end]), identity_namespace)
+              same = identity_namespace["same_logical_record"]
+              base = {"type": "windows_issue", "code": "0x80070005, PAGE_FAULT_IN_NONPAGED_AREA", "manufacturer": "Dell"}
+              reordered = {"type": "windows_issue", "code": "page_fault_in_nonpaged_area; 0X80070005", "manufacturer": "Dell"}
+              subset = {"type": "windows_issue", "code": "0x80070005", "manufacturer": "Dell"}
+              assert same(base, reordered), script_path + " did not normalize code order"
+              assert not same(base, subset), script_path + " merged a partial code set"
+              event_a = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "Kernel-Power", "eventLevels": ["error", "warning"], "eventLog": "System"}
+              event_b = {"type": "eventid", "code": "Event ID 55, Event ID 41", "provider": "Kernel-Power", "eventLevels": ["warning", "error"], "eventLog": "System"}
+              event_c = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "NTFS", "eventLevels": ["error", "warning"], "eventLog": "System"}
+              event_level_diff = {**event_a, "eventLevels": ["error"]}
+              event_log_diff = {**event_a, "eventLog": "Application"}
+              event_level_missing = {key: value for key, value in event_a.items() if key != "eventLevels"}
+              event_metadata_missing_both = {key: value for key, value in event_a.items() if key not in ("eventLevels", "eventLog")}
+              assert same(event_a, event_b), script_path + " did not normalize Event ID order or level order"
+              assert not same(event_a, event_c), script_path + " ignored Event Provider mismatch"
+              assert not same(event_a, event_level_diff), script_path + " ignored Event Level mismatch"
+              assert not same(event_a, event_log_diff), script_path + " ignored Event Log mismatch"
+              assert not same(event_a, event_level_missing), script_path + " merged when Event Level evidence was missing"
+              assert not same(event_metadata_missing_both, event_metadata_missing_both), script_path + " accepted Event ID without level/log evidence"
+
+          print("Draft, audit-apply, and promotion identity normalization fixtures passed")
+          PY
+
       - name: Validate all data JSON files
         run: |
           python - <<'PY'
@@ -234,6 +599,438 @@ jobs:
           print("NAS正式データ件数:", len(formal))
           print("NAS未確認ドラフト件数:", len(drafts))
           print("NASアーカイブ・重複・未確認状態の検査成功")
+          PY
+
+      - name: Validate manual audit application workflow Python syntax
+        run: |
+          python - <<'PY'
+          import re
+          import textwrap
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/apply-chatgpt-manual-audit.yml")
+          content = workflow.read_text(encoding="utf-8")
+          blocks = re.findall(
+              r"(?ms)^ {10}python - <<'PY'\s*\n(.*?)^ {10}PY\s*$",
+              content
+          )
+          if not blocks:
+              raise SystemExit("手動監査反映ワークフローにPython処理がありません")
+          script = textwrap.dedent(blocks[-1])
+          compile(script, str(workflow), "exec")
+          print("Manual audit application Python syntax OK")
+
+          # Exercise the actual legacy queue-preservation block with repeated source-content groups.
+          draft_workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          code_helper = re.search(
+              r"(?ms)^ {10}def normalized_code\(value\):\n.*?(?=^ {10}def identity\(item\):)",
+              draft_workflow
+          )
+          source_helper = re.search(
+              r"(?ms)^ {10}def source_content_key\(item\):\n.*?(?=^ {10}previous_source_keys =)",
+              draft_workflow
+          )
+          preserve_helper = re.search(
+              r"(?ms)^ {10}terminal_manual_audit_statuses = \{\n.*?(?=^ {10}# 現在の監査キュー)",
+              draft_workflow
+          )
+          if not code_helper or not source_helper or not preserve_helper:
+              raise SystemExit("旧監査キュー保全処理のテスト対象ブロックを抽出できません")
+
+          def clean(value):
+              if isinstance(value, list):
+                  return " ".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
+          preserve_ns = {"re": re, "clean": clean}
+          exec(textwrap.dedent(code_helper.group(0)), preserve_ns)
+          exec(textwrap.dedent(source_helper.group(0)), preserve_ns)
+          representative = {
+              "id": "WI-0001", "type": "windows_issue", "code": "",
+              "title": "Legacy duplicate issue", "sourceUrl": "https://learn.microsoft.com/legacy",
+              "description": "same details", "cause": "same cause", "solution": "same solution",
+              "steps": "same steps", "windows": "", "server": "",
+              "manualAuditStatus": "手動監査済み・保留", "manualAuditNote": "以前の保留理由"
+          }
+          duplicate_pending = {**representative, "id": "WI-0002", "manualAuditStatus": "手動監査未完"}
+          duplicate_held = {**representative, "id": "WI-0003"}
+          separate = {**representative, "id": "WI-0004", "title": "Different issue"}
+          different_level = {**representative, "id": "WI-0005", "eventLevels": ["error"]}
+          same_level = {**representative, "id": "WI-0006", "eventLevels": ["information", "error"]}
+          reordered_level = {**representative, "id": "WI-0008", "eventLevels": ["error", "information"]}
+          different_provider = {**representative, "id": "WI-0007", "eventProvider": "OtherProvider"}
+          preserve_ns.update({
+              "previous_queue": {x["id"]: x for x in [representative, duplicate_pending, duplicate_held, separate]},
+              "manual_audit_queue": [], "queued_ids": set(), "queued_source_keys": set()
+          })
+          exec(textwrap.dedent(preserve_helper.group(0)), preserve_ns)
+          preserved = preserve_ns["manual_audit_queue"]
+          preserved_map = {x["id"]: x for x in preserved}
+          assert len(preserved) == 4
+          assert preserved_map["WI-0002"]["reconciliationAction"] == "duplicate_candidate"
+          assert preserved_map["WI-0002"]["duplicateOfDraftId"] == "WI-0001"
+          assert preserved_map["WI-0003"]["reconciliationAction"] == "duplicate_candidate"
+          assert preserved_map["WI-0003"]["manualAuditStatus"] == "手動監査未完"
+          assert preserved_map["WI-0003"]["previousManualAudit"]["note"] == "以前の保留理由"
+          assert "reconciliationAction" not in preserved_map["WI-0004"]
+          event_level_key = preserve_ns["source_content_key"](same_level)
+          event_error_key = preserve_ns["source_content_key"](different_level)
+          provider_key = preserve_ns["source_content_key"](different_provider)
+          assert event_level_key != event_error_key, "Event Level mismatch was treated as duplicate"
+          assert preserve_ns["source_content_key"](same_level) == preserve_ns["source_content_key"](reordered_level), "Event Level list order changed duplicate identity"
+          assert preserve_ns["source_content_key"](representative) != provider_key, "Event Provider mismatch was treated as duplicate"
+          print("Legacy pending duplicate queue preservation and Event Level/Provider identity fixtures passed")
+
+          formal_group_helper = re.search(
+              r"(?ms)^ {10}def formal_logical_key\(item\):\n.*?(?=^ {10}# 今回の再収集結果)",
+              draft_workflow
+          )
+          if not formal_group_helper:
+              raise SystemExit("正式データ重複グループ分類処理を抽出できません")
+
+          def norm(value):
+              if isinstance(value, list):
+                  return "|".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
+              return str(value or "").strip().casefold()
+
+          def event_provider(item):
+              return norm(item.get("provider") or item.get("eventProvider") or item.get("eventProviders"))
+
+          def comparable(value):
+              if isinstance(value, list):
+                  return "|".join(sorted(norm(v) for v in value))
+              return norm(value)
+
+          formal_group_ns = dict(preserve_ns)
+          formal_group_ns.update({
+              "manual_audit_queue": [
+                  {**representative, "id": "WI-0001", "eventLevels": ["error"], "manualAuditStatus": "手動監査済み・保留"},
+                  {**representative, "id": "WI-0002", "eventLevels": ["error", "情報"], "manualAuditStatus": "手動監査未完"},
+                  {**representative, "id": "WI-0003", "eventLevels": ["error"], "manualAuditStatus": "手動監査済み・保留", "manualAuditNote": "過去の保留理由"}
+              ],
+              "diff_fields": ("title", "description", "cause", "solution", "steps", "windows", "server", "sourceUrl", "sourceTitle", "eventProviders", "eventLevels", "manufacturer"),
+              "comparable": comparable, "norm": norm, "event_provider": event_provider
+          })
+          exec(textwrap.dedent(formal_group_helper.group(0)), formal_group_ns)
+          grouped = {x["id"]: x for x in formal_group_ns["manual_audit_queue"]}
+          assert formal_group_ns["formal_duplicate_group_count"] == 1
+          assert formal_group_ns["formal_duplicate_candidate_count"] == 2
+          assert grouped["WI-0001"]["reconciliationAction"] == "update"
+          assert grouped["WI-0001"]["targetRecordId"] == "WI-0001"
+          assert grouped["WI-0002"]["reconciliationAction"] == "duplicate_candidate"
+          assert grouped["WI-0002"]["reconciliationKind"] == "update_candidate"
+          assert grouped["WI-0002"]["duplicateOfDraftId"] == "WI-0001"
+          assert "eventLevels" in grouped["WI-0002"]["changedFields"]
+          assert grouped["WI-0002"]["manualAuditStatus"] == "手動監査未完"
+          assert grouped["WI-0003"]["reconciliationAction"] == "duplicate_candidate"
+          assert grouped["WI-0003"]["reconciliationKind"] == "duplicate"
+          assert grouped["WI-0003"]["duplicateOfDraftId"] == "WI-0001"
+          assert "eventLevels" not in grouped["WI-0003"]["changedFields"]
+          assert grouped["WI-0003"]["manualAuditStatus"] == "手動監査未完"
+          assert grouped["WI-0003"]["previousManualAudit"]["note"] == "過去の保留理由"
+          print("Formal duplicate grouping and event-level difference fixture passed")
+
+          reconciled_filter = re.search(
+              r"(?ms)^ {10}def is_reconciled_duplicate_id\(record_id\):\n.*?(?=^ {10}for record in existing:)",
+              draft_workflow
+          )
+          if not reconciled_filter:
+              raise SystemExit("統合済み重複IDの再投入防止関数が見つかりません")
+          assert "or is_reconciled_duplicate_id(record_id)" in draft_workflow
+          filter_ns = {"reconciled_duplicate_ids": {"WI-MERGED"}}
+          exec(textwrap.dedent(reconciled_filter.group(0)), filter_ns)
+          assert filter_ns["is_reconciled_duplicate_id"]("WI-MERGED")
+          assert not filter_ns["is_reconciled_duplicate_id"]("WI-KEEP")
+          print("Reconciled formal duplicates are excluded from subsequent audit queues")
+
+          promotion_workflow = Path(".github/workflows/promote-approved-knowledge.yml")
+          promotion_content = promotion_workflow.read_text(encoding="utf-8")
+          promotion_blocks = re.findall(
+              r"(?ms)^ {10}python - <<'PY'\s*\n(.*?)^ {10}PY\s*$",
+              promotion_content
+          )
+          if not promotion_blocks:
+              raise SystemExit("承認済みナレッジ登録ワークフローにPython処理がありません")
+          promotion_script = textwrap.dedent(promotion_blocks[-1])
+          compile(promotion_script, str(promotion_workflow), "exec")
+          print("Approved knowledge promotion Python syntax OK")
+
+          # Exercise the actual workflow script against isolated fixture data.
+          import json
+          import subprocess
+          import sys
+          import tempfile
+
+          def run_promotion_identity_fixture(kind, mismatch_field, no_code=False):
+              with tempfile.TemporaryDirectory() as tmp:
+                  root = Path(tmp) / "data"
+                  windows = root / "windows"
+                  windows.mkdir(parents=True)
+                  record_id = "EV-0001" if kind == "eventid" else "WI-0001"
+                  code = "1001" if kind == "eventid" else ("" if no_code else "0x80070005")
+                  formal = {
+                      "id": record_id, "type": kind, "title": "Original formal title",
+                      "code": code, "manufacturer": "Vendor A" if mismatch_field == "manufacturer" else "",
+                      "description": "Original description", "cause": "Original cause",
+                      "solution": "Original solution", "steps": [], "windows": [],
+                      "keywords": ["fixture"], "sourceUrl": "https://learn.microsoft.com/example",
+                      "updatedAt": "2026-12-01"
+                  }
+                  candidate = {
+                      "id": record_id, "type": kind, "title": formal["title"] if no_code else "Updated unique fixture title",
+                      "code": code, "manufacturer": "Vendor B" if mismatch_field == "manufacturer" else "",
+                      "description": "Updated description", "cause": "Updated cause",
+                      "solution": "Updated solution", "steps": [], "windows": [],
+                      "keywords": ["fixture", "updated"], "sourceUrl": "https://learn.microsoft.com/example",
+                      "updatedAt": "2026-12-30", "sourceType": "microsoft_official",
+                      "verificationStatus": "verified", "reviewStatus": "確認済み",
+                      "manualAuditStatus": "手動監査済み・合格",
+                      "reconciliationAction": "update", "targetRecordId": record_id
+                  }
+                  if mismatch_field == "eventProvider":
+                      formal["eventProviders"] = ["Microsoft-Windows-Provider-A"]
+                      candidate["eventProviders"] = ["Microsoft-Windows-Provider-B"]
+                  if mismatch_field == "eventLevel":
+                      formal["eventLevels"] = ["error"]
+                      candidate["eventLevels"] = ["warning"]
+                  if mismatch_field == "eventLog":
+                      formal["eventLog"] = "System"
+                      candidate["eventLog"] = "Application"
+                  main_payload = {"updatedAt": "2026-12-01", "knowledge": [formal]}
+                  approved_payload = {"updatedAt": "2026-12-30", "knowledge": [candidate]}
+                  main_path = windows / "knowledge.json"
+                  approved_path = root / "approved-knowledge.json"
+                  main_path.write_text(json.dumps(main_payload, ensure_ascii=False), encoding="utf-8")
+                  approved_path.write_text(json.dumps(approved_payload, ensure_ascii=False), encoding="utf-8")
+                  completed = subprocess.run(
+                      [sys.executable, "-c", promotion_script], cwd=tmp,
+                      text=True, capture_output=True
+                  )
+                  if no_code:
+                      if completed.returncode != 0:
+                          raise SystemExit("コードなしWindows障害情報の正式更新fixtureが失敗: " + completed.stderr + completed.stdout)
+                      updated_main = json.loads(main_path.read_text(encoding="utf-8"))
+                      updated_approved = json.loads(approved_path.read_text(encoding="utf-8"))
+                      assert updated_main["knowledge"][0]["description"] == "Updated description"
+                      assert updated_approved["knowledge"] == []
+                  else:
+                      if completed.returncode == 0:
+                          raise SystemExit(f"承認登録が{mismatch_field}不一致を許可しました")
+                      assert json.loads(main_path.read_text(encoding="utf-8")) == main_payload
+                      assert json.loads(approved_path.read_text(encoding="utf-8")) == approved_payload
+
+          run_promotion_identity_fixture("windows_issue", "manufacturer")
+          run_promotion_identity_fixture("eventid", "eventProvider")
+          run_promotion_identity_fixture("eventid", "eventLevel")
+          run_promotion_identity_fixture("eventid", "eventLog")
+          run_promotion_identity_fixture("windows_issue", "", no_code=True)
+          print("Approved promotion rejects identity mismatches and supports verified no-code legacy Windows issue updates")
+
+          def run_fixture(include_merge_updates, identity_mismatch=False, legacy_queue_only=False, context_mismatch=False):
+              with tempfile.TemporaryDirectory() as tmp:
+                  root = Path(tmp) / "data" / "windows"
+                  root.mkdir(parents=True)
+                  base = {
+                      "id": "DRAFT-BASE", "type": "windows_issue",
+                      "code": "" if legacy_queue_only else "0x80070005", "manufacturer": "",
+                      "title": "Representative issue", "description": "old description",
+                      "sourceUrl": "https://learn.microsoft.com/legacy-example" if legacy_queue_only else "https://learn.microsoft.com/example",
+                      "eventLevels": ["error"] if legacy_queue_only else [],
+                      "manualAuditStatus": "手動監査済み・保留",
+                      "verificationStatus": "unverified", "reliability": "unassessed",
+                      "reviewStatus": "保留"
+                  }
+                  candidate = {
+                      "id": "DRAFT-CAND", "type": "windows_issue",
+                      "code": "" if legacy_queue_only else ("0x80070006" if identity_mismatch else "0x80070005"), "manufacturer": "",
+                      "title": "Different issue" if context_mismatch else "Representative issue",
+                      "description": "candidate details",
+                      "eventLevels": ["error", "情報"] if legacy_queue_only else [],
+                      "sourceType": "microsoft_official",
+                      "sourceUrl": "https://learn.microsoft.com/legacy-example" if legacy_queue_only else "https://learn.microsoft.com/example",
+                      "reconciliationAction": "duplicate_candidate", "duplicateOfDraftId": "DRAFT-BASE",
+                      "manualAuditStatus": "手動監査未完"
+                  }
+                  fixtures = {
+                      "chatgpt-audit-queue.json": {"updatedAt": "", "count": 2, "knowledge": [dict(base), dict(candidate)]},
+                      "knowledge.json": {"updatedAt": "", "count": 2 if legacy_queue_only else 0, "knowledge": [dict(base), dict(candidate)] if legacy_queue_only else []},
+                      "knowledge-drafts.json": {
+                          "updatedAt": "", "count": 1 if legacy_queue_only else 2,
+                          "knowledge": [dict(candidate)] if legacy_queue_only else [dict(base), dict(candidate)]
+                      },
+                      "manual-audit-results.json": {
+                          "results": [{
+                              "id": "DRAFT-CAND", "decision": "pass", "sourceChecked": True,
+                              "note": "Official source checked.",
+                              **({"mergeUpdates": {
+                                  "description": "combined description",
+                                  "cause": "verified combined cause",
+                                  "sourceUrls": ["https://learn.microsoft.com/example"],
+                                  **({"eventLevels": ["error", "情報"]} if legacy_queue_only else {})
+                              }} if include_merge_updates else {})
+                          }]
+                      },
+                      "rejected-knowledge.json": {"updatedAt": "", "count": 0, "knowledge": []}
+                  }
+                  for name, payload in fixtures.items():
+                      (root / name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+                  completed = subprocess.run(
+                      [sys.executable, "-c", script], cwd=tmp,
+                      text=True, capture_output=True
+                  )
+                  if identity_mismatch or context_mismatch:
+                      if completed.returncode == 0:
+                          raise SystemExit("論理識別情報・タイトル・出典が異なる重複候補を誤って統合しました")
+                      queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
+                      assert queue["knowledge"][0]["description"] == "old description"
+                      assert not (root / "reconciled-duplicates.json").exists()
+                  elif include_merge_updates:
+                      if completed.returncode != 0:
+                          raise SystemExit("重複統合fixtureが失敗: " + completed.stderr + completed.stdout)
+                      queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
+                      drafts = json.loads((root / "knowledge-drafts.json").read_text(encoding="utf-8"))
+                      archive = json.loads((root / "reconciled-duplicates.json").read_text(encoding="utf-8"))
+                      qmap = {x["id"]: x for x in queue["knowledge"]}
+                      dmap = {x["id"]: x for x in drafts["knowledge"]}
+                      assert qmap["DRAFT-BASE"]["description"] == "combined description"
+                      if legacy_queue_only:
+                          assert qmap["DRAFT-BASE"]["eventLevels"] == ["error", "情報"]
+                          assert "DRAFT-BASE" not in dmap
+                      else:
+                          assert dmap["DRAFT-BASE"]["description"] == "combined description"
+                      assert qmap["DRAFT-BASE"]["manualAuditStatus"] == "手動監査未完"
+                      assert "DRAFT-CAND" in qmap["DRAFT-BASE"]["mergedCandidateIds"]
+                      assert qmap["DRAFT-CAND"]["reconciliationAction"] == "merged"
+                      assert qmap["DRAFT-CAND"]["mergedIntoId"] == "DRAFT-BASE"
+                      assert archive["count"] == 1 and archive["records"][0]["id"] == "DRAFT-CAND"
+                      main = json.loads((root / "knowledge.json").read_text(encoding="utf-8"))
+                      if legacy_queue_only:
+                          assert main["knowledge"] == [base, candidate]
+                      else:
+                          assert main["knowledge"] == []
+                  else:
+                      if completed.returncode == 0:
+                          raise SystemExit("mergeUpdatesなしの重複合格が誤って成功しました")
+                      queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
+                      assert queue["knowledge"][0]["description"] == "old description"
+                      assert not (root / "reconciled-duplicates.json").exists()
+
+          run_fixture(True)
+          run_fixture(False)
+          run_fixture(True, identity_mismatch=True)
+          run_fixture(True, context_mismatch=True)
+          run_fixture(True, legacy_queue_only=True)
+
+          def candidate_record(candidate_id, code):
+              return {
+                  "id": candidate_id, "type": "windows_issue",
+                  "title": "Windows error fixture", "code": code,
+                  "description": "Verified fixture description",
+                  "cause": "Verified fixture cause", "solution": "Verified fixture solution",
+                  "steps": ["Check the event log"], "windows": ["Windows 11"],
+                  "server": [], "manufacturer": "", "keywords": ["fixture", code],
+                  "sourceType": "microsoft_official", "sourceLabel": "Microsoft Learn",
+                  "sourceUrl": "https://learn.microsoft.com/example",
+                  "sourceTitle": "Microsoft fixture", "updatedAt": "2026-12-30",
+                  "manualAuditStatus": "手動監査未完", "reconciliationAction": "new"
+              }
+
+          def run_candidate_fixture(action, mismatch=False, collide=False, identity_mismatch=False, provider_mismatch=False):
+              with tempfile.TemporaryDirectory() as tmp:
+                  root = Path(tmp) / "data" / "windows"
+                  root.mkdir(parents=True)
+                  candidate_id = "WI-0099" if action == "new" else ("WI-0010" if collide else "DRAFT-UPDATE")
+                  code = "0x80070005" if not mismatch else "0x80070006"
+                  candidate = candidate_record(candidate_id, code)
+                  candidate["reconciliationAction"] = action
+                  formal = []
+                  if action == "update":
+                      formal = [candidate_record("WI-0010", "0x80070005")]
+                      formal[0]["description"] = "original formal description"
+                      candidate["targetRecordId"] = "WI-0010"
+                      if identity_mismatch:
+                          candidate["manufacturer"] = "Vendor B"
+                          formal[0]["manufacturer"] = "Vendor A"
+                      if provider_mismatch:
+                          candidate["type"] = formal[0]["type"] = "eventid"
+                          candidate["code"] = formal[0]["code"] = "1001"
+                          candidate["eventProviders"] = ["Microsoft-Windows-Provider-B"]
+                          formal[0]["eventProviders"] = ["Microsoft-Windows-Provider-A"]
+                  fixtures = {
+                      "chatgpt-audit-queue.json": {"updatedAt": "", "count": 1, "knowledge": [dict(candidate)]},
+                      "knowledge.json": {"updatedAt": "", "count": len(formal), "knowledge": formal},
+                      "knowledge-drafts.json": {"updatedAt": "", "count": 1, "knowledge": [dict(candidate)]},
+                      "manual-audit-results.json": {"results": [{
+                          "id": candidate_id, "decision": "pass", "sourceChecked": True,
+                          "note": "Microsoft official source checked."
+                      }]},
+                      "rejected-knowledge.json": {"updatedAt": "", "count": 0, "knowledge": []}
+                  }
+                  for name, payload in fixtures.items():
+                      (root / name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+                  approved_path = root.parent / "approved-knowledge.json"
+                  approved_path.write_text(json.dumps({"updatedAt": "", "knowledge": []}), encoding="utf-8")
+                  completed = subprocess.run([sys.executable, "-c", script], cwd=tmp, text=True, capture_output=True)
+                  original_main = fixtures["knowledge.json"]["knowledge"]
+                  current_main = json.loads((root / "knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+                  if mismatch or identity_mismatch or provider_mismatch:
+                      if completed.returncode == 0:
+                          raise SystemExit("更新先と論理識別情報が不一致の候補が誤って承認されました")
+                      assert current_main == original_main
+                      assert json.loads(approved_path.read_text(encoding="utf-8"))["knowledge"] == []
+                      return
+                  if completed.returncode != 0:
+                      raise SystemExit(f"{action}候補fixture失敗: " + completed.stderr + completed.stdout)
+                  assert current_main == original_main, "手動監査で正式knowledge.jsonが変更されました"
+                  approved = json.loads(approved_path.read_text(encoding="utf-8"))["knowledge"]
+                  assert len(approved) == 1
+                  if action == "update":
+                      assert approved[0]["id"] == "WI-0010"
+                      assert approved[0]["targetRecordId"] == "WI-0010"
+                      queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
+                      assert queue["knowledge"][0]["id"] == ("WI-0010" if collide else "DRAFT-UPDATE")
+                  else:
+                      assert approved[0]["id"] == "WI-0099"
+
+          run_candidate_fixture("new")
+          run_candidate_fixture("update")
+          run_candidate_fixture("update", mismatch=True)
+          run_candidate_fixture("update", collide=True)
+          run_candidate_fixture("update", identity_mismatch=True)
+          run_candidate_fixture("update", provider_mismatch=True)
+          # A rejected candidate whose ID collides with a formal record must be archived
+          # and removed from the audit queue without deleting or changing formal knowledge.
+          with tempfile.TemporaryDirectory() as tmp:
+              root = Path(tmp) / "data" / "windows"
+              root.mkdir(parents=True)
+              formal_record = candidate_record("WI-0010", "0x80070005")
+              formal_record["description"] = "formal record must remain unchanged"
+              rejected_candidate = candidate_record("WI-0010", "0x80070005")
+              rejected_candidate["description"] = "candidate rejected after audit"
+              fixtures = {
+                  "chatgpt-audit-queue.json": {"updatedAt": "", "count": 1, "knowledge": [dict(rejected_candidate)]},
+                  "knowledge.json": {"updatedAt": "", "count": 1, "knowledge": [dict(formal_record)]},
+                  "knowledge-drafts.json": {"updatedAt": "", "count": 1, "knowledge": [dict(rejected_candidate)]},
+                  "manual-audit-results.json": {"results": [{
+                      "id": "WI-0010", "decision": "reject", "sourceChecked": False,
+                      "note": "Candidate evidence is insufficient."
+                  }]},
+                  "rejected-knowledge.json": {"updatedAt": "", "count": 0, "knowledge": []}
+              }
+              for name, payload in fixtures.items():
+                  (root / name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+              completed = subprocess.run([sys.executable, "-c", script], cwd=tmp, text=True, capture_output=True)
+              if completed.returncode != 0:
+                  raise SystemExit("rejected-ID-collision fixture failed: " + completed.stderr + completed.stdout)
+              current_main = json.loads((root / "knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+              queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))["knowledge"]
+              rejected = json.loads((root / "rejected-knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+              assert current_main == [formal_record], "reject decision modified or deleted formal knowledge"
+              assert not queue, "rejected candidate remained in the manual audit queue"
+              assert len(rejected) == 1 and rejected[0]["id"] == "WI-0010"
+              assert rejected[0]["manualAuditDecision"] == "reject"
+          print("Rejected candidate ID-collision safety fixture OK")
+          print("Manual duplicate merge, legacy queue-only merge, and new/update staging plus logical-identity rejection fixtures OK")
           PY
 
       - name: Validate scheduled reinvestigation workflow Python syntax
