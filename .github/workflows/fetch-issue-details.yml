@@ -1323,25 +1323,54 @@ jobs:
                   r"システム\s*エラー\s*コード|Windows\s*(?:Update)?\s*エラー\s*コード",
                   evidence, re.I
               )
-              if is_nas or not (event_match or stop_match or windows_error_match):
-                  k = key(item)
-                  if k and k != "title:" and k not in out_of_scope_seen:
-                      out_of_scope.append({
-                          **item,
-                          "exclusionReason": "nas_new_collection_not_requested" if is_nas else ("third_party_event_id_manual_collection" if re.search(r"\bEvent\s*ID\b|イベント\s*ID", evidence, re.I) else "outside_automatic_collection_scope"),
-                          "excludedAt": datetime.now(timezone.utc).isoformat()
-                      })
-                      out_of_scope_seen.add(k)
-                  continue
-              if event_match:
-                  item["candidateCategory"] = "eventid"
-                  item["collectionScope"] = "Microsoft Event ID"
-              elif stop_match:
-                  item["candidateCategory"] = "stopcode"
-                  item["collectionScope"] = "Windows Stop Code"
+              # Discoveryで確定したカテゴリを優先し、取得本文中の別語句で誤分類しない。
+              existing_category = str(item.get("candidateCategory", "")).strip().lower()
+              if existing_category in ("stopcode", "error_code", "eventid"):
+                  if existing_category == "eventid" and not microsoft_source:
+                      k = key(item)
+                      if k and k != "title:" and k not in out_of_scope_seen:
+                          out_of_scope.append({
+                              **item,
+                              "exclusionReason": "third_party_event_id_manual_collection",
+                              "excludedAt": datetime.now(timezone.utc).isoformat()
+                          })
+                          out_of_scope_seen.add(k)
+                      continue
+                  item["collectionScope"] = {
+                      "stopcode": "Windows Stop Code",
+                      "error_code": "Windows Error Code",
+                      "eventid": "Microsoft Event ID"
+                  }[existing_category]
               else:
-                  item["candidateCategory"] = "error_code"
-                  item["collectionScope"] = "Windows Error Code"
+                  if is_nas or not (event_match or stop_match or windows_error_match):
+                      k = key(item)
+                      if k and k != "title:" and k not in out_of_scope_seen:
+                          out_of_scope.append({
+                              **item,
+                              "exclusionReason": "nas_new_collection_not_requested" if is_nas else ("third_party_event_id_manual_collection" if re.search(r"\bEvent\s*ID\b|イベント\s*ID", evidence, re.I) else "outside_automatic_collection_scope"),
+                              "excludedAt": datetime.now(timezone.utc).isoformat()
+                          })
+                          out_of_scope_seen.add(k)
+                      continue
+                  if event_match and microsoft_source:
+                      item["candidateCategory"] = "eventid"
+                      item["collectionScope"] = "Microsoft Event ID"
+                  elif stop_match:
+                      item["candidateCategory"] = "stopcode"
+                      item["collectionScope"] = "Windows Stop Code"
+                  elif windows_error_match and microsoft_source:
+                      item["candidateCategory"] = "error_code"
+                      item["collectionScope"] = "Windows Error Code"
+                  else:
+                      k = key(item)
+                      if k and k != "title:" and k not in out_of_scope_seen:
+                          out_of_scope.append({
+                              **item,
+                              "exclusionReason": "third_party_event_id_manual_collection" if re.search(r"\bEvent\s*ID\b|イベント\s*ID", evidence, re.I) else "outside_automatic_collection_scope",
+                              "excludedAt": datetime.now(timezone.utc).isoformat()
+                          })
+                          out_of_scope_seen.add(k)
+                      continue
               scoped_items.append(item)
 
           for item in scoped_items:
