@@ -9728,6 +9728,215 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1c7--store-data-structure-corruption",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x1C7: STORE_DATA_STRUCTURE_CORRUPTION"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001C8",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で、電源ボタン長押し時にhard reset直前のdump capture目的で構成されたdiagnostic bugcheckであることを確認。PowerButtonBugcheck registry設定が必要。Parameter 1=held duration ms、2=nt!_POP_POWER_BUTTON_TRIAGE_BLOCK pointer、3・4 reserved。標準BSODでなく黒背景とrelease power buttonメッセージ表示。",
+      "updates": {
+        "title": "MANUALLY_INITIATED_POWER_BUTTON_HOLD（Bug Check 0x1C8）",
+        "description": "電源ボタンを指定時間長押しした際に、システムがBug Checkを開始するよう構成されている場合に発生する診断用Bug Checkです。ハードリセット直前にダンプを取得する目的で使用され、標準的なブルースクリーンではなく黒背景と電源ボタンを離す案内が表示される場合があります。",
+        "cause": "PowerButtonBugcheck機能が構成され、電源ボタンが長押しされた状態です。これは必ずしもシステム障害を示すものではなく、診断目的で意図的に発生させることができます。",
+        "solution": "Parameter 1の長押し時間とParameter 2のnt!_POP_POWER_BUTTON_TRIAGE_BLOCKを確認します。意図しない発生の場合は、PowerButtonBugcheckの構成、電源ボタン/ACPI/GPIO経路、ファームウェア設定を確認します。",
+        "steps": [
+          "Parameter 1の長押し時間とParameter 2のtriage block pointerを記録する",
+          "PowerButtonBugcheck機能が構成されているか確認する",
+          "意図的なダンプ取得操作だったか利用者に確認する",
+          "意図しない場合はACPI/GPIO電源ボタン経路とファームウェアを確認する",
+          "ダンプをWinDbgで解析し、電源ボタン長押しの直前にハングがあったか調べる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1c8--manually-initiated-power-button-hold",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1C8: MANUALLY_INITIATED_POWER_BUTTON_HOLD"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001CA",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でsystem-wide watchdogが期限切れとなり、systemがhangしてtimer tickを処理していない状態を確認。Parameter 1=last resetからのinterrupt time、2=current interrupt time、3=current QPC timestamp、4=clock processor index。!analyzeでroot cause調査。",
+      "updates": {
+        "title": "SYNTHETIC_WATCHDOG_TIMEOUT（Bug Check 0x1CA）",
+        "description": "システム全体のwatchdogが期限切れとなり、システムがハングしてtimer tickを処理できていないことを示します。Parameter 1はwatchdogの最終resetからのinterrupt time、2は現在のinterrupt time、3はQPC timestamp、4はclock processor indexです。",
+        "cause": "システム全体のwatchdogが期限切れとなるほど、システムがtimer tickを処理できない状態です。",
+        "solution": "WinDbgの !analyze で追加情報を確認し、Parameter 1～4の時間情報とclock processor indexを使ってハング時点を調べます。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgの !analyze -v で初期解析する",
+          "最終resetからのinterrupt timeと現在時刻/QPC timestampを比較する",
+          "Parameter 4のclock processor indexを確認する",
+          "ハング時点のスタック、CPU、ドライバー、ファームウェアを調べる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1ca--synthetic-watchdog-timeout",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1CA: SYNTHETIC_WATCHDOG_TIMEOUT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001CB",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でthreadがexit前にsiloからdetachしなかった状態を確認。Parameter 1=attached thread pointer、2=previously attached silo、3=thread process pointer、4=reserved。",
+      "updates": {
+        "title": "INVALID_SILO_DETACH（Bug Check 0x1CB）",
+        "description": "スレッドが終了する前にsiloからdetachしなかったことを示します。Parameter 1はattached thread、2は以前attachされていたsilo、3はthreadのprocess、4は予約済みです。",
+        "cause": "スレッドがsiloにattachした状態のまま終了し、detach処理を行わなかった状態です。",
+        "solution": "Parameter 1～3をWinDbgで確認し、silo attach/detachを行ったカーネルドライバーやworker threadの終了経路を調べます。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "WinDbgでattached threadとpreviously attached siloを確認する",
+          "Parameter 3のprocessとthreadの状態を確認する",
+          "silo attach/detachを行うドライバーの呼び出しスタックを調べる",
+          "終了前にdetachするよう該当ドライバーの処理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1cb--invalid-silo-detach",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1CB: INVALID_SILO_DETACH"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001CD",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でcallback stackが不正なuser-mode addressであることを確認。パラメーターなし。",
+      "updates": {
+        "title": "INVALID_CALLBACK_STACK_ADDRESS（Bug Check 0x1CD）",
+        "description": "callback stackが不正なユーザーモードアドレスであることを示します。Microsoft公式資料では、このBug Checkにパラメーターはありません。",
+        "cause": "カーネルcallback処理で使用されたstack addressが、許可されないuser-mode addressだった状態です。",
+        "solution": "メモリダンプをWinDbgで解析し、callback stackを設定/使用したカーネルドライバーや呼び出し元を調べます。",
+        "steps": [
+          "Bug Check 0x1CDにパラメーターがないことを確認する",
+          "メモリダンプを保存してWinDbgの !analyze -v を実行する",
+          "callback stackを設定した呼び出し元とドライバーをスタックから特定する",
+          "ユーザーモードアドレスがカーネルcallback stackへ渡された経路を調べる",
+          "該当ドライバーのcallback stack設定処理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1cd--invalid-callback-stack-address",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1CD: INVALID_CALLBACK_STACK_ADDRESS"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001CE",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でcontext switch中にinvalid initial kernel stack addressが検出された状態を確認。パラメーターなし。",
+      "updates": {
+        "title": "INVALID_KERNEL_STACK_ADDRESS（Bug Check 0x1CE）",
+        "description": "コンテキスト切り替え中に無効な初期カーネルスタックアドレスが検出されたことを示します。Microsoft公式資料では、このBug Checkにパラメーターはありません。",
+        "cause": "context switch中に初期カーネルスタックアドレスが無効だった状態です。",
+        "solution": "メモリダンプをWinDbgで解析し、context switchとkernel stackの割り当て/初期化を行ったカーネルコンポーネントやドライバーを調べます。",
+        "steps": [
+          "Bug Check 0x1CEにパラメーターがないことを確認する",
+          "メモリダンプを保存しWinDbgの !analyze -v で解析する",
+          "context switch時のスタックとthread初期化経路を確認する",
+          "直前に更新したカーネルドライバーやWindowsビルドを確認する",
+          "追加の公式原因情報が得られたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1ce--invalid-kernel-stack-address",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1CE: INVALID_KERNEL_STACK_ADDRESS"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001CF",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でsystem hangによりtimer tickを処理できない状態を確認。Parameter 1=watchdog last reset以降のinterrupt time、2=current interrupt time、3=current QPC timestamp、4=clock processor index。",
+      "updates": {
+        "title": "HARDWARE_WATCHDOG_TIMEOUT（Bug Check 0x1CF）",
+        "description": "システムがハングし、timer tickを処理できないことを示します。Parameter 1はwatchdogの最終resetからのinterrupt time、2は現在のinterrupt time、3はQPC timestamp、4はclock processor indexです。",
+        "cause": "watchdogが期限切れとなるほどシステムがtimer tickを処理できない状態です。停止コードだけでは原因がハードウェア、ドライバー、ファームウェアのいずれかは確定しません。",
+        "solution": "WinDbgの !analyze でdumpを解析し、Parameter 1～4の時間情報とclock processor indexを確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgの !analyze -v でdumpを解析する",
+          "watchdog最終resetからの時間とcurrent interrupt time/QPCを確認する",
+          "Parameter 4のclock processor indexとハング時のprocessor状態を調べる",
+          "ドライバー、BIOS/UEFI、CPU/メモリ、電源/温度などをログと診断結果に基づいて切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1cf--hardware-watchdog-timeout",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1CF: HARDWARE_WATCHDOG_TIMEOUT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001D0",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code ReferenceでCPI_FIRMWARE_WATCHDOG_TIMEOUT（0x1D0）のコード名と値は確認できるが、個別のMicrosoft Learn解説ページ/パラメーター/原因説明を確認できなかった。名称だけからCPI firmwareの具体的故障を推測しないため保留。",
+      "updates": {
+        "title": "CPI_FIRMWARE_WATCHDOG_TIMEOUT（Bug Check 0x1D0）",
+        "description": "Microsoft公式Bug Check Code ReferenceにCPI_FIRMWARE_WATCHDOG_TIMEOUTとして掲載されていますが、確認できた公式資料には個別のパラメーターや原因・解決方法の説明がありません。",
+        "cause": "CPI firmware watchdogのタイムアウトを示す名称は確認できましたが、具体的な検出条件や根本原因はMicrosoftの個別資料で確認できていません。",
+        "solution": "停止コードとメモリダンプ、ファームウェア/電源管理関連ログを保存し、MicrosoftまたはPCメーカーの追加一次資料で意味が確認できるまで保留します。",
+        "steps": [
+          "停止コードとWindowsビルド、発生時刻を記録する",
+          "メモリダンプを保存してWinDbgの !analyze -v を実行する",
+          "BIOS/UEFIやCPI firmware関連のログ/更新履歴を保存する",
+          "個別のMicrosoft公式説明またはメーカー一次資料が得られたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+        "sourceTitle": "Microsoft Learn - Bug Check Code Reference"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001D2",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でexecutive worker threadがinvalid stateであることを確認。Parameter 1=failure type、2=worker thread address、3・4 reserved。Parameter 1=0は終了処理中のworker threadにoutstanding I/Oがある状態。",
+      "updates": {
+        "title": "WORKER_THREAD_INVALID_STATE（Bug Check 0x1D2）",
+        "description": "Executive worker threadが無効な状態であることを示します。Parameter 1はfailure type、2はworker thread address、3・4は予約済みです。Parameter 1=0は終了処理中のworker threadに未処理I/Oが残っている状態です。",
+        "cause": "worker threadが終了処理に入った時点でI/Oが未完了のまま残っている状態です。",
+        "solution": "Parameter 1のfailure typeとParameter 2のworker threadをWinDbgで確認し、I/Oを発行したドライバーとworker thread終了処理の同期を調べます。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "Parameter 1=0か確認する",
+          "WinDbgでParameter 2のworker threadと状態を調べる",
+          "未処理I/Oを発行したドライバーと完了処理をスタックから特定する",
+          "I/O完了前にworker threadを終了しないよう該当ドライバーを修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d2--worker-thread-invalid-state",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1D2: WORKER_THREAD_INVALID_STATE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001D3",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でWindows Filtering Platform calloutがinvalid operationを実行したことを確認。Parameter 1=subtype、0x1はcalloutが複数NET_BUFFERを含むNBLをinboundへinject、Parameter 3=NBL pointer、2・4 reserved。!analyze推奨。",
+      "updates": {
+        "title": "WFP_INVALID_OPERATION（Bug Check 0x1D3）",
+        "description": "Windows Filtering Platform（WFP）calloutが無効な操作を実行したことを示します。Parameter 1はsubtype、公式資料の0x1はcalloutが複数のNET_BUFFERを含むNBLをinboundへinjectした状態です。Parameter 3はNBL pointer、2・4は予約済みです。",
+        "cause": "WFP calloutがサポートされない形式のNET_BUFFER_LIST（NBL）をinboundへinjectした状態です。",
+        "solution": "WinDbgの !analyze で追加情報を確認し、Parameter 1のsubtypeとParameter 3のNBLを調べます。WFP callout driverのNBL構築・注入処理を確認します。",
+        "steps": [
+          "Parameter 1・3を記録する",
+          "Parameter 1のsubtypeが0x1か確認する",
+          "WinDbgでParameter 3のNBL構造を調べる",
+          "WFP calloutを実装するネットワーク/セキュリティドライバーを特定する",
+          "inbound injection時のNBL/NET_BUFFER構成を修正し、ドライバー更新を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d3--wfp-invalid-operation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1D3: WFP_INVALID_OPERATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001D5",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でdriverが指定時間内にPnP operationを完了しなかった状態を確認。Parameter 1=devnode service prefix、2=Win10 RS4+のnt!TRIAGE_PNP_WATCHDOG pointer、3=watchdog responsible thread、4=elapsed ms。!analyze推奨。",
+      "updates": {
+        "title": "DRIVER_PNP_WATCHDOG（Bug Check 0x1D5）",
+        "description": "ドライバーが特定時間内にPnP操作を完了できなかったことを示します。Parameter 1はdevnodeに関連するservice名の先頭文字、2はWindows 10 RS4以降でnt!TRIAGE_PNP_WATCHDOGへのポインター、3はPnP watchdog担当thread、4はwatchdog開始可能後の経過ミリ秒です。",
+        "cause": "PnP操作を担当するドライバーが、割り当てられた時間内に処理を完了しなかった状態です。",
+        "solution": "WinDbgの !analyze でParameter 1～4を確認し、サービス名、PnP watchdog triage構造体、担当thread、経過時間から停止したPnP処理を特定します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1からdevnodeに関連するservice名を確認する",
+          "Windows 10 RS4以降ではParameter 2のTRIAGE_PNP_WATCHDOG構造体を確認する",
+          "Parameter 3のthreadとParameter 4の経過時間を調べる",
+          "PnP操作が停止したデバイスとドライバーの更新/切り戻しを確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d5--driver-pnp-watchdog",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1D5: DRIVER_PNP_WATCHDOG"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
