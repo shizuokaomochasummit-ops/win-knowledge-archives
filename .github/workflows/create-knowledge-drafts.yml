@@ -5499,6 +5499,36 @@ jobs:
               manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(record_id)
 
+          # 今回の再収集結果に現れなかった既存の未完了監査項目を保持する。
+          # キューを毎回ゼロから再構築すると、収集元から一時的に消えた候補や
+          # 保留中の手動監査項目が失われるため、明示的な終端判定以外は残す。
+          terminal_manual_audit_statuses = {
+              "手動監査済み・合格",
+              "手動監査済み・不採用",
+              "不採用",
+              "重複"
+          }
+          preserved_pending_queue_count = 0
+          for previous_item in previous_queue.values():
+              if not isinstance(previous_item, dict):
+                  continue
+              previous_id = str(previous_item.get("id", "")).strip()
+              if not previous_id or previous_id in queued_ids:
+                  continue
+              previous_status = str(previous_item.get("manualAuditStatus", "")).strip()
+              if previous_status in terminal_manual_audit_statuses:
+                  continue
+              previous_key = source_content_key(previous_item)
+              if previous_key and previous_key in queued_source_keys:
+                  continue
+              retained_item = dict(previous_item)
+              manual_audit_queue.append(retained_item)
+              queued_ids.add(previous_id)
+              if previous_key:
+                  queued_source_keys.add(previous_key)
+              preserved_pending_queue_count += 1
+          print("再収集結果に現れなかった未完了監査項目の保持件数:", preserved_pending_queue_count)
+
           # 現在の監査キューにある原因根拠・再確認状態を、同じIDの正式データにも同期する。
           # cause本文そのものは自動上書きせず、ChatGPTの手動監査で確認する。
           queue_by_id = {
