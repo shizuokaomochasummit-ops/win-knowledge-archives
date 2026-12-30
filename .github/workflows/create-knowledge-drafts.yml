@@ -5480,6 +5480,7 @@ jobs:
               "causeLastCheckedAt",
               "collectionMethod", "manualAuditStatus", "verificationStatus",
               "reconciliationAction", "targetRecordId", "changedFields",
+              "draftChangeStatus", "draftChangedFields", "draftRevisionHistory",
               "reliability", "reviewStatus"
           )
           queued_ids = set()
@@ -5513,8 +5514,8 @@ jobs:
               )
               queue_item.setdefault("manualAuditStatus", "手動監査未完")
               queue_item = preserve_manual_audit(queue_item)
-              if update_match:
-                  # 既存レコードの過去の合格判定を、新しい差分内容へ引き継がない。
+              if update_match or draft.get("draftChangeStatus") == "既存下書き更新候補・手動監査待ち":
+                  # 正式データ更新候補・既存下書き更新候補には過去の監査判定を引き継がない。
                   queue_item["manualAuditStatus"] = "手動監査未完"
                   for field in ("manualAuditAt", "manualAuditNote", "manualAuditDecision"):
                       queue_item.pop(field, None)
