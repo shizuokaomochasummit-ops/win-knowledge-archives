@@ -84,6 +84,9 @@ jobs:
 
           new_ids = set()
           new_titles = set()
+          update_targets = set()
+          validated_updates = []
+          validated_additions = []
 
           for i, item in enumerate(additions, 1):
 
@@ -167,26 +170,80 @@ jobs:
               if not isinstance(item["manufacturer"], str):
                   fail(f"{i}件目のmanufacturerが不正です")
 
-              if item["id"] in existing_ids:
+              action = item.get("reconciliationAction", "new")
+              if action not in ("new", "update"):
+                  fail(f"{i}件目のreconciliationActionが不正です: {action}")
+
+              target_id = str(item.get("targetRecordId", "")).strip() if action == "update" else ""
+              if action == "update":
+                  if not target_id or target_id not in existing_ids:
+                      fail(f"{i}件目の更新対象IDが正式データにありません: {target_id}")
+                  if target_id in update_targets:
+                      fail(f"同じ正式レコードへの更新が複数あります: {target_id}")
+                  target = next((x for x in existing if x.get("id") == target_id), None)
+                  if not target or target.get("type") != item["type"]:
+                      fail(f"更新対象とデータ種別が一致しません: {target_id}")
+                  if str(target.get("code", "")).strip().casefold() != str(item.get("code", "")).strip().casefold():
+                      fail(f"更新対象とコードが一致しません: {target_id}")
+                  if item["id"] != target_id:
+                      fail(f"更新レコードのIDは既存IDを維持してください: {target_id}")
+                  update_targets.add(target_id)
+              elif item["id"] in existing_ids:
                   fail(f"既存IDと重複しています: {item['id']}")
 
-              if item["id"] in new_ids:
+              if action == "new" and item["id"] in new_ids:
                   fail(f"登録対象内でIDが重複しています: {item['id']}")
 
               normalized_title = item["title"].strip().casefold()
+              target_old_title = ""
+              if action == "update":
+                  target = next(x for x in existing if x.get("id") == target_id)
+                  target_old_title = str(target.get("title", "")).strip().casefold()
 
-              if normalized_title in existing_titles:
+              if normalized_title in existing_titles and not (
+                  action == "update" and normalized_title == target_old_title
+              ):
                   fail(f"既存タイトルと重複しています: {item['title']}")
 
               if normalized_title in new_titles:
-                  fail(f"登録対象内でタイトルが重複しています: {item['title']}")
+                  fail(f"登録対象内でタイトルと重複しています: {item['title']}")
 
               new_ids.add(item["id"])
               new_titles.add(normalized_title)
+              if action == "update":
+                  validated_updates.append(item)
+              else:
+                  validated_additions.append(item)
 
-          # 全件の検証が完了してから追加する
+          # 全件の検証が完了してから反映する。更新前レコードは履歴に残す。
+          update_by_id = {str(x["targetRecordId"]): x for x in validated_updates}
+          merged_knowledge = []
+          for current in existing:
+              update = update_by_id.get(str(current.get("id", "")))
+              if not update:
+                  merged_knowledge.append(current)
+                  continue
+              revised = dict(update)
+              revised.pop("reconciliationAction", None)
+              revised.pop("targetRecordId", None)
+              history = current.get("revisionHistory", [])
+              if not isinstance(history, list):
+                  history = []
+              history = list(history)
+              history.append({
+                  "recordedAt": date.today().isoformat(),
+                  "replacedByManualAudit": True,
+                  "previousRecord": dict(current)
+              })
+              revised["revisionHistory"] = history
+              revised["id"] = current["id"]
+              revised["createdAt"] = current.get("createdAt", current.get("updatedAt", ""))
+              revised["updatedAt"] = date.today().isoformat()
+              merged_knowledge.append(revised)
+
+          # 新規情報のみ末尾へ追加し、更新情報は既存IDの位置で置換する。
           new_main = dict(main)
-          new_main["knowledge"] = existing + additions
+          new_main["knowledge"] = merged_knowledge + validated_additions
           new_main["updatedAt"] = date.today().isoformat()
 
           temp = MAIN + ".tmp"
@@ -216,13 +273,17 @@ jobs:
           os.replace(approved_temp, APPROVED)
 
           print("正式登録データの作成成功")
-          print("追加件数:", len(additions))
+          print("新規追加件数:", len(validated_additions))
+          print("既存更新件数:", len(validated_updates))
           print("登録前の総件数:", len(existing))
           print("登録後の総件数:", len(new_main["knowledge"]))
-          print("追加した種類:")
-
-          for kind in sorted(set(x["type"] for x in additions)):
-              count = sum(1 for x in additions if x["type"] == kind)
+          print("新規追加した種類:")
+          for kind in sorted(set(x["type"] for x in validated_additions)):
+              count = sum(1 for x in validated_additions if x["type"] == kind)
+              print("-", kind, count, "件")
+          print("更新した種類:")
+          for kind in sorted(set(x["type"] for x in validated_updates)):
+              count = sum(1 for x in validated_updates if x["type"] == kind)
               print("-", kind, count, "件")
 
           PY
