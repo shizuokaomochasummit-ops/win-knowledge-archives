@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:59:24.645Z",
+  "updatedAt": "2026-12-30T02:52:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2633,6 +2633,225 @@
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
+    },
+    {
+      "id": "SC-0032",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x10個別記事を確認。SPIN_LOCK_NOT_OWNEDは0x00000010で発生頻度が低いとされる。記事はプログラマー向けだが、原因・パラメーター・解決手順の詳細は掲載していないため、原因未確認とし、コード名と番号のみ確定。",
+      "updates": {
+        "title": "SPIN_LOCK_NOT_OWNED（Bug Check 0x00000010）",
+        "description": "SPIN_LOCK_NOT_OWNEDはBug Check 0x00000010。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーター・修復手順は説明されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。コード名から具体的なロック状態やドライバー動作を推測せず、原因未確認として扱う。",
+        "solution": "メモリダンプを取得できる場合はWinDbgで!analyze -vを実行し、スタックとロック関連の呼び出し元を調査する。",
+        "steps": [
+          "停止コード0x10と発生時刻を記録する。",
+          "ダンプがあればWinDbgで!analyze -vを実行する。",
+          "スタックと関連ドライバーを確認し、同時刻のSystemログと照合する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x10--spin-lock-not-owned",
+        "sourceTitle": "バグ チェック 0x10: SPIN_LOCK_NOT_OWNED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0033",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x11個別記事を確認。ページ見出しとURLはTHREAD_NOT_MUTEX_OWNERだが、本文の説明行にはTHREAD_TERMINATE_NOT_MUTEXという表記ゆれ/誤記がある。公式Bug Check Code Referenceの名称とページ見出しはTHREAD_NOT_MUTEX_OWNERで一致する。個別記事は発生頻度が低いとし、原因・パラメーター・解決手順を説明していないため、その範囲を明記して監査合格。",
+      "updates": {
+        "title": "THREAD_NOT_MUTEX_OWNER（Bug Check 0x00000011）",
+        "description": "THREAD_NOT_MUTEX_OWNERはBug Check 0x00000011。Microsoft公式個別記事の見出しとコード参照表はこの名称で一致するが、本文の説明行にはTHREAD_TERMINATE_NOT_MUTEXという表記があり不整合がある。記事は発生頻度が低いとするのみで、詳細な原因・パラメーター・修復手順は示していない。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。本文に名称の表記不整合があるため、名称から具体的なmutex所有状態を推測して原因を確定しない。",
+        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックとmutex関連処理を調べる。追加の原因説明は公式資料の修正またはダンプ根拠が得られるまで未確認とする。",
+        "steps": [
+          "停止コード0x11と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行してスタックを確認する。",
+          "同時刻のSystemログと関連ドライバー情報を確認する。",
+          "Microsoft公式ページの名称表記不整合を踏まえ、コード名だけで原因を断定しない。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x11--thread-not-mutex-owner",
+        "sourceTitle": "バグ チェック 0x11: THREAD_NOT_MUTEX_OWNER",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0034",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x12個別記事を確認。TRAP_CAUSE_UNKNOWNは不明な例外。Parameter 1=1は予期しない割り込み（Parameter 2は割り込みベクトル）、2は不明な浮動小数点例外、3はプロセッサ定義の有効/アサート状態ビット。Parameter 3/4は予約。!analyze、k/kb等のスタック解析、!idt、イベントログ、ドライバー更新/無効化、ハードウェア互換性確認の手順を確認し監査合格。",
+      "updates": {
+        "title": "TRAP_CAUSE_UNKNOWN（Bug Check 0x00000012）",
+        "description": "不明な例外が発生したことを示すBug Check。Parameter 1=1は予期しない割り込み（Parameter 2は割り込みベクトル）、2は不明な浮動小数点例外、3はプロセッサ定義の有効/アサート状態ビット。Parameter 3/4は予約。",
+        "cause": "不明な例外。Parameter 1の値により、予期しない割り込み、不明な浮動小数点例外、プロセッサ状態ビットに関連する例外を区別する。",
+        "solution": "WinDbgで!analyzeを実行し、k/kb/kc/kd/kp/kP/kv等でスタックを調査する。予期しない割り込みの場合は!idtで割り込みサービスルーチンを確認する。Systemログ、停止メッセージに示されたドライバー、追加ハードウェアのWindows互換性を調べる。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 1の種類を公式表と照合する。",
+          "WinDbgで!analyze -vを実行し、k/kb等でスタックトレースを確認する。",
+          "予期しない割り込みの場合は!idtで該当ISRを確認する。",
+          "イベントビューアーのSystemログで関連エラーを確認する。",
+          "ドライバー名が示された場合は無効化/メーカー更新版へ変更し、新規ハードウェアの互換性を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x12--trap-cause-unknown",
+        "sourceTitle": "バグ チェック 0x12: TRAP_CAUSE_UNKNOWN",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0035",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x13個別記事を確認。EMPTY_THREAD_REAPER_LISTは0x00000013だが、Microsoftは「現在、Windowsでは使用されていない」と明記。現行Windowsで発生する一般的なStop Codeとして扱わず、旧コード/未使用コードであることを明確にして監査合格。",
+      "updates": {
+        "title": "EMPTY_THREAD_REAPER_LIST（Bug Check 0x00000013・現在は未使用）",
+        "description": "EMPTY_THREAD_REAPER_LISTはBug Check 0x00000013。Microsoft公式個別記事は、このBug Checkは現在Windowsでは使用されていないと明記している。現行Windowsで一般的に発生するStop Codeとして扱わず、旧コード/未使用コードの参照情報として保持する。",
+        "cause": "現行WindowsではこのBug Checkは使用されていないため、現行環境の根本原因や発生条件は適用対象外。",
+        "solution": "現行Windowsで同名コードが表示されたと主張される場合は、実際のBug Check番号とダンプを再確認する。旧環境の記録では当時のOSバージョンとダンプを確認する。",
+        "steps": [
+          "停止コードが正確に0x13であることを確認する。",
+          "Windowsのバージョンを確認する。",
+          "現行Windowsでは未使用のコードであることを踏まえ、ダンプとイベントログの実際のコードを再確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x13--empty-thread-reaper-list",
+        "sourceTitle": "バグ チェック 0x13: EMPTY_THREAD_REAPER_LIST",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0036",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x14個別記事を確認。CREATE_DELETE_LOCK_NOT_LOCKEDは0x00000014で発生頻度が低いとされる。記事はプログラマー向けだが詳細な原因・パラメーター・修復手順は示していないため、原因を推測せずコード名と番号を確認済みとして保持。",
+      "updates": {
+        "title": "CREATE_DELETE_LOCK_NOT_LOCKED（Bug Check 0x00000014）",
+        "description": "CREATE_DELETE_LOCK_NOT_LOCKEDはBug Check 0x00000014。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーター・修復手順は記載されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。原因はダンプと追加の公式資料が得られるまで未確認とする。",
+        "solution": "メモリダンプがある場合はWinDbgで!analyze -vを実行し、スタックと関連ドライバーを確認する。",
+        "steps": [
+          "停止コード0x14と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x14--create-delete-lock-not-locked",
+        "sourceTitle": "バグ チェック 0x14: CREATE_DELETE_LOCK_NOT_LOCKED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0037",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x15個別記事を確認。LAST_CHANCE_CALLED_FROM_KMODEは0x00000015で発生頻度が低いとされる。記事はプログラマー向けだが詳細な原因・パラメーター・修復手順は示していないため、原因を推測せずコード名と番号を確認済みとして保持。",
+      "updates": {
+        "title": "LAST_CHANCE_CALLED_FROM_KMODE（Bug Check 0x00000015）",
+        "description": "LAST_CHANCE_CALLED_FROM_KMODEはBug Check 0x00000015。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーター・修復手順は記載されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。原因はダンプと追加の公式資料が得られるまで未確認とする。",
+        "solution": "メモリダンプがある場合はWinDbgで!analyze -vを実行し、スタックと関連ドライバーを確認する。",
+        "steps": [
+          "停止コード0x15と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x15--last-chance-called-from-kmode",
+        "sourceTitle": "バグ チェック 0x15: LAST_CHANCE_CALLED_FROM_KMODE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0038",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x16個別記事を確認。CID_HANDLE_CREATIONは0x00000016で発生頻度が低いとされる。記事はプログラマー向けだが詳細な原因・パラメーター・修復手順は示していないため、原因を推測せずコード名と番号を確認済みとして保持。",
+      "updates": {
+        "title": "CID_HANDLE_CREATION（Bug Check 0x00000016）",
+        "description": "CID_HANDLE_CREATIONはBug Check 0x00000016。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーター・修復手順は記載されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。原因はダンプと追加の公式資料が得られるまで未確認とする。",
+        "solution": "メモリダンプがある場合はWinDbgで!analyze -vを実行し、スタックと関連ドライバーを確認する。",
+        "steps": [
+          "停止コード0x16と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x16--cid-handle-creation",
+        "sourceTitle": "バグ チェック 0x16: CID_HANDLE_CREATION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0039",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x17個別記事を確認。CID_HANDLE_DELETIONは0x00000017で発生頻度が低いとされる。記事はプログラマー向けだが詳細な原因・パラメーター・修復手順は示していないため、原因を推測せずコード名と番号を確認済みとして保持。",
+      "updates": {
+        "title": "CID_HANDLE_DELETION（Bug Check 0x00000017）",
+        "description": "CID_HANDLE_DELETIONはBug Check 0x00000017。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーター・修復手順は記載されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。原因はダンプと追加の公式資料が得られるまで未確認とする。",
+        "solution": "メモリダンプがある場合はWinDbgで!analyze -vを実行し、スタックと関連ドライバーを確認する。",
+        "steps": [
+          "停止コード0x17と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x17--cid-handle-deletion",
+        "sourceTitle": "バグ チェック 0x17: CID_HANDLE_DELETION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000010",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0032が存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000011",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0033が存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000012",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0034が存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000013",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0035が存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000014",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0036が存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000015",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0037が存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000016",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0038が存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000017",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0039が存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして登録しない。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
