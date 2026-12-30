@@ -5546,7 +5546,7 @@ jobs:
               "causeLastCheckedAt",
               "mergedCandidateIds", "mergedSources",
               "collectionMethod", "manualAuditStatus", "verificationStatus",
-              "reconciliationAction", "targetRecordId", "changedFields",
+              "reconciliationAction", "reconciliationKind", "targetRecordId", "changedFields",
               "createdAt", "updatedAt",
               "duplicateOfDraftId", "mergedIntoId", "mergedCandidateIds", "mergedSources",
               "draftChangeStatus", "draftChangedFields", "draftRevisionHistory",
@@ -5687,6 +5687,7 @@ jobs:
                   continue
               formal_duplicate_group_count += 1
               representative["reconciliationAction"] = "update"
+              representative["reconciliationKind"] = "update_target"
               representative["targetRecordId"] = representative_id
               for duplicate in group[1:]:
                   duplicate_id = str(duplicate.get("id", "")).strip()
@@ -5706,6 +5707,9 @@ jobs:
                       field for field in diff_fields
                       if comparable(duplicate.get(field)) != comparable(representative.get(field))
                   ]
+                  duplicate["reconciliationKind"] = (
+                      "update_candidate" if duplicate["changedFields"] else "duplicate"
+                  )
                   duplicate["manualAuditStatus"] = "手動監査未完"
                   duplicate.pop("manualAuditAt", None)
                   duplicate.pop("manualAuditDecision", None)
