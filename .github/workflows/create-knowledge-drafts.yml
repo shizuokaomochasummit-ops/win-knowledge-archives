@@ -1967,6 +1967,36 @@ jobs:
                       "eventLog": "System",
                       "eventProvider": "Disk",
                       "eventLevels": ["warning"]
+                  },
+                  (
+                      "learn.microsoft.com",
+                      "/ja-jp/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+                      11
+                  ): {
+                      "eventLog": "System",
+                      "eventProviderTemplate": "%HBA_DRIVER_NAME%",
+                      "eventProviders": [],
+                      "eventLevels": []
+                  },
+                  (
+                      "learn.microsoft.com",
+                      "/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+                      11
+                  ): {
+                      "eventLog": "System",
+                      "eventProviderTemplate": "%HBA_DRIVER_NAME%",
+                      "eventProviders": [],
+                      "eventLevels": []
+                  },
+                  (
+                      "jpwinsup.github.io",
+                      "/blog/2022/09/15/storage/management/miniport%20driver129",
+                      129
+                  ): {
+                      "eventLog": "System",
+                      "eventProviderTemplate": "Miniport Driver Name (actual miniport driver name)",
+                      "eventProviders": [],
+                      "eventLevels": ["warning"]
                   }
               }
               return exact.get(key)
@@ -1984,6 +2014,14 @@ jobs:
               "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157",
               157, "microsoft_official"
           ) == {"eventLog": "System", "eventProvider": "Disk", "eventLevels": ["warning"]}
+          assert exact_microsoft_storage_event_metadata(
+              "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+              11, "microsoft_official"
+          ) == {"eventLog": "System", "eventProviderTemplate": "%HBA_DRIVER_NAME%", "eventProviders": [], "eventLevels": []}
+          assert exact_microsoft_storage_event_metadata(
+              "https://jpwinsup.github.io/blog/2022/09/15/Storage/Management/Miniport%20Driver129/",
+              129, "microsoft_official"
+          ) == {"eventLog": "System", "eventProviderTemplate": "Miniport Driver Name (actual miniport driver name)", "eventProviders": [], "eventLevels": ["warning"]}
           assert exact_microsoft_storage_event_metadata(
               "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
               153, "microsoft_official"
@@ -2165,7 +2203,9 @@ jobs:
                           source_url, int(event_id), source_type
                       )
                       if exact_metadata:
-                          provider_values = [exact_metadata["eventProvider"]]
+                          provider_values = exact_metadata.get("eventProviders", provider_values)
+                          if "eventProvider" in exact_metadata:
+                              provider_values = [exact_metadata["eventProvider"]]
                           level_values = exact_metadata["eventLevels"]
                       platform_probe = {
                           "windows": (
@@ -2208,7 +2248,11 @@ jobs:
                           **({
                               "eventProvider": exact_metadata["eventProvider"],
                               "eventLog": exact_metadata["eventLog"]
-                          } if exact_metadata else {}),
+                          } if exact_metadata and "eventProvider" in exact_metadata else {}),
+                          **({
+                              "eventProviderTemplate": exact_metadata["eventProviderTemplate"],
+                              "eventLog": exact_metadata["eventLog"]
+                          } if exact_metadata and "eventProviderTemplate" in exact_metadata else {}),
                           "description": event_description[:3000],
                           "cause": "",
                           "solution": "",
