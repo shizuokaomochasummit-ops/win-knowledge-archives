@@ -5304,9 +5304,8 @@ jobs:
                   raise SystemExit("既存の手動監査キューを読み取れません。上書きを中止します。")
 
           # IDが変わっても同一の公式資料・同一障害内容なら再投入しない。
-          # cause/solution/stepsは抽出品質の揺れで変化するため、出典本文の主要識別には
-          # URL・種別・コード・タイトル・descriptionを使用する。descriptionが変われば
-          # 新しい資料内容として更新候補にできる。
+          # URL・種別・コード・タイトル・description・cause・solution・steps・適用範囲を照合する。
+          # 内容差分がある場合は同一レコードの更新候補として手動監査へ回す。
           def source_content_key(item):
               def normalized_text(value):
                   value = clean(value).casefold()
@@ -5543,7 +5542,10 @@ jobs:
               "count": len(manual_audit_queue),
               "status": "手動監査未完",
               "notice": (
-                  "自動収集された下書きの監査待ち一覧です。"
+                  "自動収集された下書き・更新候補の監査待ち一覧です。"
+                  "reconciliationAction=newは新規候補、updateは既存正式データの更新候補です。"
+                  "updateではtargetRecordIdが更新対象ID、changedFieldsが差分項目です。"
+                  "更新候補は過去の合格判定を引き継がず、必ず新しい手動監査が必要です。"
                   "autoAuditStatusは一次自動監査の結果であり、"
                   "ChatGPTによる手動監査の完了を意味しません。"
               ),
