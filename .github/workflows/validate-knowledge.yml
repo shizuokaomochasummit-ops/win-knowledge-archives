@@ -302,7 +302,13 @@ jobs:
                       [sys.executable, "-c", script], cwd=tmp,
                       text=True, capture_output=True
                   )
-                  if include_merge_updates:
+                  if identity_mismatch:
+                      if completed.returncode == 0:
+                          raise SystemExit("論理識別情報が異なる重複候補を誤って統合しました")
+                      queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
+                      assert queue["knowledge"][0]["description"] == "old description"
+                      assert not (root / "reconciled-duplicates.json").exists()
+                  elif include_merge_updates:
                       if completed.returncode != 0:
                           raise SystemExit("重複統合fixtureが失敗: " + completed.stderr + completed.stdout)
                       queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
