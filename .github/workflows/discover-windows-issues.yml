@@ -2930,8 +2930,8 @@ jobs:
                   seen_urls.add(url)
               candidates.append(item)
 
-          # 定時新規収集の対象はStop CodeとWindows Event IDだけ。
-          # 旧キューの他カテゴリやNAS候補は削除せず、理由付き除外履歴へ退避する。
+          # 定時新規収集はStop Code、Windowsエラーコード、Microsoft関連Event IDに限定。
+          # メーカー／他社製品のEvent IDは新規自動収集から除外する。正式登録済みデータは別WFで再調査する。
           import re
           out_of_scope = list(current.get("excludedOutOfScopeCandidates", []))
           out_of_scope_seen = {
@@ -2939,42 +2939,72 @@ jobs:
               for x in out_of_scope if isinstance(x, dict)
           }
           in_scope = []
+          microsoft_domains = {
+              "learn.microsoft.com", "support.microsoft.com",
+              "answers.microsoft.com", "techcommunity.microsoft.com",
+              "blogs.windows.com", "windows.com"
+          }
           for item in candidates:
               evidence = " ".join(
                   [str(item.get("title", "")), str(item.get("url", "")),
                    str(item.get("searchQuery", "")), str(item.get("searchSnippet", "")),
                    " ".join(str(x) for x in (item.get("matchedSignals") or []))]
               )
-              event_match = (
-                  re.search(
-                      r"\bEvent\s*ID\s*[:#]?\s*\d{1,6}\b|"
-                      r"\bEvent\s*ID\b.*\b(?:list|reference|explanations)\b|"
-                      r"イベント\s*ID\s*[:：#]?\s*\d{1,6}|"
-                      r"イベント\s*ID.*(?:一覧|解説|説明)",
-                      evidence, re.I
+              source_domain = str(item.get("sourceDomain", "")).lower().split(":")[0]
+              source_type = str(item.get("sourceType", "")).lower()
+              microsoft_source = (
+                  source_type == "microsoft_official"
+                  or source_domain in microsoft_domains
+                  or any(source_domain.endswith("." + domain) for domain in microsoft_domains)
+              )
+              event_match = bool(
+                  microsoft_source and (
+                      re.search(
+                          r"\bEvent\s*ID\s*[:#]?\s*\d{1,6}\b|"
+                          r"\bEvent\s*ID\b.*\b(?:list|reference|explanations)\b|"
+                          r"イベント\s*ID\s*[:：#]?\s*\d{1,6}|"
+                          r"イベント\s*ID.*(?:一覧|解説|説明)",
+                          evidence, re.I
+                      )
+                      or re.search(r"\bEvent\s*ID\b|イベント\s*ID", str(item.get("title", "")), re.I)
                   )
-                  or re.search(r"\bEvent\s*ID\b|イベント\s*ID", str(item.get("title", "")), re.I)
               )
               stop_match = re.search(
                   r"\b(?:stop\s*code|stop\s*error|bug\s*check|bugcheck|bsod|blue\s*screen)\b|"
                   r"停止コード|バグチェック|ブルースクリーン",
                   evidence, re.I
               )
+              windows_error_match = bool(
+                  microsoft_source and re.search(
+                      r"Windows\s+(?:Update\s+)?error\s+codes?|"
+                      r"Windows\s+system\s+error\s+codes?|"
+                      r"Win32\s+system\s+error\s+codes?|"
+                      r"NTSTATUS|HRESULT|システム\s*エラー\s*コード|"
+                      r"Windows\s*(?:Update)?\s*エラー\s*コード",
+                      evidence, re.I
+                  )
+              )
               if event_match:
                   item["candidateCategory"] = "eventid"
-                  item["collectionScope"] = "Windows Event ID"
+                  item["collectionScope"] = "Microsoft Event ID"
                   in_scope.append(item)
               elif stop_match:
                   item["candidateCategory"] = "stopcode"
                   item["collectionScope"] = "Windows Stop Code"
                   in_scope.append(item)
+              elif windows_error_match:
+                  item["candidateCategory"] = "error_code"
+                  item["collectionScope"] = "Windows Error Code"
+                  in_scope.append(item)
               else:
                   excluded_url = norm(item.get("url") or item.get("sourceUrl"))
                   if excluded_url and excluded_url not in out_of_scope_seen:
                       reason = (
-                          "nas_new_collection_not_requested"
-                          if item.get("deviceCategory") == "nas"
-                          else "not_stopcode_or_eventid"
+                          "third_party_event_id_manual_collection"
+                          if re.search(r"\bEvent\s*ID\b|イベント\s*ID", evidence, re.I)
+                          else ("nas_new_collection_not_requested"
+                                if item.get("deviceCategory") == "nas"
+                                else "outside_automatic_collection_scope")
                       )
                       out_of_scope.append({
                           **item,
@@ -2994,7 +3024,7 @@ jobs:
           merged["excludedIrrelevantCandidateCount"] = len(irrelevant_archive)
           merged["excludedOutOfScopeCandidates"] = out_of_scope
           merged["excludedOutOfScopeCount"] = len(out_of_scope)
-          merged["collectionScope"] = ["stopcode", "eventid"]
+          merged["collectionScope"] = ["stopcode", "error_code", "microsoft_eventid"]
           merged["concurrentMergeAt"] = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
           target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           json.loads(target.read_text(encoding="utf-8"))
