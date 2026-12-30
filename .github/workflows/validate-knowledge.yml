@@ -292,6 +292,27 @@ jobs:
               "eventProviders": ["User32"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
           }
+          event_12_official = {
+              "type": "eventid", "code": "Event ID 12 / Kernel-General",
+              "eventProviders": ["Kernel-General"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_13_official = {**event_12_official, "code": "Event ID 13 / Kernel-General"}
+          event_19_official = {
+              "type": "eventid", "code": "Event ID 19 / WindowsUpdateClient",
+              "eventProviders": ["WindowsUpdateClient"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_7045_official = {
+              "type": "eventid", "code": "Event ID 7045 / Service Control Manager",
+              "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_1074_wmi = {
+              "type": "eventid", "code": "Event ID 1074 / User32",
+              "eventProviders": ["User32"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/system-management-components/identify-cause-of-wmi-shutdown"
+          }
           event_7009_official = {
               "type": "eventid", "code": "Event ID 7009 / Service Control Manager",
               "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
@@ -347,6 +368,13 @@ jobs:
           assert namespace["event_levels"](event_107_official) == "information"
           assert namespace["event_log"](event_51_official) == "system"
           assert namespace["event_levels"](event_51_official) == "warning"
+          # Microsoft公式の再起動ガイドはID 12/13/19/7045のSystemログとProviderを示すがLevelは示さない。
+          for item in (event_12_official, event_13_official, event_19_official, event_7045_official):
+              assert namespace["event_log"](item) == "system"
+              assert namespace["event_levels"](item) == ""
+          # WMIシャットダウン専用記事はEvent ID 1074のSystem/User32/Informationを明示。
+          assert namespace["event_log"](event_1074_wmi) == "system"
+          assert namespace["event_levels"](event_1074_wmi) == "information"
           # Event ID 11のProviderは%HBA_DRIVER_NAME%で環境依存。Diskへ誤正規化せずSystemログのみ補完。
           assert namespace["event_provider"](event_11_dynamic_hba) == ""
           assert namespace["event_log"](event_11_dynamic_hba) == "system"
