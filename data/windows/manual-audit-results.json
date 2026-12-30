@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T03:13:00Z",
+  "updatedAt": "2026-12-30T02:03:44.951Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -3691,6 +3691,154 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "同じ停止コードの正式レコードSC-0065が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000003B",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3B個別記事を確認。SYSTEM_SERVICE_EXCEPTIONは非特権コードから特権コードへ遷移するルーチン実行中の例外。P1=例外コード、P2=障害命令アドレス、P3=例外context recordアドレス、P4=0。NULL pointer/不正アドレス、解放済みメモリ参照、データ構造破損等が候補。WinDbgの.cxr(P3)、kb、!analyze、!error(P1)、KiBugCheckDriverを使う。正式SC-0004へ統合するため重複候補は保留。"
+    },
+    {
+      "id": "SC-0004",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3B個別記事を確認。SYSTEM_SERVICE_EXCEPTIONは非特権コードから特権コードへ遷移するルーチン実行中の例外。P1=例外コード、P2=障害命令アドレス、P3=例外context recordアドレス、P4=0。NULL pointer/不正アドレスアクセス、解放済みメモリ参照、データ構造破損などが原因候補。WinDbgの.cxr(P3)後kb、!analyze、!error(P1)、dx KiBugCheckDriver等で調査。",
+      "updates": {
+        "title": "SYSTEM_SERVICE_EXCEPTION（Bug Check 0x0000003B）",
+        "description": "非特権コードから特権コードへ遷移するルーチンの実行中に例外が発生したことを示すBug Check。Parameter 1は例外コード、2は障害命令のアドレス、3は例外のcontext recordアドレス、4は0（未使用）。",
+        "cause": "実行中のコードで例外が発生し、その下位スレッドがシステムスレッドである状態。NULLポインター参照または不正アドレスへのアクセスがあり、メモリの早期解放やデータ構造破損が原因となる場合がある。代表的な例外コードは0x80000003=STATUS_BREAKPOINT、0xC0000005=STATUS_ACCESS_VIOLATION。",
+        "solution": "WinDbgで!analyze -vを実行し、Parameter 3を指定して.cxrを実行後、kbでスタックを確認する。Parameter 1は!errorで内容を調べる。KiBugCheckDriverやSTACK_TEXT、複数ダンプの共通点を確認し、原因ドライバーを特定する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1の例外コードを!errorで調べる。",
+          "Parameter 3を指定して.cxrを実行し、kbで障害時のスタックを確認する。",
+          "WinDbgで!analyze -vを実行する。",
+          "dx KiBugCheckDriverでドライバー名が記録されているか確認する。",
+          "複数ダンプがある場合は共通するスタックやモジュールを比較する。",
+          "最近追加・更新したドライバー/サービス、デバイスマネージャー、Systemログを確認し、対象を更新またはロールバックする。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
+        "sourceTitle": "Bug Check 0x3B: SYSTEM_SERVICE_EXCEPTION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000003C",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3C個別記事を確認。INTERRUPT_UNWIND_ATTEMPTEDは非常にまれで、個別パラメーター・原因・対処の詳細は掲載されていない。正式SC-0066へ統合するため重複候補は保留。"
+    },
+    {
+      "id": "SC-0066",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3C個別記事を確認。INTERRUPT_UNWIND_ATTEMPTED（0x0000003C）は非常にまれなBug Check。個別記事はコード名・番号と発生頻度が低いことを説明するが、個別パラメーターや原因・対処は掲載していない。未確認の原因を推測せず、公式記載範囲で合格。",
+      "updates": {
+        "title": "INTERRUPT_UNWIND_ATTEMPTED（Bug Check 0x0000003C）",
+        "description": "INTERRUPT_UNWIND_ATTEMPTEDを示す非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と発生頻度が低いことを説明しているが、個別パラメーターや具体的原因は掲載していない。",
+        "cause": "Microsoft公式個別記事は個別の根本原因やパラメーターを説明していない。コード名だけで特定の割り込み処理やドライバーを原因と断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
+        "steps": [
+          "停止コード0x0000003Cと4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3c--interrupt-unwind-attempted",
+        "sourceTitle": "Bug Check 0x3C: INTERRUPT_UNWIND_ATTEMPTED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000003D",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3D個別記事を確認。INTERRUPT_EXCEPTION_NOT_HANDLEDはkernel interrupt objectのinterrupt management用exception handlerが例外を処理できなかった状態。P1=exception record（利用可能時）、P2=context record（利用可能時）、P3/P4=0。WinDbgの!analyzeで調査する。正式SC-0067へ統合するため重複候補は保留。"
+    },
+    {
+      "id": "SC-0067",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3D個別記事を確認。INTERRUPT_EXCEPTION_NOT_HANDLEDはkernel interrupt objectのinterrupt management用exception handlerが生成された例外を処理できなかった状態。P1=exception record（利用可能な場合）、P2=context record（利用可能な場合）、P3/P4=0。Microsoftは!analyzeで原因調査を案内。",
+      "updates": {
+        "title": "INTERRUPT_EXCEPTION_NOT_HANDLED（Bug Check 0x0000003D）",
+        "description": "kernel interrupt objectのinterrupt management用exception handlerが、生成された例外を処理できなかったことを示すBug Check。Parameter 1はexception record（利用可能な場合）、2はcontext record（利用可能な場合）、3と4は0。",
+        "cause": "kernel interrupt objectのinterrupt managementに関連するexception handlerが、生成された例外を処理できなかった状態。Microsoft公式個別記事は個別の根本原因分類を示していない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得する。Parameter 1のexception recordとParameter 2のcontext recordが利用可能な場合は、それらを使って障害時の例外・コンテキストを調査する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1にexception record、Parameter 2にcontext recordがあるか確認する。",
+          "WinDbgで!analyze -vを実行する。",
+          "exception record/context recordが利用可能な場合はWinDbgで内容を調べる。",
+          "解析結果に表示された割り込み処理、関連モジュール、スタックを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3d--interrupt-exception-not-handled",
+        "sourceTitle": "Bug Check 0x3D: INTERRUPT_EXCEPTION_NOT_HANDLED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000003E",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3E個別記事を確認。MULTIPROCESSOR_CONFIGURATION_NOT_SUPPORTEDは複数プロセッサーが相互に非対称な構成であることを示す。個別パラメーターはNone。Microsoft記事は対称構成には全プロセッサーが同じtype/levelである必要があると説明するが、例示はPentium/80486等の古い構成。現代のCPU/仮想環境への適用は資料から断定せず、正式SC-0068へ統合するため保留。"
+    },
+    {
+      "id": "SC-0068",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3E個別記事を確認。MULTIPROCESSOR_CONFIGURATION_NOT_SUPPORTEDは複数プロセッサーが相互に非対称な状態を示す。個別パラメーターはNone。Microsoft資料は対称構成には全プロセッサーが同じtype/levelである必要があり、異なるタイプ（例：Pentiumと80486）を含む構成が該当すると説明する。例示は旧世代CPUであり、現代のCPU/仮想環境への適用を一般化しない。",
+      "updates": {
+        "title": "MULTIPROCESSOR_CONFIGURATION_NOT_SUPPORTED（Bug Check 0x0000003E）",
+        "description": "複数のプロセッサーが存在するシステムで、プロセッサー間の構成が非対称であることを示すBug Check。Microsoft公式個別記事では個別パラメーターは定義されていない。対称構成には全プロセッサーが同じtypeとlevelである必要があると説明され、旧世代CPUの異なるタイプの混在例が示されている。",
+        "cause": "Microsoft資料上の原因は、システム内のプロセッサーが同じtype/levelでなく、対称なマルチプロセッサー構成になっていないこと。公式例はPentiumと80486等の旧世代CPUであり、現代のCPUや仮想マシンにそのまま一般化しない。",
+        "solution": "ハードウェア構成、CPUの種類、ファームウェア設定、仮想マシンの仮想CPU構成を確認する。ただしMicrosoft個別記事は旧世代CPUの例を説明するのみで、現代環境向けの具体的修復手順は示していない。",
+        "steps": [
+          "停止コード0x0000003Eと発生環境（物理/仮想）を記録する。",
+          "個別パラメーターは定義されていないため、パラメーター値から原因を推測しない。",
+          "物理環境ではCPUの種類・構成とBIOS/UEFIの認識状態を確認する。",
+          "仮想環境では仮想CPUの割り当て構成とホスト側の変更履歴を確認する。",
+          "Microsoft公式資料の例は旧世代CPU構成であることを踏まえ、現代環境では追加のダンプ/プラットフォーム情報なしに原因を断定しない。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3e--multiprocessor-configuration-not-supported",
+        "sourceTitle": "Bug Check 0x3E: MULTIPROCESSOR_CONFIGURATION_NOT_SUPPORTED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000003F",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3F個別記事を確認。NO_MORE_SYSTEM_PTESは過剰なI/Oによりsystem PTEが断片化し、要求された大きな連続ブロックを確保できない状態。P1=0 system expansion PTE / 1 nonpaged pool expansion PTE、P2=要求メモリサイズ、P3=空きsystem PTE総数、P4=system PTE総数。ビデオドライバーやバックアップソフトが大量のkernel memoryを確保する例がある。!sysptes 3/TrackPtesで調査。正式SC-0069へ統合するため保留。"
+    },
+    {
+      "id": "SC-0069",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x3F個別記事を確認。NO_MORE_SYSTEM_PTESは過剰なI/O操作でsystem PTEが断片化し、要求されたサイズの連続ブロックを確保できない状態。P1=0ならsystem expansion PTE、1ならnonpaged pool expansion PTE、P2=要求メモリサイズ、P3=空きsystem PTE総数、P4=system PTE総数。ほとんどの場合、システム全体のPTEが完全に枯渇しているわけではなく、大きな連続ブロックが確保できない。ビデオドライバーやバックアップソフトが大きなkernel memoryを割り当てる例がある。",
+      "updates": {
+        "title": "NO_MORE_SYSTEM_PTES（Bug Check 0x0000003F）",
+        "description": "過剰なI/O操作によりsystem page table entries（PTE）が断片化し、要求された大きさの連続ブロックを確保できなくなったことを示すBug Check。P1=0はsystem expansion PTE、1はnonpaged pool expansion PTE。P2=要求メモリサイズ、P3=空きsystem PTE総数、P4=system PTE総数。",
+        "cause": "多くの場合、システム全体でPTEが完全に枯渇したわけではなく、ドライバーが大きなメモリブロックを要求した際に十分な連続領域が残っていない状態。ビデオドライバーやバックアップソフトウェアが大きなkernel memoryを確保する例がある。",
+        "solution": "WinDbgでスタックトレースを取得し、!sysptes 3でsystem PTEの使用状況を調べる。必要に応じてTrackPtesをDWORD 1に設定して再起動し、次回の発生時にPTE所有者のスタック情報を収集する。Microsoftはレジストリでsystem PTE総数を増やす回避策も記載しているが、適用前に環境への影響を評価する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1でsystem expansion PTEかnonpaged pool expansion PTEか確認する。",
+          "Parameter 2の要求サイズ、P3の空きPTE総数、P4の総数を記録する。",
+          "WinDbgでスタックトレースを取得し、!sysptes 3を実行する。",
+          "PTEを大量に割り当てるドライバーやバックアップ/ディスク集約型アプリを調査する。",
+          "詳細な所有者情報が必要な場合はMicrosoft手順に従ってTrackPtesを設定し、再起動後のダンプで調べる。",
+          "system PTE数を変更する回避策は、公式手順と環境影響を確認したうえで慎重に評価する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3f--no-more-system-ptes",
+        "sourceTitle": "Bug Check 0x3F: NO_MORE_SYSTEM_PTES",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
