@@ -35,8 +35,10 @@ jobs:
           main_path = Path("data/windows/knowledge.json")
           result_path = Path("data/windows/manual-audit-results.json")
           rejected_path = Path("data/windows/rejected-knowledge.json")
+          drafts_path = Path("data/windows/knowledge-drafts.json")
+          merged_archive_path = Path("data/windows/reconciled-duplicates.json")
 
-          for path in (queue_path, main_path, result_path, rejected_path):
+          for path in (queue_path, main_path, result_path, rejected_path, drafts_path):
               if not path.exists():
                   raise SystemExit(f"必要なファイルがありません: {path}")
 
@@ -44,6 +46,13 @@ jobs:
           main = json.loads(main_path.read_text(encoding="utf-8"))
           payload = json.loads(result_path.read_text(encoding="utf-8"))
           rejected_archive = json.loads(rejected_path.read_text(encoding="utf-8"))
+          drafts_data = json.loads(drafts_path.read_text(encoding="utf-8"))
+          if merged_archive_path.exists():
+              merged_archive = json.loads(merged_archive_path.read_text(encoding="utf-8"))
+          else:
+              merged_archive = {"updatedAt": "", "count": 0, "records": []}
+          if not isinstance(merged_archive.get("records"), list):
+              raise SystemExit("統合済み重複アーカイブのrecordsが配列ではありません。")
           rejected_items = rejected_archive.setdefault("knowledge", [])
           rejected_by_id = {str(x.get("id", "")): x for x in rejected_items if isinstance(x, dict)}
 
@@ -84,6 +93,7 @@ jobs:
 
           queue_items = {str(x.get("id", "")): x for x in queue.get("knowledge", []) if isinstance(x, dict)}
           main_items = {str(x.get("id", "")): x for x in main.get("knowledge", []) if isinstance(x, dict)}
+          draft_items = {str(x.get("id", "")): x for x in drafts_data.get("knowledge", []) if isinstance(x, dict)}
           rejected_archive = json.loads(rejected_path.read_text(encoding="utf-8"))
           rejected_items = rejected_archive.setdefault("knowledge", [])
           rejected_by_id = {str(x.get("id", "")): x for x in rejected_items if isinstance(x, dict)}
@@ -105,6 +115,7 @@ jobs:
               "reject": ("手動監査済み・不採用", "不採用"),
           }
 
+          merge_events = []
           for result in results:
               item_id = str(result["id"]).strip()
               decision = str(result.get("decision", "")).strip().lower()
@@ -153,6 +164,80 @@ jobs:
               invalid_update_fields = sorted(set(updates) - allowed_update_fields)
               if invalid_update_fields:
                   raise SystemExit(f"更新禁止フィールドが含まれています: {item_id}: {invalid_update_fields}")
+
+              # 重複候補は、出典本文を確認した合格判定と明示的なmergeUpdatesがある場合だけ統合する。
+              candidate = queue_items.get(item_id)
+              if (
+                  candidate
+                  and candidate.get("reconciliationAction") == "duplicate_candidate"
+                  and decision == "pass"
+              ):
+                  target_id = str(candidate.get("duplicateOfDraftId", "")).strip()
+                  target_queue = queue_items.get(target_id)
+                  target_draft = draft_items.get(target_id)
+                  if not target_id or target_id == item_id or not target_queue or not target_draft:
+                      raise SystemExit(f"重複候補の統合先が監査キューと下書きの両方にありません: {item_id} -> {target_id}")
+                  if target_queue.get("type") != candidate.get("type"):
+                      raise SystemExit(f"重複候補と統合先の種別が一致しません: {item_id} -> {target_id}")
+                  merge_updates = result.get("mergeUpdates")
+                  if not isinstance(merge_updates, dict) or not merge_updates:
+                      raise SystemExit(f"重複候補の合格には、統合後の内容を示すmergeUpdatesが必要です: {item_id}")
+                  merge_allowed_fields = {
+                      "description", "cause", "solution", "steps", "keywords",
+                      "windows", "server", "sourceUrls", "relatedSourceUrl",
+                      "supportingSourceNote", "platformScope", "platformScopeNote"
+                  }
+                  invalid_merge_fields = sorted(set(merge_updates) - merge_allowed_fields)
+                  if invalid_merge_fields:
+                      raise SystemExit(f"重複統合で更新できないフィールドが含まれています: {item_id}: {invalid_merge_fields}")
+                  if not any(
+                      key in merge_updates and merge_updates[key] not in ("", None, [], {})
+                      for key in merge_allowed_fields
+                  ):
+                      raise SystemExit(f"重複統合の内容が空です: {item_id}")
+
+                  candidate_snapshot = dict(candidate)
+                  source_snapshot = {
+                      key: candidate.get(key)
+                      for key in ("id", "title", "type", "code", "sourceType", "sourceLabel", "sourceUrl", "sourceTitle")
+                      if candidate.get(key) not in (None, "")
+                  }
+                  source_snapshot["manualAuditNote"] = note
+                  source_snapshot["manualAuditAt"] = now
+                  for target in (target_queue, target_draft):
+                      target.update(merge_updates)
+                      merged_sources = target.setdefault("mergedSources", [])
+                      if not isinstance(merged_sources, list):
+                          raise SystemExit(f"統合先のmergedSourcesが配列ではありません: {target_id}")
+                      if not any(str(x.get("id", "")) == item_id for x in merged_sources if isinstance(x, dict)):
+                          merged_sources.append(dict(source_snapshot))
+                      merged_ids = target.setdefault("mergedCandidateIds", [])
+                      if not isinstance(merged_ids, list):
+                          raise SystemExit(f"統合先のmergedCandidateIdsが配列ではありません: {target_id}")
+                      if item_id not in merged_ids:
+                          merged_ids.append(item_id)
+                      # 統合で内容が変わった代表レコードは、統合後の全体を再監査する。
+                      target["manualAuditStatus"] = "手動監査未完"
+                      target.pop("manualAuditAt", None)
+                      target.pop("manualAuditNote", None)
+                      target.pop("manualAuditDecision", None)
+                      target["verificationStatus"] = "unverified"
+                      target["reliability"] = "unassessed"
+                      target["reviewStatus"] = "未確認"
+                  merge_events.append({
+                      "candidateId": item_id,
+                      "targetId": target_id,
+                      "record": {
+                          **candidate_snapshot,
+                          "manualAuditDecision": "pass",
+                          "manualAuditNote": note,
+                          "manualAuditAt": now,
+                          "reconciliationAction": "merged",
+                          "mergedIntoId": target_id,
+                          "mergeUpdates": merge_updates
+                      }
+                  })
+
               for item in targets:
                   item.update(updates)
                   item["manualAuditStatus"] = status
@@ -165,6 +250,14 @@ jobs:
                       item["reliability"] = "verified"
                   else:
                       item["reliability"] = item.get("reliability") or "unassessed"
+
+          for merge_event in merge_events:
+              candidate = queue_items[merge_event["candidateId"]]
+              candidate["reconciliationAction"] = "merged"
+              candidate["mergedIntoId"] = merge_event["targetId"]
+              merged_archive["records"].append(merge_event["record"])
+          merged_archive["updatedAt"] = now
+          merged_archive["count"] = len(merged_archive["records"])
 
           if rejected_by_id:
               rejected_ids = set(rejected_by_id)
@@ -195,9 +288,18 @@ jobs:
 
           queue_path.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           main_path.write_text(json.dumps(main, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          drafts_data["updatedAt"] = now
+          drafts_data["count"] = len(drafts_data.get("knowledge", []))
+          drafts_path.write_text(json.dumps(drafts_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          merged_archive_path.write_text(json.dumps(merged_archive, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           json.loads(queue_path.read_text(encoding="utf-8"))
           json.loads(main_path.read_text(encoding="utf-8"))
+          json.loads(drafts_path.read_text(encoding="utf-8"))
+          json.loads(merged_archive_path.read_text(encoding="utf-8"))
           json.loads(rejected_path.read_text(encoding="utf-8"))
+          print("重複候補の統合件数:", len(merge_events))
+          print("統合後の再監査待ち代表レコード:", sum(1 for x in queue.get("knowledge", []) if x.get("mergedCandidateIds") and x.get("manualAuditStatus") == "手動監査未完"))
+          print("統合済み重複履歴件数:", len(merged_archive["records"]))
           print("不採用履歴件数:", len(rejected_items))
           print("ChatGPT手動監査の反映件数:", len(results))
           print("手動監査未完:", counts.get("手動監査未完", 0))
@@ -208,7 +310,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/windows/chatgpt-audit-queue.json data/windows/knowledge.json data/windows/rejected-knowledge.json
+          git add data/windows/chatgpt-audit-queue.json data/windows/knowledge.json data/windows/knowledge-drafts.json data/windows/rejected-knowledge.json data/windows/reconciled-duplicates.json
           if git diff --cached --quiet; then
             echo "変更がないためコミットをスキップします"
           else
