@@ -1922,6 +1922,73 @@ jobs:
                   return [value]
               return []
 
+          def exact_microsoft_storage_event_metadata(source_url, event_id, source_type):
+              # 出典URL・Event ID・公式出典区分がすべて一致した場合だけ適用。
+              # 一般的なストレージ解説ページからログ名・ソース・重要度を推測しない。
+              if clean(source_type).lower() != "microsoft_official":
+                  return None
+              parsed = urlparse(clean(source_url))
+              host = (parsed.hostname or "").lower()
+              path = (parsed.path or "").rstrip("/").lower()
+              key = (host, path, int(event_id))
+              exact = {
+                  (
+                      "learn.microsoft.com",
+                      "/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+                      51
+                  ): {
+                      "eventLog": "System",
+                      "eventProvider": "Disk",
+                      "eventLevels": ["warning"]
+                  },
+                  (
+                      "jpwinsup.github.io",
+                      "/blog/2022/08/05/storage/management/disk153",
+                      153
+                  ): {
+                      "eventLog": "System",
+                      "eventProvider": "Disk",
+                      "eventLevels": ["warning"]
+                  },
+                  (
+                      "learn.microsoft.com",
+                      "/ja-jp/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157",
+                      157
+                  ): {
+                      "eventLog": "System",
+                      "eventProvider": "Disk",
+                      "eventLevels": ["warning"]
+                  },
+                  (
+                      "learn.microsoft.com",
+                      "/en-us/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157",
+                      157
+                  ): {
+                      "eventLog": "System",
+                      "eventProvider": "Disk",
+                      "eventLevels": ["warning"]
+                  }
+              }
+              return exact.get(key)
+
+          # 完全一致以外・異なるID・非公式区分ではメタデータを付与しない。
+          assert exact_microsoft_storage_event_metadata(
+              "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+              51, "microsoft_official"
+          ) == {"eventLog": "System", "eventProvider": "Disk", "eventLevels": ["warning"]}
+          assert exact_microsoft_storage_event_metadata(
+              "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+              153, "microsoft_official"
+          ) is None
+          assert exact_microsoft_storage_event_metadata(
+              "https://example.com/event-id-51-information",
+              51, "microsoft_official"
+          ) is None
+          assert exact_microsoft_storage_event_metadata(
+              "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+              51, "web_unclassified"
+          ) is None
+
           def event_platform(item):
               windows = " ".join(clean(x) for x in as_values(item.get("windows")))
               servers = " ".join(clean(x) for x in as_values(item.get("server")))
@@ -2086,6 +2153,12 @@ jobs:
                           ] or page_level_values
                       ))
                       event_code = f"Event ID {int(event_id)}"
+                      exact_metadata = exact_microsoft_storage_event_metadata(
+                          source_url, int(event_id), source_type
+                      )
+                      if exact_metadata:
+                          provider_values = [exact_metadata["eventProvider"]]
+                          level_values = exact_metadata["eventLevels"]
                       platform_probe = {
                           "windows": (
                               ["Windows 10 / Windows 11"]
@@ -2124,6 +2197,10 @@ jobs:
                           "eventIds": [str(int(event_id))],
                           "eventProviders": provider_values,
                           "eventLevels": level_values,
+                          **({
+                              "eventProvider": exact_metadata["eventProvider"],
+                              "eventLog": exact_metadata["eventLog"]
+                          } if exact_metadata else {}),
                           "description": event_description[:3000],
                           "cause": "",
                           "solution": "",
