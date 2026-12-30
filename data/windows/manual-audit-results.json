@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:34:00Z",
+  "updatedAt": "2026-12-30T02:39:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2123,6 +2123,122 @@
         ],
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x154--unexpected-store-exception",
         "sourceTitle": "Bug Check 0x154: UNEXPECTED_STORE_EXCEPTION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000018B",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x18B個別記事を確認。SECURE_KERNEL_ERRORはSecure Kernelが致命的エラーを検出したことを示し、Parameter 1～4はすべて予約。公式記事はこれ以上の発生原因・修復方法を説明しておらず、!analyzeでダンプ情報を確認する以上の原因を推測しない形で監査合格。",
+      "updates": {
+        "title": "SECURE_KERNEL_ERROR（Bug Check 0x0000018B）",
+        "description": "Secure Kernelが致命的エラーを検出したことを示すBug Check。Microsoft公式個別記事ではParameter 1～4はすべて予約されており、追加のパラメーター解釈は示されていない。記事はプログラマー向け。",
+        "cause": "Secure Kernelで致命的エラーが発生した状態。Microsoft公式個別記事は、これ以上の根本原因や発生条件を説明していないため、コード名だけでTPM、VBS、ドライバー等の特定要因を断定しない。",
+        "solution": "メモリダンプを取得できる場合はWinDbgで!analyze -vを実行し、実際のパラメーター・スタック・障害モジュールを確認する。追加の原因情報はダンプと環境情報に基づいて判断する。",
+        "steps": [
+          "停止コード0x18Bと発生時刻、パラメーターを記録する。",
+          "メモリダンプがある場合はWinDbgで!analyze -vを実行する。",
+          "ダンプ内のスタックと障害モジュールを確認し、直前の更新や構成変更と照合する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x18b--secure-kernel-error",
+        "sourceTitle": "Bug Check 0x18B: SECURE_KERNEL_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00020001",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x20001個別記事を確認。HYPERVISOR_ERRORはハイパーバイザーが致命的エラーに遭遇したことを示す。Parameter 1～4はすべて予約で、公式解決策はWinDbgの!analyzeによる追加情報収集。記事に記載のない特定のHyper-V/VMware/BIOS原因を断定せず監査合格。",
+      "updates": {
+        "title": "HYPERVISOR_ERROR（Bug Check 0x00020001）",
+        "description": "ハイパーバイザーが致命的エラーに遭遇したことを示すBug Check。Microsoft公式個別記事ではParameter 1～4はすべて予約。記事はプログラマー向けで、!analyzeデバッグ拡張による根本原因調査を案内する。",
+        "cause": "ハイパーバイザー内部で致命的エラーが発生した状態。Microsoft公式個別記事は、これ以上の原因や特定の仮想化製品・BIOS設定を原因として示していない。",
+        "solution": "WinDbgで!analyze -vを実行し、ダンプ内のハイパーバイザー関連情報と障害モジュールを調査する。イベントログ、Hyper-V関連機能、仮想化ソフトウェア、ファームウェア等はダンプや同時刻のログに根拠がある場合に切り分ける。",
+        "steps": [
+          "停止コード0x20001と発生時刻、ダンプを保存する。",
+          "WinDbgで!analyze -vを実行する。",
+          "イベントビューアーのSystemログで同時刻のHyper-V/仮想化関連イベントを確認する。",
+          "ダンプで特定されたモジュールと直前の仮想化構成・更新を照合する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x20001--hypervisor-error",
+        "sourceTitle": "Bug Check 0x20001: HYPERVISOR_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-C0000218",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xC0000218個別記事を確認。STATUS_CANNOT_LOAD_REGISTRY_FILEは必要なレジストリハイブファイルを読み込めない状態。Parameter 1は読み込めなかったハイブ名のアドレス、2～4は0/予約。通常原因はハイブファイルの破損または欠落、まれにドライバーによるメモリ上のレジストリイメージ破損または当該領域のメモリエラー。公式対処はStartup Repair等の起動回復機能。索引URLから個別記事へ更新し監査合格。",
+      "updates": {
+        "title": "STATUS_CANNOT_LOAD_REGISTRY_FILE（Bug Check 0xC0000218）",
+        "description": "必要なレジストリハイブファイルを読み込めなかったことを示すBug Check。Parameter 1は読み込めなかったレジストリハイブ名のアドレス、Parameter 2～4は0（予約）。ブルースクリーンの説明文に破損したファイル名が表示される。",
+        "cause": "必要なレジストリハイブファイルが破損または欠落している。まれにドライバーがメモリ上のレジストリイメージを破損させた場合や、該当メモリ領域のメモリエラーでも発生する。",
+        "solution": "OSが提供する起動回復機能（スタートアップ修復、回復コンソール、緊急修復ディスク等）を使用する。レジストリファイルの欠落/破損が原因の場合、通常はこれらの回復機能で修復できる。変更前に重要データと必要なレジストリファイルを保護する。",
+        "steps": [
+          "ブルースクリーンの0xC0000218と表示されたレジストリハイブ名を記録する。",
+          "Windows回復メディアからWinREを起動し、スタートアップ修復を実行する。",
+          "修復できない場合は回復コンソール/緊急修復環境を使い、表示されたハイブファイルの欠落・破損を確認する。",
+          "レジストリファイルを手動で置き換える場合は、元ファイルをバックアップしてからMicrosoft公式の回復手順に従う。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc0000218--status-cannot-load-registry-file",
+        "sourceTitle": "Bug Check 0xC0000218: STATUS_CANNOT_LOAD_REGISTRY_FILE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-C000021A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xC000021A個別記事を確認。WINLOGON_FATAL_ERRORはWinlogonプロセスの予期しない終了。原因はWinlogon/CSRSS等のユーザーモードサブシステムの致命的な侵害、バックアップ復元後のシステムファイル不一致、直前に導入/更新した第三者アプリ・ドライバー・サービス等。Kernel debuggerは実際の障害がユーザーモードプロセスで発生するため有効でない場合がある。ソフトウェア切り分け、Systemログ、SFC、ウイルス検査、更新、Safe Modeの公式対処を確認し監査合格。",
+      "updates": {
+        "title": "WINLOGON_FATAL_ERROR（Bug Check 0xC000021A）",
+        "description": "Winlogonプロセスが予期せず終了したことを示すBug Check。Parameter 1は問題を識別する文字列、2はエラーコード、3/4は予約。WinlogonまたはCSRSS等のユーザーモードサブシステムが致命的に侵害されると、Windowsはセキュリティを保証できないため停止する。",
+        "cause": "WinlogonまたはClient Server Runtime Subsystem（CSRSS）等のユーザーモードサブシステムの致命的障害。バックアップからディスクを復元した際に、使用中と判断されたシステムファイルが復元されず、システムファイルのバージョンが不一致になる場合もある。新規/更新した第三者アプリ、ドライバー、システムサービスが関係することがある。",
+        "solution": "Kernel debuggerではなく、まず直前に導入/更新した第三者アプリ、ドライバー、サービスを削除または無効化して切り分ける。Systemログの同時刻の重大エラーを確認し、SFC /scannow、ウイルス検査、Windows更新を実施する。Safe Modeで最小限のドライバー/サービスだけを読み込んで起動できるか確認する。",
+        "steps": [
+          "ブルースクリーンのParameter 1/2と発生直前の変更を記録する。",
+          "新規または更新された第三者アプリ、ドライバー、サービスを確認し、問題発生後に追加されたものを一時削除/無効化する。",
+          "イベントビューアーのSystemログで同時刻の重大エラーを確認する。",
+          "管理者権限のコマンドプロンプトでsfc /scannowを実行する。",
+          "ウイルス検査とWindows更新を行い、必要に応じてWinREからSafe Modeで起動して切り分ける。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc000021a--winlogin-fatal-error",
+        "sourceTitle": "Bug Check 0xC000021A: WINLOGON_FATAL_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-C0000221",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code Referenceの0xC0000221 STATUS_IMAGE_CHECKSUM_MISMATCHは、既存正式データSC-0017に統合済み。SC-0017にはBug Check Code ReferenceとAzure VM向け個別記事の情報を区別して保持しているため、この索引由来の候補は重複として保留し、別コードレコードにしない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-DEADDEAD",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xDEADDEAD個別記事を確認。MANUALLY_INITIATED_CRASH1は手動で開始されたクラッシュを示す。Parameter 1～4はすべて予約で、通常の自然発生型障害の原因コードではない。意図的なクラッシュテスト、デバッグ、管理者/ドライバーによる手動クラッシュの可能性を確認するための識別情報として監査合格。",
+      "updates": {
+        "title": "MANUALLY_INITIATED_CRASH1（Bug Check 0xDEADDEAD）",
+        "description": "手動で開始されたクラッシュが発生したことを示すBug Check。Parameter 1～4はすべて予約。Microsoft記事はプログラマー向けであり、自然発生した障害の固有原因を示すコードではない。",
+        "cause": "手動でクラッシュが開始された状態。Microsoft公式資料は開始方法や具体的な発生元を特定していないため、デバッグ/テスト操作、管理者によるクラッシュ開始、ドライバー等の手動クラッシュ要求の有無を確認する。",
+        "solution": "意図したクラッシュテストであればテスト手順・実行者・ダンプ保存先を確認する。意図しない発生であれば、直前に実行されたデバッグ操作、クラッシュ開始設定、管理者/ドライバーの操作を調査する。通常のハードウェア故障コードとして扱わない。",
+        "steps": [
+          "停止コード0xDEADDEADと発生時刻を記録する。",
+          "クラッシュテストやデバッグ操作を実施したか確認する。",
+          "意図しない場合は直前の管理者操作、ドライバー、デバッグ設定を確認する。",
+          "必要に応じてダンプをWinDbgで!analyze -vし、呼び出し元を調べる。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xdeaddead--manually-initiated-crash1",
+        "sourceTitle": "Bug Check 0xDEADDEAD: MANUALLY_INITIATED_CRASH1",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
