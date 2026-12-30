@@ -357,6 +357,9 @@ jobs:
           duplicate_pending = {**representative, "id": "WI-0002", "manualAuditStatus": "手動監査未完"}
           duplicate_held = {**representative, "id": "WI-0003"}
           separate = {**representative, "id": "WI-0004", "title": "Different issue"}
+          different_level = {**representative, "id": "WI-0005", "eventLevels": ["error"]}
+          same_level = {**representative, "id": "WI-0006", "eventLevels": ["information"]}
+          different_provider = {**representative, "id": "WI-0007", "eventProvider": "OtherProvider"}
           preserve_ns.update({
               "previous_queue": {x["id"]: x for x in [representative, duplicate_pending, duplicate_held, separate]},
               "manual_audit_queue": [], "queued_ids": set(), "queued_source_keys": set()
@@ -371,7 +374,12 @@ jobs:
           assert preserved_map["WI-0003"]["manualAuditStatus"] == "手動監査未完"
           assert preserved_map["WI-0003"]["previousManualAudit"]["note"] == "以前の保留理由"
           assert "reconciliationAction" not in preserved_map["WI-0004"]
-          print("Legacy pending duplicate queue preservation fixture passed")
+          event_level_key = preserve_ns["source_content_key"](same_level)
+          event_error_key = preserve_ns["source_content_key"](different_level)
+          provider_key = preserve_ns["source_content_key"](different_provider)
+          assert event_level_key != event_error_key, "Event Level mismatch was treated as duplicate"
+          assert preserve_ns["source_content_key"](representative) != provider_key, "Event Provider mismatch was treated as duplicate"
+          print("Legacy pending duplicate queue preservation and Event Level/Provider identity fixtures passed")
 
           formal_group_helper = re.search(
               r"(?ms)^ {10}formal_windows_groups = \{\n.*?(?=^ {10}# 今回の再収集結果)",
