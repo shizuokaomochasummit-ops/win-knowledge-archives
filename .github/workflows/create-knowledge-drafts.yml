@@ -4784,6 +4784,18 @@ jobs:
                   parts.append(event_provider(item))
               return "|".join(parts)
 
+          # OS適用範囲の変更も同じ障害レコードの更新候補として検出できるよう、
+          # 論理識別キーではOS範囲を除外する。コードが空欄の場合は誤結合を防ぐため照合しない。
+          def logical_identity(item):
+              kind = norm(item.get("type"))
+              code = norm(item.get("code"))
+              if not kind or not code:
+                  return ""
+              parts = [kind, code, norm(item.get("manufacturer"))]
+              if kind == "eventid":
+                  parts.append(event_provider(item))
+              return "|".join(parts)
+
           existing_by_id = {
               str(record.get("id", "")): record
               for record in existing
@@ -5177,7 +5189,9 @@ jobs:
           existing_by_identity = {}
           for current in existing:
               if isinstance(current, dict):
-                  existing_by_identity.setdefault(identity(current), []).append(current)
+                  logical_key = logical_identity(current)
+                  if logical_key:
+                      existing_by_identity.setdefault(logical_key, []).append(current)
 
           diff_fields = (
               "title", "description", "cause", "solution", "steps",
@@ -5203,7 +5217,8 @@ jobs:
                   continue
               key = identity(item)
               title_key = norm(item.get("title"))
-              matched_records = existing_by_identity.get(key, [])
+              logical_key = logical_identity(item)
+              matched_records = existing_by_identity.get(logical_key, []) if logical_key else []
               if str(item.get("id", "")).strip() in existing_ids or matched_records:
                   if len(matched_records) == 1:
                       target = matched_records[0]
