@@ -4827,9 +4827,20 @@ jobs:
                   return norm(providers)
               return ""
 
+          def normalized_code(value):
+              # コード欄に複数コードがある場合、順序・区切り・大文字小文字の違いを吸収する。
+              # 部分一致は行わず、コード集合が完全一致した場合だけ同一キーとする。
+              raw = clean(value)
+              tokens = [
+                  re.sub(r"\\s+", " ", token).strip().casefold()
+                  for token in re.split(r"[,;\\n|]+", raw)
+                  if token.strip()
+              ]
+              return "|".join(sorted(set(tokens)))
+
           def identity(item):
               parts = [
-                  norm(item.get("type")), norm(item.get("code")),
+                  norm(item.get("type")), normalized_code(item.get("code")),
                   norm(item.get("windows")), norm(item.get("server")),
                   norm(item.get("manufacturer"))
               ]
@@ -4838,16 +4849,21 @@ jobs:
               return "|".join(parts)
 
           # OS適用範囲の変更も同じ障害レコードの更新候補として検出できるよう、
-          # 論理識別キーではOS範囲を除外する。コードが空欄の場合は誤結合を防ぐため照合しない。
+          # 論理識別キーではOS範囲を除外する。コード集合が空欄の場合は照合しない。
           def logical_identity(item):
               kind = norm(item.get("type"))
-              code = norm(item.get("code"))
+              code = normalized_code(item.get("code"))
               if not kind or not code:
                   return ""
               parts = [kind, code, norm(item.get("manufacturer"))]
               if kind == "eventid":
                   parts.append(event_provider(item))
               return "|".join(parts)
+
+          # 同じコード集合の並び替えは同一、部分集合・上位集合は別候補として扱う。
+          assert normalized_code("0x80070005, PAGE_FAULT_IN_NONPAGED_AREA") == normalized_code("page_fault_in_nonpaged_area; 0X80070005")
+          assert normalized_code("Event ID 41; Event ID 55") == normalized_code("event id 55, event id 41")
+          assert normalized_code("0x80070005, 0x80070006") != normalized_code("0x80070005")
 
           existing_by_id = {
               str(record.get("id", "")): record
@@ -5399,7 +5415,7 @@ jobs:
               url = clean(item.get("sourceUrl") or item.get("url")).rstrip("/").lower()
               fields = (
                   normalized_text(item.get("type")),
-                  normalized_text(item.get("code")),
+                  normalized_code(item.get("code")),
                   normalized_text(item.get("title")),
                   normalized_text(item.get("description")),
                   normalized_text(item.get("cause")),
