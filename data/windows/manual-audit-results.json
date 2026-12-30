@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T03:02:00Z",
+  "updatedAt": "2026-12-30T03:08:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -3125,6 +3125,227 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "同じ停止コードの正式レコードSC-0045が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "SC-0046",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x26個別記事を確認。CDFS_FILE_SYSTEMはCDファイルシステムの問題。Parameter 1はソースファイル/行番号、2/3はCdExceptionFilterがスタックにある場合の例外/コンテキストレコード、4予約。原因候補はディスク/ファイルシステム破損、不良セクター、破損したSCSI/IDEドライバー、非ページプール枯渇。公式対処は.cxr/kb、Systemログ、ハードウェア診断、chkdsk /f /r、プール枯渇時の物理メモリ追加。監査合格。",
+      "updates": {
+        "title": "CDFS_FILE_SYSTEM（Bug Check 0x00000026）",
+        "description": "CDファイルシステムで問題が発生したことを示すBug Check。Parameter 1はソースファイル/行番号、2はCdExceptionFilterがスタックにある場合の例外レコード、3はコンテキストレコード、4は予約。",
+        "cause": "ディスク/ファイルシステムの破損、不良ブロック/セクター、破損したSCSI/IDEドライバー、非ページプールメモリ枯渇が原因候補。",
+        "solution": "WinDbgで.cxrとkbを使用してコンテキスト/スタックを調べる。イベントビューアーでストレージ関連エラーを確認し、継続監視するウイルススキャナー、バックアップ、デフラグツールを一時的に切り分ける。メーカーのハードウェア診断とchkdsk /f /rを実施する。非ページプール枯渇が原因なら物理メモリ追加を検討する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgでParameter 3を使った.cxrとkbでスタックを確認する。",
+          "イベントビューアーのSystemログでディスク/SCSI関連エラーを確認する。",
+          "バックアップ後にメーカー診断とchkdsk /f /rを実行する。",
+          "非ページプール枯渇が疑われる場合はプール使用量を確認し、必要に応じて物理メモリを増設する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x26--cdfs-file-system",
+        "sourceTitle": "バグ チェック 0x26: CDFS_FILE_SYSTEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0047",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x27個別記事を確認。RDR_FILE_SYSTEMはSMBリダイレクターファイルシステムの問題。Parameter 1上位16bitはRDBSS_BUG_CHECK_CACHESUP/CLEANUP/CLOSE/NTEXCEPT等の問題種別、2/3は例外/コンテキストレコード、4予約。原因候補は非ページプール枯渇。公式対処は.cxr/kb、枯渇時の物理メモリ追加。監査合格。",
+      "updates": {
+        "title": "RDR_FILE_SYSTEM（Bug Check 0x00000027）",
+        "description": "SMBリダイレクターファイルシステムで問題が発生したことを示すBug Check。Parameter 1上位16bitは問題種別で、0xCA550000=RDBSS_BUG_CHECK_CACHESUP、0xC1EE0000=CLEANUP、0xC10E0000=CLOSE、0xBAAD0000=NTEXCEPT。Parameter 2/3はRxExceptionFilterがスタックにある場合の例外/コンテキストレコード、4は予約。",
+        "cause": "非ページプールメモリの枯渇が原因候補。プールが完全に使い尽くされた場合や、インデックス作成中に別のカーネルドライバーが必要とするプールが不足した場合に発生する可能性がある。",
+        "solution": "WinDbgでParameter 3を使った.cxrとkbを実行し、SMBリダイレクター処理と関連ドライバーのスタックを調べる。非ページプール枯渇が原因の場合、Microsoft公式記事は物理メモリの追加を対処として挙げている。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 1上位16bitを公式の問題種別と照合する。",
+          "WinDbgで.cxrとkbを実行し、例外/コンテキスト/スタックを確認する。",
+          "非ページプール使用量とインデックス処理等のメモリ消費を調べる。",
+          "プール枯渇が確認された場合は、関連ドライバーを調査し必要に応じて物理メモリを増設する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x27--rdr-file-system",
+        "sourceTitle": "バグ チェック 0x27: RDR_FILE_SYSTEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0048",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x28個別記事を確認。CORRUPT_ACCESS_TOKENは0x00000028で発生頻度が低いとされる。個別記事は詳細な原因/パラメーターを示さず、WinDbg !analyzeで根本原因を調べる案内のみ。推測でアクセス制御やトークン破損の詳細を追加せず、コード名・番号と調査方法を確認して監査合格。",
+      "updates": {
+        "title": "CORRUPT_ACCESS_TOKEN（Bug Check 0x00000028）",
+        "description": "CORRUPT_ACCESS_TOKENはBug Check 0x00000028。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーターは示されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。コード名から特定のユーザー権限/アクセストークン破損の原因を推測しない。",
+        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックと関連モジュールを調べる。",
+        "steps": [
+          "停止コード0x28と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x28--corrupt-access-token",
+        "sourceTitle": "バグ チェック 0x28: CORRUPT_ACCESS_TOKEN",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0049",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x29個別記事を確認。SECURITY_SYSTEMは0x00000029で発生頻度が低いとされる。個別記事は詳細な原因/パラメーターを示さず、WinDbg !analyzeで根本原因を調べる案内のみ。推測でセキュリティサブシステムの具体的障害を追加せず、コード名・番号と調査方法を確認して監査合格。",
+      "updates": {
+        "title": "SECURITY_SYSTEM（Bug Check 0x00000029）",
+        "description": "SECURITY_SYSTEMはBug Check 0x00000029。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーターは示されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。コード名からセキュリティサブシステムの具体的な障害を推測しない。",
+        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックと関連モジュールを調べる。",
+        "steps": [
+          "停止コード0x29と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x29--security-system",
+        "sourceTitle": "バグ チェック 0x29: SECURITY_SYSTEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0050",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x2A個別記事を確認。INCONSISTENT_IRPはIRPに一貫しない情報が含まれる状態。Parameter 1はIRPアドレス、2～4予約。例は完了中のIRPがドライバーのデバイスキューにもキュー済みとマークされる不整合。Microsoftは現在システムでは使用されず、デバッグ目的で存在すると明記。旧/デバッグ用コードとしてその状態を明記し監査合格。",
+      "updates": {
+        "title": "INCONSISTENT_IRP（Bug Check 0x0000002A・現在は未使用）",
+        "description": "IRPに一貫しない情報が含まれていることを示すBug Check。Parameter 1は不整合が検出されたIRPアドレス、2～4は予約。例として、完了中のIRPがドライバーのデバイスキューにもキュー済みとマークされる状態がある。Microsoftはこのコードが現在のシステムでは使用されず、デバッグ目的で存在すると明記。",
+        "cause": "IRPの一部フィールドがIRPの残りの状態と一致しない。現在のシステムでは使用されず、デバッグ目的で残されている。",
+        "solution": "旧環境/デバッグ時に発生した場合はParameter 1のIRPアドレスとダンプを確認し、IRP状態とデバイスキューの整合性を調べる。現行Windowsで通常発生するコードとして扱わない。",
+        "steps": [
+          "停止コード0x2AとParameter 1のIRPアドレスを記録する。",
+          "WinDbgでIRPの状態とデバイスキューの状態を確認する。",
+          "IRPの完了/キュー登録状態が一致しているか調べる。",
+          "現行Windowsでは未使用のデバッグ用コードであることを記録する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x2a--inconsistent-irp",
+        "sourceTitle": "バグ チェック 0x2A: INCONSISTENT_IRP",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0051",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x2B個別記事を確認。PANIC_STACK_SWITCHはカーネルモードスタックのオーバーラン。Parameter 1はトラップフレーム、2～4予約。通常原因はカーネルモードドライバーが使用するスタック領域過多、またはカーネルの重大なデータ破損。WinDbg !analyzeで調査。監査合格。",
+      "updates": {
+        "title": "PANIC_STACK_SWITCH（Bug Check 0x0000002B）",
+        "description": "カーネルモードスタックがオーバーランされたことを示すBug Check。Parameter 1はトラップフレーム、2～4は予約。",
+        "cause": "通常、カーネルモードドライバーが使用するスタック領域が多すぎる場合に発生する。カーネルで重大なデータ破損が発生した場合にも発生する。",
+        "solution": "WinDbgで!analyze -vを実行し、トラップフレームとスタックバックトレースを確認する。スタックを過剰に使用するドライバーやカーネルデータ破損の原因を調査する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "Parameter 1のトラップフレームとスタックバックトレースを調べる。",
+          "スタック領域を過剰に使用するドライバーやデータ破損を調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x2b--panic-stack-switch",
+        "sourceTitle": "バグ チェック 0x2B: PANIC_STACK_SWITCH",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0052",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x2C個別記事を確認。PORT_DRIVER_INTERNALは0x0000002Cで発生頻度が低いとされる。個別記事は詳細な原因/パラメーターを示さず、WinDbg !analyzeで根本原因を調べる案内のみ。ポートドライバーの具体的な不具合を推測せず、コード名・番号と調査方法を確認して監査合格。",
+      "updates": {
+        "title": "PORT_DRIVER_INTERNAL（Bug Check 0x0000002C）",
+        "description": "PORT_DRIVER_INTERNALはBug Check 0x0000002C。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーターは示されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。ポートドライバーの具体的な不具合をコード名だけから推測しない。",
+        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックと関連ポートドライバーを調べる。",
+        "steps": [
+          "停止コード0x2Cと発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックとポートドライバー関連モジュール、同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x2c--port-driver-internal",
+        "sourceTitle": "バグ チェック 0x2C: PORT_DRIVER_INTERNAL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0053",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x2D個別記事を確認。SCSI_DISK_DRIVER_INTERNALは0x0000002Dで発生頻度が低いとされる。個別記事は詳細な原因/パラメーターを示さず、WinDbg !analyzeで根本原因を調べる案内のみ。SCSIディスクドライバーの具体的故障をコード名だけから推測せず、コード名・番号と調査方法を確認して監査合格。",
+      "updates": {
+        "title": "SCSI_DISK_DRIVER_INTERNAL（Bug Check 0x0000002D）",
+        "description": "SCSI_DISK_DRIVER_INTERNALはBug Check 0x0000002D。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーターは示されていない。記事はプログラマー向け。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。SCSIディスクドライバーの具体的故障をコード名だけから推測しない。",
+        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックとストレージ/ポート関連ドライバーを調べる。",
+        "steps": [
+          "停止コード0x2Dと発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックとストレージ/ポート関連モジュール、同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x2d--scsi-disk-driver-internal",
+        "sourceTitle": "バグ チェック 0x2D: SCSI_DISK_DRIVER_INTERNAL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000026",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0046が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000027",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0047が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000028",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0048が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000029",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0049が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000002A",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0050が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000002B",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0051が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000002C",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0052が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000002D",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0053が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
