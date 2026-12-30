@@ -144,7 +144,20 @@ jobs:
           workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
           if 'or item.get("candidateCategory") == "update_candidate"' not in workflow:
               raise SystemExit("Manually identified Event ID update candidates would be discarded on the next draft run")
-          print("Storage update candidates retained; formal records unchanged")
+          queue_fields_match = re.search(r"(?ms)^          queue_fields = \\(.*?^          \\)", workflow)
+          if not queue_fields_match:
+              raise SystemExit("Manual audit queue field schema not found")
+          queue_fields = queue_fields_match.group(1)
+          for required_field in (
+              "eventProviders", "eventProvider", "eventProviderTemplate",
+              "eventLog", "eventLevels", "candidateCategory", "updateReason",
+              "manualAuditDecision", "manualAuditAt", "manualAuditNote"
+          ):
+              if f'"{required_field}"' not in queue_fields:
+                  raise SystemExit(f"Manual audit queue would drop required field: {required_field}")
+          if 'and draft.get("candidateCategory") != "update_candidate"' not in workflow:
+              raise SystemExit("Update candidates are still subject to prior-source duplicate suppression")
+          print("Storage update candidates and their audit metadata are preserved in the manual audit queue; formal records unchanged")
           PY
 
       - name: Test NTLM Event ID source and log normalization
