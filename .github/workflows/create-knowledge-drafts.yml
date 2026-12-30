@@ -5537,14 +5537,28 @@ jobs:
               if source_key and source_key in queued_source_keys:
                   duplicate_reviewed_draft_count += 1
                   continue
+              draft_id = str(draft.get("id", "")).strip()
+              original_draft_id = draft_id
+              update_match = update_candidate_by_draft_id.get(draft_id)
+              # 既存正式IDと候補IDが衝突する場合、候補側に新しい仮IDを割り当てる。
+              # 監査キューIDと正式更新先IDを分離し、監査適用時の誤上書きを防ぐ。
+              if update_match and draft_id == str(update_match.get("targetRecordId", "")):
+                  kind = draft.get("type")
+                  prefix = prefixes.get(kind)
+                  if not prefix or kind not in next_numbers:
+                      raise SystemExit(f"更新候補の仮IDを採番できません: {draft_id}")
+                  draft_id = f"{prefix}-{next_numbers[kind]:04d}"
+                  next_numbers[kind] += 1
+                  draft["id"] = draft_id
+                  update_candidate_by_draft_id[draft_id] = update_match
+                  update_candidate_by_draft_id.pop(original_draft_id, None)
+                  audit_status_by_id[draft_id] = audit_status_by_id.get(original_draft_id, "更新候補・手動監査待ち")
+              duplicate_of = duplicate_candidate_by_draft_id.get(original_draft_id)
               queue_item = {
                   key: draft[key]
                   for key in queue_fields
                   if key in draft
               }
-              draft_id = str(draft.get("id", "")).strip()
-              duplicate_of = duplicate_candidate_by_draft_id.get(draft_id)
-              update_match = update_candidate_by_draft_id.get(draft_id)
               if duplicate_of:
                   # 同一ブロック内の重複候補も監査キューに残し、代表候補との内容統合を手動判断する。
                   queue_item["reconciliationAction"] = "duplicate_candidate"
