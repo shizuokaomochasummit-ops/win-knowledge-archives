@@ -8047,6 +8047,215 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x11f--invalid-driver-handle",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x11F: INVALID_DRIVER_HANDLE"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000120",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でBitLockerドライブ暗号化が回復不能な問題に遭遇した状態を確認。Parameter 1は問題の種類、2～4は予約済み。原因サブタイプの詳細表や解決手順は記事にないため、詳細を推測せず記載範囲を限定。",
+      "updates": {
+        "title": "BITLOCKER_FATAL_ERROR（Bug Check 0x120）",
+        "description": "BitLockerドライブ暗号化で回復不能な問題が発生したことを示します。Parameter 1は問題の種類を示し、Parameter 2～4は予約済みです。",
+        "cause": "Microsoft公式資料はBitLockerドライブ暗号化で回復不能な問題が発生したことを示していますが、個別の原因分類の詳細は公開ページに記載されていません。",
+        "solution": "停止パラメーターとメモリダンプを保存し、BitLocker関連のイベントや起動/暗号化状態を確認します。回復キーを安全な場所に確保し、原因を特定する前に暗号化解除やパーティション変更を行わないでください。",
+        "steps": [
+          "Parameter 1の値を記録する",
+          "メモリダンプを保存しWinDbgの !analyze -v で確認する",
+          "イベントビューアーでBitLocker/暗号化関連ログを確認する",
+          "BitLocker回復キーが利用可能であることを確認する",
+          "追加の公式原因情報が得られたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x120--bitlocker-fatal-error-",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x120: BITLOCKER_FATAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000121",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でドライバーが違反を起こしたことを確認。Parameter 1=違反分類。0x1は関数が要求するIRQLでない状態で呼び出し、0x2は関数の最大許容IRQLより高いIRQLで呼び出し。!analyzeとk系スタックバックトレースでドライバー特定を確認。",
+      "updates": {
+        "title": "DRIVER_VIOLATION（Bug Check 0x121）",
+        "description": "ドライバーが違反を起こしたことを示します。Parameter 1が違反の種類を示し、公式資料の0x1は関数が要求するIRQL以外での呼び出し、0x2は許容最大IRQLを超えた状態での呼び出しです。",
+        "cause": "ドライバーがIRQL制約に反する関数呼び出しを行った状態です。Parameter 1=0x1では現在IRQLと必要IRQL、0x2では現在IRQLと最大許容IRQLを確認します。",
+        "solution": "WinDbgの !analyze で初期解析し、k系コマンドで呼び出しスタックを表示して違反を起こしたドライバーを特定します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を公式の違反分類表と照合する",
+          "WinDbgの !analyze -v を実行する",
+          "k、kb等で呼び出しスタックを表示し原因ドライバーを特定する",
+          "該当ドライバーの修正・更新を開発元に確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x121---driver-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x121: DRIVER_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000122",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でWHEA内部エラーを確認。PSHED vendor plugin、firmware error record、firmware error injectionの実装バグが原因候補。Parameter 1=0x1はhardware error source table用メモリ不足、0x2は各processorのWHEA information block用メモリ不足を確認。",
+      "updates": {
+        "title": "WHEA_INTERNAL_ERROR（Bug Check 0x122）",
+        "description": "Windows Hardware Error Architecture（WHEA）で内部エラーが発生したことを示します。Parameter 1の値により原因が分類され、公式資料では0x1はhardware error source table用メモリの割り当て失敗、0x2は各プロセッサー用WHEA information blockの割り当て失敗です。",
+        "cause": "ベンダー提供のプラットフォーム固有ハードウェアエラードライバー（PSHED）プラグイン、エラーレコードのファームウェア実装、またはエラー挿入のファームウェア実装の不具合が原因候補です。",
+        "solution": "Parameter 1と追加パラメーターをMicrosoft公式表と照合し、WHEA/PSHEDプラグイン、BIOS/UEFI、システムファームウェアの更新情報を確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1の分類に応じてParameter 2～4の意味を確認する",
+          "WinDbgの !analyze -v でWHEA関連情報を確認する",
+          "PCメーカーのBIOS/UEFI・ファームウェア更新履歴を確認する",
+          "ベンダー提供PSHEDプラグインやエラー記録実装の問題が疑われる場合はメーカーへダンプを提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x122---whea-internal-error",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x122: WHEA_INTERNAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000123",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で暗号化サブシステムがbootstrap中に必須アルゴリズムの自己テストに失敗した状態を確認。パラメーターなし。詳細な失敗アルゴリズムや修復手順は記事にないため推測しない。",
+      "updates": {
+        "title": "CRYPTO_SELF_TEST_FAILURE（Bug Check 0x123）",
+        "description": "起動初期化（bootstrap）中に、暗号化サブシステムが必須アルゴリズムの自己テストに失敗したことを示します。Microsoft公式資料では、このBug Checkにパラメーターはありません。",
+        "cause": "暗号化サブシステムの必須アルゴリズム自己テストがbootstrap中に失敗した状態です。公開された個別記事には失敗したアルゴリズムや個別原因の詳細は記載されていません。",
+        "solution": "メモリダンプと起動時の暗号化/セキュリティ関連ログを保存し、直前のファームウェア・暗号化ソフトウェア・システム変更を確認します。詳細原因はダンプ解析または追加の公式情報で確認します。",
+        "steps": [
+          "Bug Check 0x123にはパラメーターがないことを確認する",
+          "メモリダンプと起動時ログを保存する",
+          "直前のBIOS/UEFI、セキュリティ機能、暗号化関連ソフトウェアの変更を確認する",
+          "WinDbgの !analyze -v で初期解析する",
+          "追加の公式原因情報が公開されたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x123--crypto-self-test-failure-",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x123: CRYPTO_SELF_TEST_FAILURE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000125",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事を確認。タイトル/説明はNMR（Network Module Registrar）が無効状態を検出したとする一方、Parameter 1の公開表はMachine Check、Corrected Machine Check、WHEA_ERROR_RECORD、NMI、PCIe等のWHEAハードウェアエラー分類を列挙しており、名称とパラメーター表の意味が整合しない疑義がある。誤った解釈を避けて保留し、Microsoft資料の修正/追加確認が必要。",
+      "updates": {
+        "title": "NMR_INVALID_STATE（Bug Check 0x125）",
+        "description": "Microsoft公式記事の説明では、Network Module Registrar（NMR）が無効な状態を検出したことを示します。ただし、同記事のParameter 1表にはMachine Check、WHEA_ERROR_RECORD、NMI、PCI Express ErrorなどWHEA関連の分類が記載されており、名称とパラメーター説明の整合性に疑義があります。",
+        "cause": "公式記事内の説明とパラメーター表の内容に不整合が見られるため、原因を確定できません。誤ったWHEA分類をNMRの原因として転記せず、保留します。",
+        "solution": "Parameter 1～4とメモリダンプを保存し、Microsoft公式資料の更新または別の一次資料で整合性が確認できるまで原因・対処を確定しません。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "メモリダンプを保存してWinDbgの !analyze -v で確認する",
+          "Microsoft公式記事の更新状況を継続確認する",
+          "名称とパラメーター表の整合性が確認できた時点で再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x125--nmr-invalid-state",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x125: NMR_INVALID_STATE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000126",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でNETIO管理メモリプール（FSB/MDL等）への無効なpool requestを確認。Parameter 1=0x1 invalid pool、0x2 invalid MDL。Parameter 2～4はsubtype別のメモリブロック/MDL/page/CPU pool/pool headerのポインター。!analyzeで根本原因特定を確認。",
+      "updates": {
+        "title": "NETIO_INVALID_POOL_CALLER（Bug Check 0x126）",
+        "description": "NETIOが管理するメモリプール（FSBやMDLなど）に対して無効なpool requestが行われたことを示します。Parameter 1はサブタイプで、0x1はinvalid pool、0x2はinvalid MDLです。",
+        "cause": "NETIO管理プールまたはMDLが不正な状態で操作されたことを示します。Parameter 1=0x1ではメモリブロック/MDL、ページ、CPU poolの各ポインター、0x2ではMDL、CPU pool、pool headerの各ポインターが追加情報となります。",
+        "solution": "WinDbgの !analyze で初期解析し、Parameter 1のサブタイプに応じてParameter 2～4のメモリ構造を調べます。ネットワーク関連のカーネルドライバー/フィルターをスタックから特定します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1が0x1か0x2かを確認する",
+          "WinDbgの !analyze -v でNETIO関連の障害情報を調べる",
+          "サブタイプに応じてメモリブロック、MDL、ページ、CPU pool、pool headerを確認する",
+          "スタックから対象ネットワークドライバー/フィルターを特定し、修正版を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x126--netio-invalid-pool-caller",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x126: NETIO_INVALID_POOL_CALLER"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000127",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でゼロ初期化されるべきページがゼロでなかった状態を確認。原因候補はハードウェアエラーまたは解放後ページを特権OSコンポーネントが変更したこと。Parameter 1=破損ページの仮想アドレス、2=物理ページ番号、3・4=0。",
+      "updates": {
+        "title": "PAGE_NOT_ZERO（Bug Check 0x127）",
+        "description": "ゼロで埋められているべきメモリページがゼロではなかったことを示します。Parameter 1は破損ページに対応する仮想アドレス、Parameter 2は物理ページ番号、Parameter 3・4は0です。",
+        "cause": "Microsoft公式資料では、ハードウェアエラー、またはページ解放後にOSの特権コンポーネントがそのページを変更したことが原因候補として示されています。",
+        "solution": "メモリダンプをWinDbgで解析し、Parameter 1・2のページ情報とメモリ破損の発生元を調べます。Windowsメモリ診断とメーカーのハードウェア診断も実施します。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "WinDbgの !analyze -v で破損ページの情報を確認する",
+          "Windowsメモリ診断を実施する",
+          "メーカー提供のメモリ/システムハードウェア診断を実施する",
+          "ダンプのスタックからページ解放後に変更した特権コンポーネントを調べる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x127---page-not-zero",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x127: PAGE_NOT_ZERO"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000128",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で呼び出されたworker routineがworker threadのIOPriorityを誤って変更した状態を確認。Parameter 1=worker routineアドレス（lnで問題ドライバー特定）、2=current IoPriority、3=workitem parameter、4=workitem address。",
+      "updates": {
+        "title": "WORKER_THREAD_RETURNED_WITH_BAD_IO_PRIORITY（Bug Check 0x128）",
+        "description": "呼び出されたworker routineが、worker threadのIOPriorityを誤って変更したことを示します。Parameter 1はworker routineのアドレス、2は現在のIoPriority値、3はworkitem parameter、4はworkitem addressです。",
+        "cause": "worker routineが実行前の想定と異なるIOPriority値を残したまま戻った状態です。",
+        "solution": "WinDbgのlnコマンドをParameter 1のアドレスに対して実行し、問題のあるドライバーを特定します。work itemとroutineの実装でIOPriorityの変更・復元処理を確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgの ln <Parameter 1> でworker routineのシンボルとドライバーを特定する",
+          "Parameter 2のIoPriority値を確認する",
+          "Parameter 3・4からwork itemを追跡する",
+          "対象ドライバーのIOPriority管理処理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x128--worker-thread-returned-with-bad-io-priority",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x128: WORKER_THREAD_RETURNED_WITH_BAD_IO_PRIORITY"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000129",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で呼び出されたworker routineがworker threadのPaging IOPriorityを誤って変更した状態を確認。Parameter 1=worker routineアドレス（lnで問題ドライバー特定）、2=current Paging IoPriority、3=workitem parameter、4=workitem address。",
+      "updates": {
+        "title": "WORKER_THREAD_RETURNED_WITH_BAD_PAGING_IO_PRIORITY（Bug Check 0x129）",
+        "description": "呼び出されたworker routineが、worker threadのPaging IOPriorityを誤って変更したことを示します。Parameter 1はworker routineのアドレス、2は現在のPaging IoPriority値、3はworkitem parameter、4はworkitem addressです。",
+        "cause": "worker routineがPaging IOPriorityを不正に変更したまま戻った状態です。",
+        "solution": "WinDbgのlnコマンドをParameter 1のアドレスに対して実行し、問題のあるドライバーを特定します。work itemとroutineのPaging IOPriority変更・復元処理を確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgの ln <Parameter 1> でworker routineのシンボルとドライバーを特定する",
+          "Parameter 2のPaging IoPriority値を確認する",
+          "Parameter 3・4からwork itemを追跡する",
+          "対象ドライバーのPaging IOPriority管理処理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x129--worker-thread-returned-with-bad-paging-io-priority",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x129: WORKER_THREAD_RETURNED_WITH_BAD_PAGING_IO_PRIORITY"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000012A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でシステム既定UI言語に対するインストール済み・ライセンス済み言語パックが見つからない状態を確認。Parameter 1 subtype 0x1=phase I初期化時、0x2=kernel cache作成時。Parameter 2=失敗理由NTSTATUS、3・4=予約。",
+      "updates": {
+        "title": "MUI_NO_VALID_SYSTEM_LANGUAGE（Bug Check 0x12A）",
+        "description": "Windowsがシステム既定UI言語に対応するインストール済み・ライセンス済み言語パックを見つけられなかったことを示します。Parameter 1はサブタイプ、Parameter 2は失敗理由を示すNTSTATUS、Parameter 3・4は予約済みです。",
+        "cause": "Parameter 1=0x1ではPhase I初期化中に言語パックが見つからず、0x2ではkernel cache作成中にシステム既定UI言語用のインストール済み・ライセンス済み言語パックが見つからなかった状態です。",
+        "solution": "Parameter 1・2を確認し、Windowsイメージ/システム既定UI言語と言語パックの構成・ライセンス状態を調べます。直前に変更した言語パックや展開イメージを確認し、正規のWindowsセットアップ/展開手順で整合性を修復します。",
+        "steps": [
+          "Parameter 1・2を記録しNTSTATUSを確認する",
+          "Parameter 1が0x1（Phase I）か0x2（kernel cache作成）かを確認する",
+          "システム既定UI言語とインストール済み言語パックの構成を確認する",
+          "言語パックのライセンス状態とWindowsイメージの整合性を確認する",
+          "直前に変更した言語パックや展開イメージを正規手順で修復する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x12a--mui-no-valid-system-language",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x12A: MUI_NO_VALID_SYSTEM_LANGUAGE"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
