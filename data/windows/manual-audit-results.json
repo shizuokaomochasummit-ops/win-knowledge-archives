@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T04:12:00Z",
+  "updatedAt": "2026-12-30T04:20:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -5934,6 +5934,204 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "同じ停止コードの正式レコードSC-0006が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "SC-0139",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xA0個別記事を確認。INTERNAL_POWER_ERRORはPower Policy Managerの致命的エラー。Parameter 1が違反種別。0x1 power IRP参照数/IRP過剰/割当失敗、0x3/4 hibernation checksum不一致、0x8 system power event、0x9 hiberfile準備失敗、0xA resume時デバッグ要求、0xB hiberfile容量不足、0xD/F power transition timeout、0x10x hibernation構造/ディスク読み書き/secure kernelエラー、0x600台PoFx plugin/driver違反、0x680 ACPI table missing/malformed BIOS error、0x900 callback IRQL変更、0x4001 kernel executive power failure等を確認。ダンプ解析はParameter 1別の公式手順で行う。",
+      "updates": {
+        "title": "INTERNAL_POWER_ERROR（Bug Check 0x000000A0）",
+        "description": "Power Policy Managerが致命的エラーに遭遇したことを示すBug Check。Parameter 1が違反種別で、他のパラメーターは種別により異なる。代表的な種別は0x1=power IRP処理エラー、0x3/4=hibernation checksum不一致、0x8=system power event処理失敗、0x9=hiberfile準備失敗、0xA=resume時デバッグ用bugcheck要求、0xB=hibernation file容量不足、0xD/F=power transition timeout、0x108/10A/10E=hiberfile書き込み/読み書き/データ破損、0x680=ACPI table missing/malformed、0x900=power callbackがIRQLを復元しない、0x4001=kernel executive power failure等。",
+        "cause": "Parameter 1のサブタイプにより、power IRPの参照数/キュー/割り当て違反、hibernate context checksum不一致、hiberfile容量不足、ディスク書き込み/読み取り破損、power transition timeout、Power Engine Plugin/PoFxドライバー違反、ACPI tableの欠落/不正、power callbackのIRQL不整合等に分類される。",
+        "solution": "Parameter 1をMicrosoft公式サブタイプ表と照合し、対応するParameter 2～4を確認する。0x2/0x7/0x101は!analyze、dt nt!_EXCEPTION_POINTERS、.cxr、kbで例外/スタックを調べる。hiberfile/ディスク関連サブタイプはストレージログ/状態コード、0x680はACPI/BIOS、0x900はcallback前後のIRQL、0x600台はPoFx/PEPデバイス・コンポーネント状態を調査する。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 1を公式サブタイプ表と照合する。",
+          "Parameter 1=0x2/0x7/0x101の場合はWinDbgで例外ポインター、.cxr、kbを使用する。",
+          "hibernation関連コードではhiberfile容量、checksum、ディスク読み書き状態を確認する。",
+          "0x680ではACPI table/BIOS、0x900ではpower callback前後のIRQLを確認する。",
+          "0x600台ではPoFx/Power Engine Pluginのデバイス・コンポーネント状態と要求順序を調べる。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa0--internal-power-error",
+        "sourceTitle": "Bug Check 0xA0: INTERNAL_POWER_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000A1",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xA1個別記事を確認。PCI_BUS_DRIVER_INTERNALはPCI Bus driverが内部構造の不整合を検出し処理を継続できなかった状態。パラメーターなし。具体的な原因/修復手順は記載されないため、PCIバスドライバー内部構造の不整合までを確定し、ダンプ解析を案内して監査合格。",
+      "updates": {
+        "title": "PCI_BUS_DRIVER_INTERNAL（Bug Check 0x000000A1）",
+        "description": "PCI Bus driverが内部構造の不整合を検出し、処理を継続できなかったことを示すBug Check。パラメーターなし。",
+        "cause": "PCI Bus driver内部のデータ構造に不整合が検出された。Microsoft公式個別記事は、より具体的な根本原因を示していない。",
+        "solution": "メモリダンプがあればWinDbgで!analyze -vを実行し、PCI Bus driverと関連デバイス/ドライバーのスタックを調べる。",
+        "steps": [
+          "停止コード0xA1と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "PCI Bus driverと関連PCIデバイス/ドライバーのスタックを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa1--pci-bus-driver-internal",
+        "sourceTitle": "Bug Check 0xA1: PCI_BUS_DRIVER_INTERNAL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000A2",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xA2個別記事を確認。MEMORY_IMAGE_CORRUPTは実行可能ファイルのメモリ内イメージ破損を検出した状態。Parameter 1=違反種別、0x02 table page check failure、0x03 memory range checksum mismatch。原因はメモリ範囲のCRCチェック失敗で、システムwake時にメモリ領域を検査する場合がある。",
+      "updates": {
+        "title": "MEMORY_IMAGE_CORRUPT（Bug Check 0x000000A2）",
+        "description": "メモリ内の実行可能ファイルイメージに破損が検出されたことを示すBug Check。Parameter 1が違反種別。0x02=table page check failure、Parameter 2は失敗ページ番号、3は0または不一致run index、4は0。0x03=memory range checksum mismatch、Parameter 2=範囲先頭物理ページ、3=ページ数、4=該当runを含むtable page。",
+        "cause": "メモリ範囲に対するCRCチェックが失敗した。システムwake時にメモリ障害を検出するため複数領域が検査される場合がある。",
+        "solution": "Parameter 1を確認し、table page check failureかmemory range checksum mismatchかを区別する。メモリ診断とメーカーのハードウェア診断を実行し、再開/スリープ復帰時の発生状況を確認する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1=0x02/0x03を確認して対応するページ番号/範囲/CRC情報を調べる。",
+          "Windowsメモリ診断とメーカーのメモリ/ハードウェア診断を実行する。",
+          "スリープ復帰・電源状態遷移時に発生するか確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa2--memory-image-corrupt",
+        "sourceTitle": "Bug Check 0xA2: MEMORY_IMAGE_CORRUPT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000A3",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xA3個別記事を確認。ACPI_DRIVER_INTERNALはACPI driver内部の重大な不整合。Parameter 1～4はすべて予約。考えられる原因の一つとしてBIOSエラーを明記。",
+      "updates": {
+        "title": "ACPI_DRIVER_INTERNAL（Bug Check 0x000000A3）",
+        "description": "ACPI driverが内部の重大な不整合を検出したことを示すBug Check。Parameter 1～4はすべて予約。",
+        "cause": "ACPI driver内部の不整合が重大で、処理を続けると深刻な問題が発生する状態。原因候補の一つとしてBIOSエラーがMicrosoft公式記事に挙げられている。",
+        "solution": "対象機種向けのメーカー公式BIOS/UEFI更新とACPI関連ファームウェア情報を確認する。ダンプがあればWinDbgで!analyze -vを実行し、ACPI driverと関連モジュールを調べる。",
+        "steps": [
+          "停止コード0xA3と発生時刻を記録する。",
+          "PCメーカーの公式サイトで対象機種向けBIOS/UEFI更新と既知問題を確認する。",
+          "WinDbgで!analyze -vを実行し、ACPI driverと関連モジュールを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa3--acpi-driver-internal",
+        "sourceTitle": "Bug Check 0xA3: ACPI_DRIVER_INTERNAL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000A4",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xA4個別記事を確認。CNSS_FILE_SYSTEM_FILTERはCNSS file system filterの問題。Parameter 1=source file/line（上位16bit file ID、下位16bit line）、2～4予約。原因は非ページプール枯渇。公式対処は物理メモリ追加。",
+      "updates": {
+        "title": "CNSS_FILE_SYSTEM_FILTER（Bug Check 0x000000A4）",
+        "description": "CNSS file system filterで問題が発生したことを示すBug Check。Parameter 1はソースファイル/行番号情報で、上位16bitがファイル識別子、下位16bitが発生行。Parameter 2～4は予約。",
+        "cause": "非ページプールメモリが完全に使い尽くされた場合、またはインデックス作成中に他のカーネルドライバーが必要な非ページプールを確保できない場合に発生する。",
+        "solution": "非ページプールメモリ枯渇を確認し、Microsoft公式記事の案内に従って物理メモリ追加を検討する。ダンプで!analyzeを実行し、非ページプールを消費するドライバー/処理を調べる。",
+        "steps": [
+          "停止コード0xA4とParameter 1を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "非ページプール使用量とインデックス作成/カーネルドライバーのメモリ使用を確認する。",
+          "プール枯渇が確認された場合は物理メモリ追加を検討する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa4--cnss-file-system-filter",
+        "sourceTitle": "Bug Check 0xA4: CNSS_FILE_SYSTEM_FILTER",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0140",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xA7個別記事を確認。BAD_EXHANDLEはカーネルモードハンドルテーブルが不整合なハンドルテーブルエントリ状態を検出した状態。パラメーターなし。既存SC-0140を個別記事に基づき監査合格。",
+      "updates": {
+        "title": "BAD_EXHANDLE（Bug Check 0x000000A7）",
+        "description": "カーネルモードハンドルテーブルが、不整合なハンドルテーブルエントリ状態を検出したことを示すBug Check。パラメーターなし。",
+        "cause": "カーネルモードハンドルテーブルのエントリ状態に不整合が検出された。Microsoft公式個別記事は具体的な原因を示していない。",
+        "solution": "メモリダンプがあればWinDbgで!analyze -vを実行し、ハンドルテーブルの不整合を引き起こしたカーネル/ドライバー処理を調べる。",
+        "steps": [
+          "停止コード0xA7と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックとハンドル操作を行ったカーネル/ドライバー処理を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa7--bad-exhandle",
+        "sourceTitle": "Bug Check 0xA7: BAD_EXHANDLE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0141",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xAC個別記事を確認。HAL_MEMORY_ALLOCATIONはHALがシステム重要要件に必要な非ページプールメモリを取得できなかった状態。Parameter 1=割当サイズ、2=0、3=ファイル名文字列ポインター、4予約。初期化の早い段階で発生しない想定で、プール破損/大量消費等の別の重大エラーを示す可能性。!analyzeによる調査を確認。",
+      "updates": {
+        "title": "HAL_MEMORY_ALLOCATION（Bug Check 0x000000AC）",
+        "description": "HALがシステムの重要要件に必要な非ページプールメモリを取得できなかったことを示すBug Check。Parameter 1=割り当てサイズ、2=0、3=ファイル名を含む文字列へのポインター、4=予約。",
+        "cause": "HALは初期化の早い段階で重要なメモリ割り当てを行うため、このBug Checkは通常発生しない。プール破損または非ページプールの大量消費など、別の重大エラーを示している可能性がある。",
+        "solution": "WinDbgの!analyzeでBug Check情報を確認し、Parameter 1/3とスタックから要求元を調べる。非ページプールの破損/大量消費を調査する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1の割り当てサイズとParameter 3のファイル名文字列を確認する。",
+          "WinDbgで!analyze -vを実行する。",
+          "非ページプールの大量消費やプール破損の原因を調べる。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xac--hal-memory-allocation",
+        "sourceTitle": "Bug Check 0xAC: HAL_MEMORY_ALLOCATION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0142",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0xAD個別記事を確認。VIDEO_DRIVER_DEBUG_REPORT_REQUESTはビデオドライバーの要求によりVideo Portが実行時にnon-fatal minidumpを作成した状態。Parameter 1～3はドライバー固有、4は起動後に要求されたレポート総数。通常の致命的障害/BSOD原因と誤認せず、ドライバーが要求したデバッグレポートとして扱う。",
+      "updates": {
+        "title": "VIDEO_DRIVER_DEBUG_REPORT_REQUEST（Bug Check 0x000000AD・非致命的デバッグレポート）",
+        "description": "ビデオドライバーの要求に応じてVideo Portが実行時に非致命的ミニダンプを作成したことを示すBug Check。Parameter 1～3はドライバー固有、4は起動後に要求された全レポート数。フルダンプ/カーネルダンプ作成ではなく、ミニダンプ作成によってのみ発生する。",
+        "cause": "ビデオドライバーがデバッグレポートを要求し、Video Portが非致命的ミニダンプを作成した。コード単独でGPU故障や致命的なシステムクラッシュを意味しない。",
+        "solution": "ドライバー固有のParameter 1～3とミニダンプをビデオドライバー提供元のデバッグ手順で確認する。Parameter 4で起動後のレポート要求回数を把握する。通常のBSOD原因コードとして扱わない。",
+        "steps": [
+          "停止コード0xADとParameter 1～4を記録する。",
+          "Parameter 1～3をドライバー固有情報として保存する。",
+          "Video Portが作成した非致命的ミニダンプを確認する。",
+          "ビデオドライバー提供元のデバッグ手順に従って解析する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xad--video-driver-debug-report-request",
+        "sourceTitle": "Bug Check 0xAD: VIDEO_DRIVER_DEBUG_REPORT_REQUEST",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000A0",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0139が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000A7",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0140が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000AC",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0141が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000AD",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0142が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
