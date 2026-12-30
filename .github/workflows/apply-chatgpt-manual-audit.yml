@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "data/windows/manual-audit-results.json"
+      - "data/windows/queue-restoration.json"
 
 permissions:
   contents: write
@@ -45,6 +46,30 @@ jobs:
           rejected_archive = json.loads(rejected_path.read_text(encoding="utf-8"))
           rejected_items = rejected_archive.setdefault("knowledge", [])
           rejected_by_id = {str(x.get("id", "")): x for x in rejected_items if isinstance(x, dict)}
+
+          # Restore only explicitly listed, distinct candidates that were removed
+          # by earlier URL-wide rejection logic. Exact rejected IDs remain blocked.
+          restoration_path = Path("data/windows/queue-restoration.json")
+          if restoration_path.exists():
+              restoration = json.loads(restoration_path.read_text(encoding="utf-8"))
+              restored = 0
+              existing_ids = {str(x.get("id", "")) for x in queue.get("knowledge", []) if isinstance(x, dict)}
+              for item in restoration.get("items", []):
+                  item_id = str(item.get("id", "")).strip()
+                  if not item_id or item_id in existing_ids or item_id in rejected_by_id:
+                      continue
+                  restored_item = dict(item)
+                  restored_item["manualAuditStatus"] = "手動監査未完"
+                  restored_item["verificationStatus"] = "unverified"
+                  restored_item["reliability"] = "unassessed"
+                  restored_item["reviewStatus"] = "未確認"
+                  restored_item["autoAuditStatus"] = restored_item.get("autoAuditStatus") or "未判定"
+                  queue.setdefault("knowledge", []).append(restored_item)
+                  existing_ids.add(item_id)
+                  restored += 1
+              if restored:
+                  print("個別指定による監査候補復元:", restored)
+
           results = payload.get("results")
 
           if not isinstance(results, list) or not results:
