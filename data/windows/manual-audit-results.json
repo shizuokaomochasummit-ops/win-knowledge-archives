@@ -10147,6 +10147,216 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1df--processor-start-timeout",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x1DF: PROCESSOR_START_TIMEOUT"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001E4",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でDirectX graphics kernel system memory manager violationを確認。Parameter 1 subcode 0x1 invalid physical object type、0x2 IOMMU enabled invalid reason、0x3 disabled invalid reason、0x4 ADL built on non-locked memory、0x5 unlock while ADLs exist、0x6 adapter object leak、0x7 ADL leak、0x8 logical block pool leak、0x9 allocator leak、0xA domain reattach failure。",
+      "updates": {
+        "title": "VIDEO_DXGKRNL_SYSMM_FATAL_ERROR（Bug Check 0x1E4）",
+        "description": "Microsoft DirectX Graphics Kernelのsystem memory managerが違反を検出したことを示します。Parameter 1はsubcodeで、invalid physical object type、IOMMU状態の不整合、ADLの非locked memory利用/解放順序、adapter object/ADL/logical block pool/allocatorのリーク、domain reattach失敗などに分類されます。",
+        "cause": "Parameter 1の値により、物理オブジェクト種別不正、IOMMU有効/無効状態の不整合、ADLとmemory lockの順序違反、adapter objectやADL/Logical Block Pool/Allocatorのリーク、domain reattach失敗などが原因となります。",
+        "solution": "Parameter 1のsubcodeを公式分類表と照合し、グラフィックスメモリマネージャー、ADL、IOMMU、adapter object、logical block poolの状態をWinDbgで解析します。",
+        "steps": [
+          "Parameter 1を記録する",
+          "Parameter 1を0x1～0xAの公式subcode一覧と照合する",
+          "該当subcodeに応じてphysical object、IOMMU、ADL、adapter object、logical block poolを確認する",
+          "WinDbgの !analyze -v でDirectX graphics kernelとGPUドライバーのスタックを調べる",
+          "GPUメーカー/PCメーカーの公式ドライバーとファームウェア更新情報を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1e4--video-dxgkrnl-sysmm-fatal-error",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1E4: VIDEO_DXGKRNL_SYSMM_FATAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001E9",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で既にShared Virtual Memory（SVM）が有効なdeviceにdriverがAddress Translation Service（ATS）を不正に有効化しようとした状態を確認。Parameter 1=physical device object、2～4 reserved。!analyzeで解析。",
+      "updates": {
+        "title": "ILLEGAL_ATS_INITIALIZATION（Bug Check 0x1E9）",
+        "description": "Shared Virtual Memory（SVM）が既に有効なデバイスに対し、ドライバーがAddress Translation Service（ATS）を不正に有効化しようとしたことを示します。Parameter 1はphysical device object、2～4は予約済みです。",
+        "cause": "SVMが既に有効なデバイスにATSを重ねて有効化しようとしたドライバー処理の不整合です。",
+        "solution": "Parameter 1のphysical device objectと呼び出し元ドライバーをWinDbgで確認し、SVM/ATSの初期化順序とデバイス機能判定を調べます。",
+        "steps": [
+          "Parameter 1のphysical device objectを記録する",
+          "WinDbgの !analyze -v で初期解析する",
+          "デバイスとdriverのSVM/ATS有効状態を確認する",
+          "ATSを有効化した呼び出し元ドライバーをスタックから特定する",
+          "IOMMU/SVM/ATSを扱うドライバーとファームウェアの適合版を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1e9--illegal-ats-initialization",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1E9: ILLEGAL_ATS_INITIALIZATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001EA",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でSecure PCI有効時にVTL0からPCI MCFG範囲を直接mapしてPCI config spaceへアクセスすることが禁止されると確認。Parameter 1=opcode、2=device RID、3=config offset、4=instruction address。",
+      "updates": {
+        "title": "SECURE_PCI_CONFIG_SPACE_ACCESS_VIOLATION（Bug Check 0x1EA）",
+        "description": "Secure PCIが有効な状態で、VTL0からPCI MCFG範囲を直接マッピングしてPCI configuration spaceへアクセスすることが禁止されたことを示します。Parameter 1はopcode、2はdevice RID、3はconfig space offset、4は例外を起こした命令アドレスです。",
+        "cause": "Secure PCIの保護を回避する形で、VTL0からPCI MCFG範囲を直接マッピングして構成空間へアクセスしようとした状態です。",
+        "solution": "Parameter 1～4でopcode、device RID、config offset、命令アドレスを確認し、PCI構成空間へアクセスしたドライバーを特定します。Secure PCI対応の正規API/アクセス経路へ修正します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "device RIDとconfig space offsetを確認する",
+          "命令アドレスからPCI MCFG範囲へアクセスしたドライバーを特定する",
+          "WinDbgの !analyze -v でcall stackを確認する",
+          "Secure PCI対応のMicrosoft推奨API/アクセス経路を使用するようドライバーを修正する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1ea--secure-pci-config-space-access-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1EA: SECURE_PCI_CONFIG_SPACE_ACCESS_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001EB",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でModern Standby復帰後にDesktop Activity Moderator（DAM）が除外対象外のuser session processを割当時間内にunfreezeできなかった状態を確認。Parameter 1=DAM user session delay context pointer、2～4 reserved。!analyzeでroot cause。",
+      "updates": {
+        "title": "DAM_WATCHDOG_TIMEOUT（Bug Check 0x1EB）",
+        "description": "Modern Standbyから復帰した後、Desktop Activity Moderator（DAM）が除外対象外のユーザーセッションプロセスを割り当て時間内にunfreezeできなかったことを示します。Parameter 1はDAM user session delay context、2～4は予約済みです。",
+        "cause": "Modern Standby復帰後にDAMが非除外ユーザーセッションプロセスの再開処理を完了できず、watchdog timeoutに達した状態です。",
+        "solution": "Parameter 1のDAM user session delay contextとメモリダンプをWinDbgで解析し、復帰処理を妨げたプロセス/ドライバーを確認します。",
+        "steps": [
+          "Parameter 1のDAM user session delay context pointerを記録する",
+          "WinDbgの !analyze -v で初期解析する",
+          "Modern Standby復帰時刻とイベントログを照合する",
+          "user session processの再開を妨げたドライバー/サービスをスタックから調べる",
+          "電源管理、デバイスドライバー、BIOS/UEFIの更新情報を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1eb--dam-watchdog-timeout",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1EB: DAM_WATCHDOG_TIMEOUT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001ED",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でsystem-critical thread上のkernel-mode invalid handle accessが検出されたことを確認。Parameter 1～4はreserved。!analyzeでroot causeを調べる。",
+      "updates": {
+        "title": "HANDLE_ERROR_ON_CRITICAL_THREAD（Bug Check 0x1ED）",
+        "description": "システムクリティカルなスレッド上のカーネルモードで、無効なハンドルアクセスが検出されたことを示します。Parameter 1～4はすべて予約済みです。",
+        "cause": "system-critical threadでkernel-mode invalid handle accessが発生した状態です。",
+        "solution": "WinDbgの !analyze で追加情報を取得し、critical thread上でハンドル操作を行ったカーネルドライバー/コンポーネントを調べます。",
+        "steps": [
+          "Parameter 1～4が予約済みであることを確認する",
+          "メモリダンプを保存してWinDbgの !analyze -v を実行する",
+          "system-critical threadとhandle accessの呼び出しスタックを確認する",
+          "直前に更新したカーネルドライバーやシステムコンポーネントを確認する",
+          "原因を特定できない場合はダンプを保持して追加の公式情報を待つ"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1ed--handle-error-on-critical-thread",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1ED: HANDLE_ERROR_ON_CRITICAL_THREAD"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001F1",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でKernel Address Sanitizer（KASAN）のinternal errorを確認。KASANの内部動作検証用Bug Check。Parameter 1=operation type、2=internal error type、3・4=追加情報。",
+      "updates": {
+        "title": "KASAN_ENLIGHTENMENT_VIOLATION（Bug Check 0x1F1）",
+        "description": "Kernel Address Sanitizer（KASAN）で内部エラーが発生したことを示します。このBug CheckはWindowsにおけるKASANの内部動作を検証するために使用されます。Parameter 1は操作の種類、2は内部エラーの種類、3・4は追加情報です。",
+        "cause": "KASANの内部動作中に内部エラーが検出された状態です。KASANはWindowsカーネル/ドライバー向けのAddressSanitizer実装です。",
+        "solution": "Parameter 1～4のoperation type、internal error type、追加情報を確認し、KASANを有効にした検証環境と対象ドライバーのビルド/実行条件を解析します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "KASANを有効にした検証環境か確認する",
+          "WinDbgでoperation typeとinternal error typeを確認する",
+          "KASAN関連の追加情報を確認する",
+          "対象カーネルドライバーのKASAN検出ログとビルド条件を調べる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1f1--kasan-enlightement-violation",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1F1: KASAN_ENLIGHTENMENT_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001F2",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でKernel Address Sanitizerがillegal memory accessを検出したことを確認。KASANはkernel/driver向けASAN。Parameter 1=illegal address、2=access size、3=caller address、4=KASAN shadow code（bits0:7）とwrite flag（bit8）。shadow code 0 valid、1-7 partially valid、>=0x80 invalid。",
+      "updates": {
+        "title": "KASAN_ILLEGAL_ACCESS（Bug Check 0x1F2）",
+        "description": "Kernel Address Sanitizer（KASAN）が不正なメモリアクセスを検出したことを示します。Parameter 1はアクセス先アドレス、2はアクセスサイズ、3はcaller address、4はKASAN shadow codeとread/write情報です。",
+        "cause": "カーネルまたはドライバーが無効なメモリ領域へアクセスした状態です。KASAN shadow codeは0x00=全byte有効、0x01～0x07=一部byteのみ有効、0x80以上=領域全体が無効を示します。Parameter 4のbit 8はwrite（1）/read（0）です。",
+        "solution": "Parameter 1～4を確認し、caller addressから対象ドライバーを特定します。Parameter 4のshadow codeをKASAN公式表と照合し、範囲外アクセスやuse-after-free等のメモリ不正を修正します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1のアクセス先とParameter 2のサイズを確認する",
+          "Parameter 3のcaller addressから呼び出し元ドライバーを特定する",
+          "Parameter 4のshadow codeとbit 8のread/write区分を確認する",
+          "KASANログと対象ドライバーのメモリアクセス処理を解析・修正する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1f2--kasan-illegal-access",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1F2: KASAN_ILLEGAL_ACCESS"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000356",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でeractrl.sysが長時間経過してもXbox consoleをConnected Standbyへ/から遷移できなかった状態を確認。KM driverがsupport VMをbootstrapしVM lifetimeを管理。Parameter 1=CS exit、2～4 reserved。",
+      "updates": {
+        "title": "XBOX_ERACTRL_CS_TIMEOUT（Bug Check 0x356）",
+        "description": "eractrl.sysドライバーが、長時間経過してもXboxコンソールをConnected Standbyへ、またはConnected Standbyから遷移できなかったことを示します。eractrl.sysは支援VMを起動し、そのVMのライフタイム管理を補助するKMドライバーです。Parameter 1はCS exit、2～4は予約済みです。",
+        "cause": "eractrl.sysがXboxコンソールのConnected Standby遷移を完了できなかった状態です。",
+        "solution": "Parameter 1のCS exitとeractrl.sys、支援VM、Connected Standbyの遷移ログを確認します。Xbox固有の環境で発生するコードとして扱い、一般的なWindows PC向けの対処と混同しません。",
+        "steps": [
+          "Parameter 1のCS exit値を記録する",
+          "eractrl.sysと関連KM driverの状態を確認する",
+          "XboxコンソールのConnected Standby遷移ログを確認する",
+          "支援VMの起動とライフタイム管理の状態を調べる",
+          "Xbox/Microsoftの公式サポート情報に基づいて調査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x356--xbox-eractrl-cs-timeout",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x356: XBOX_ERACTRL_CS_TIMEOUT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000BFE",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でBluetooth verifierがdriver violationを検出したことを確認。Parameter 1 subtype 0x1～0x9: 使用中BRB再送、使用中BRB解放、無効BRB type、invalid BRB pointer、invalid size、IOCTL_BTH_GET_DEVICE_INFO invalid params、invalid L2CA server/channel handle、invalid SCO server handle。Parameter 2～4 subtype別。!analyzeでcall stackからdriver特定。",
+      "updates": {
+        "title": "BC_BLUETOOTH_VERIFIER_FAULT（Bug Check 0xBFE）",
+        "description": "Bluetooth verifierがドライバーの違反を検出したことを示します。Parameter 1はsubtypeで、使用中Bluetooth Request Block（BRB）の再送/解放、無効BRB type/pointer/size、IOCTL_BTH_GET_DEVICE_INFOの引数不正、L2CA/SCO server/channel handle不正などに分類されます。",
+        "cause": "BluetoothドライバーがBRBやIOCTL、L2CA/SCO server/channel handleの利用規則に違反した状態です。具体的な違反はParameter 1のsubtypeで異なります。",
+        "solution": "Parameter 1を0x1～0x9の公式subtype表と照合し、Parameter 2～4のBRB pointer、size、handle等を確認します。!analyzeとcall stackから問題のBluetoothドライバーを特定します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を0x1～0x9のBluetooth verifier違反表と照合する",
+          "BRB pointer、BRB size、server/channel handle等の追加パラメーターを確認する",
+          "WinDbgの !analyze -v とcall stackで問題ドライバーを特定する",
+          "Bluetoothデバイス/PCメーカーの公式ドライバー更新を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xbfe--bc-bluetooth-verifier-fault",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xBFE: BC_BLUETOOTH_VERIFIER_FAULT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000BFF",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でBluetooth miniport extensible driver verifierがviolationを検出したことを確認。Parameter 1 subtype 0x1 packet type mismatch、0x2 unexpected return status、0x3 lower transportが返したwritten byte countのoutput buffer size不正。P2～4はsubtype別のreturned/expected type、status、actual/expected size。",
+      "updates": {
+        "title": "BC_BTHMINI_VERIFIER_FAULT（Bug Check 0xBFF）",
+        "description": "Bluetooth miniport extensible driver verifierが違反を検出したことを示します。Parameter 1のsubtypeは、0x1=要求と異なるpacket typeを返した、0x2=予期しないreturn statusでpacketが破棄された、0x3=下位transport driverが返した書き込みbyte数に対するoutput buffer sizeが不正、の3種類です。",
+        "cause": "Bluetooth miniport driverがpacket type、return status、output buffer sizeの契約に違反した状態です。",
+        "solution": "Parameter 1のsubtypeを確認し、Parameter 2・3のreturned/expected packet type、unexpected status、actual/expected buffer sizeを照合します。!analyzeとcall stackから問題のBluetooth miniport driverを特定します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1が0x1/0x2/0x3のどれか確認する",
+          "0x1ではreturned/expected packet type、0x2ではreturn status、0x3ではactual/expected buffer sizeを比較する",
+          "WinDbgの !analyze -v とcall stackで問題のBluetooth miniport driverを特定する",
+          "Bluetooth transport/miniport driverの修正版をメーカーに確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xbff--bc-bthmini-verifier-fault",
+        "sourceTitle": "Microsoft Learn - Bug Check 0xBFF: BC_BTHMINI_VERIFIER_FAULT"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
