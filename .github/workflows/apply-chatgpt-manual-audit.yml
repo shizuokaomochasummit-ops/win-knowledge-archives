@@ -36,6 +36,7 @@ jobs:
           result_path = Path("data/windows/manual-audit-results.json")
           rejected_path = Path("data/windows/rejected-knowledge.json")
           drafts_path = Path("data/windows/knowledge-drafts.json")
+          approved_path = Path("data/approved-knowledge.json")
           merged_archive_path = Path("data/windows/reconciled-duplicates.json")
 
           for path in (queue_path, main_path, result_path, rejected_path, drafts_path):
@@ -47,6 +48,12 @@ jobs:
           payload = json.loads(result_path.read_text(encoding="utf-8"))
           rejected_archive = json.loads(rejected_path.read_text(encoding="utf-8"))
           drafts_data = json.loads(drafts_path.read_text(encoding="utf-8"))
+          if approved_path.exists():
+              approved_data = json.loads(approved_path.read_text(encoding="utf-8"))
+          else:
+              approved_data = {"updatedAt": "", "knowledge": []}
+          if not isinstance(approved_data.get("knowledge"), list):
+              raise SystemExit("承認用データのknowledgeが配列ではありません。")
           if merged_archive_path.exists():
               merged_archive = json.loads(merged_archive_path.read_text(encoding="utf-8"))
           else:
@@ -145,6 +152,9 @@ jobs:
               targets = []
               if item_id in queue_items:
                   targets.append(queue_items[item_id])
+                  # 下書き候補にも監査結果・修正内容を同期する。
+                  if item_id in draft_items:
+                      targets.append(draft_items[item_id])
               if item_id in main_items and decision != "reject":
                   targets.append(main_items[item_id])
               if not targets and item_id in queue_items:
@@ -251,6 +261,45 @@ jobs:
                   else:
                       item["reliability"] = item.get("reliability") or "unassessed"
 
+              # 新規・更新候補は手動監査合格後に承認待ちへ送る。
+              # この段階では正式knowledge.jsonを変更しない。
+              candidate = queue_items.get(item_id)
+              if decision == "pass" and source_checked and candidate:
+                  action = candidate.get("reconciliationAction", "new")
+                  if action in ("new", "update"):
+                      staged = dict(draft_items.get(item_id) or candidate)
+                      staged.update(updates)
+                      target_id = str(candidate.get("targetRecordId", "")).strip()
+                      if action == "update":
+                          target = main_items.get(target_id)
+                          if not target_id or not target:
+                              raise SystemExit(f"更新候補の正式データ更新先がありません: {item_id} -> {target_id}")
+                          if target.get("type") != staged.get("type") or str(target.get("code", "")).strip().casefold() != str(staged.get("code", "")).strip().casefold():
+                              raise SystemExit(f"更新候補と正式データの種別・コードが一致しません: {item_id} -> {target_id}")
+                          staged["id"] = target_id
+                          staged["targetRecordId"] = target_id
+                      else:
+                          if item_id in main_items:
+                              raise SystemExit(f"新規候補IDが正式データと重複しています: {item_id}")
+                      staged["reconciliationAction"] = action
+                      staged["manualAuditStatus"] = status
+                      staged["manualAuditDecision"] = decision
+                      staged["manualAuditAt"] = now
+                      staged["manualAuditNote"] = note
+                      staged["reviewStatus"] = review
+                      staged["verificationStatus"] = "verified"
+                      staged["reliability"] = "verified"
+                      approved_items = approved_data.setdefault("knowledge", [])
+                      existing_approved = next((x for x in approved_items if isinstance(x, dict) and str(x.get("id", "")) == str(staged.get("id", ""))), None)
+                      if existing_approved:
+                          if existing_approved.get("type") != staged.get("type") or str(existing_approved.get("code", "")).strip().casefold() != str(staged.get("code", "")).strip().casefold():
+                              raise SystemExit(f"承認待ちデータに異なる情報の同一IDがあります: {staged.get('id')}")
+                          approved_items[approved_items.index(existing_approved)] = staged
+                      else:
+                          approved_items.append(staged)
+
+          approved_data["updatedAt"] = now
+          approved_data["count"] = len(approved_data.get("knowledge", []))
           for merge_event in merge_events:
               candidate = queue_items[merge_event["candidateId"]]
               candidate["reconciliationAction"] = "merged"
@@ -294,10 +343,12 @@ jobs:
           drafts_data["updatedAt"] = now
           drafts_data["count"] = len(drafts_data.get("knowledge", []))
           drafts_path.write_text(json.dumps(drafts_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          approved_path.write_text(json.dumps(approved_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           merged_archive_path.write_text(json.dumps(merged_archive, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           json.loads(queue_path.read_text(encoding="utf-8"))
           json.loads(main_path.read_text(encoding="utf-8"))
           json.loads(drafts_path.read_text(encoding="utf-8"))
+          json.loads(approved_path.read_text(encoding="utf-8"))
           json.loads(merged_archive_path.read_text(encoding="utf-8"))
           json.loads(rejected_path.read_text(encoding="utf-8"))
           print("重複候補の統合件数:", len(merge_events))
@@ -313,7 +364,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/windows/chatgpt-audit-queue.json data/windows/knowledge.json data/windows/knowledge-drafts.json data/windows/rejected-knowledge.json data/windows/reconciled-duplicates.json
+          git add data/windows/chatgpt-audit-queue.json data/windows/knowledge.json data/windows/knowledge-drafts.json data/approved-knowledge.json data/windows/rejected-knowledge.json data/windows/reconciled-duplicates.json
           if git diff --cached --quiet; then
             echo "変更がないためコミットをスキップします"
           else
