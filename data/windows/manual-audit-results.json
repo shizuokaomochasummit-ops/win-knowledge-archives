@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:16:12.631Z",
+  "updatedAt": "2026-12-30T04:45:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -6369,6 +6369,290 @@
       "decision": "reject",
       "sourceChecked": true,
       "note": "同じBug Check 0x000000B1の正式レコードSC-0143が既に存在し、Microsoft公式の個別記事を出典としてコード名・パラメーターなし・原因未確認の情報を保持している。SC-INDEX-000000B1はコード名と索引参照のみの重複レコードであるため、情報を失わないよう不採用履歴へ移し、SC-0143を正式レコードとして残す。"
+    },
+    {
+      "id": "SC-0149",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xC5個別記事を確認。DRIVER_CORRUPTED_EXPOOLは高IRQLで無効メモリを参照した状態。P1=参照メモリ、2=IRQL、3=0 read/1 write、4=参照命令アドレス。通常はドライバーがsystem poolを破損し、小さい割り当て（PAGE_SIZE未満）の破損で発生。!analyze、Driver Verifier Special Pool、Global Flags pool tagによる特定手順を確認。",
+      "updates": {
+        "title": "DRIVER_CORRUPTED_EXPOOL（Bug Check 0x000000C5）",
+        "description": "高いIRQLでプロセスが無効なメモリを参照したことを示すBug Check。P1=参照メモリ、2=参照時IRQL、3=0 read/1 write、4=メモリを参照した命令アドレス。",
+        "cause": "カーネルがIRQLが高すぎる状態でページ可能メモリまたは無効メモリにアクセスした。根本原因はほぼ確実にsystem poolを破損させたドライバー。通常PAGE_SIZE未満の小さな割り当て破損で発生し、大きな割り当て破損は0xD0になる。",
+        "solution": "WinDbgの!analyzeで情報を確認し、最近導入したソフトウェアのインストール状態とメーカー公式ドライバー更新を確認する。Driver VerifierのSpecial Poolで原因ドライバーを特定し、必要ならGlobal Flagsでpool tag単位のSpecial Poolを有効にする。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "最近導入したソフトウェアとドライバーを確認し、メーカー公式更新版を適用する。",
+          "Driver VerifierのSpecial Poolで原因ドライバーを特定する。",
+          "必要に応じてGlobal Flagsでpool tag単位のSpecial Poolを有効にする。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc5--driver-corrupted-expool",
+        "sourceTitle": "Bug Check 0xC5: DRIVER_CORRUPTED_EXPOOL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0150",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xC6個別記事を確認。DRIVER_CAUGHT_MODIFYING_FREED_POOLはドライバーが解放済みpool memoryにアクセス。P1=参照メモリ、2=0 read/1 write、3=0 kernel/1 user、4予約。原因ドライバーは現在のkernel stackに表示され、交換またはデバッグする。",
+      "updates": {
+        "title": "DRIVER_CAUGHT_MODIFYING_FREED_POOL（Bug Check 0x000000C6）",
+        "description": "ドライバーが解放済みメモリプールへアクセスしたことを示すBug Check。P1=参照メモリ、2=0 read/1 write、3=0 kernel mode/1 user mode、4=予約。",
+        "cause": "ドライバーが既に解放されたメモリプールを読み書きした。Microsoft公式記事は、原因コンポーネントが現在のカーネルスタックに表示されると説明する。",
+        "solution": "WinDbgで!analyze -vを実行し、現在のカーネルスタックから原因ドライバーを特定する。原因ドライバーを交換するか、ドライバー開発者向けにデバッグする。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P2でread/write、P3でkernel/user modeを確認する。",
+          "WinDbgで!analyze -vを実行する。",
+          "現在のkernel stackから原因ドライバーを特定し、更新/交換する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc6--driver-caught-modifying-freed-pool",
+        "sourceTitle": "Bug Check 0xC6: DRIVER_CAUGHT_MODIFYING_FREED_POOL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0151",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xC7個別記事を確認。TIMER_OR_DPC_INVALIDは許可されないメモリ領域にkernel timer/DPCが見つかった状態。P1=0 timer object、1 DPC object、2 DPC routine、3 processor number不正、4/5 DPC/timer DPC実行中のAPC disable count変更。主因はメモリ解放前にtimer/DPCをcancelしないドライバー。ドライバーwriterは修正、管理者は再発時ドライバーunloadを案内。",
+      "updates": {
+        "title": "TIMER_OR_DPC_INVALID（Bug Check 0x000000C7）",
+        "description": "許可されていないメモリ領域にkernel timerまたはDPCが見つかったことを示すBug Check。P1=0 timer object、1 DPC object、2 DPC routine、3 DPC processor number不正、4/5= DPC/timer DPC実行中のAPC disable count変更。",
+        "cause": "通常、ドライバーがtimerまたはDPCが存在するメモリを解放する前にcancelしなかったことが原因。",
+        "solution": "Parameter 1～4からtimer/DPC objectやメモリ範囲、APC disable countを調べる。ドライバー開発者はコードを修正し、システム管理者は問題が続く場合に該当ドライバーをunloadする。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1でtimer object/DPC object/DPC routine/processor/APC disable countのどの違反か判定する。",
+          "WinDbgで関連objectとメモリ範囲を調べる。",
+          "メモリ解放前にtimer/DPCをcancelするようドライバーを修正する。",
+          "問題が続く場合は該当ドライバーをunloadして切り分ける。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc7--timer-or-dpc-invalid",
+        "sourceTitle": "Bug Check 0xC7: TIMER_OR_DPC_INVALID",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0152",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xC8個別記事を確認。IRQL_UNEXPECTED_VALUEはprocessorのIRQLが想定値ではない状態。P1=(Current IRQL<<16)|(Expected IRQL<<8)|UniqueValue、P2～4はUniqueValueに依存し、APC routine/callout/ISR等を指す。ドライバーがIRQLを適切に復元しない可能性がある。",
+      "updates": {
+        "title": "IRQL_UNEXPECTED_VALUE（Bug Check 0x000000C8）",
+        "description": "processorのIRQLがその時点で想定される値ではないことを示すBug Check。P1=(Current IRQL<<16)|(Expected IRQL<<8)|UniqueValue。P2～4の意味はUniqueValueに依存し、APC KernelRoutine、callout routine、interrupt ServiceRoutine、APC disable状態等を示す。",
+        "cause": "ドライバー/カーネルコードがIRQLを想定値へ戻さない、またはAPC/割り込み処理のIRQL状態を不整合にした可能性がある。詳細はP1内のUniqueValueとP2～4で判断する。",
+        "solution": "WinDbgでP1を分解してCurrent IRQL、Expected IRQL、UniqueValueを確認する。UniqueValueに対応するP2～4を公式表と照合し、APC/callout/ISRの処理とIRQL復元を調査する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1からCurrent IRQL、Expected IRQL、UniqueValueを分解する。",
+          "UniqueValueに対応するP2～4をMicrosoft公式表と照合する。",
+          "WinDbgのスタックからAPC/callout/ISRを扱うドライバーを特定する。",
+          "IRQLを適切に復元するようドライバーを修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc8--irql-unexpected-value",
+        "sourceTitle": "Bug Check 0xC8: IRQL_UNEXPECTED_VALUE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0153",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xC9個別記事を確認。DRIVER_VERIFIER_IOMANAGER_VIOLATIONはDriver VerifierのI/O Verification違反全般を示す。Verifierが有効でI/O Verification選択中に発生し、P1が違反種別。IRPの誤解放/不正型/関連thread/IoCallDriver不正等のサブタイプが多数ある。P1別の公式表で特定し、!analyze/Verifierで原因ドライバーを調査。",
+      "updates": {
+        "title": "DRIVER_VERIFIER_IOMANAGER_VIOLATION（Bug Check 0x000000C9）",
+        "description": "Driver VerifierのI/O Verification違反を示すBug Check。Driver Verifierが有効でI/O Verificationが選択されているときに発生し、P1が違反種別を識別する。サブタイプはIRPの誤解放、IRP型不一致、threadとの関連が残るIRPの解放、IoCallDriverへの不正IRP渡し等、多数のI/O違反を分類する。",
+        "cause": "I/O Verificationが監視するドライバーがI/O Managerの規則に違反した。具体的な違反はP1のサブタイプで異なる。",
+        "solution": "P1をMicrosoft公式サブタイプ表と照合し、WinDbgの!analyze -vとDriver Verifier情報で違反ドライバーを特定する。Verifierが有効な検査結果なので、対象ドライバーのIRP所有権/型/完了/解放処理を修正する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "P1をMicrosoft公式0xC9サブタイプ表と照合する。",
+          "WinDbgで!analyze -vを実行し、Verifierが示した違反ドライバーを確認する。",
+          "IRPの型、thread関連、IoCallDriver、完了/解放の手順をサブタイプに従って修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc9--driver-verifier-iomanager-violation",
+        "sourceTitle": "Bug Check 0xC9: DRIVER_VERIFIER_IOMANAGER_VIOLATION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0154",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xCB個別記事を確認。DRIVER_LEFT_LOCKED_PAGES_IN_PROCESSはdriver/I/O managerがI/O後にlocked pagesを解放しなかった。P1=internal lock tracking structure、2予約、3=locked MDL、4=locked pages数。!lockedpagesでcurrent processのlocked MDLsを表示して調査する。",
+      "updates": {
+        "title": "DRIVER_LEFT_LOCKED_PAGES_IN_PROCESS（Bug Check 0x000000CB）",
+        "description": "ドライバーまたはI/O ManagerがI/O操作後にロック済みページを解放しなかったことを示すBug Check。P1=internal lock tracking structure address、2=0予約、3=locked pagesを含むMDL address、4=locked pages数。",
+        "cause": "I/O操作後にドライバーまたはI/O Managerがロック済みページをunlockしなかった。",
+        "solution": "WinDbgの!lockedpages拡張で現在のプロセスのlocked MDLをすべて表示し、ロックしたままのページとドライバーを特定する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!lockedpagesを実行する。",
+          "P3のMDLとP4のlocked pages数を確認する。",
+          "I/O完了時にページをunlockしなかったドライバーを特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcb--driver-left-locked-pages-in-process",
+        "sourceTitle": "Bug Check 0xCB: DRIVER_LEFT_LOCKED_PAGES_IN_PROCESS",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0155",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xCC個別記事を確認。PAGE_FAULT_IN_FREED_SPECIAL_POOLは以前解放されたメモリを参照。P1=参照アドレス、2=0 read/1 write、3=参照命令アドレス、4予約。Driver Verifier Special Poolがuse-after-freeを検出し、通常はsystem driver同期問題。原因ドライバー名は画面/KiBugCheckDriverに保存される。",
+      "updates": {
+        "title": "PAGE_FAULT_IN_FREED_SPECIAL_POOL（Bug Check 0x000000CC）",
+        "description": "以前解放されたメモリをシステムが参照したことを示すBug Check。P1=参照メモリアドレス、2=0 read/1 write、3=メモリを参照した命令アドレス（既知の場合）、4予約。",
+        "cause": "Driver VerifierのSpecial Poolが解放済みメモリへのアクセスを検出した。通常はシステムドライバーの同期問題。原因ドライバーを特定できる場合はブルースクリーンとKiBugCheckDriverに名前が記録される。",
+        "solution": "KiBugCheckDriverとWinDbgの!analyze -v、スタックから原因ドライバーを特定する。Driver Verifier Special Poolの情報を確認し、解放後に参照しないよう同期/所有権処理を修正する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行し、KiBugCheckDriverを確認する。",
+          "P1の解放済みメモリアドレスとP3の参照命令アドレスを調べる。",
+          "Special Pool/Driver Verifierの情報からuse-after-freeを起こしたドライバーを特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcc--page-fault-in-freed-special-pool",
+        "sourceTitle": "Bug Check 0xCC: PAGE_FAULT_IN_FREED_SPECIAL_POOL",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0156",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xCD個別記事を確認。PAGE_FAULT_BEYOND_END_OF_ALLOCATIONはdriverのpool allocation終端を超えてメモリ参照。P1=参照アドレス、2=0 read/1 write、3=参照命令アドレス、4予約。driverがSpecial Poolからn bytes割当後、nを超えて参照。system driver synchronization problemが典型。",
+      "updates": {
+        "title": "PAGE_FAULT_BEYOND_END_OF_ALLOCATION（Bug Check 0x000000CD）",
+        "description": "ドライバーのpool allocationの終端を超えてメモリを参照したことを示すBug Check。P1=参照メモリアドレス、2=0 read/1 write、3=参照命令アドレス（既知の場合）、4予約。",
+        "cause": "ドライバーがSpecial Poolからnバイトを割り当てた後、その領域を超えてnバイト以上参照した。通常はシステムドライバーの同期問題。",
+        "solution": "KiBugCheckDriverとWinDbgの!analyze -v、スタックから原因ドライバーを特定する。Driver Verifier Special Poolで割り当て境界を確認し、境界外アクセスを修正する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行し、KiBugCheckDriverを確認する。",
+          "P1の参照先とP3の参照命令アドレスを確認する。",
+          "Special Pool/Driver Verifierで割り当てサイズと境界外アクセスを調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcd--page-fault-beyond-end-of-allocation",
+        "sourceTitle": "Bug Check 0xCD: PAGE_FAULT_BEYOND_END_OF_ALLOCATION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0157",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xCE個別記事を確認。DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONSはdriverがunload前にlookaside lists、DPC、worker threads等のpending operationをcancelしなかった。P1=参照メモリ、2=0 read/1 write、3=参照命令アドレス、4予約。原因driver名はKiBugCheckDriver。!analyzeで調査。",
+      "updates": {
+        "title": "DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS（Bug Check 0x000000CE）",
+        "description": "ドライバーがunload前にpending operationをcancelしなかったことを示すBug Check。P1=参照メモリアドレス、2=0 read/1 write、3=参照命令アドレス（既知の場合）、4予約。原因ドライバー名はKiBugCheckDriverに記録される場合がある。",
+        "cause": "ドライバーがunload前にlookaside lists、DPC、worker threads等のpending operationをcancelしなかった。",
+        "solution": "WinDbgの!analyzeで原因を調べ、KiBugCheckDriverとスタックから該当ドライバーを特定する。unload前にpending operationをcancelし、関連キュー/worker/DPCを停止・解放するよう修正する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行し、KiBugCheckDriverを確認する。",
+          "P1/P3から不正メモリ参照と呼び出し元を調べる。",
+          "ドライバーunload前にlookaside lists、DPC、worker threads等をcancelするよう修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xce--driver-unloaded-without-cancelling-pending-operations",
+        "sourceTitle": "Bug Check 0xCE: DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0158",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check 0xCF個別記事を確認。TERMINAL_SERVER_DRIVER_MADE_INCORRECT_MEMORY_REFERENCEはTerminal Serverへ不適切にportされたdriverがsession space addressをsystem process contextから参照。P1=参照アドレス、2=0 read/1 write、3=参照命令アドレス、4予約。system worker threadへitemをqueueすることで発生する可能性。Terminal Server memory management rulesへの適合が必要。",
+      "updates": {
+        "title": "TERMINAL_SERVER_DRIVER_MADE_INCORRECT_MEMORY_REFERENCE（Bug Check 0x000000CF）",
+        "description": "Terminal Serverへ不適切にportされたドライバーが誤ったメモリ参照を行ったことを示すBug Check。P1=参照メモリアドレス、2=0 read/1 write、3=参照命令アドレス（既知の場合）、4予約。",
+        "cause": "ドライバーがsystem process contextからsession space addressを参照している。system worker threadへitemをqueueすることが原因となる可能性がある。Terminal Serverのメモリ管理規則に従っていないドライバー。",
+        "solution": "WinDbgで!analyze -vを実行し、KiBugCheckDriverとスタックから原因ドライバーを特定する。session space addressをsystem process contextから参照しないよう、Terminal Serverのメモリ管理規則に適合させる。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行し、KiBugCheckDriverを確認する。",
+          "P1の参照アドレスとP3の参照命令アドレスを調べる。",
+          "system worker threadへqueueされた処理がsession space addressを参照していないか確認する。",
+          "Terminal Server対応のメモリ管理規則に従ってドライバーを修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xcf--terminal-server-driver-made-incorrect-memory-reference",
+        "sourceTitle": "Bug Check 0xCF: TERMINAL_SERVER_DRIVER_MADE_INCORRECT_MEMORY_REFERENCE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000C5",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0149が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000C6",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0150が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000C7",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0151が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000C8",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0152が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000C9",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0153が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000CB",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0154が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000CC",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0155が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000CD",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0156が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000CE",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0157が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000CF",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0158が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
