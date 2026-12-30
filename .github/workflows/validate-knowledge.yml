@@ -328,7 +328,74 @@ jobs:
 
           run_fixture(True)
           run_fixture(False)
-          print("Manual duplicate merge positive/negative fixtures OK")
+
+          def candidate_record(candidate_id, code):
+              return {
+                  "id": candidate_id, "type": "windows_issue",
+                  "title": "Windows error fixture", "code": code,
+                  "description": "Verified fixture description",
+                  "cause": "Verified fixture cause", "solution": "Verified fixture solution",
+                  "steps": ["Check the event log"], "windows": ["Windows 11"],
+                  "server": [], "manufacturer": "", "keywords": ["fixture", code],
+                  "sourceType": "microsoft_official", "sourceLabel": "Microsoft Learn",
+                  "sourceUrl": "https://learn.microsoft.com/example",
+                  "sourceTitle": "Microsoft fixture", "updatedAt": "2026-12-30",
+                  "manualAuditStatus": "手動監査未完", "reconciliationAction": "new"
+              }
+
+          def run_candidate_fixture(action, mismatch=False):
+              with tempfile.TemporaryDirectory() as tmp:
+                  root = Path(tmp) / "data" / "windows"
+                  root.mkdir(parents=True)
+                  candidate_id = "WI-0099" if action == "new" else "DRAFT-UPDATE"
+                  code = "0x80070005" if not mismatch else "0x80070006"
+                  candidate = candidate_record(candidate_id, code)
+                  candidate["reconciliationAction"] = action
+                  formal = []
+                  if action == "update":
+                      formal = [candidate_record("WI-0010", "0x80070005")]
+                      formal[0]["description"] = "original formal description"
+                      candidate["targetRecordId"] = "WI-0010"
+                  fixtures = {
+                      "chatgpt-audit-queue.json": {"updatedAt": "", "count": 1, "knowledge": [dict(candidate)]},
+                      "knowledge.json": {"updatedAt": "", "count": len(formal), "knowledge": formal},
+                      "knowledge-drafts.json": {"updatedAt": "", "count": 1, "knowledge": [dict(candidate)]},
+                      "manual-audit-results.json": {"results": [{
+                          "id": candidate_id, "decision": "pass", "sourceChecked": True,
+                          "note": "Microsoft official source checked."
+                      }]},
+                      "rejected-knowledge.json": {"updatedAt": "", "count": 0, "knowledge": []}
+                  }
+                  for name, payload in fixtures.items():
+                      (root / name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+                  approved_path = root.parent / "approved-knowledge.json"
+                  approved_path.write_text(json.dumps({"updatedAt": "", "knowledge": []}), encoding="utf-8")
+                  completed = subprocess.run([sys.executable, "-c", script], cwd=tmp, text=True, capture_output=True)
+                  original_main = fixtures["knowledge.json"]["knowledge"]
+                  current_main = json.loads((root / "knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+                  if mismatch:
+                      if completed.returncode == 0:
+                          raise SystemExit("更新先とコード不一致の候補が誤って承認されました")
+                      assert current_main == original_main
+                      assert json.loads(approved_path.read_text(encoding="utf-8"))["knowledge"] == []
+                      return
+                  if completed.returncode != 0:
+                      raise SystemExit(f"{action}候補fixture失敗: " + completed.stderr + completed.stdout)
+                  assert current_main == original_main, "手動監査で正式knowledge.jsonが変更されました"
+                  approved = json.loads(approved_path.read_text(encoding="utf-8"))["knowledge"]
+                  assert len(approved) == 1
+                  if action == "update":
+                      assert approved[0]["id"] == "WI-0010"
+                      assert approved[0]["targetRecordId"] == "WI-0010"
+                      queue = json.loads((root / "chatgpt-audit-queue.json").read_text(encoding="utf-8"))
+                      assert queue["knowledge"][0]["id"] == "DRAFT-UPDATE"
+                  else:
+                      assert approved[0]["id"] == "WI-0099"
+
+          run_candidate_fixture("new")
+          run_candidate_fixture("update")
+          run_candidate_fixture("update", mismatch=True)
+          print("Manual duplicate merge and new/update staging fixtures OK")
           PY
 
       - name: Validate scheduled reinvestigation workflow Python syntax
