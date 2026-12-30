@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T03:08:00Z",
+  "updatedAt": "2026-12-30T02:01:56.906Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2958,18 +2958,20 @@
       "id": "DRAFT-MS-STOP-0000001E",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x1E個別記事を確認。KMODE_EXCEPTION_NOT_HANDLEDはカーネルモードプログラムがハンドラーに捕捉されない例外を生成した状態。Parameter 1は例外コード、2は例外アドレス、3/4は例外情報。代表例はSTATUS_DATATYPE_MISALIGNMENT、STATUS_BREAKPOINT、STATUS_ACCESS_VIOLATION。原因はドライバー/システムサービス障害、BIOS非互換、メモリ/IRQ競合等。WinDbgの!analyze、.trap、.exr、.cxr、kbの解析手順を確認し監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x1E個別記事を確認。KMODE_EXCEPTION_NOT_HANDLEDはカーネルモードプログラムが未処理例外を生成した状態。P1=未処理例外コード、P2=例外発生アドレス、P3/P4=例外レコード情報（ただし公式表は両方とも例外情報Parameter 0と記載する一方、同ページの解析例では例外レコードにParameter[0]とParameter[1]が存在するため、P3/P4の解釈は実際の例外レコードを確認し表記の不整合に注意）。代表例0x80000002=未整列参照、0x80000003=デバッガー未接続時のbreakpoint/assert、0xC0000005=access violation。ドライバー/サービス、BIOS、メモリ/IRQ競合等の原因候補とWinDbgのkb/.exr/.cxrによる解析を確認。",
       "updates": {
         "title": "KMODE_EXCEPTION_NOT_HANDLED（Bug Check 0x0000001E）",
-        "description": "カーネルモードプログラムがエラーハンドラーに捕捉されない例外を生成したことを示すBug Check。Parameter 1は未処理例外コード、2は例外発生アドレス、3/4は例外レコードの情報パラメーター。代表例は0x80000002 STATUS_DATATYPE_MISALIGNMENT、0x80000003 STATUS_BREAKPOINT、0xC0000005 STATUS_ACCESS_VIOLATION。Microsoft記事はプログラマー向け。",
-        "cause": "例外コードによって異なる。ドライバーまたはシステムサービスの障害、BIOS非互換、メモリ競合、IRQ競合、新規ハードウェアの非互換等が原因候補。STATUS_BREAKPOINTはカーネルデバッガー未接続時にブレークポイント/ASSERTが発生した場合、STATUS_ACCESS_VIOLATIONはメモリアクセス違反を示す。",
-        "solution": "WinDbgで!analyze -vを実行し、Parameter 1の例外コードとParameter 2の例外アドレスを調べる。ドライバー名が表示される場合は無効化/削除またはメーカー公式更新版へ変更する。Systemログ、最近追加したハードウェアの互換性、BIOS/メモリ診断も確認する。必要に応じて.trap、.exr、.cxr、kbで例外・コンテキスト・スタックを解析する。",
+        "description": "カーネルモードプログラムが、エラーハンドラーで捕捉されなかった例外を生成したことを示すBug Check。Parameter 1は未処理例外コード、2は例外発生アドレス、3と4は例外レコードの情報に対応する。Microsoft公式パラメーター表ではP3/P4の説明が重複しているため、実際の例外レコードとダンプを確認して解釈する。",
+        "cause": "発生した例外コードによって異なる。代表例は0x80000002=未整列データ参照、0x80000003=カーネルデバッガー未接続時のブレークポイント/ASSERT、0xC0000005=メモリアクセス違反。デバイスドライバーやシステムサービスの障害、BIOS非互換性、メモリ競合、IRQ競合などが原因候補。",
+        "solution": "WinDbgで!analyze -vとスタックを確認し、Parameter 1の例外コードとParameter 2の例外アドレスから原因ドライバー/関数を特定する。必要に応じてkb、.exr、.cxr、.trapで例外レコードとコンテキストを調査する。最近追加・更新したドライバーやサービスを無効化/更新し、イベントログとハードウェア診断を確認する。",
         "steps": [
-          "停止パラメーター1～4を記録し、Parameter 1をNTSTATUS一覧と照合する。",
-          "WinDbgで!analyze -vを実行し、Parameter 2の例外アドレスを確認する。",
-          "必要に応じて.trap、.exr、.cxr、kbでトラップ/例外/コンテキスト/スタックを調べる。",
-          "原因ドライバーが表示された場合は無効化またはメーカー公式更新版へ変更する。",
-          "Systemログ、BIOS互換性、メモリ診断、新規ハードウェアの互換性を確認する。"
+          "停止パラメーター1～4と例外コードを記録する。",
+          "Parameter 1の例外コードをNTSTATUS定義と照合する。",
+          "WinDbgで!analyze -vとkbを実行し、Parameter 2の例外アドレスと関連スタックを確認する。",
+          "必要に応じて.exrで例外レコード、.cxrでコンテキストレコード、.trapでトラップフレームを調べる。",
+          "最近追加・更新したドライバーやシステムサービスを確認し、問題が疑われる場合は無効化または更新する。",
+          "Systemログで同時刻の追加エラーを確認する。",
+          "新規ハードウェアの互換性、BIOS、メーカー提供のメモリ等のハードウェア診断を確認する。"
         ],
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1e--kmode-exception-not-handled",
         "sourceTitle": "バグ チェック 0x1E: KMODE_EXCEPTION_NOT_HANDLED",
@@ -2981,19 +2983,21 @@
       "id": "DRAFT-MS-STOP-00000022",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x22個別記事を確認。FILE_SYSTEMは0x00000022で、発生頻度が低いとされる。個別記事は根本原因の詳細を示さず、WinDbgの!analyzeで追加情報を取得する案内のみ。原因を推測せずコード名・番号と調査方法を確定して監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x22個別記事を確認。FILE_SYSTEM（0x00000022）は非常にまれで、個別パラメーターや具体的原因は記事に掲載されていない。Microsoftは!analyzeデバッグ拡張機能でBug Check情報を取得し根本原因を調べるよう案内する。一般的なファイルシステム破損などをこのコードの確定原因とせず、確認できた範囲で合格。",
       "updates": {
         "title": "FILE_SYSTEM（Bug Check 0x00000022）",
-        "description": "FILE_SYSTEMはBug Check 0x00000022。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーターは説明されていない。記事はプログラマー向けで、WinDbgの!analyzeによる根本原因調査を案内する。",
-        "cause": "Microsoft公式個別記事は根本原因を説明していない。コード名だけで特定のファイルシステム障害やディスク故障と断定せず、ダンプ解析で確認する。",
-        "solution": "メモリダンプをWinDbgで開き、!analyze -vで根本原因と障害モジュールを調べる。イベントログのファイルシステム/ストレージ関連エラーと照合する。",
+        "description": "FILE_SYSTEMを示す非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と、!analyzeデバッグ拡張機能による原因調査を案内している。個別の停止パラメーターや具体的原因分類は掲載されていない。",
+        "cause": "Microsoft公式個別記事は個別の根本原因やパラメーターを説明していない。コード名だけでNTFS/FAT等の特定ファイルシステムの破損と断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
         "steps": [
-          "停止コード0x22と発生時刻を記録する。",
-          "WinDbgで!analyze -vを実行する。",
-          "スタックと障害モジュールを確認し、Systemログのファイルシステム/ストレージエラーと照合する。"
+          "停止コード0x00000022と4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントと同時刻のファイルシステム関連エラーを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。",
+          "ファイルシステムの破損が別途疑われる場合は、対象ボリュームを特定してWindowsのディスクチェックを実行する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x22--file-system",
-        "sourceTitle": "バグ チェック 0x22: FILE_SYSTEM",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x22--file-system",
+        "sourceTitle": "Bug Check 0x22: FILE_SYSTEM",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -3047,19 +3051,20 @@
       "id": "SC-0043",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x1F個別記事を確認。SHARED_RESOURCE_CONV_ERRORは0x0000001Fで発生頻度が低いとされる。個別記事に原因/パラメーター/修復方法は記載されないため、根本原因を推測せずコード名・番号のみ確認済みとして監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x1F個別記事を確認。SHARED_RESOURCE_CONV_ERROR（0x0000001F）は非常にまれなBug Check。個別記事はコード名・番号と発生頻度が低いことを説明するが、個別のパラメーターや具体的な原因・対処は掲載していない。未確認の原因を推測せず、WinDbgの!analyzeによる調査を案内する範囲で合格。",
       "updates": {
         "title": "SHARED_RESOURCE_CONV_ERROR（Bug Check 0x0000001F）",
-        "description": "SHARED_RESOURCE_CONV_ERRORはBug Check 0x0000001F。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーター・修復手順は示されていない。記事はプログラマー向け。",
-        "cause": "Microsoft公式個別記事は根本原因を説明していない。コード名から共有リソース変換の具体的失敗を推測しない。",
-        "solution": "メモリダンプをWinDbgで!analyze -vし、スタックと関連ドライバーを調べる。",
+        "description": "SHARED_RESOURCE_CONV_ERRORを示す非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と発生頻度が低いことを説明しているが、個別の停止パラメーターや具体的な原因・対処は掲載していない。",
+        "cause": "Microsoft公式個別記事は個別の根本原因やパラメーターを説明していない。コード名だけで特定の共有リソース操作やドライバーを原因と断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
         "steps": [
-          "停止コード0x1Fと発生時刻を記録する。",
-          "WinDbgで!analyze -vを実行する。",
-          "スタックと関連ドライバー、同時刻のSystemログを確認する。"
+          "停止コード0x0000001Fと4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1f--shared-resource-conv-error",
-        "sourceTitle": "バグ チェック 0x1F: SHARED_RESOURCE_CONV_ERROR",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1f--shared-resource-conv-error",
+        "sourceTitle": "Bug Check 0x1F: SHARED_RESOURCE_CONV_ERROR",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -3068,20 +3073,22 @@
       "id": "SC-0044",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x20個別記事を確認。KERNEL_APC_PENDING_DURING_EXITはスレッド終了時にAPCが保留中。Parameter 1は保留APCアドレス、2はAPC disable count、3は現在IRQL、4予約。APC無効化/有効化呼び出し（KeEnterCriticalRegion/KeLeaveCriticalRegion、FsRtlEnterFileSystem/FsRtlExitFileSystem、mutex acquire/release）はペアで、終了時count=0が必要。通常はドライバーの重大なバグ。監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x20個別記事を確認。KERNEL_APC_PENDING_DURING_EXITはスレッド終了時にAPCが保留中の状態。P1=終了時に保留中のAPCアドレス、P2=スレッドのAPC disable count、P3=現在IRQL、P4予約。P2はKeEnterCriticalRegion/FsRtlEnterFileSystem/ミューテックス取得で減少し、KeLeaveCriticalRegion/KeReleaseMutex/FsRtlExitFileSystemで増加するため、対になる呼び出しが必要。P2の負値はAPCを無効化したまま再有効化していない可能性、正値は逆の不均衡。P3は通常0で、非0ならキャンセルルーチンが高IRQLで戻った可能性。",
       "updates": {
         "title": "KERNEL_APC_PENDING_DURING_EXIT（Bug Check 0x00000020）",
-        "description": "スレッド終了時に非同期プロシージャ呼び出し（APC）が保留中であることを示すBug Check。Parameter 1は終了時に保留中のAPCアドレス、2はスレッドのAPC disable count、3は現在IRQL、4は予約。",
-        "cause": "スレッド終了時のAPC disable countが0でない。KeEnterCriticalRegion/FsRtlEnterFileSystem/mutex取得によるdisableと、KeLeaveCriticalRegion/FsRtlExitFileSystem/mutex解放によるenableは必ずペアで呼び出す必要がある。負数はdisable後に再enableされていないこと、正数はその逆を示す。Parameter 3のIRQLは0である必要があり、異なる場合はドライバーのcompletion routine等が高いIRQLで戻った可能性がある。",
-        "solution": "WinDbgの!analyzeで情報を確認し、Parameter 2のAPC disable countとParameter 3のIRQLを調べる。APC disable/enable APIの呼び出しを必ずペアにし、非標準/追加ドライバーを重点的に調査する。",
+        "description": "スレッドが終了したときに非同期プロシージャ呼び出し（APC）が保留中だったことを示すBug Check。Parameter 1は終了時に保留中のAPCアドレス、2はスレッドのAPC disable count、3は現在IRQL、4は予約。",
+        "cause": "APC disable countの不均衡が重要な手掛かり。KeEnterCriticalRegion、FsRtlEnterFileSystem、ミューテックス取得はカウントを減らし、KeLeaveCriticalRegion、KeReleaseMutex、FsRtlExitFileSystemは増やす。対応する呼び出しはペアでなければならず、スレッド終了時のカウントは0である必要がある。負値はAPCを無効化したまま再有効化していない可能性、正値は逆の不均衡を示す。Parameter 3のIRQLは通常0で、非0の場合はドライバーのキャンセルルーチンが高IRQLで戻った可能性がある。",
+        "solution": "WinDbgの!analyzeでBug Check情報を確認し、P2のAPC disable countとP3のIRQLを調べる。特に非標準ドライバーを含むすべてのドライバーを疑い、APCを無効化/再有効化する呼び出しが正しく対になっているか確認する。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "Parameter 2が0か、Parameter 3のIRQLが0かを確認する。",
-          "ドライバー内のKeEnterCriticalRegion/KeLeaveCriticalRegion、FsRtlEnterFileSystem/FsRtlExitFileSystem、mutex取得/解放の対応を確認する。",
-          "WinDbgで!analyze -vを実行し、終了時に実行されていたドライバーを特定する。"
+          "Parameter 2のAPC disable countが0か確認する。",
+          "Parameter 3の現在IRQLが0か確認する。",
+          "WinDbgで!analyze -vを実行し、Parameter 1のAPCアドレスと関連ドライバーを調べる。",
+          "KeEnterCriticalRegion/FsRtlEnterFileSystem/ミューテックス取得とKeLeaveCriticalRegion/FsRtlExitFileSystem/KeReleaseMutexの対応を確認する。",
+          "非標準ドライバーやキャンセルルーチンの実装を確認し、APC disable countの不均衡を修正する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x20--kernel-apc-pending-during-exit",
-        "sourceTitle": "バグ チェック 0x20: KERNEL_APC_PENDING_DURING_EXIT",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x20--kernel-apc-pending-during-exit",
+        "sourceTitle": "Bug Check 0x20: KERNEL_APC_PENDING_DURING_EXIT",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -3090,20 +3097,22 @@
       "id": "SC-0045",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x21個別記事を確認。QUOTA_UNDERFLOWは特定ブロックに対し、以前に課金された量を超えるクォータを返したことで課金処理が誤った状態。Parameter 1は最初に課金されたプロセス（可能な場合）、2はクォータ種別、3は初期課金量、4は返されなかった残額。ドライバー/カーネルコードのクォータ管理エラーとして監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x21個別記事を確認。QUOTA_UNDERFLOWは特定ブロックに対して、以前に課金された量より多くのquotaを返却した状態。P1=最初に課金されたプロセス（取得可能な場合）、P2=quota種別（WDK Ps.h参照）、P3=返却する初期課金量、P4=返却されず残ったquota量。",
       "updates": {
         "title": "QUOTA_UNDERFLOW（Bug Check 0x00000021）",
-        "description": "特定のブロックに対して、以前に課金された量より多いクォータを返したため、クォータ課金が誤って処理されたことを示すBug Check。Parameter 1は最初に課金されたプロセス（使用可能な場合）、2はクォータ種別、3は返されるクォータの初期課金額、4は返されなかったクォータの残額。",
-        "cause": "クォータ管理処理で、対象ブロックに最初に課金された量を超えるクォータを返そうとした。",
-        "solution": "ドライバー/カーネルコードのクォータ課金・返却処理を確認し、割り当て量と返却量が一致するよう修正する。Parameter 1～4を記録して、クォータ種別と初期課金量・残額を照合する。",
+        "description": "特定のブロックに対し、以前に課金された量より多くのquotaを返却したことを示すBug Check。Parameter 1は最初に課金されたプロセス（取得可能な場合）、2はquota種別、3は返却する初期課金量、4は返却されず残ったquota量。",
+        "cause": "quotaの課金と返却の管理が不整合となり、実際に課金された量を超えるquotaを返却しようとしたこと。",
+        "solution": "WinDbgで!analyze -vを実行し、Parameter 1のプロセス、2のquota種別、3/4の課金・返却量を確認する。quotaを管理するドライバーやカーネル処理で課金と返却が対応しているか調査する。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "Parameter 1で最初に課金されたプロセス、2でクォータ種別、3/4で課金量と残額を確認する。",
-          "WinDbgで!analyze -vを実行し、クォータ処理を行ったドライバー/関数を特定する。",
-          "ドライバーのクォータ課金と返却処理が一致するよう修正する。"
+          "Parameter 1で最初に課金されたプロセスを確認する（取得可能な場合）。",
+          "Parameter 2のquota種別をWDKのPs.hで照合する。",
+          "Parameter 3の初期課金量とParameter 4の未返却量を確認する。",
+          "WinDbgの!analyze -vでquota処理を行ったドライバー/ルーチンを調べる。",
+          "課金と返却の回数・量が対応しているかドライバー実装を確認する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x21--quota-underflow",
-        "sourceTitle": "バグ チェック 0x21: QUOTA_UNDERFLOW",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x21--quota-underflow",
+        "sourceTitle": "Bug Check 0x21: QUOTA_UNDERFLOW",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -3112,19 +3121,19 @@
       "id": "DRAFT-MS-STOP-0000001F",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0043が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x1F個別記事を確認。SHARED_RESOURCE_CONV_ERRORは非常にまれと説明されるが、個別パラメーター・原因・対処の詳細は掲載されていない。正式SC-0043へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000020",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0044が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x20個別記事を確認。KERNEL_APC_PENDING_DURING_EXITはスレッド終了時にAPCが保留中の状態。P1=保留APCアドレス、P2=thread APC disable count、P3=現在IRQL、P4予約。KeEnterCriticalRegion/FsRtlEnterFileSystem/KeEnterCriticalRegion等と対応するLeave/Release/Exit呼び出しのペア不一致、P2が非0、P3が0以外の場合はドライバーのキャンセルルーチンが高IRQLで戻る可能性。正式SC-0044へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000021",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0045が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x21個別記事を確認。QUOTA_UNDERFLOWは特定のブロックに対し、以前に課金された量を超えるquotaを返却した状態。P1=最初に課金されたプロセス（取得可能な場合）、P2=quota種別、P3=返却対象の初期課金量、P4=返却されず残ったquota量。正式SC-0045へ統合するため重複候補は保留。"
     },
     {
       "id": "SC-0046",
