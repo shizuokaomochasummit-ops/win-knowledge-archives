@@ -5525,13 +5525,16 @@ jobs:
           # 自動監査の判定と手動監査の状態は別々に保持する。
           manual_audit_queue = []
           queue_fields = (
-              "id", "type", "title", "code", "description", "cause",
-              "solution", "steps", "windows", "server", "manufacturer",
-              "sourceType", "sourceLabel", "sourceUrl", "sourceTitle",
+              "id", "type", "knowledgeLevel", "title", "code", "eventIds",
+              "eventProviders", "eventProvider", "eventProviderTemplate",
+              "eventLog", "eventLevels", "description", "cause", "solution",
+              "steps", "windows", "server", "manufacturer", "sourceType",
+              "sourceLabel", "sourceUrl", "sourceTitle", "sourceUrls",
               "causeEvidenceStatus", "causeFollowupStatus", "causeHistory",
-              "causeLastCheckedAt",
-              "collectionMethod", "manualAuditStatus", "verificationStatus",
-              "reliability", "reviewStatus"
+              "causeLastCheckedAt", "candidateCategory", "updateReason",
+              "matchedSignals", "collectionMethod", "manualAuditStatus",
+              "manualAuditDecision", "manualAuditAt", "manualAuditNote",
+              "verificationStatus", "reliability", "reviewStatus"
           )
           queued_ids = set()
           queued_source_keys = set()
@@ -5540,7 +5543,13 @@ jobs:
               if not isinstance(draft, dict):
                   continue
               source_key = source_content_key(draft)
-              if source_key and source_key in previous_source_keys:
+              # 更新候補は、同一出典の既存項目がキューにあっても別の監査対象として残す。
+              # 同じIDの重複だけはqueued_idsで防ぎ、更新候補の監査結果・差分情報を保持する。
+              if (
+                  source_key
+                  and source_key in previous_source_keys
+                  and draft.get("candidateCategory") != "update_candidate"
+              ):
                   duplicate_reviewed_draft_count += 1
                   continue
               if source_key and source_key in queued_source_keys:
