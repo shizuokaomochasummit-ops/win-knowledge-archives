@@ -7839,6 +7839,214 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x113---video-dxgkrnl-fatal-error",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x113: VIDEO_DXGKRNL_FATAL_ERROR"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000114",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事を確認。0x114はshadow driverが違反を検出するコードで、発生頻度が非常に低いと説明されるが、公開ページに具体的なパラメーター・原因分類・解決手順がない。根拠のない原因を補わず保留。",
+      "updates": {
+        "title": "VIDEO_SHADOW_DRIVER_FATAL_ERROR（Bug Check 0x114）",
+        "description": "Microsoft公式資料では、シャドウドライバーが違反を検出したことを示し、発生頻度は非常に低いとされています。個別記事に具体的なパラメーターや原因分類、解決手順の説明はありません。",
+        "cause": "公開されているMicrosoft公式個別記事だけでは具体的な原因を確認できません。推測で原因を補わず、未確認として扱います。",
+        "solution": "停止パラメーターとメモリダンプを保存し、WinDbgで解析します。Microsoft公式資料に詳細が追加された場合に再監査します。",
+        "steps": [
+          "停止コードと4つのパラメーターを記録する",
+          "メモリダンプを保存する",
+          "WinDbgの !analyze -v でシャドウドライバー関連の情報を確認する",
+          "追加の公式原因情報が公開されたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x114---video-shadow-driver-fatal-error",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x114: VIDEO_SHADOW_DRIVER_FATAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000115",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事を確認。0x115はAGPドライバーが違反を検出し、発生頻度が非常に低いことのみ記載。具体的なパラメーター・原因分類・解決手順の詳細がなく、索引以上の原因確定はできないため保留。",
+      "updates": {
+        "title": "AGP_INTERNAL（Bug Check 0x115）",
+        "description": "Microsoft公式資料では、AGPドライバーが違反を検出したことを示し、発生頻度は非常に低いとされています。個別記事に具体的なパラメーター、原因分類、解決手順の詳細はありません。",
+        "cause": "Microsoft公式個別記事では具体的な原因を確認できていません。AGP関連ドライバーやハードウェアの問題と推測だけで断定せず、未確認として扱います。",
+        "solution": "停止パラメーターとメモリダンプを保存し、WinDbgで解析します。公式資料に具体的な原因情報が追加された場合に再監査します。",
+        "steps": [
+          "停止コードとパラメーターを記録する",
+          "メモリダンプを保存する",
+          "WinDbgの !analyze -v でAGPドライバー関連情報を確認する",
+          "追加の公式原因情報が公開されたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x115---agp-internal",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x115: AGP_INTERNAL"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000116",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でTDRによるタイムアウト後のディスプレイドライバーリセット/回復失敗を確認。Parameter 1=TDR recovery context、2=責任ドライバーモジュール内ポインター、3=最後の失敗操作エラー、4=内部データ。複数TDR発生、GPU高負荷、冷却/電源/互換性/OC、!analyze、イベントログ、Safe Mode等を照合。",
+      "updates": {
+        "title": "VIDEO_TDR_FAILURE（Bug Check 0x116）",
+        "description": "タイムアウトから回復するためにディスプレイドライバーをリセットしようとしたものの、回復に失敗したことを示します。Parameter 1は内部TDR recovery context、2は原因となったデバイスドライバーモジュール内のポインター、3は最後に失敗した操作のエラーコード、4は内部コンテキスト依存データです。",
+        "cause": "GPU処理が応答しなくなり、Timeout Detection and Recovery（TDR）によるドライバー/GPUのリセットも完了しない場合に発生します。短時間に複数回TDRが発生した場合も対象です。ドライバー、オーバークロック、互換性、冷却不足、電源不足、ハードウェア不良、過大なグラフィックス負荷などが原因候補としてMicrosoftに挙げられています。",
+        "solution": "WinDbgの !analyze -v で原因モジュールとParameter 2を確認し、SystemログのDisplay関連イベントと照合します。GPUドライバーの更新/切り戻し、オーバークロック解除、冷却・電源・互換性の確認を行います。",
+        "steps": [
+          "Parameter 1～4と発生時のGPU負荷を記録する",
+          "WinDbgの !analyze -v でMODULE_NAME、IMAGE_NAME、Parameter 2を確認する",
+          "イベントビューアーのSystemログでDisplay関連イベントを確認する",
+          "GPUドライバーをメーカー公式版へ更新または安定版へ切り戻す",
+          "オーバークロックを解除し、冷却・電源・メモリ構成・新規ハードウェアの互換性を確認する",
+          "必要に応じてセーフモード、Windowsメモリ診断、メーカーのハードウェア診断で切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x116---video-tdr-failure",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x116: VIDEO_TDR_FAILURE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000117",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で0x117は通常のBug Checkではなくライブダンプ識別用コードであることを確認。ディスプレイドライバーが時間内に応答しないTDR状態。Parameter 1=TDR recovery context、2=責任ドライバーモジュール、3=driver-specific bucket key、4=内部データ。既存レコードのライブダンプ区分を維持し、BSOD扱いしないことを明記。",
+      "updates": {
+        "title": "VIDEO_TDR_TIMEOUT_DETECTED（Live Dump 0x117）",
+        "description": "ディスプレイドライバーが所定時間内に応答しなかったことを示すライブダンプ識別コードです。Microsoft公式資料は、このコードを実際のBug Check（ブルースクリーン停止コード）には使用せず、ライブダンプの識別に使用すると明記しています。Parameter 1はTDR recovery context、2は責任ドライバーモジュール内のポインター、3はドライバー固有の分類キー、4は内部コンテキスト依存データです。",
+        "cause": "GPUが処理中に応答しなくなり、WindowsのTimeout Detection and Recovery（TDR）が検出した状態です。GPU負荷、ディスプレイドライバー、オーバークロック、互換性、冷却不足、電源不足、ハードウェア不良などが原因候補です。0x117自体はライブダンプであり、通常のBSOD停止コードとして扱いません。",
+        "solution": "ライブダンプをWinDbgの !analyze -v で解析し、MODULE_NAME/IMAGE_NAMEとParameter 2から責任ドライバーを確認します。イベントログと照合し、GPUドライバー、冷却、電源、互換性、グラフィックス負荷を切り分けます。",
+        "steps": [
+          "0x117がライブダンプであり通常のBSODではないことを区別する",
+          "Parameter 1～4を記録し、ライブダンプを保存する",
+          "WinDbgの !analyze -v でMODULE_NAME、IMAGE_NAME、Parameter 2を確認する",
+          "イベントビューアーのDisplay関連イベントと発生時刻を照合する",
+          "GPUドライバーを更新/切り戻しし、冷却・電源・オーバークロック・互換性を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x117---video-tdr-timeout-detected",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x117: VIDEO_TDR_TIMEOUT_DETECTED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000011A",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事を確認。0x11Aのコード名と発生頻度が非常に低いことのみ記載され、原因・パラメーター・解決方法の詳細がない。推測による原因/対処を作らず保留。",
+      "updates": {
+        "title": "EM_INITIALIZATION_FAILURE（Bug Check 0x11A）",
+        "description": "Microsoft公式資料でBug Check 0x11Aとして掲載され、発生頻度は非常に低いとされています。公開されている個別記事には原因・パラメーター・解決手順の詳細説明がありません。",
+        "cause": "Microsoft公式の個別記事から根本原因を確認できていません。推測による原因の補完は行いません。",
+        "solution": "停止パラメーターとメモリダンプを保存し、WinDbgで解析します。追加の公式情報が公開された時点で再監査します。",
+        "steps": [
+          "停止コードとパラメーターを記録する",
+          "メモリダンプを保存する",
+          "WinDbgの !analyze -v で初期解析を行う",
+          "Microsoft公式資料に詳細が追加されたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x11a---em-initialization-failure",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x11A: EM_INITIALIZATION_FAILURE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000011B",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でcancel routineがglobal cancel lockを保持したまま戻る状態を確認。後続cancel呼び出しが失敗しdeadlockまたは別Bug Checkにつながる。Parameter 1=キャンセル対象IRPアドレス（無効な場合あり）、2=cancel routineアドレス。cancel spin lockはroutineが解放する必要がある。",
+      "updates": {
+        "title": "DRIVER_RETURNED_HOLDING_CANCEL_LOCK（Bug Check 0x11B）",
+        "description": "ドライバーがglobal cancel lockを保持したままcancel routineから戻ったことを示します。これにより後続のキャンセル呼び出しが失敗し、デッドロックまたは別のBug Checkにつながる可能性があります。Parameter 1はキャンセルされたIRPのアドレス（無効な場合あり）、Parameter 2はcancel routineのアドレスです。",
+        "cause": "cancel routineがcancel spin lockを解放せずに戻った状態です。Microsoft資料では、cancel routineがspin lockを解放する必要があると説明されています。",
+        "solution": "WinDbgでParameter 1のIRPとParameter 2のcancel routineを調べ、ドライバーのキャンセル処理でcancel spin lockの取得/解放と戻り経路を確認します。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "WinDbgでIRPとcancel routineのアドレスを確認する",
+          "ドライバーのcancel routineがcancel spin lockを解放しているか調べる",
+          "キャンセル処理の競合・戻り経路を確認する",
+          "該当ドライバーの修正版を開発元に確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x11b---driver-returned-holding-cancel-lock",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x11B: DRIVER_RETURNED_HOLDING_CANCEL_LOCK"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000011C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でConfiguration Managerの読み取り専用保護ストレージへの書き込み試行を確認。Parameter 1=書き込み仮想アドレス、2=PTE内容、3・4=予約。ドライバー名は画面またはKiBugCheckDriverに保存される場合がある。",
+      "updates": {
+        "title": "ATTEMPTED_WRITE_TO_CM_PROTECTED_STORAGE（Bug Check 0x11C）",
+        "description": "Configuration Managerの読み取り専用保護ストレージへ書き込もうとしたことを示します。Parameter 1は書き込みを試みた仮想アドレス、Parameter 2はPTEの内容、Parameter 3・4は予約済みです。",
+        "cause": "カーネルドライバーがConfiguration Managerの読み取り専用保護領域に対して書き込みを試みた状態です。",
+        "solution": "WinDbgでParameter 1の仮想アドレスとParameter 2のPTE内容を調べます。書き込みを試みたドライバー名がBug Check画面またはKiBugCheckDriverに記録されていないか確認し、該当ドライバーの実装・更新を調べます。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "Bug Check画面とKiBugCheckDriverでドライバー名を確認する",
+          "WinDbgで書き込み先仮想アドレスとPTEを調べる",
+          "該当ドライバーとレジストリ/Configuration Manager操作を調べる",
+          "ドライバーの修正・更新をベンダーに確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x11c--attempted-write-to-cm-protected-storage",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x11C: ATTEMPTED_WRITE_TO_CM_PROTECTED_STORAGE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000011D",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でEvent Tracing subsystemの予期しない致命的エラーを確認。!analyze -vでParameter 1のsubtypeを確認し、security/processor初期化、kernel-mode registration破損、invalid unregister handle、EventWrite data overrun、event lost、trace buffer破損等の分類を反映。",
+      "updates": {
+        "title": "EVENT_TRACING_FATAL_ERROR（Bug Check 0x11D）",
+        "description": "Event Tracing（ETW）サブシステムで予期しない致命的エラーが発生したことを示します。Parameter 1がサブタイプを示し、Parameter 2は一部サブタイプでLogger IDやETW_GUID_ENTRY等の追加情報を示します。",
+        "cause": "Parameter 1の値により、セキュリティ/プロセッサー初期化失敗、カーネルモード登録破損、登録解除時の無効ハンドル、EventWriteのデータオーバーラン、イベント欠落、トレースバッファー破損、ETW参照カウント異常などに分類されます。",
+        "solution": "カーネルデバッガーで !analyze -v を実行し、Parameter 1のサブタイプとParameter 2の追加情報を照合します。ETWプロバイダーやトレースを利用するドライバー/ソフトウェアを調べます。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "WinDbgの !analyze -v で初期解析を行う",
+          "Parameter 1をMicrosoft公式のサブタイプ一覧と照合する",
+          "Parameter 2にLogger IDやETW_GUID_ENTRYが示される場合は該当オブジェクトを確認する",
+          "ETWプロバイダーやトレース関連ドライバー/ソフトウェアを切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x11d---event-tracing-fatal-error",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x11D: EVENT_TRACING_FATAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000011E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で、リソースが少ない状況でファイルシステムが処理できないほど多くの再帰faultを発生させた状態を確認。パラメーターなし。原因の一般化を避け、ファイルシステム/フィルタードライバーの再帰faultと低リソース状態の解析を記載。",
+      "updates": {
+        "title": "TOO_MANY_RECURSIVE_FAULTS（Bug Check 0x11E）",
+        "description": "リソースが少ない状態で、ファイルシステムが処理できないほど多くの再帰faultを発生させたことを示します。Microsoft公式資料では、このBug Checkにパラメーターはありません。",
+        "cause": "ファイルシステムが低リソース条件下で過剰な再帰faultを発生させた状態です。具体的な発生元はメモリダンプとファイルシステム処理の解析が必要です。",
+        "solution": "メモリダンプをWinDbgで解析し、ファイルシステムとフィルタードライバーの再帰呼び出し、リソース不足、直前に導入・更新したファイルシステム関連ドライバーを確認します。",
+        "steps": [
+          "Bug Check 0x11Eにはパラメーターがないことを確認する",
+          "メモリダンプを保存しWinDbgの !analyze -v で解析する",
+          "スタックからファイルシステムおよびフィルタードライバーの再帰呼び出しを調べる",
+          "低リソース状態とメモリ/ストレージ関連ログを確認する",
+          "最近導入・更新したファイルシステムフィルターを切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x11e--too-many-recursive-faults",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x11E: TOO_MANY_RECURSIVE_FAULTS"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000011F",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でDriver Object挿入後、ハンドル参照前にドライバー初期ハンドルが閉じられた状態を確認。Parameter 1=driver object handle、2=参照時status、3=PDRIVER_OBJECTアドレス、4=予約。",
+      "updates": {
+        "title": "INVALID_DRIVER_HANDLE（Bug Check 0x11F）",
+        "description": "Driver Objectを挿入してからハンドルを参照するまでの間に、ドライバーの初期ハンドルが閉じられたことを示します。Parameter 1はDriver Objectのハンドル値、2はオブジェクト参照時に返されたstatus、3はPDRIVER_OBJECTのアドレス、4は予約済みです。",
+        "cause": "ドライバーオブジェクトの初期ハンドルが、オブジェクトを参照する前に閉じられた状態です。ドライバーのハンドル管理や初期化/終了処理の不整合が原因となります。",
+        "solution": "WinDbgでParameter 1～3を確認し、ドライバーオブジェクトの挿入・ハンドル参照・クローズの順序とstatusを調べます。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "WinDbgでPDRIVER_OBJECTとハンドル値を調べる",
+          "Parameter 2のstatusを確認する",
+          "ドライバーの初期化/終了処理でハンドルを閉じるタイミングを調べる",
+          "該当ドライバーの修正版を開発元に確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x11f--invalid-driver-handle",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x11F: INVALID_DRIVER_HANDLE"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
