@@ -7421,6 +7421,216 @@
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xf9--driver-returned-status-reparse-for-volume-open",
         "sourceTitle": "Microsoft Learn - Bug Check 0xF9: DRIVER_RETURNED_STATUS_REPARSE_FOR_VOLUME_OPEN"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000FA",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でHttp.sysが破損状態に達し回復不能となることを確認。Parameter 1=0x1のとき無効なwork item、Parameter 2～4はwork itemアドレス・検査元ファイル名・行番号であることを反映。",
+      "updates": {
+        "title": "HTTP_DRIVER_CORRUPTED（Bug Check 0xFA）",
+        "description": "HTTPカーネルドライバー（Http.sys）が破損状態に達し、回復できないことを示します。Microsoft公式資料ではParameter 1がHttp.sysの具体的な状態を識別します。",
+        "cause": "公式資料で示されているParameter 1=0x1では、無効なwork itemが原因となり、最終的にスレッドプールの破損とアクセス違反につながります。",
+        "solution": "Parameter 1～4を記録し、Parameter 1の分類に従ってHttp.sysの状態を解析します。0x1の場合はwork itemのアドレス、検査元ファイル名、行番号をダンプで確認し、HTTP.sysを利用するカーネルドライバーやフィルターの問題を調べます。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1=0x1の場合はwork itemアドレス、ファイル名、行番号を確認する",
+          "WinDbgの !analyze -v でHttp.sys周辺のスタックとドライバーを解析する",
+          "HTTP.sysを利用するソフトウェアやカーネルドライバーの更新履歴を確認する",
+          "特定の製品・ドライバーに絞れた場合は開発元へダンプと再現条件を提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xfa---http-driver-corrupted",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xFA: HTTP_DRIVER_CORRUPTED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000FC",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で実行不可メモリへの実行試行を確認。Parameter 1は実行対象仮想アドレス、Parameter 2はPTE内容、3・4は予約。!analyze、KiBugCheckDriver、スタックトレースと命令ポインターでドライバーを特定する説明に修正。",
+      "updates": {
+        "title": "ATTEMPTED_EXECUTE_OF_NOEXECUTE_MEMORY（Bug Check 0xFC）",
+        "description": "実行不可（NX）として保護されたメモリ領域を実行しようとしたことを示します。Parameter 1は実行が試みられた仮想アドレス、Parameter 2はページテーブルエントリ（PTE）の内容です。",
+        "cause": "ドライバーが実行不可メモリを実行しようとした状態です。メモリ破損や不正な関数ポインターなどの可能性がありますが、具体的な原因ドライバーはダンプ解析で特定します。",
+        "solution": "WinDbgの !analyze で解析し、画面表示またはKiBugCheckDriverに記録されたドライバー名を確認します。名前が得られない場合はスタックトレースと現在の命令ポインターを調べます。",
+        "steps": [
+          "Parameter 1の仮想アドレスとParameter 2のPTE内容を記録する",
+          "WinDbgの !analyze -v を実行する",
+          "KiBugCheckDriverにドライバー名が記録されているか確認する",
+          "名前がない場合はスタックトレースと現在の命令ポインターを調べる",
+          "特定したドライバーを公式配布元の更新版へ更新または切り戻す"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xfc---attempted-execute-of-noexecute-memory",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xFC: ATTEMPTED_EXECUTE_OF_NOEXECUTE_MEMORY"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000FD",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で基本的なシステム操作を継続する空きページがない状態を確認。Parameter 1=ダーティページ総数、2=書き込み不可ダーティページ数、3=予約、4=直近のmodified write error status。原因と!vm 3→!memusage 1を反映。",
+      "updates": {
+        "title": "DIRTY_NOWRITE_PAGES_CONGESTION（Bug Check 0xFD）",
+        "description": "基本的なシステム操作を続行するための空きページがなくなったことを示します。Parameter 1はダーティページ総数、Parameter 2は書き込み不可ダーティページ数、Parameter 4は直近の変更書き込みエラー状態です。",
+        "cause": "書き込み不可とされた変更済みページを所有するコンポーネントが、該当ページをディスクへ書き出せなかった状態です。Microsoftはドライバーのバグを示すと説明しています。",
+        "solution": "メモリダンプをWinDbgで解析し、Microsoft公式手順の !vm 3 に続けて !memusage 1 を実行して原因ドライバーを調べます。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "ダンプをWinDbgで開き !vm 3 を実行する",
+          "続けて !memusage 1 を実行しページ所有者を調べる",
+          "関連するドライバーやファイルシステムフィルターを特定する",
+          "該当ドライバーの更新・修正をベンダーに確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xfd---dirty-nowrite-pages-congestion",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xFD: DIRTY_NOWRITE_PAGES_CONGESTION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000FE",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でUSBドライバーのエラーを確認。Parameter 1が違反分類を示し、0x1 USBスタック内部エラー、0x2 URBが別IRPに残存する不整合などを確認。既存レコードの「ホストコントローラー異常/ポート復帰タイムアウト」等の一律断定を削り、Parameter別照合を重視。",
+      "updates": {
+        "title": "BUGCODE_USB_DRIVER（Bug Check 0xFE）",
+        "description": "USBドライバーでエラーが発生したことを示します。Parameter 1が違反の種類を識別し、USBスタック内部エラー、URBとIRPの不整合など複数の原因分類があります。",
+        "cause": "Parameter 1の値により原因が異なります。公式資料の例では0x1はUSBスタック内部エラー、0x2はUSBクライアントドライバーが、バスドライバーで別のIRPに関連付いたままのURBを再提出した状態です。",
+        "solution": "Parameter 1～4をMicrosoft公式の分類表と照合し、WinDbgの !analyze で対象USBドライバーを調べます。USB機器を最小構成にして再現条件を切り分け、対象ドライバーの更新・修正を確認します。",
+        "steps": [
+          "Parameter 1～4を記録しParameter 1を公式分類表と照合する",
+          "WinDbgの !analyze -v で関係するUSBクライアント/バス/ミニポートドライバーを確認する",
+          "USB機器・ハブ・ドックを外して最小構成で切り分ける",
+          "対象機器とUSBコントローラーのドライバー・ファームウェアを公式配布元で確認する",
+          "再現する機器や操作を特定し、必要に応じてメーカーへダンプを提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xfe--bugcode-usb-driver",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xFE: BUGCODE_USB_DRIVER"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000000FF",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で予約キューへ新規項目を挿入しキューがオーバーフローした状態を確認。Parameter 1=予約キューアドレス、2=サイズ、3・4=0。!analyzeで根本原因を調べる説明に修正。",
+      "updates": {
+        "title": "RESERVE_QUEUE_OVERFLOW（Bug Check 0xFF）",
+        "description": "予約キューに新しい項目を挿入しようとして、キューがオーバーフローしたことを示します。Parameter 1は予約キューのアドレス、Parameter 2は予約キューのサイズです。",
+        "cause": "予約キューへ追加項目を挿入した結果、キュー容量を超過した状態です。具体的にどのドライバーやカーネル処理が発生源かはダンプ解析が必要です。",
+        "solution": "WinDbgの !analyze で予約キューの情報と呼び出し元を調べます。一般ユーザー向けの一律な設定変更ではなく、カーネルドライバーの解析・修正が中心となります。",
+        "steps": [
+          "Parameter 1の予約キューアドレスとParameter 2のサイズを記録する",
+          "WinDbgの !analyze -v を実行する",
+          "スタックトレースからキュー操作を行ったドライバーやカーネル処理を調べる",
+          "直前に導入・更新したカーネルドライバーを確認する",
+          "対象ドライバーの開発元へ解析結果とダンプを提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xff---reserve-queue-overflow",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0xFF: RESERVE_QUEUE_OVERFLOW"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000100",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でローダーブロックが無効または読み込み対象システムと一致しない状態を確認。Parameter 1=3、2=loader block extension size、3/4=major/minor version。一般的な起動修復策を断定せずブートローダー/起動環境の整合性を調べる内容に修正。",
+      "updates": {
+        "title": "LOADER_BLOCK_MISMATCH（Bug Check 0x100）",
+        "description": "ローダーブロックが無効であるか、読み込もうとしているシステムと一致しないことを示します。Microsoft公式資料ではParameter 1は3、Parameter 2はローダーブロック拡張のサイズ、Parameter 3・4はローダーブロックのメジャー/マイナーバージョンです。",
+        "cause": "起動時に渡されたローダーブロックの内容またはバージョン情報が、読み込み対象システムと一致しない状態です。",
+        "solution": "ダンプと起動環境を確認し、ブートローダー、起動イメージ、カーネル/ブート関連コンポーネントの組み合わせを調べます。発生環境が特殊なブート構成やドライバー開発環境の場合は、その構成の整合性を優先して確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 2～4のサイズとバージョン情報を確認する",
+          "直前に変更した起動イメージ、ブート構成、カーネル関連ファイルを確認する",
+          "複数のWindowsイメージやブート環境を使用している場合は組み合わせの不整合を調べる",
+          "起動構成を変更前の整合した状態へ戻し、再現条件を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x100---loader-block-mismatch",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x100: LOADER_BLOCK_MISMATCH"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000102",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でDPC watchdog routineが割当時間内に実行されなかった状態を確認。Parameter 1=timeout interval、2=ハングしたプロセッサのPRCBアドレス。ISRまたはDPCルーチンのハング、StorPort I/O完了処理が長時間化する例を反映。",
+      "updates": {
+        "title": "DPC_WATCHDOG_TIMEOUT（Bug Check 0x102）",
+        "description": "割り当てられた時間内にDPCウォッチドッグルーチンが実行されなかったことを示します。Parameter 1はタイムアウト間隔（公称クロックティック）、Parameter 2はハングしたプロセッサのPRCBアドレスです。",
+        "cause": "ISRがクロックレベル未満かつDISPATCH_LEVELより上のIRQLで停止している、または指定プロセッサ上のDPCルーチンが停止している状態が代表例です。StorPort MiniportのI/O完了処理が長時間化する場合もあります。",
+        "solution": "ダンプをWinDbgで解析し、ハングしたプロセッサとISR/DPC、ストレージI/O完了ルーチンを調べます。ストレージやデバイスのドライバー更新、ファームウェア、直前の変更を確認します。",
+        "steps": [
+          "Parameter 1・2と停止時の状況を記録する",
+          "WinDbgの !analyze -v でハングしたプロセッサとスタックを確認する",
+          "ISR/DPCやStorPort MiniportのI/O完了処理を調べる",
+          "ストレージ・チップセット・デバイスドライバーとファームウェアの更新履歴を確認する",
+          "対象ドライバーを公式配布元の安定版へ更新または切り戻す"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x102--dpc-watchdog-timeout",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x102: DPC_WATCHDOG_TIMEOUT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000103",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でMUPが無効/予期しないデータを受け、リモートファイルシステム要求をネットワークリダイレクターへ渡せない状態を確認。Parameter 1=違反分類、0x1ではfile objectに対応するfile context欠落、対応IRP_MJ_CREATEがMUPに見えていない可能性とfilter driver errorを反映。",
+      "updates": {
+        "title": "MUP_FILE_SYSTEM（Bug Check 0x103）",
+        "description": "Multiple UNC Provider（MUP）が無効または予期しないデータを検出し、リモートファイルシステム要求をネットワークリダイレクター（UNCプロバイダー）へ渡せない状態を示します。Parameter 1が違反の種類を識別します。",
+        "cause": "公式資料のParameter 1=0x1では、MUPがfile objectに対応するfile contextを見つけられない状態です。対応するIRP_MJ_CREATE要求をMUPが受け取っていないI/O要求が疑われ、filter driver errorが有力な原因として示されています。",
+        "solution": "Parameter 1～4とダンプを確認し、MUPとネットワークリダイレクター、ファイルシステムフィルターのIRP処理を解析します。ネットワークドライブやUNCパスを扱うフィルタードライバーを重点的に切り分けます。",
+        "steps": [
+          "Parameter 1～4を記録しParameter 1の違反分類を確認する",
+          "WinDbgの !analyze -v でIRP、file object、device objectを調べる",
+          "ネットワークドライブ、UNCアクセス、リダイレクターの発生条件を記録する",
+          "ウイルス対策・バックアップ・暗号化等のファイルシステムフィルターを確認する",
+          "対象フィルタードライバーの更新・切り戻しを行い、必要に応じてベンダーへダンプを提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x103---mup-file-system",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x103: MUP_FILE_SYSTEM"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000104",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でGPUが未コミットのAGPメモリ範囲へ書き込んだ状態を確認。Parameter 1=AGP verifier page内で破損した最初のULONGへのoffset、原因はunsigned/未検証ビデオドライバーまたは古いBIOS、対処はdisplay driver/BIOS更新を反映。",
+      "updates": {
+        "title": "AGP_INVALID_ACCESS（Bug Check 0x104）",
+        "description": "GPUが、事前にコミットされていないAccelerated Graphics Port（AGP）メモリ範囲へ書き込んだことを示します。Parameter 1はAGP verifier page内で破損した最初のULONGデータへのオフセットです。",
+        "cause": "Microsoftは、署名されていない、または十分にテストされていないビデオドライバーが典型的な原因であり、古いBIOSも原因となり得ると説明しています。",
+        "solution": "PCメーカー/ GPUメーカーの公式ビデオドライバーとBIOS/UEFI更新情報を確認します。非公式・未署名ドライバーを使用している場合は公式版へ戻します。",
+        "steps": [
+          "Parameter 1を記録する",
+          "使用中のGPUとビデオドライバーの提供元・署名状態を確認する",
+          "PCメーカーまたはGPUメーカーの公式ドライバー更新情報を確認する",
+          "PCメーカーのBIOS/UEFI更新情報と適用条件を確認する",
+          "更新または切り戻し後に再発状況を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x104---agp-invalid-access",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x104: AGP_INVALID_ACCESS"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000105",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でGraphics Aperture Remapping Table（GART）の破損を確認。Parameter 1=GART仮想ベースアドレス、2=破損オフセット、3=GART cache仮想ベースアドレス、4=0。原因はドライバーの不適切なDMA、Driver Verifierで未署名ドライバーを個別特定する公式説明を反映。",
+      "updates": {
+        "title": "AGP_GART_CORRUPTION（Bug Check 0x105）",
+        "description": "Graphics Aperture Remapping Table（GART）が破損したことを示します。Parameter 1はGARTの仮想ベースアドレス、Parameter 2は破損位置のオフセット、Parameter 3はGARTキャッシュの仮想ベースアドレスです。",
+        "cause": "Microsoftは、ドライバーによる不適切なDirect Memory Access（DMA）が典型的な原因と説明しています。",
+        "solution": "ダンプを解析し、未署名ドライバーを含むDMA関連ドライバーを調べます。Microsoft公式資料ではDriver Verifierを未署名ドライバーに対して有効化し、問題のドライバーを特定する方法が示されています。Verifierは起動不能等のリスクがあるため、管理者/開発者が回復手段を確保して実施します。",
+        "steps": [
+          "Parameter 1～4を記録しGARTのアドレスと破損オフセットを確認する",
+          "WinDbgの !analyze -v で関連ドライバーを調べる",
+          "未署名または最近更新したDMA関連ドライバーを確認する",
+          "必要な回復手段を確保した検証環境でDriver Verifierを使用し、対象ドライバーを個別に切り分ける",
+          "問題ドライバーの更新・削除・無効化を検討する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x105---agp-gart-corruption",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x105: AGP_GART_CORRUPTION"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
