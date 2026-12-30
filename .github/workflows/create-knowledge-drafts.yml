@@ -5649,11 +5649,29 @@ jobs:
 
           # 正式データ内に残っている同一内容のWindows障害情報を、監査キュー上で重複候補として分類する。
           # 正式knowledge.jsonは変更せず、統合先・差分・過去の監査結果をキューに記録する。
+          def formal_logical_key(item):
+              # 同じ公式ページ上の同じタイトル・コード・メーカーを同一障害候補として束ねる。
+              # eventLevelsや説明文などの差分はキーから除外し、changedFieldsに残して手動監査へ回す。
+              url = clean(item.get("sourceUrl") or item.get("url")).rstrip("/").casefold()
+              title = norm(item.get("title"))
+              kind = norm(item.get("type"))
+              if not url or not title or not kind:
+                  return ""
+              parts = (
+                  kind,
+                  normalized_code(item.get("code")),
+                  norm(item.get("manufacturer")),
+                  event_provider(item) if kind == "eventid" else "",
+                  norm(item.get("sourceTitle")),
+                  title
+              )
+              return "|".join((url, *parts))
+
           formal_windows_groups = {}
           for queue_item in manual_audit_queue:
               if not isinstance(queue_item, dict) or queue_item.get("type") != "windows_issue":
                   continue
-              content_key = source_content_key(queue_item)
+              content_key = formal_logical_key(queue_item)
               if content_key:
                   formal_windows_groups.setdefault(content_key, []).append(queue_item)
 
