@@ -106,11 +106,17 @@ jobs:
               subset = {"type": "windows_issue", "code": "0x80070005", "manufacturer": "Dell"}
               assert same(base, reordered), script_path + " did not normalize code order"
               assert not same(base, subset), script_path + " merged a partial code set"
-              event_a = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "Kernel-Power"}
-              event_b = {"type": "eventid", "code": "Event ID 55, Event ID 41", "provider": "Kernel-Power"}
-              event_c = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "NTFS"}
-              assert same(event_a, event_b), script_path + " did not normalize Event ID order"
+              event_a = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "Kernel-Power", "eventLevels": ["error", "warning"], "eventLog": "System"}
+              event_b = {"type": "eventid", "code": "Event ID 55, Event ID 41", "provider": "Kernel-Power", "eventLevels": ["warning", "error"], "eventLog": "System"}
+              event_c = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "NTFS", "eventLevels": ["error", "warning"], "eventLog": "System"}
+              event_level_diff = {**event_a, "eventLevels": ["error"]}
+              event_log_diff = {**event_a, "eventLog": "Application"}
+              event_level_missing = {key: value for key, value in event_a.items() if key != "eventLevels"}
+              assert same(event_a, event_b), script_path + " did not normalize Event ID order or level order"
               assert not same(event_a, event_c), script_path + " ignored Event Provider mismatch"
+              assert not same(event_a, event_level_diff), script_path + " ignored Event Level mismatch"
+              assert not same(event_a, event_log_diff), script_path + " ignored Event Log mismatch"
+              assert not same(event_a, event_level_missing), script_path + " merged when Event Level evidence was missing"
 
           print("Draft, audit-apply, and promotion identity normalization fixtures passed")
           PY
@@ -495,6 +501,12 @@ jobs:
                   if mismatch_field == "eventProvider":
                       formal["eventProviders"] = ["Microsoft-Windows-Provider-A"]
                       candidate["eventProviders"] = ["Microsoft-Windows-Provider-B"]
+                  if mismatch_field == "eventLevel":
+                      formal["eventLevels"] = ["error"]
+                      candidate["eventLevels"] = ["warning"]
+                  if mismatch_field == "eventLog":
+                      formal["eventLog"] = "System"
+                      candidate["eventLog"] = "Application"
                   main_payload = {"updatedAt": "2026-12-01", "knowledge": [formal]}
                   approved_payload = {"updatedAt": "2026-12-30", "knowledge": [candidate]}
                   main_path = windows / "knowledge.json"
@@ -520,6 +532,8 @@ jobs:
 
           run_promotion_identity_fixture("windows_issue", "manufacturer")
           run_promotion_identity_fixture("eventid", "eventProvider")
+          run_promotion_identity_fixture("eventid", "eventLevel")
+          run_promotion_identity_fixture("eventid", "eventLog")
           run_promotion_identity_fixture("windows_issue", "", no_code=True)
           print("Approved promotion rejects identity mismatches and supports verified no-code legacy Windows issue updates")
 
