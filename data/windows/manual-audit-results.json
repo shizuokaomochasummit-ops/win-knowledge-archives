@@ -9937,6 +9937,216 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d5--driver-pnp-watchdog",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x1D5: DRIVER_PNP_WATCHDOG"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001D6",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でworker threadがworkload classを変更し、return前に元へ戻さなかった状態を確認。Parameter 1=worker routine address（lnで責任driver特定）、2=current workload class、3=WorkItem parameter、4=WorkItem address。",
+      "updates": {
+        "title": "WORKER_THREAD_RETURNED_WITH_NON_DEFAULT_WORKLOAD_CLASS（Bug Check 0x1D6）",
+        "description": "ワーカースレッドがworkload classを変更し、return前に既定値へ戻さなかったことを示します。Parameter 1はworker routine address、2は現在のworkload class、3はWorkItem parameter、4はWorkItem addressです。",
+        "cause": "worker routineがworkload classを変更した後、処理終了までに元の状態へ戻さなかった状態です。",
+        "solution": "WinDbgのlnコマンドをParameter 1のアドレスに対して実行し、責任ドライバーを特定します。Parameter 2～4のworkload classとWorkItemを確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgの ln <Parameter 1> でworker routineとドライバーを特定する",
+          "Parameter 2のworkload class値を確認する",
+          "Parameter 3・4からWorkItemを追跡する",
+          "該当ドライバーのworkload class復元処理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d6--worker-thread-returned-with-non-default-workload-class",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1D6: WORKER_THREAD_RETURNED_WITH_NON_DEFAULT_WORKLOAD_CLASS"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001D7",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でEFSがdata loss/corruptionなしに処理できないエラー条件を確認。Parameter 1 subclass 01=pre-offloading failure、2=operation NTSTATUS、3=current IRP、4=file encryption context。ResolutionはNT_SUCCESSでない理由をParameter 2で調べ、!IRP Parameter 3で競合IRPを確認。",
+      "updates": {
+        "title": "EFS_FATAL_ERROR（Bug Check 0x1D7）",
+        "description": "Encrypting File System（EFS）で、データ損失または破損なしに処理できないエラーが発生したことを示します。Parameter 1のsubclass 01はpre-offloading failure、2は操作のNTSTATUS、3は障害時のIRP、4はfile encryption contextです。",
+        "cause": "EFSのpre-offloading処理で、ファイルシステムが許容するNT_SUCCESS状態が返されなかった等、データ損失/破損を避けて処理を継続できないエラーが発生した状態です。",
+        "solution": "Parameter 2のNTSTATUSを調べ、NT_SUCCESSが返されなかった理由を特定します。Parameter 3のIRPはWinDbgの!IRPで確認し、競合IRPや要求処理の問題を調べます。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1のsubclassが0x01か確認する",
+          "Parameter 2のNTSTATUSを調べる",
+          "WinDbgの !IRP <Parameter 3> でIRPと競合要求を確認する",
+          "Parameter 4のfile encryption contextとEFS関連ドライバーを調べる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d7--efs-fatal-error",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1D7: EFS_FATAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001D8",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でUCSI class extensionのエラーを確認。Parameter 1=0 firmwareが時間内に応答せずcommand timeout、1=client driver failureまたはfirmware error。2=UCSI command value、3=optional UCMUCSICX_TRIAGE pointer、4=reserved。!rcdrkd.rcdrlogdump UcmUcsiCxでログ解析。",
+      "updates": {
+        "title": "UCMUCSI_FAILURE（Bug Check 0x1D8）",
+        "description": "UCSI class extensionでエラーが発生したことを示します。Parameter 1=0はfirmware応答が遅くUCSI commandがtimeout、1はclient driverまたはfirmwareがcommand execution errorを返した状態です。Parameter 2はUCSI command value、3は追加情報ポインター、4は予約済みです。",
+        "cause": "UCSI firmwareがcommandに応答しない、応答が遅れてUcmUcsiCxがtimeoutする、またはcritical UCSI commandに対してclient driver/firmwareがerrorを返した状態です。",
+        "solution": "Parameter 1・2で失敗種別とUCSI commandを確認し、Parameter 3が非ゼロならdt UcmUcsiCx!UCMUCSICX_TRIAGEでtriage情報を調べます。!rcdrkd.rcdrlogdump UcmUcsiCxでログを取得します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "Parameter 1=0か1かを確認し、Parameter 2のUCSI command valueを特定する",
+          "Parameter 3が非ゼロなら dt UcmUcsiCx!UCMUCSICX_TRIAGE <Parameter 3> を実行する",
+          "WinDbgの !rcdrkd.rcdrlogdump UcmUcsiCx でUCSIログを取得する",
+          "USB-C/PDコントローラー、UCSI firmware、client driver、BIOS/UEFIの更新情報を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d8--ucmucsi-failure",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1D8: UCMUCSI_FAILURE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001D9",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でHAL IOMMU libraryの内部エラーを確認。Parameter 1 failed operation 0x00 delete domain失敗、0x01 unmap pages失敗、0x02 leave domain失敗。Parameter 2=status、3=IOMMU domain object pointer、0x01時Parameter 4=logical address。",
+      "updates": {
+        "title": "HAL_IOMMU_INTERNAL_ERROR（Bug Check 0x1D9）",
+        "description": "HAL IOMMUライブラリで内部エラーが検出されたことを示します。Parameter 1は失敗した操作で、0x00=IOMMU domain削除失敗、0x01=domainからのpage unmap失敗、0x02=domain退出失敗です。Parameter 2はstatus、3はIOMMU domain object、0x01の場合4はlogical addressです。",
+        "cause": "IOMMU domainの削除、ページのunmap、またはdomain退出処理が失敗した状態です。",
+        "solution": "Parameter 1のfailed operationを確認し、Parameter 2のstatus、Parameter 3のIOMMU domain object、0x01の場合はParameter 4のlogical addressをWinDbgで解析します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を0x00/0x01/0x02の公式分類と照合する",
+          "Parameter 2のstatusとParameter 3のIOMMU domain objectを確認する",
+          "Parameter 1=0x01の場合はParameter 4のlogical addressを調べる",
+          "IOMMU/DMA利用ドライバー、チップセット、BIOS/UEFIの更新情報を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d9--hal-iommu-internal-error",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1D9: HAL_IOMMU_INTERNAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001DA",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でblocked processor libraryの内部エラーを確認。Parameter 1 subtype 0x01=library initialization failure、Parameter 2=NTSTATUS、0x02=processor start failure、Parameter 2=processor index。",
+      "updates": {
+        "title": "HAL_BLOCKED_PROCESSOR_INTERNAL_ERROR（Bug Check 0x1DA）",
+        "description": "Blocked Processor libraryで内部エラーが検出されたことを示します。Parameter 1=0x01はlibrary initialization failure、Parameter 2はNTSTATUS、0x02はprocessor start failure、Parameter 2はprocessor indexです。",
+        "cause": "blocked processor libraryの初期化に失敗した、またはプロセッサー起動処理に失敗した状態です。",
+        "solution": "Parameter 1のfailure typeを確認し、0x01ならParameter 2のNTSTATUS、0x02ならprocessor indexをWinDbgで調べます。",
+        "steps": [
+          "Parameter 1・2を記録する",
+          "Parameter 1が0x01か0x02かを確認する",
+          "0x01ではNTSTATUSを解析する",
+          "0x02では失敗したprocessor indexとprocessor stateを確認する",
+          "BIOS/UEFI、CPU構成、ファームウェア、OS初期化関連の更新履歴を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1da--hal-blocked-processor-internal-error",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1DA: HAL_BLOCKED_PROCESSOR_INTERNAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001DB",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でprocessorが許容時間を超えてIPI loopにstuckした状態を確認。Parameter 1=QPC frequency、2=current QPC、3=baseline QPC、4=reserved。",
+      "updates": {
+        "title": "IPI_WATCHDOG_TIMEOUT（Bug Check 0x1DB）",
+        "description": "プロセッサーが許容時間を超えてIPI（Inter-Processor Interrupt）ループに停止したことを示します。Parameter 1はQPC frequency、2はcurrent QPC、3はbaseline QPC、4は予約済みです。",
+        "cause": "プロセッサーがIPI loopから抜けられず、許容時間を超えて処理が停滞した状態です。",
+        "solution": "Parameter 1～3のQPC情報を使って経過時間を確認し、WinDbgで各プロセッサーの状態とIPI送受信処理を解析します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "QPC frequency、current QPC、baseline QPCを確認する",
+          "WinDbgの !analyze -v で初期解析する",
+          "各processorのstackとIPI処理を調べ、応答しないprocessorを特定する",
+          "CPU/BIOS/UEFI、チップセット、カーネルドライバーの更新履歴を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1db--ipi-watchdog-timeout",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1DB: IPI_WATCHDOG_TIMEOUT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001DC",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でdriverがDMA vectored common buffer APIsを誤用した状態を確認。Parameter 1 subtype 0x01 wrong IRQL、0x02 vector not empty、0x03 index out of bounds、0x04 index freed、0x05 common buffer leaked。Parameter 2～4は各サブタイプのIRQL/index/virtual/logical address等。",
+      "updates": {
+        "title": "DMA_COMMON_BUFFER_VECTOR_ERROR（Bug Check 0x1DC）",
+        "description": "ドライバーがDMA vectored common buffer APIを誤用したことを示します。Parameter 1が失敗種別で、0x01=wrong IRQL、0x02=vector not empty、0x03=index out of bounds、0x04=index freed、0x05=common buffer leakedです。Parameter 2～4はサブタイプに応じた追加情報です。",
+        "cause": "DMA vectored common buffer APIの利用条件に違反した状態です。IRQL不正、残存buffer、index範囲外、解放済みindexの再利用、common buffer leak等に分類されます。",
+        "solution": "Parameter 1のサブタイプを確認し、Parameter 2～4のIRQL、index、bufferのvirtual/logical addressをWinDbgで調べます。DMA common bufferの確保・利用・解放順序を修正します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を0x01～0x05の公式分類と照合する",
+          "wrong IRQLではParameter 2、vector not emptyでは残存buffer index/addressを確認する",
+          "index out of bounds/freedではentry数と要求indexを確認する",
+          "common bufferの確保/解放とDMA API利用を行うドライバーを特定して修正する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1dc--dma-common-buffer-vector-error",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1DC: DMA_COMMON_BUFFER_VECTOR_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001DD",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でMBBCx管理のmobile broadband networking driverが原因のerrorを確認。Parameter 1 failure code 0 corrupted private globals、1 IRQL not passive、2 IRQL not <= DISPATCH、3 invalid struct size、4 invalid power capabilities、5 invalid wake reason、6 disarm not in progress、7 WdfObjectCreate failed。2～4 reserved。",
+      "updates": {
+        "title": "BUGCODE_MBBADAPTER_DRIVER（Bug Check 0x1DD）",
+        "description": "Mobile Broadband（MBB）デバイス向けMBBCxが管理するネットワークドライバーによるエラーを示します。Parameter 1はfailure codeで、private globals破損、IRQL不正、構造体サイズ不正、電源能力/ wake reason不正、disarm状態不正、WDF object作成失敗などに分類されます。",
+        "cause": "MBBCxベースのMBBクライアントドライバーが、クラス拡張APIの前提条件や電源管理条件に違反した状態です。",
+        "solution": "Parameter 1をfailure code 0～7の公式分類と照合し、WinDbgの !analyze とcall stackから問題ドライバーを特定します。",
+        "steps": [
+          "Parameter 1のfailure codeを記録する",
+          "0～7の公式分類と照合する",
+          "WinDbgの !analyze -v でcall stackと問題ドライバーを確認する",
+          "MBB client driverのIRQL、構造体、power capabilities、wake reason、WDF object処理を調べる",
+          "モバイルブロードバンドデバイス/PCメーカーの公式ドライバー更新を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1dd--bugcode-mbbadapter-driver",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x1DD: BUGCODE_MBBADAPTER_DRIVER"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001DE",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でWiFiCx管理のnetwork driverが原因のerrorを確認。Parameter 1 subtype 0x0 private globals corrupted、0x1 passive IRQL required APIをillegal IRQLで呼び出し、0x2 DISPATCH以下を要するAPIをillegal IRQLで呼び出し、0x3 invalid struct size、0x4 invalid wake reason、0x5 invalid power offload list、0x6 invalid wake source list、0x7 invalid interface context、0x8 invalid TX demux type、0x9 invalid TX demux range、0xA wake reason reported outside callback、0xB deprecated field。",
+      "updates": {
+        "title": "BUGCODE_WIFIADAPTER_DRIVER（Bug Check 0x1DE）",
+        "description": "Wi-Fi WDF class extension（WiFiCx）が管理するWi-Fiクライアントドライバーによるエラーを示します。Parameter 1はWiFiCx違反のsubcodeで、private globals破損、IRQL不正、構造体サイズ/電源情報不正、wake reason不正、power offload/wake source list不正、interface context/TX demux不正、非推奨field利用などに分類されます。",
+        "cause": "WiFiCx APIを呼び出すドライバーがIRQL、構造体サイズ、wake reason、power offload/wake source list、interface context、TX demux、非推奨フィールドなどの前提条件に違反した状態です。",
+        "solution": "Parameter 1をWiFiCx subcode 0x0～0xBの公式分類と照合し、Parameter 2・3のIRQL、構造体サイズ、list/context/demux pointer等を確認します。!analyzeでcall stackを調べ、問題のWi-Fiドライバーを特定します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "Parameter 1をWiFiCxの公式subcode一覧と照合する",
+          "該当subcodeに応じてIRQL、struct size、wake reason、list/context/demux pointerを確認する",
+          "WinDbgの !analyze -v でcall stackから問題ドライバーを特定する",
+          "Wi-Fiデバイス/PCメーカーのWiFiCx対応ドライバーを公式配布元から更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1de--bugcode-wifiadapter-driver",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1DE: BUGCODE_WIFIADAPTER_DRIVER"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-000001DF",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でOS initialization早期にprocessorが許容時間内にstartしなかった状態を確認。Parameter 1=processor state virtual address、2=reserved、3=NT processor number、4=local unit ID。!analyze推奨。",
+      "updates": {
+        "title": "PROCESSOR_START_TIMEOUT（Bug Check 0x1DF）",
+        "description": "OS初期化の非常に早い段階で、プロセッサーが許容時間内に起動しなかったことを示します。Parameter 1はprocessor stateのvirtual address、2は予約済み、3はNT processor number、4はlocal unit IDです。",
+        "cause": "プロセッサー起動処理が割り当てられた時間内に完了しなかった状態です。",
+        "solution": "Parameter 1のprocessor stateとParameter 3・4のprocessor number/local unit IDを確認し、WinDbgの !analyze で初期化時の情報を調べます。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgでParameter 1のprocessor stateを確認する",
+          "Parameter 3のNT processor numberとParameter 4のlocal unit IDを確認する",
+          "CPU構成、BIOS/UEFI、microcode、processor initialization関連のログを調べる",
+          "PC/サーバーメーカーのCPU互換性とファームウェア更新情報を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1df--processor-start-timeout",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x1DF: PROCESSOR_START_TIMEOUT"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
