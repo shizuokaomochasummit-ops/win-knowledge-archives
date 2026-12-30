@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:28:00Z",
+  "updatedAt": "2026-12-30T01:56:02.208Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2023,6 +2023,115 @@
       "decision": "pass",
       "sourceChecked": true,
       "note": "Microsoft Learn公式Bug Check 0x124個別記事を再確認。0x124は致命的ハードウェアエラーで、Parameter 1はエラーソース、Parameter 2はWHEA_ERROR_RECORD構造体アドレス。Parameter 3/4はP1=0かつ対応CPUの場合にMCA bankのMCi_STATUS上位/下位32bitとして解釈する。原因は物理ハードウェア障害が中心で、熱、ハードウェア、メモリ、CPU、まれにドライバーが関与。!errrec、!whea、!errpkt等の解析手順と、オーバークロック無効化、冷却確認、メモリ診断、メーカー診断が正式データに反映済み。監査合格。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000012B",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x12B個別記事を確認。0x12BはWindows Memory Managerが物理アドレス指定によるメモリアクセスで破損を検出した状態。Parameter 3/4が両方0ならゼロ化予定ページのsingle-bit hardware memory error、両方非0ならCompressed Store Managerのページ展開失敗（認証/CRC/解凍エラー等）。原因候補はRAM不良、ドライバー/デバイスの誤ったDMA/MDL、デバイス/ファームウェアによる物理ページ破損。Windows Memory DiagnosticsとMemoryDiagnostics-Resultsで確認。",
+      "updates": {
+        "title": "FAULTY_HARDWARE_CORRUPTED_PAGE（Bug Check 0x0000012B）",
+        "description": "Windows Memory Managerが物理アドレス指定によるメモリアクセスに起因するメモリ破損を検出したことを示すBug Check。Parameter 3と4が両方0の場合は、ゼロ化される予定のページでsingle-bit errorを検出した状態。両方が0以外の場合はCompressed Store Managerが物理メモリ破損によりページを展開できなかった状態で、認証・CRC・解凍エラー等が含まれる。",
+        "cause": "物理メモリ破損。Microsoftが挙げる原因は、RAMハードウェアの欠陥、ドライバーまたはデバイスによる不正なDMA/MDL経由の物理ページ変更、ハードウェアデバイスまたはファームウェアによるメモリ破損。",
+        "solution": "Parameter 3/4の値で2つの発生シナリオを区別する。RAM不良を調べるにはWindowsメモリ診断を実行し、再起動後にイベントビューアーのSystemログにあるMemoryDiagnostics-Resultsを確認する。ドライバー/デバイス/ファームウェアが疑われる場合はダンプと関連デバイス情報を調査する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 3と4が両方0か、両方非0かを確認してシナリオを区別する。",
+          "両方0の場合はsingle-bit memory errorとしてRAM診断を実行する。",
+          "Windowsメモリ診断の実行後、イベントビューアー>Windowsログ>SystemでMemoryDiagnostics-Resultsを確認する。",
+          "両方非0の場合はCompressed Store ManagerのFailStatus、CompressedSize、Source Buffer、Target Bufferをダンプで確認する。",
+          "物理アドレスアクセスを行うドライバー/デバイスのDMA/MDL処理とファームウェアを調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x12b---faulty-hardware-corrupted-page",
+        "sourceTitle": "バグ チェック 0x12B: FAULTY_HARDWARE_CORRUPTED_PAGE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000139",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x139個別記事を確認。Parameter 1が破損種別（0=旧式stack buffer overrun、2=/GS stack cookie、3=LIST_ENTRY破損、8=array bounds等）を示し、2はtrap frame、3はexception record、4は予約。LIST_ENTRYは二重削除/挿入、同期不備、解放済み構造体の再利用等で破損し、検出時点と原因発生時点が異なる場合がある。複数ダンプ、WinDbg解析、イベントログ、直近のハードウェア/ドライバー変更を調査する内容で合格。",
+      "updates": {
+        "title": "KERNEL_SECURITY_CHECK_FAILURE（Bug Check 0x00000139）",
+        "description": "カーネルが重要なデータ構造の破損を検出したことを示すBug Check。Parameter 1は破損の種類、2は例外を起こしたtrap frameのアドレス、3はexception recordのアドレス、4は予約。Parameter 1の例は0=/GS以前のstack buffer overrun、2=stack cookie違反、3=LIST_ENTRY破損、5=不正パラメーター、8=array bounds違反、10=不正な間接制御移行、11=不正なメモリ書き込み。",
+        "cause": "Parameter 1の値により異なる。LIST_ENTRY破損の場合、ドライバーがKEVENT等の同期オブジェクトやKTIMER、LIST_ENTRY型リストを誤って操作する（二重削除/二重挿入、同期不備、リストから外さず構造体を解放する等）ことが代表例。破損が検出される時点は、実際に破損が起きた時点より後になる場合がある。",
+        "solution": "Parameter 1をMicrosoft公式表と照合し、複数のダンプをWinDbgで調べる。LIST_ENTRYの場合はdl/dlb等でリストを前後両方向にたどり、不整合箇所と隣接要素を調査する。イベントログで直前のエラーを確認し、最近追加・更新したドライバー/サービス/ハードウェアを切り分ける。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1をMicrosoft公式0x139サブコード表と照合する。",
+          "WinDbgで!analyze -vを実行し、Parameter 2のtrap frameと3のexception recordを調べる。",
+          "LIST_ENTRY破損の場合は複数ダンプを比較し、dl/dlbでリストを前後両方向に調べる。",
+          "イベントログで発生直前のエラーを確認する。",
+          "直近に追加・更新したドライバー、サービス、ハードウェアを確認し、必要に応じて更新またはロールバックする。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x139--kernel-security-check-failure",
+        "sourceTitle": "Bug Check 0x139: KERNEL_SECURITY_CHECK_FAILURE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000013A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x13A個別記事を確認。KERNEL_MODE_HEAP_CORRUPTIONはカーネルモードheap managerがheap破損を検出した状態。Parameter 1は破損種別、2はheapアドレス、3は検出アドレス、4は予約。Parameter 1の3～17でヘッダー破損、buffer overrun/underrun、use-after-free、double-free、free list破損等を区別。!analyzeと!heapで調査する。",
+      "updates": {
+        "title": "KERNEL_MODE_HEAP_CORRUPTION（Bug Check 0x0000013A）",
+        "description": "カーネルモードheap managerがheap内の破損を検出したことを示すBug Check。Parameter 1は破損種別、2は破損を報告したheapのアドレス、3は破損が検出されたアドレス、4は予約。Parameter 1の0x6はbuffer overrun、0x7はbuffer underrun、0xBはuse-after-free、0xDはfree list破損（use-after-freeまたは隣接ブロックのoverflowが候補）、0x11はdouble-freeまたはheap corruption等を示す。",
+        "cause": "カーネルモードheapの破損。Parameter 1に応じて、entry header破損、buffer overrun/underrun、解放済みブロックの再利用（use-after-free）、double-free、不正なfree list、誤ったheap handleなどが考えられる。コードだけで特定のドライバーを断定しない。",
+        "solution": "WinDbgの!analyzeでBug Check情報を確認し、!heapでheap使用状況、heap block、page heap情報を調べる。Parameter 1の破損種別とParameter 2/3のアドレスを記録し、複数ダンプやスタックを比較して破損を起こしたコードを絞り込む。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1をMicrosoft公式0x13Aの破損種別表と照合する。",
+          "WinDbgで!analyze -vを実行する。",
+          "!heapでheap使用状況や破損ブロック、page heap情報を調査する。",
+          "Parameter 2のheapアドレスとParameter 3の検出アドレスを手掛かりに関連スタック/モジュールを確認する。",
+          "複数のダンプがある場合は同じ処理やモジュールで再発していないか比較する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x13a--kernel-mode-heap-corruption",
+        "sourceTitle": "Bug Check 0x13A: KERNEL_MODE_HEAP_CORRUPTION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000145",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code Referenceで0x145=SECURE_BOOT_VIOLATIONのコード名は確認できるが、参照先は索引であり、個別の発生条件・パラメーター・原因・対処を説明する個別記事ではない。正式データSC-0012が同じコードの索引情報として存在するため、重複レコードは追加せず、個別公式資料または実データを確認できるまで保留。"
+    },
+    {
+      "id": "SC-0012",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code Referenceの索引ページによりコード名・番号は確認できるが、個別の原因・パラメーター・対処は記載されていない。現時点で個別の公式解説を確認できず、推測による原因説明を追加しない。既存の正式レコードはコード名索引として保持し、個別情報は保留。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000154",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x154個別記事を確認。UNEXPECTED_STORE_EXCEPTIONはkernel memory store componentが予期しない例外を捕捉した状態。Parameter 1はstore context/data managerへのポインター、2はexception information、3/4予約。公式は複数ダンプ比較、WinDbgデバッガー調査を案内。利用者向け切り分けとしてSystemログ、Windows Memory Diagnostics、Device Managerのドライバー確認、SFC /scannowを記載。特定原因をSSD故障などと断定しない。",
+      "updates": {
+        "title": "UNEXPECTED_STORE_EXCEPTION（Bug Check 0x00000154）",
+        "description": "カーネルのmemory store componentが予期しない例外を捕捉したことを示すBug Check。Parameter 1はstore contextまたはdata managerへのポインター、2はexception information、3と4は予約。Microsoft記事はプログラマー向けのデバッグ情報と、一般的なトラブルシューティング手順を案内している。",
+        "cause": "公式記事はこのコードだけで単一の原因を特定していない。発生時のコード、ドライバー、デバイス等をダンプやイベントログから調べる必要があり、ストレージ故障など特定の原因に決めつけない。",
+        "solution": "複数のダンプを比較し、同じコード実行箇所で発生していないか調べる。Systemログの同時刻のエラー、デバイスマネージャーの異常デバイス/ドライバー、Windowsメモリ診断を確認する。システムファイルの破損が疑われる場合はSFC /scannowを実行する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!analyze -vを実行し、Parameter 1のstore context/data managerとParameter 2のexception informationを調べる。",
+          "複数のダンプがある場合は同じコードが実行されている箇所など共通点を比較する。",
+          "イベントビューアーのSystemログで同時刻のエラーを確認する。",
+          "デバイスマネージャーで警告マークのあるデバイスとドライバーイベントを確認し、該当ドライバーの更新を検討する。",
+          "Windowsメモリ診断を実行する。",
+          "必要に応じて管理者権限のコマンドプロンプトでsfc /scannowを実行する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x154--unexpected-store-exception",
+        "sourceTitle": "Bug Check 0x154: UNEXPECTED_STORE_EXCEPTION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
