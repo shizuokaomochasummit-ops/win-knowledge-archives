@@ -11706,6 +11706,161 @@
       "sourceChecked": true,
       "note": "富士通PRIMERGY ServerView Agentsのメーカー固有Event ID 12038（電源ユニットファン故障予測）。参照元はドライバー配布ページでイベント定義本文の一次資料としては追加確認が必要。一般Windows Event ID検索ではなく富士通メーカー別ページへ分類するため保留。",
       "updates": {}
+    },
+    {
+      "id": "DRAFT-FUJITSU-SERVERVIEW-12039",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "富士通PRIMERGY ServerView Agentsのメーカー固有Event ID 12039（電源ユニット温度Warning）。一般Windows Event IDではなくServerView Agents固有ログのため富士通メーカー別ページへ分類。参照元はドライバー配布ページでイベント定義本文の一次資料として追加確認が必要なため保留。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-FUJITSU-SERVERVIEW-12040",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "富士通PRIMERGY ServerView Agentsのメーカー固有Event ID 12040（電源ユニット温度正常）。一般Windows Event IDではなくServerView Agents固有ログのため富士通メーカー別ページへ分類。参照元はドライバー配布ページでイベント定義本文の一次資料として追加確認が必要なため保留。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-FUJITSU-SERVERVIEW-12041",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "富士通PRIMERGY ServerView Agentsのメーカー固有Event ID 12041（電源ユニット温度上昇）。一般Windows Event IDではなくServerView Agents固有ログのため富士通メーカー別ページへ分類。参照元はドライバー配布ページでイベント定義本文の一次資料として追加確認が必要なため保留。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-FUJITSU-SERVERVIEW-12042",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "富士通PRIMERGY ServerView Agentsのメーカー固有Event ID 12042（電源ユニット電圧異常）。一般Windows Event IDではなくServerView Agents固有ログのため富士通メーカー別ページへ分類。参照元はドライバー配布ページでイベント定義本文の一次資料として追加確認が必要なため保留。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-EVENT-158",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn KB2983588でEvent ID 158は2台以上のdisk deviceに同一disk GUID/識別情報が割り当てられている警告で、client機能/性能への影響はないと確認。主な原因はMPIO未有効で同一物理ディスクの複数pathが別デバイスとして見える、またはcopy/pasteで複製したVHDが同じGUIDを保持。対処はMPIO有効化、VHDはSet-VHD -ResetDiskIdentifier。",
+      "updates": {
+        "title": "Disk - Event ID 158：複数ディスクに同一GUIDが割り当てられている",
+        "description": "Event ID 158は、2台以上のディスクデバイスに同一のDisk GUIDや識別情報（Serial Number、Page 83 ID等）が割り当てられていることを示す警告です。Microsoftは、このイベント自体はクライアントシステムの機能/性能に影響しないと説明しています。",
+        "cause": "主な原因は、同じ物理ディスクへの複数パスが存在するのにMPIOが有効でなく各パスが別デバイスとして公開されること、またはcopy/pasteで複製したVHDが同じ内部Disk GUID/識別情報を保持していることです。",
+        "solution": "同じ物理ディスクへの複数パスが原因ならMPIOを有効にして再起動します。重複VHDの場合はPowerShellのSet-VHDコマンドレットのResetDiskIdentifierパラメーターを使用します。",
+        "steps": [
+          "Event ID 158のDisk GUID、Serial Number、Page 83 ID等を確認する",
+          "同一物理ディスクへの複数パスがある場合はMPIOの有効状態を確認する",
+          "MPIO未構成ならストレージベンダーのサポート構成に従って有効化し再起動する",
+          "複製VHDが原因なら対象VHDを特定し、Set-VHDのResetDiskIdentifierで識別子を再設定する",
+          "このイベント単独では性能障害を示さないため、実際のI/O障害イベントと区別する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/backup-and-storage/event-id-158-for-identical-disk-guids",
+        "sourceTitle": "Microsoft Learn - Event ID 158 is logged for identical disk GUIDs"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-1033",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Support KB5016061でTPM-WMI / System / Error Event ID 1033は、DBX更新で失効対象となる脆弱なboot loaderがEFI partition上で検出されたことを確認。脆弱なmoduleが残る間はfirmware内DBX更新を延期し、再起動ごとに再スキャン。module vendorから更新版boot loaderを取得する。",
+      "updates": {
+        "title": "TPM-WMI - Event ID 1033：失効対象の脆弱なブートマネージャーを検出",
+        "description": "TPM-WMIのSystemログに記録されるErrorイベントです。DBX失効リストの更新時に、デバイスが起動に依存している脆弱なブートローダーがEFIパーティションで検出されると、ファームウェア内のDBX更新が延期されます。イベントデータには脆弱なファイルのパスと名前が含まれます。",
+        "cause": "DBX更新によって失効される脆弱なブートローダーがEFIパーティション上に残っており、Windowsが安全なDBX更新を延期した状態です。再起動ごとに再スキャンされます。",
+        "solution": "EventDataのBootMgrパスから対象ブートローダーを特定し、該当モジュールのベンダーから脆弱性を修正した更新版を取得します。ブート構成やEFIファイルを手動削除せず、ベンダー/MicrosoftのSecure Boot更新手順に従います。",
+        "steps": [
+          "SystemログのSource TPM-WMI、Event ID 1033を確認する",
+          "EventDataのBootMgrから脆弱なファイルのパス/名前を記録する",
+          "対象ブートローダー/モジュールのベンダーとバージョンを特定する",
+          "ベンダーから修正版を取得して更新する",
+          "再起動後に1033の再発有無とSecure Boot DBX更新イベントを確認する"
+        ],
+        "sourceUrl": "https://support.microsoft.com/ja-jp/servicing/os/windows/2022/06/secure-boot-db-and-dbx-variable-update-events",
+        "sourceTitle": "Microsoft Support - セキュア ブート DB および DBX 変数の更新イベント"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-7045",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn unexpected reboot troubleshooting記事でEvent ID 7045 / Service Control Managerは新しいserviceがsystemへinstallされた記録であり、Service Name、File Name/path、Service Type、Start Type、Service Accountを含むと確認。単独で悪意とは断定できず、直前のdriver/application updateと再起動の時系列を照合。",
+      "updates": {
+        "title": "Service Control Manager - Event ID 7045：システムにサービスがインストールされた",
+        "description": "SystemログのService Control Manager Event ID 7045は、新しいサービスがシステムにインストールされたことを示します。Service Name、Service File Name/path、Service Type、Start Type、Service Accountが記録されます。",
+        "cause": "ソフトウェア、ドライバー、管理クライアント等が新しいWindowsサービスをインストールした状態です。正規のインストールでも発生するため、イベント単独でマルウェアとは判断できません。",
+        "solution": "Service Name、実行ファイルパス、Start Type、Service Accountを確認し、インストール時刻と直前のWindows/driver/application更新、予期しない再起動との時系列を照合します。",
+        "steps": [
+          "SystemログでService Control Manager Event ID 7045を確認する",
+          "Service Name、Service File Name、Service Type、Start Type、Service Accountを記録する",
+          "実行ファイルのパスとデジタル署名、インストール元を確認する",
+          "同時刻のEvent ID 19（WindowsUpdateClient）、41、1001、1074等と照合する",
+          "不明なサービスは停止/削除を急がず、組織のセキュリティ手順で正当性を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
+        "sourceTitle": "Microsoft Learn - Troubleshoot unexpected reboots using system event logs"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-10118",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn KB974720でDriverFrameworks-UserMode Event ID 10118（Information）はWindows startup時にUMDF reflectorがSCMへ接続できない状態を記録するが、SCMがまだ起動していないためで、SCM起動後にretryすることを確認。単独ではstartup中のみ・デバイス正常なら無視可能。",
+      "updates": {
+        "title": "DriverFrameworks-UserMode - Event ID 10118：UMDF reflectorがSCMへの接続を再試行する",
+        "description": "Windows起動時、User-Mode Driver Framework（UMDF）reflectorがService Control Manager（SCM）へ接続できなかったことを示すInformationイベントです。SCMがまだ起動していないタイミングで発生し、SCM起動後に接続を再試行します。Kernel-PnP Event ID 219と同時に記録される場合があります。",
+        "cause": "Windows起動時にUMDF reflectorがSCMより先に起動し、接続先SCMがまだ利用できなかった状態です。",
+        "solution": "起動時のみ発生し、その後デバイスが正常に起動・動作する場合は対処不要です。起動後も継続する、またはデバイスが動作しない場合はデバイス/ドライバーを調査します。",
+        "steps": [
+          "DriverFrameworks-UserMode Event ID 10118の発生時刻を確認する",
+          "同時刻のKernel-PnP Event ID 219があるか確認する",
+          "イベントがWindows startup時だけか確認する",
+          "デバイスマネージャーで対象デバイスが正常動作しているか確認する",
+          "起動後も再発する、またはデバイスが動作しない場合は対象UMDFドライバーを調査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/event-id-219-when-device-plugged-in-windows-system",
+        "sourceTitle": "Microsoft Learn - Kernel-PnP Event ID 219 is logged together with UMDF Event ID 10118 during Windows startup"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-219",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn KB974720でKernel-PnP System Warning Event ID 219はWindows startup時にUMDF deviceを開始しようとしたがWudfRdがSCM未起動のため一時的にload失敗した状態を確認。UMDF Event ID 10118と同時発生しSCM起動後にretryする。startup時のみでdevice正常なら無視可能だが、219全件を無視してはならない。",
+      "updates": {
+        "title": "Kernel-PnP - Event ID 219：UMDFデバイスドライバーの読み込み失敗（起動時）",
+        "description": "Windows起動時にUMDFドライバーを使用するデバイスを開始しようとした際、Kernel-PnP System Warning Event ID 219として「\\Driver\\WudfRd failed to load for the device」が記録される場合があります。DriverFrameworks-UserMode Event ID 10118を伴うことがあります。",
+        "cause": "UMDF reflectorがService Control Manager（SCM）の起動前に接続しようとしたため、SCMがまだ利用できず一時的にデバイスを開始できなかった状態です。SCM起動後に再試行されます。",
+        "solution": "Event ID 219と10118がWindows startup時のみ発生し、その後デバイスが正常に動作する場合は対処不要です。起動後も発生する、またはデバイスが正常動作しない場合は対象デバイス/ドライバーを調査します。すべてのEvent ID 219を一律に無視しないでください。",
+        "steps": [
+          "SystemログのKernel-PnP Event ID 219とデバイス名を確認する",
+          "同時刻のDriverFrameworks-UserMode Event ID 10118を確認する",
+          "イベントがstartup時だけか、その後も続くか確認する",
+          "デバイスマネージャーで対象デバイスの状態を確認する",
+          "startup後も継続する場合は対象UMDF/WudfRd関連ドライバーを更新・調査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/event-id-219-when-device-plugged-in-windows-system",
+        "sourceTitle": "Microsoft Learn - Kernel-PnP Event ID 219 is logged together with UMDF Event ID 10118 during Windows startup"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-2213",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn KB2846759でDFSR Event ID 2213はdirty shutdown後にESE databaseの自動回復を停止し、管理者による手動ResumeReplicationを要求することを確認。主な適用はWindows Server 2008 R2 SP1（KB2663685以降）とWindows Server 2012標準動作。実行前に複製フォルダー全体をbackupし、Event ID 2212/2214を確認。",
+      "updates": {
+        "title": "DFSR - Event ID 2213：ダーティシャットダウン後のレプリケーション停止",
+        "description": "DFS Replication（DFSR）のESEデータベースがdirty shutdownとなった後、レプリケーションの自動回復が停止され、管理者による再開が必要であることを示します。主な対象はWindows Server 2008 R2 SP1（KB2663685以降）およびWindows Server 2012の該当動作です。",
+        "cause": "DFSRサービス停止時に保留中の変更をESEデータベースへcommitできずdirty shutdownとなった状態です。データ競合や大きなbacklogを防ぐため、DFSRは自動回復を止めてEvent ID 2213を記録します。",
+        "solution": "まず複製フォルダー内のファイルをバックアップします。その後、イベント本文に記載されたvolumeGuidを使用してDfsrVolumeConfigのResumeReplication WMI methodを実行し、Event ID 2212/2214を確認します。",
+        "steps": [
+          "DFSRログのEvent ID 2213と対象volume GUIDを確認する",
+          "複製対象ボリューム上の全複製フォルダーをバックアップする",
+          "管理者コマンドプロンプトで wmic /namespace:\\\\root\\\\microsoftdfs path dfsrVolumeConfig where volumeGuid=\"<イベント記載GUID>\" call ResumeReplication を実行する",
+          "PowerShellから実行する場合はwhere句を適切に単一引用符で囲む",
+          "コマンド成功後、Event ID 2212/2214が記録されたか確認する",
+          "レプリケーション再開後のbacklogと競合を監視する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dfsr-event-id-2213",
+        "sourceTitle": "Microsoft Learn - DFSR event ID 2213 in Windows Server"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
