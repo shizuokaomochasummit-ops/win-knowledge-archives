@@ -273,6 +273,54 @@ jobs:
           import sys
           import tempfile
 
+          def run_promotion_identity_fixture(kind, mismatch_field):
+              with tempfile.TemporaryDirectory() as tmp:
+                  root = Path(tmp) / "data"
+                  windows = root / "windows"
+                  windows.mkdir(parents=True)
+                  record_id = "EV-0001" if kind == "eventid" else "WI-0001"
+                  code = "1001" if kind == "eventid" else "0x80070005"
+                  formal = {
+                      "id": record_id, "type": kind, "title": "Original formal title",
+                      "code": code, "manufacturer": "Vendor A" if mismatch_field == "manufacturer" else "",
+                      "description": "Original description", "cause": "Original cause",
+                      "solution": "Original solution", "steps": [], "windows": [],
+                      "keywords": ["fixture"], "sourceUrl": "https://learn.microsoft.com/example",
+                      "updatedAt": "2026-12-01"
+                  }
+                  candidate = {
+                      "id": record_id, "type": kind, "title": "Updated unique fixture title",
+                      "code": code, "manufacturer": "Vendor B" if mismatch_field == "manufacturer" else "",
+                      "description": "Updated description", "cause": "Updated cause",
+                      "solution": "Updated solution", "steps": [], "windows": [],
+                      "keywords": ["fixture", "updated"], "sourceUrl": "https://learn.microsoft.com/example",
+                      "updatedAt": "2026-12-30", "sourceType": "microsoft_official",
+                      "verificationStatus": "verified", "reviewStatus": "確認済み",
+                      "manualAuditStatus": "手動監査済み・合格",
+                      "reconciliationAction": "update", "targetRecordId": record_id
+                  }
+                  if mismatch_field == "eventProvider":
+                      formal["eventProviders"] = ["Microsoft-Windows-Provider-A"]
+                      candidate["eventProviders"] = ["Microsoft-Windows-Provider-B"]
+                  main_payload = {"updatedAt": "2026-12-01", "knowledge": [formal]}
+                  approved_payload = {"updatedAt": "2026-12-30", "knowledge": [candidate]}
+                  main_path = windows / "knowledge.json"
+                  approved_path = root / "approved-knowledge.json"
+                  main_path.write_text(json.dumps(main_payload, ensure_ascii=False), encoding="utf-8")
+                  approved_path.write_text(json.dumps(approved_payload, ensure_ascii=False), encoding="utf-8")
+                  completed = subprocess.run(
+                      [sys.executable, "-c", promotion_script], cwd=tmp,
+                      text=True, capture_output=True
+                  )
+                  if completed.returncode == 0:
+                      raise SystemExit(f"承認登録が{mismatch_field}不一致を許可しました")
+                  assert json.loads(main_path.read_text(encoding="utf-8")) == main_payload
+                  assert json.loads(approved_path.read_text(encoding="utf-8")) == approved_payload
+
+          run_promotion_identity_fixture("windows_issue", "manufacturer")
+          run_promotion_identity_fixture("eventid", "eventProvider")
+          print("Approved promotion rejects manufacturer and Event Provider identity mismatches")
+
           def run_fixture(include_merge_updates, identity_mismatch=False):
               with tempfile.TemporaryDirectory() as tmp:
                   root = Path(tmp) / "data" / "windows"
