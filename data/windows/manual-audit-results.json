@@ -12553,6 +12553,106 @@
         "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures",
         "sourceTitle": "Microsoft Learn - Troubleshoot Netlogon Service Startup Failures"
       }
+    },
+    {
+      "id": "EV-0120",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式記事でService Control ManagerのEvent ID 7031を確認。Microsoft Exchange Frontend Transport serviceが予期せず終了し、回復操作として再起動が記録される例が示されている。ただしSet-ServerComponentState/DAG maintenance scripts実行時の該当事象は仕様どおり発生するケースであり、常に障害とは限らない。",
+      "updates": {
+        "title": "System - Event ID 7031 サービスの予期しない終了と回復操作",
+        "description": "Service Control Managerがサービスの予期しない終了を記録し、サービスの回復構成に基づく操作（サービス再起動など）を示すイベントです。イベント本文にはサービス名、終了回数、回復操作が記録されます。",
+        "cause": "サービスプロセスが予期せず終了した状態です。ただしMicrosoft Exchangeの特定メンテナンス操作では、Frontend Transportサービスの終了と再起動が仕様どおり発生する場合があります。",
+        "solution": "イベント本文のサービス名・終了回数・回復操作を確認し、同時刻のアプリケーションログやサービス固有ログと照合します。計画メンテナンス中の既知動作か、通常稼働中の異常終了かを区別します。",
+        "steps": [
+          "SystemログでSourceがService Control Manager、Event ID 7031を確認する",
+          "終了したサービス名、終了回数、回復操作を記録する",
+          "同時刻のApplicationログとサービス固有ログを確認する",
+          "サービス更新・クラッシュ情報・依存関係を確認する",
+          "Exchangeメンテナンスの場合はSet-ServerComponentStateやDAG maintenance scriptsの実行履歴と照合する",
+          "計画された動作でない場合は対象サービスのベンダー公式手順で原因を調査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/exchange/administration/frontend-transport-service-terminate-run-set-servercomponentstate",
+        "sourceTitle": "Microsoft Learn - Event 7031 when you run Set-ServerComponentState or the DAG maintenance scripts"
+      }
+    },
+    {
+      "id": "EV-0121",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式KB 933757でEvent ID 7000または7026が起動後のSystemログに記録されるケースを確認。Windows 7 SP1/Windows Server 2012 R2の記載例では、デバイス未接続でもドライバーサービスが有効な場合に発生。Cdrom/ParportのStart値変更例があるが、対象デバイスを今後使うならManual(3)としDisabled(4)は機能を使えなくするため注意。一般化して全OS/全ドライバーに適用しない。",
+      "updates": {
+        "title": "System - Event ID 7026 起動時のドライバー読み込み失敗",
+        "description": "Windows起動時にブート開始またはシステム開始ドライバーの読み込みに失敗したことを示すSystemログのイベントです。Microsoft公式KBでは、Windows 7 SP1/Windows Server 2012 R2で、未接続デバイスのドライバーサービスが有効な場合に記録される例を説明しています。",
+        "cause": "デバイスが接続されていないのに対応するドライバーサービスが有効になっている場合や、ドライバー/デバイスの初期化に問題がある場合に発生することがあります。対象OSとドライバーを確認せずに原因を断定しないでください。",
+        "solution": "イベント本文から読み込みに失敗したドライバー/サービス名を特定し、デバイスの接続状態と使用予定を確認します。不要なデバイス用サービスであることを確認した場合のみ、機種・OSに合った手順で起動設定を見直します。",
+        "steps": [
+          "SystemログでSourceとEvent ID 7026を確認する",
+          "イベント本文から読み込みに失敗したドライバー/サービス名を記録する",
+          "対応するデバイスが接続されているか、今後使用するか確認する",
+          "デバイスメーカー公式の対応ドライバーとOS互換性を確認する",
+          "Microsoft KB 933757の対象環境に該当する場合は、該当するCdrom/Parportサービス設定を確認する",
+          "レジストリ変更前にバックアップし、使用予定のデバイスを無効化しないよう注意する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/system-log-event-id-7000-7026",
+        "sourceTitle": "Microsoft Learn - Event ID 7000 or 7026 is logged in the System log"
+      }
+    },
+    {
+      "id": "SC-0011",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "正式ナレッジに同一Stop Code 0x00000001 APC_INDEX_MISMATCHの索引レコードSC-INDEX-00000001が既に存在し、同一コードの詳細レコードも存在。今回のSC-0011はコード名と公式一覧URLのみの索引内容で、別レコードとして正式登録すると重複。既存索引へ統合/重複整理する対象として保留。",
+      "updates": {}
+    },
+    {
+      "id": "SC-0031",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "正式ナレッジに同一Stop Code 0x0000000F SPIN_LOCK_ALREADY_OWNEDの索引レコードSC-INDEX-0000000Fが既に存在。今回のSC-0031はコード名と公式一覧URLのみで内容が重複するため、別レコードとして登録せず既存索引へ統合する対象として保留。",
+      "updates": {}
+    },
+    {
+      "id": "SC-0172",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同一Stop Code 0x000000E0 ACPI_BIOS_FATAL_ERRORは既存の正式索引SC-INDEX-000000E0と詳細レコードに存在し、Microsoft個別Bug Check記事に基づく手動監査もDRAFT-MS-STOP-000000E0で合格済み。今回のSC-0172はコード名と一覧URLだけの重複索引であるため、新規登録せず既存レコードへ統合する対象として保留。",
+      "updates": {}
+    },
+    {
+      "id": "SC-0173",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同一Stop Code 0x000000E1 WORKER_THREAD_RETURNED_AT_BAD_IRQLは既存の正式索引SC-INDEX-000000E1と詳細レコードに存在し、Microsoft個別記事に基づく手動監査もDRAFT-MS-STOP-000000E1で合格済み。今回のSC-0173は一覧URLのみの重複索引のため新規登録せず既存レコードへ統合する対象として保留。",
+      "updates": {}
+    },
+    {
+      "id": "SC-0174",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同一Stop Code 0x000000E2 MANUALLY_INITIATED_CRASHは既存の正式索引SC-INDEX-000000E2と詳細レコードに存在し、Microsoft個別記事に基づく手動監査もDRAFT-MS-STOP-000000E2で合格済み。今回のSC-0174は一覧URLのみの重複索引のため新規登録せず既存レコードへ統合する対象として保留。",
+      "updates": {}
+    },
+    {
+      "id": "SC-0175",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同一Stop Code 0x000000E3 RESOURCE_NOT_OWNEDは既存の正式索引SC-INDEX-000000E3と詳細レコードに存在し、Microsoft個別記事に基づく手動監査もDRAFT-MS-STOP-000000E3で合格済み。今回のSC-0175は一覧URLのみの重複索引のため新規登録せず既存レコードへ統合する対象として保留。",
+      "updates": {}
+    },
+    {
+      "id": "SC-0176",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同一Stop Code 0x000000E4 WORKER_INVALIDは既存の正式索引SC-INDEX-000000E4と詳細レコードに存在し、Microsoft個別記事に基づく手動監査もDRAFT-MS-STOP-000000E4で合格済み。今回のSC-0176は一覧URLのみの重複索引のため新規登録せず既存レコードへ統合する対象として保留。",
+      "updates": {}
+    },
+    {
+      "id": "SC-0177",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同一Stop Code 0x000000E7 INVALID_FLOATING_POINT_STATEは既存の正式索引SC-INDEX-000000E7と詳細レコードに存在し、Microsoft個別記事に基づく手動監査もDRAFT-MS-STOP-000000E7で合格済み。今回のSC-0177は一覧URLのみの重複索引のため新規登録せず既存レコードへ統合する対象として保留。",
+      "updates": {}
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
