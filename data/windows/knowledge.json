@@ -660,10 +660,10 @@
       "type": "eventid",
       "title": "WER-SystemErrorReporting - Event ID 1001 BugCheckによる再起動",
       "code": "Event ID 1001 / WER-SystemErrorReporting",
-      "description": "コンピューターがBugCheck（Stopエラー）から再起動したことを記録します。イベント本文にはBugCheckコード、パラメーター、ダンプ保存先、Report IDなどが含まれる場合があります。",
-      "cause": "Stopエラーの原因はドライバー、メモリ、ハードウェア、OS内部の問題など多岐にわたります。Event ID 1001はBugCheck発生を記録するもので、原因ドライバーを必ずしも特定しません。",
-      "solution": "BugCheckコードとメモリダンプを確認して原因を調査します。",
-      "steps": "1. イベント本文からBugCheckコード、4つのパラメーター、ダンプ保存先を記録\n2. 同時刻のKernel-Power Event ID 41と照合\n3. MEMORY.DMPまたはMinidumpを保全\n4. WinDbg等でダンプを解析し、BugCheckと関連モジュールを調査\n5. 発生直前のドライバー・Windows Update・アプリ更新履歴を確認",
+      "description": "WindowsのSystemログに記録されるWER-SystemErrorReportingのイベントです。コンピューターがBugCheck（Stopエラー）から再起動したことを示し、イベント本文にはBugCheckコード、パラメーター、ダンプ保存先、Report IDなどが含まれる場合があります。",
+      "cause": "Event ID 1001はBugCheck後の再起動を記録するもので、根本原因を特定するイベントではありません。BugCheckの原因はドライバー、メモリ、ハードウェア、OS内部の問題など多岐にわたります。",
+      "solution": "イベント本文のBugCheckコードとメモリダンプを確認して原因を調査します。Event ID 41や6008など同時刻のイベント、発生直前のドライバー・Windows Update・アプリ更新履歴も照合します。",
+      "steps": "1. Event ViewerのWindows Logs > SystemでProvider=W​​ER-SystemErrorReporting、Event ID 1001を確認\n2. イベント本文からBugCheckコード、4つのパラメーター、ダンプ保存先、Report IDを記録\n3. 同時刻のKernel-Power Event ID 41、EventLog Event ID 6008と照合\n4. MEMORY.DMPまたはMinidumpを保全し、WinDbg等で解析\n5. 発生直前のドライバー・Windows Update・アプリ更新履歴を確認",
       "windows": [
         "Windows 10 / Windows 11"
       ],
@@ -691,17 +691,18 @@
       ],
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "reliability": "unassessed",
-      "verificationStatus": "unverified",
-      "reviewStatus": "未確認",
+      "reliability": "verified",
+      "verificationStatus": "verified",
+      "reviewStatus": "確認済み",
       "eventProviders": [
         "WER-SystemErrorReporting"
       ],
       "eventLevels": [],
       "sourceUrls": [
-        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+        "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
+        "https://learn.microsoft.com/en-gb/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
       ],
-      "platformScopeNote": "参照したMicrosoft公式再起動調査資料はWindows Server向け。Windows Clientの適用範囲は別途個別確認し、共通のBugCheck記録として扱う。",
+      "platformScopeNote": "Microsoft公式資料はWindows Server向けのトラブルシューティング記事ですが、適用範囲欄でWindows ServerおよびWindows Clientを対象とし、Event ID 1001 / WER-SystemErrorReportingのBugCheck後再起動を説明しています。",
       "status": "未解決",
       "resolution": "",
       "resolutionCodes": [],
@@ -712,7 +713,12 @@
         "Event ID",
         "イベントログ",
         "WER-SystemErrorReporting"
-      ]
+      ],
+      "sourceTitle": "Microsoft Learn - Troubleshoot unexpected reboots using system event logs",
+      "manualAuditStatus": "手動監査済み・合格",
+      "manualAuditDecision": "pass",
+      "manualAuditAt": "2026-12-30T00:24:04.538746+00:00",
+      "manualAuditNote": "Microsoft Learn公式「Troubleshoot unexpected reboots using system event logs」でSystemログのEvent ID 1001、Source WER-SystemErrorReporting、BugCheck後に再起動したこと、BugCheckコードとダンプ保存先を記録する定義を確認。候補に検出されたApplication Service CrashingページはApplicationログのEvent ID 1000/1001を扱う別用途の資料であり、今回のSystem/WER-SystemErrorReportingレコードの根拠には使用しない。正式データの出典を再起動調査資料に限定し、適用範囲注記を修正。"
     },
     {
       "id": "EV-0006",
@@ -1699,7 +1705,7 @@
       "causeHistory": [],
       "causeLastCheckedAt": "2026-12-29T16:21:03.769606+00:00",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T00:22:26.470612+00:00",
+      "manualAuditAt": "2026-12-30T00:24:04.538746+00:00",
       "manualAuditNote": "Dell公式の2000-4NNNシリーズ参照表を本文確認。2000-4221/4224/4249/4278はいずれもHard Drive - Drive error detectedで、意味と次の手順（BIOS更新、ドライブケーブル/接続の確認・再接続、診断再実行、継続時のePSAオンラインツール確認）が現行レコードと整合。日本語公式ページ https://www.dell.com/support/kbdoc/ja-jp/000181943/ にも同一コード群を確認。4コードを一括した系列レコードとして出典根拠は十分。"
     },
     {
@@ -6691,7 +6697,7 @@
       "eventProvider": "PowerChute Serial Shutdown for Business",
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T00:22:26.470612+00:00",
+      "manualAuditAt": "2026-12-30T00:24:04.538746+00:00",
       "manualAuditNote": "Schneider Electric日本公式FAQ000260986で重大イベント「UPSバッテリー運転中に通信切断」の説明と、既定でシャットダウン設定となる旨を確認。公式PowerChute Serial Shutdown v1.6 User Guide p.14でも同イベントと適合通信ケーブル・正しい接続の確認を照合。原因を断定しない説明へ修正し、UPSログ・PowerChute EventLog.txtの確認手順を明確化。メーカー製品イベントでありWindows標準Event IDではないことを識別メタデータに記録。"
     },
     {
@@ -6831,7 +6837,7 @@
       "eventProvider": "PowerChute Serial Shutdown for Business",
       "manualAuditStatus": "手動監査済み・合格",
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T00:22:26.470612+00:00",
+      "manualAuditAt": "2026-12-30T00:24:04.538746+00:00",
       "manualAuditNote": "Schneider Electric日本公式FAQ000260986で警告イベント「バッテリー消耗」のオンライン運転時の定義を確認。予測ランタイムがローバッテリー時間を下回ること、常時発生時はシャットダウン所要時間合計を確認すること、長時間放電後・ランタイム較正完了直後にも発生し得ることを照合。説明・原因・対処を公式記載に合わせて修正。メーカー製品イベントでありWindows標準Event IDではないことを識別メタデータに記録。"
     },
     {
@@ -9230,7 +9236,7 @@
       "eventIdCategory": "manufacturer_event",
       "causeHistory": [],
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T00:22:26.470612+00:00",
+      "manualAuditAt": "2026-12-30T00:24:04.538746+00:00",
       "manualAuditNote": "Dell公式OpenManage Version 11.1.0.0 Message Reference GuideのEvent ID 2127本文を確認。BGI of a virtual disk has started、Severity OK/Normal/Informational、Action None、Clear Alert Number 2130と一致。重複フラグは同じIDの正式登録済みレコードがあることを示すもので、別IDの重複レコードは正式データ・下書きに見つからなかった。監査キューのコピーと正式データの同一IDレコードを同時に更新し、Dell OpenManage固有の製品イベントとして区別する。",
       "eventIdentifierType": "manufacturer_product_event",
       "eventLevel": "informational"
@@ -37571,7 +37577,7 @@
       "manualAuditStatus": "手動監査済み・合格",
       "causeHistory": [],
       "manualAuditDecision": "pass",
-      "manualAuditAt": "2026-12-30T00:22:26.470612+00:00",
+      "manualAuditAt": "2026-12-30T00:24:04.538746+00:00",
       "manualAuditNote": "富士通公式Intel VROC Software User Guide日本語版のp.40でEvent ID 4099、Severity Warning、Read PatrolがRAID Volumeのメンバー物理ディスクのLBAにBad Blockを検出する定義を確認。公式表の4099対処欄は「なし」。p.7のRead Patrol説明で、冗長性のあるRAID Volumeではミラー/パリティから検出箇所のデータを修復する旨を確認。4100は修復成功、4101は修復失敗で、4101の公式対処は読めないファイルをバックアップから復元。レコードを公式記載と安全な確認手順に修正。これはIntel VROCドライバがWindowsイベントログに記録するEvent IDであり、プロバイダはコントローラ別にiaStorE/iaStorB/iaVROC。",
       "eventIdentifierType": "windows_eventlog_provider",
       "eventProvider": "Intel VROC driver"
@@ -40564,10 +40570,10 @@
         "7023"
       ],
       "code": "Event ID 7023",
-      "title": "Service Control Manager - Event ID 7023 サービスがエラーで終了（ドメインコントローラーのKDC例）",
-      "description": "サービスがエラーで終了したことを示す。Microsoft公式資料では、ドメインコントローラー上のKerberos Key Distribution Center（KDC）サービスがSAM/LSAの状態異常により終了した事例が記載されている。",
-      "cause": "Microsoft資料の事例では、ドメインコントローラーのDNS設定、時刻同期、ネットワークログオン権限、ドメインコントローラーのアカウント状態、Kerberosレルム設定などが関連要因。7023だけで原因を一般化しない。",
-      "solution": "イベント本文からサービス名とエラー内容を確認する。KDCの場合はDNS、DC間およびクライアントとの時刻同期、Netlogon/Kerberos関連イベント、ドメインコントローラーのアカウント状態を確認する。サービス名がKDC以外なら、そのサービス固有の依存関係・ログ・エラーコードを調査する。",
+      "title": "Service Control Manager - Event ID 7023 サービスがエラーで終了",
+      "description": "WindowsのSystemログに記録されるService Control Managerのエラーイベントです。サービスがエラーコードを伴って停止したことを示し、イベント本文には終了したサービス名とエラー内容が記録されます。",
+      "cause": "MicrosoftのSetServiceStatus資料では、サービスがSERVICE_STOPPED状態を設定し、dwWin32ExitCodeに0以外の値を指定してSetServiceStatusを呼び出した場合にEvent ID 7023が記録される例が示されています。実際の停止原因はサービス名とエラーコードによって異なります。",
+      "solution": "イベント本文から終了したサービス名、エラー文字列、エラーコードを確認します。該当サービスのアプリケーションログ、依存サービス、実行アカウント、構成ファイルなどを調査します。7023という番号だけでKDCやWASなど特定サービスの対処を適用しないでください。",
       "status": "要確認",
       "resolution": "",
       "occurrenceCodes": [
@@ -40578,26 +40584,26 @@
       "server": [
         "Windows Server"
       ],
-      "platformScope": "server_only",
-      "platformScopeNote": "Microsoft Learnの根拠資料はドメインコントローラーの問題を対象としているためWindows Server専用。Windows Clientへの適用はこの根拠で確認できない。",
+      "platformScope": "Windows Client and Windows Server",
+      "platformScopeNote": "Windowsサービスの終了イベントです。実際の原因と対処は終了したサービス名・エラーコード・OS環境に依存します。",
       "manufacturer": "",
-      "product": "Service Control Manager / Kerberos Key Distribution Center",
+      "product": "Windows Service Control Manager",
       "sourceType": "microsoft_official",
       "sourceLabel": "Microsoft公式",
-      "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/domain-controller-not-functioning-correctly",
+      "sourceUrl": "https://learn.microsoft.com/ja-jp/windows/desktop/api/Winsvc/nf-winsvc-setservicestatus",
       "sourceUrls": [
-        "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/domain-controller-not-functioning-correctly"
+        "https://learn.microsoft.com/ja-jp/windows/desktop/api/Winsvc/nf-winsvc-setservicestatus"
       ],
-      "sourceTitle": "Microsoft Learn - Domain controller is not functioning correctly",
-      "sourceProviderScope": "Windows Server domain controller",
-      "reliability": "official_microsoft_documentation",
+      "sourceTitle": "Microsoft Learn - SetServiceStatus 関数 (winsvc.h)",
+      "sourceProviderScope": "Windows Service Control Manager / System event log",
+      "reliability": "verified",
       "verificationStatus": "verified",
-      "reviewStatus": "未確認",
+      "reviewStatus": "確認済み",
       "eventLevel": "Error",
       "eventLevels": [
         "Error"
       ],
-      "supportingSourceNote": "Microsoft Learn公式資料にSystemログ、Source=Service Control Manager、Event ID=7023、Event Type=Error、KDCサービス終了の具体例がある。記載された原因・解決策は該当DC障害事例に限定し、すべての7023へ一般化しない。",
+      "supportingSourceNote": "Microsoft公式SetServiceStatus関数資料に、SERVICE_STOPPEDかつdwWin32ExitCodeが非ゼロの場合にEvent ID 7023、Source=Service Control Manager、Type=Errorとして記録される例が明記されています。",
       "matchedKeywords": [
         "Service Control Manager",
         "Event ID 7023",
@@ -40610,20 +40616,14 @@
         "時刻同期",
         "サービス終了"
       ],
-      "steps": [
-        "イベントビューアーのSystemログでProvider=Service Control Manager、Event ID=7023を確認する。",
-        "イベント本文から終了したサービス名、エラー文字列、エラーコード、発生時刻を記録する。",
-        "KDCサービスのイベントであれば、同時刻のKerberos、Netlogon、DNS Client、Directory Service関連イベントを確認する。",
-        "ドメインコントローラーのDNS参照先とSRVレコードの名前解決を確認する。",
-        "ドメインコントローラー間およびクライアントとの時刻同期を確認する。",
-        "ネットワークログオン権限、ドメインコントローラーのコンピューターアカウント状態、Kerberosレルム設定を確認する。",
-        "KDC以外のサービスの場合は、サービス固有の依存関係、実行アカウント、アプリケーションログを確認する。",
-        "修正後にサービス状態と関連イベントの再発有無を確認する。"
-      ],
+      "steps": "1. Event ViewerのWindows Logs > SystemでProvider=Service Control Manager、Event ID 7023を確認\n2. イベント本文からサービス名、エラー文字列、エラーコード、発生時刻を記録\n3. 同時刻のApplicationログと該当サービス固有ログを確認\n4. 依存サービス、実行アカウント、構成ファイル、必要なリソースへのアクセスを確認\n5. エラーコードとサービス名に対応した公式資料で個別に対処し、サービス再起動後の再発有無を確認",
       "updatedAt": "2026-12-23",
       "collectionMethod": "automatic",
-      "manualAuditStatus": "手動監査未完",
-      "causeHistory": []
+      "manualAuditStatus": "手動監査済み・合格",
+      "causeHistory": [],
+      "manualAuditDecision": "pass",
+      "manualAuditAt": "2026-12-30T00:24:04.538746+00:00",
+      "manualAuditNote": "Microsoft公式SetServiceStatus関数ドキュメント（日本語）で、サービスがSERVICE_STOPPED状態をdwCurrentStateに設定し、dwWin32ExitCodeを非ゼロにしてSetServiceStatusを呼ぶと、SystemログにProvider=Service Control Manager、Event ID 7023、Type=Error、サービス名とエラー内容が記録されると確認。候補のWAS終了記事は7023の個別事例にすぎず、KDCとも一般定義とも異なるため一般Event ID 7023の根拠から除外。KDC専用のタイトル・原因・対処を外し、汎用定義へ修正。"
     },
     {
       "id": "SC-0011",
