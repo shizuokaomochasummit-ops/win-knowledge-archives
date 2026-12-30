@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T04:02:00Z",
+  "updatedAt": "2026-12-30T02:12:07.162Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -5413,17 +5413,19 @@
       "id": "DRAFT-MS-STOP-00000080",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x80個別記事を確認。NMI_HARDWARE_FAILUREはハードウェア障害を示す。Parameterなし。原因は多様で特定困難。公式対処は!analyze、最近追加したハードウェア/ドライバーの取り外し、メモリモジュールの種類統一を確認すること。監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x80個別記事を確認。NMI_HARDWARE_FAILUREはハードウェア障害が発生したことを示し、個別パラメーターはNone。原因となるハードウェア障害は多様で、正確な原因の特定は難しい。!analyzeで調査し、最近追加したハードウェア/ドライバーを取り外す、メモリモジュールが同種であることを確認するよう案内。",
       "updates": {
         "title": "NMI_HARDWARE_FAILURE（Bug Check 0x00000080）",
-        "description": "NMI_HARDWARE_FAILUREはハードウェア障害が発生したことを示すBug Check。パラメーターなし。",
-        "cause": "さまざまなハードウェア障害が原因となり得るが、正確な原因の特定は難しい。",
-        "solution": "WinDbgの!analyzeで追加情報を確認する。最近追加したハードウェアやドライバーを取り外し、メモリモジュールがすべて同じ種類であることを確認する。",
+        "description": "ハードウェアの誤動作が発生したことを示すBug Check。Microsoft公式記事では個別パラメーターは定義されていない。",
+        "cause": "さまざまなハードウェアの誤動作で発生し得る。Microsoftは正確な原因の特定が難しいと説明しており、コードだけで特定の部品故障を断定できない。",
+        "solution": "WinDbgの!analyzeで原因調査を行う。最近追加したハードウェアやドライバーを取り外す/無効化して切り分け、搭載メモリモジュールが同じ種類であることを確認する。",
         "steps": [
-          "停止コード0x80と発生時刻を記録する。",
-          "WinDbgで!analyze -vを実行する。",
-          "最近追加したハードウェア/ドライバーを取り外して再発を確認する。",
-          "搭載メモリモジュールの種類が一致しているか確認する。"
+          "停止コード0x00000080と発生時刻を記録する。",
+          "個別パラメーターは定義されていないことを確認する。",
+          "メモリダンプをWinDbgで開き、!analyze -vを実行する。",
+          "最近追加したハードウェアやドライバーを確認し、必要に応じて一時的に取り外す/無効化する。",
+          "メモリモジュールの種類・構成が混在していないか確認する。",
+          "メーカー提供のハードウェア診断を実行し、結果を照合する。"
         ],
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x80--nmi-hardware-failure",
         "sourceTitle": "Bug Check 0x80: NMI_HARDWARE_FAILURE",
@@ -5435,16 +5437,17 @@
       "id": "SC-0123",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x81個別記事を確認。SPIN_LOCK_INIT_FAILUREは0x00000081で発生頻度が非常に低い。個別記事は原因/パラメーター/修復方法を示さないため、推測を追加せずコード名・番号のみ確認済みとして監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x81個別記事を確認。SPIN_LOCK_INIT_FAILURE（0x00000081）は非常にまれなBug Check。個別記事はコード名・番号と発生頻度が低いことを説明するが、個別パラメーターや原因・対処は掲載していない。推測を加えず公式記載範囲で合格。",
       "updates": {
         "title": "SPIN_LOCK_INIT_FAILURE（Bug Check 0x00000081）",
-        "description": "SPIN_LOCK_INIT_FAILUREはBug Check 0x00000081。Microsoft公式個別記事では発生頻度が非常に低いとされ、詳細な原因・パラメーター・修復手順は示されていない。",
-        "cause": "Microsoft公式個別記事は根本原因を説明していない。原因未確認として扱う。",
-        "solution": "メモリダンプがあればWinDbgで!analyze -vを実行し、スタックと関連モジュールを調べる。",
+        "description": "SPIN_LOCK_INIT_FAILUREを示す非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と発生頻度が低いことを説明しているが、個別パラメーターや具体的原因・対処は掲載していない。",
+        "cause": "Microsoft公式個別記事は個別の根本原因やパラメーターを説明していない。コード名だけで特定のspin lockやドライバーを原因と断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
         "steps": [
-          "停止コード0x81と発生時刻を記録する。",
-          "WinDbgで!analyze -vを実行する。",
-          "スタックと関連モジュール、同時刻のSystemログを確認する。"
+          "停止コード0x00000081と4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。"
         ],
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x81--spin-lock-init-failure",
         "sourceTitle": "Bug Check 0x81: SPIN_LOCK_INIT_FAILURE",
@@ -5456,16 +5459,17 @@
       "id": "SC-0124",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x82個別記事を確認。DFS_FILE_SYSTEMは0x00000082で発生頻度が非常に低い。個別記事は原因/パラメーター/修復方法を示さないため、推測を追加せずコード名・番号のみ確認済みとして監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x82個別記事を確認。DFS_FILE_SYSTEM（0x00000082）は非常にまれなBug Check。個別記事はコード名・番号と発生頻度が低いことを説明するが、個別パラメーターや具体的原因は掲載していない。推測を加えず公式記載範囲で合格。",
       "updates": {
         "title": "DFS_FILE_SYSTEM（Bug Check 0x00000082）",
-        "description": "DFS_FILE_SYSTEMはBug Check 0x00000082。Microsoft公式個別記事では発生頻度が非常に低いとされ、詳細な原因・パラメーター・修復手順は示されていない。",
-        "cause": "Microsoft公式個別記事は根本原因を説明していない。DFSやネットワーク共有の特定障害と断定せず、原因未確認として扱う。",
-        "solution": "メモリダンプがあればWinDbgで!analyze -vを実行し、スタックと関連モジュールを調べる。",
+        "description": "DFS_FILE_SYSTEMを示す非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と発生頻度が低いことを説明しているが、個別パラメーターや具体的な原因・対処は掲載していない。",
+        "cause": "Microsoft公式個別記事は個別の根本原因やパラメーターを説明していない。コード名だけで特定のDFS namespace、サーバー、ファイルシステム障害を原因と断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
         "steps": [
-          "停止コード0x82と発生時刻を記録する。",
-          "WinDbgで!analyze -vを実行する。",
-          "スタックと関連モジュール、同時刻のSystemログを確認する。"
+          "停止コード0x00000082と4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。"
         ],
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x82--dfs-file-system",
         "sourceTitle": "Bug Check 0x82: DFS_FILE_SYSTEM",
@@ -5477,17 +5481,20 @@
       "id": "SC-0125",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x85個別記事を確認。SETUP_FAILUREはWindows Setup中の致命的エラー。Parameter 1が違反種別、4は未使用、2/3は種別依存。原因コードは0x0 OEM HALフォント不正、0x1 ビデオ初期化失敗、0x2 メモリ不足、0x3 キーボード初期化失敗、0x4 ARCデバイスパス解決失敗、0x5 パーティション検査失敗（ディスクドライバーのバグ）。監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x85個別記事を確認。SETUP_FAILUREはWindows Setup中の致命的エラー。P1は違反種別、P4は未使用、P2/P3はP1に依存。P1=0: OEM HAL font .fon形式不正/boot mediaのVgaxxx.fon破損、1: video initialization failure（P2はvideo API段階、P3はNT status）、2: out of memory、3: keyboard initialization failure（P2はdevice openまたはkeyboard layout DLL load段階）、4: Setup開始元のARC device path解決失敗、5: partitioning sanity check failureでdisk driver bug。",
       "updates": {
         "title": "SETUP_FAILURE（Bug Check 0x00000085）",
-        "description": "Windows Setup中に致命的エラーが発生したことを示すBug Check。Parameter 1が違反種別、Parameter 4は未使用、2/3の意味はParameter 1の値に依存する。",
-        "cause": "Parameter 1=0x0はOEM HALフォントが有効な.fon形式でない、0x1はビデオ初期化失敗、0x2はメモリ不足、0x3はキーボード初期化失敗、0x4はSetup起動元デバイスのARCパスを解決できない、0x5はパーティション検査失敗（ディスクドライバーのバグ）。",
-        "solution": "Parameter 1の種別に応じて、セットアップメディアのフォント/キーボードDLL破損、ビデオドライバー/ハードウェア、メモリ不足、ARCパス、ディスクドライバー/パーティション状態を切り分ける。",
+        "description": "Windows Setup中に致命的なエラーが発生したことを示すBug Check。P1が違反の種類を示し、P4は未使用。P2/P3の意味はP1によって異なる。P1=0はOEM HAL font、1はvideo initialization、2はout of memory、3はkeyboard initialization、4はSetup開始元のARC device path、5はpartitioning sanity checkに関連する。",
+        "cause": "P1=0: OEM HAL fontが有効な.fon形式ではない（boot media上のVgaxxx.fon破損）。P1=1: video initialization失敗。P1=2: メモリ不足。P1=3: keyboard initialization失敗（keyboard deviceまたはlayout DLL）。P1=4: Setup開始元のARC device pathを解決できない内部エラー。P1=5: partitioning sanity check失敗でdisk driverの不具合を示す。",
+        "solution": "P1の値で失敗したSetup段階を特定する。P1=0/1/3ではインストールメディアのフォント/ビデオ/キーボード関連ファイルとハードウェアを確認する。P1=2はメモリ資源を確認。P1=4はSetup起動元のデバイスパス、P1=5はディスクドライバーとパーティション処理を調査する。",
         "steps": [
-          "停止コード0x85とParameter 1～4を記録する。",
-          "Parameter 1をMicrosoft公式の違反種別表と照合する。",
-          "0x1ならビデオ初期化とVga.sys/互換ビデオハードウェア、0x2ならメモリ、0x3ならキーボード/DLLを確認する。",
-          "0x4ならSetup起動元デバイスのARCパス、0x5ならディスクドライバーとパーティション状態を確認する。"
+          "停止パラメーター1～4を記録する。",
+          "P1=0ならVgaxxx.fon等のOEM HAL fontとインストールメディアの破損を確認する。",
+          "P1=1ならP2のvideo initialization段階とP3のNT statusを確認し、video driver/mediaを調べる。",
+          "P1=2ならSetup実行環境のメモリ不足を確認する。",
+          "P1=3ならP2からkeyboard device openかlayout DLL loadかを判別し、keyboard/メディアを確認する。",
+          "P1=4ならSetupを開始したデバイスのARC pathを確認する。",
+          "P1=5ならdisk driverとpartitioning処理を調査する。"
         ],
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x85--setup-failure",
         "sourceTitle": "Bug Check 0x85: SETUP_FAILURE",
@@ -5499,17 +5506,19 @@
       "id": "SC-0126",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x8B個別記事を確認。MBR_CHECKSUM_MISMATCHはWindows OSが計算したMBR checksumとOS Loaderが渡した値の不一致。Parameter 1=MBR disk signature、2=OS Loader計算checksum、3=system計算checksum、4予約。公式記事は典型原因をウイルスとし、更新済みウイルススキャナーを含む書き込み保護メディアから起動して駆除する方法を案内。現代の環境でも旧MBR起動経路に限定される点を明記し監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x8B個別記事を確認。MBR_CHECKSUM_MISMATCHはMBR checksum不一致。P1=MBR disk signature、P2=OS Loaderが計算したMBR checksum、P3=systemが計算したchecksum、P4予約。起動時にOS checksumとloaderから渡されたchecksumが一致しない。Microsoft記事はvirus感染を典型原因として挙げ、write-protected media上の最新virus scannerで検査する手順を示す。対象はMBR起動環境であり、現行UEFI/GPTに一般化しない。",
       "updates": {
         "title": "MBR_CHECKSUM_MISMATCH（Bug Check 0x0000008B）",
-        "description": "Windows OSが計算したMBR checksumとOS Loaderが渡したchecksumが一致しないことを示すBug Check。Parameter 1=MBR disk signature、2=OS Loaderが計算したMBR checksum、3=システムが計算したMBR checksum、4=予約。MBR起動経路に関係するコード。",
-        "cause": "MBR checksumの不一致。Microsoft公式記事は典型的な原因としてウイルス感染を挙げている。",
-        "solution": "更新済みウイルススキャナーを含む書き込み保護メディアから起動し、感染を検出・駆除する。MBR起動経路のシステムで発生するコードであり、UEFI/GPT起動環境と混同しない。",
+        "description": "MBR（Master Boot Record）のchecksumが一致しないことを示すBug Check。P1=MBR disk signature、P2=OS Loaderが計算したMBR checksum、P3=システムが計算したchecksum、P4は予約。",
+        "cause": "起動時にWindows OSが計算したMBR checksumが、loaderから渡されたchecksumと一致しない状態。Microsoft公式記事は典型原因としてvirus感染を挙げている。これはMBR起動環境の説明であり、UEFI/GPT環境へ一般化しない。",
+        "solution": "MBR/BIOS起動環境で発生した場合は、信頼できる最新のセキュリティスキャナーでマルウェア感染を確認する。Microsoft旧資料はwrite-protected mediaから起動してスキャンする方法を案内している。現行環境では正規の回復メディアと最新のMicrosoft Defender等を使用し、MBRを不用意に書き換えない。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "MBR disk signatureと2つのchecksum値を確認する。",
-          "書き込み保護された信頼できる起動メディアから起動する。",
-          "最新のウイルス定義を持つスキャナーで感染を検査・駆除する。"
+          "P1のMBR disk signature、P2のOS Loader checksum、P3のsystem checksumを比較する。",
+          "対象システムがLegacy BIOS/MBR起動か、UEFI/GPT起動か確認する。",
+          "MBR起動環境の場合は信頼できる最新のセキュリティスキャナーでマルウェアを確認する。",
+          "Microsoft旧資料のwrite-protected media手順を使う場合は、信頼できる最新の回復/スキャンメディアを使用する。",
+          "MBR/ブートコードの修復はディスク構成とバックアップを確認し、適切な回復手順に従って行う。"
         ],
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x8b--mbr-checksum-mismatch",
         "sourceTitle": "Bug Check 0x8B: MBR_CHECKSUM_MISMATCH",
@@ -5564,25 +5573,25 @@
       "id": "DRAFT-MS-STOP-00000081",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0123が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x81個別記事を確認。SPIN_LOCK_INIT_FAILUREは非常にまれで、個別のパラメーター、原因、対処の詳細は掲載されていない。正式SC-0123へ統合するため保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000082",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0124が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x82個別記事を確認。DFS_FILE_SYSTEMは非常にまれで、個別パラメーター・原因・対処の詳細は掲載されていない。正式SC-0124へ統合するため保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000085",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0125が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x85個別記事を確認。SETUP_FAILUREはWindows Setup中の致命的エラー。P1=違反種別、P4未使用、P2/P3はP1に依存。P1=0: OEM HAL fontが有効な.fon形式でなくVgaxxx.fon破損、P1=1: video initialization failure（P2が失敗したvideo API段階、P3がNT status）、P1=2: out of memory、P1=3: keyboard initialization failure（P2がdevice openまたはkeyboard layout DLL load）、P1=4: Setup開始元のARC device pathを解決できない内部エラー、P1=5: partitioning sanity check failure（disk driver bug）。正式SC-0125へ統合するため保留。"
     },
     {
       "id": "DRAFT-MS-STOP-0000008B",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0126が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x8B個別記事を確認。MBR_CHECKSUM_MISMATCHはMBR checksum不一致。P1=MBR disk signature、P2=OS Loader算出checksum、P3=system算出checksum、P4予約。起動時にOS算出checksumとloaderが渡したchecksumが一致しない。Microsoft記事はvirus感染を典型原因とし、write-protected mediaから起動して最新のvirus scannerで検査するよう案内。これはlegacy MBR/BIOS環境向けの説明であり、現行UEFI/GPT環境へ一般化しない。正式SC-0126へ統合するため保留。"
     },
     {
       "id": "DRAFT-MS-STOP-0000008F",
