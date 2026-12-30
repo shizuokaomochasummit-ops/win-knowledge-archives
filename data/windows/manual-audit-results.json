@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:44:00Z",
+  "updatedAt": "2026-12-30T01:58:21.904Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -2299,20 +2299,20 @@
       "id": "SC-0021",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式の個別Bug Check記事を確認。0x00000004 INVALID_DATA_ACCESS_TRAPについて、個別記事に記載された定義・原因・パラメーター・デバッグ案内を反映。不正なデータアクセス・トラップを示す。Microsoft公式個別記事では発生頻度が低いとされ、根本原因の詳細は示されず、WinDbg !analyzeで情報を確認するよう案内されている。一般ユーザー向けの具体的な修復方法がないコードは、原因を推測で補わずWinDbg調査が必要と明記。索引URLから個別記事URLへ更新し、監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x4個別記事を確認。INVALID_DATA_ACCESS_TRAP（0x00000004）は不正なデータアクセス・トラップを示し、発生頻度は低い。個別記事にパラメーターや具体的な原因・対処の記載はなく、!analyzeデバッグ拡張機能でBug Check情報を取得し原因を調査するよう案内している。未掲載の原因や対処を推測で補わず、公式説明範囲に限定して合格。",
       "updates": {
         "title": "INVALID_DATA_ACCESS_TRAP（Bug Check 0x00000004）",
-        "description": "INVALID_DATA_ACCESS_TRAPはBug Check 0x00000004。不正なデータアクセス・トラップを示す。Microsoft公式個別記事では発生頻度が低いとされ、根本原因の詳細は示されず、WinDbg !analyzeで情報を確認するよう案内されている。Microsoft記事はプログラマー向けであり、必要に応じてWinDbgでのダンプ解析が必要。",
-        "cause": "不正なデータアクセス・トラップを示す。Microsoft公式個別記事では発生頻度が低いとされ、根本原因の詳細は示されず、WinDbg !analyzeで情報を確認するよう案内されている。",
-        "solution": "Microsoft公式個別記事に詳細な修復手順が示されていない場合は、メモリダンプをWinDbgで開き!analyze -vを実行して根本原因を調べる。ドライバー実装に関係する場合は、スタックとパラメーターから原因コードを特定し、ドライバー開発者向け資料に従って修正する。",
+        "description": "不正なデータアクセス・トラップを示すBug Check。Microsoft公式個別記事では発生頻度が低いと説明されている。記事には個別の停止パラメーターや具体的な原因分類は記載されていない。",
+        "cause": "Microsoft公式個別記事はコード名に対応する不正なデータアクセス・トラップであることを示すが、個別の発生原因は詳述していない。停止コードだけで特定のドライバーやハードウェアを断定しない。",
+        "solution": "メモリダンプをWinDbgで開き、!analyzeデバッグ拡張機能を使用してBug Check情報と関連スタックを調査する。",
         "steps": [
-          "停止コードと発生時刻、4つのパラメーターを記録する。",
-          "メモリダンプがあればWinDbgで!analyze -vを実行する。",
-          "スタックと関連ドライバー/関数を確認し、同時刻のSystemログと照合する。",
-          "原因がドライバー実装にある場合は、Microsoft公式の該当API/カーネル資料に従って修正する。"
+          "停止コード0x00000004と4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールやスタックを調査する。"
         ],
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x4--invalid-data-access-trap",
-        "sourceTitle": "Bug Check 0x00000004: INVALID_DATA_ACCESS_TRAP",
+        "sourceTitle": "バグ チェック 0x4: INVALID_DATA_ACCESS_TRAP",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -2321,20 +2321,21 @@
       "id": "SC-0022",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式の個別Bug Check記事を確認。0x00000005 INVALID_PROCESS_ATTACH_ATTEMPTについて、個別記事に記載された定義・原因・パラメーター・デバッグ案内を反映。通常、許可されていない状況でスレッドがプロセスにアタッチされたことを示す。既に別プロセスにアタッチ中にKeAttachProcessを呼ぶ、またはアタッチ状態のまま特定関数から戻る例がある。KeStackAttachProcessを使い、APC状態を保存する必要がある。一般ユーザー向けの具体的な修復方法がないコードは、原因を推測で補わずWinDbg調査が必要と明記。索引URLから個別記事URLへ更新し、監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x5個別記事を確認。スレッドが許可されない状況でプロセスへattachされたことを示す。Parameter 1は対象プロセス（既にattach済みなら元プロセス）のdispatcher object、2は現在attach中のプロセスobject、3はthread APC state index、4は現在プロセッサでDPC実行中なら非0。既に別プロセスへattach中のスレッドでKeAttachProcessを呼ぶと発生し得る。MicrosoftはKeStackAttachProcessを推奨するが、DPC実行中等の不適切な使用でも発生し得る。",
       "updates": {
         "title": "INVALID_PROCESS_ATTACH_ATTEMPT（Bug Check 0x00000005）",
-        "description": "INVALID_PROCESS_ATTACH_ATTEMPTはBug Check 0x00000005。通常、許可されていない状況でスレッドがプロセスにアタッチされたことを示す。既に別プロセスにアタッチ中にKeAttachProcessを呼ぶ、またはアタッチ状態のまま特定関数から戻る例がある。KeStackAttachProcessを使い、APC状態を保存する必要がある。Microsoft記事はプログラマー向けであり、必要に応じてWinDbgでのダンプ解析が必要。",
-        "cause": "通常、許可されていない状況でスレッドがプロセスにアタッチされたことを示す。既に別プロセスにアタッチ中にKeAttachProcessを呼ぶ、またはアタッチ状態のまま特定関数から戻る例がある。KeStackAttachProcessを使い、APC状態を保存する必要がある。",
-        "solution": "Microsoft公式個別記事に詳細な修復手順が示されていない場合は、メモリダンプをWinDbgで開き!analyze -vを実行して根本原因を調べる。ドライバー実装に関係する場合は、スタックとパラメーターから原因コードを特定し、ドライバー開発者向け資料に従って修正する。",
+        "description": "スレッドが許可されない状況でプロセスへattachされたことを示すBug Check。Parameter 1は対象プロセス（スレッドが既にattach済みなら元プロセス）のdispatcher object、2は現在attach中のプロセスのdispatcher object、3はスレッドのAPC state index、4は現在のプロセッサでDPCが実行中なら非0。発生頻度は非常に低い。",
+        "cause": "ドライバーが既に別プロセスへattachしているスレッドに対してKeAttachProcessを呼び出すなど、不正なプロセスattach処理を行った場合に発生し得る。KeStackAttachProcessも誤った状況（DPC実行中等）で使用すると発生する可能性がある。",
+        "solution": "ドライバー実装を確認し、プロセスattachが必要な場合はMicrosoftが案内するKeStackAttachProcessの使用方法と対応するdetach処理を正しく実装する。DPC実行中に実行されていないか、既存のAPC stateやattach状態を確認する。",
         "steps": [
-          "停止コードと発生時刻、4つのパラメーターを記録する。",
-          "メモリダンプがあればWinDbgで!analyze -vを実行する。",
-          "スタックと関連ドライバー/関数を確認し、同時刻のSystemログと照合する。",
-          "原因がドライバー実装にある場合は、Microsoft公式の該当API/カーネル資料に従って修正する。"
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1/2のプロセスdispatcher object、Parameter 3のAPC state index、Parameter 4のDPC状態を確認する。",
+          "WinDbgの!analyze -vで関連ドライバーとスタックを調べる。",
+          "ドライバーでKeAttachProcessを呼ぶ箇所と既存attach状態を確認する。",
+          "MicrosoftのKeStackAttachProcess使用上の注意に従い、attach/detach処理とDPC実行状況を修正する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x5--invalid-process-attach-attempt",
-        "sourceTitle": "Bug Check 0x00000005: INVALID_PROCESS_ATTACH_ATTEMPT",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x5--invalid-process-attach-attempt",
+        "sourceTitle": "Bug Check 0x5: INVALID_PROCESS_ATTACH_ATTEMPT",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -2343,20 +2344,21 @@
       "id": "SC-0023",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式の個別Bug Check記事を確認。0x00000006 INVALID_PROCESS_DETACH_ATTEMPTについて、個別記事に記載された定義・原因・パラメーター・デバッグ案内を反映。KeStackAttachProcessを呼び出した後、PLOAD_IMAGE_NOTIFY_ROUTINEコールバックのドライバー実装でKeUnstackDetachProcessを呼び出す場合に発生する。コールバックはイメージがロードされたプロセスのスレッドで実行される。一般ユーザー向けの具体的な修復方法がないコードは、原因を推測で補わずWinDbg調査が必要と明記。索引URLから個別記事URLへ更新し、監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x6個別記事を確認。INVALID_PROCESS_DETACH_ATTEMPTは非常にまれなBug Check。Microsoftは、ドライバーのPLOAD_IMAGE_NOTIFY_ROUTINE callbackの実装内でKeStackAttachProcessを呼び、その後KeUnstackDetachProcessを呼び出すケースを発生例として説明している。個別パラメーター表は記事にないため、確認できた具体例以上に原因を一般化しない。",
       "updates": {
         "title": "INVALID_PROCESS_DETACH_ATTEMPT（Bug Check 0x00000006）",
-        "description": "INVALID_PROCESS_DETACH_ATTEMPTはBug Check 0x00000006。KeStackAttachProcessを呼び出した後、PLOAD_IMAGE_NOTIFY_ROUTINEコールバックのドライバー実装でKeUnstackDetachProcessを呼び出す場合に発生する。コールバックはイメージがロードされたプロセスのスレッドで実行される。Microsoft記事はプログラマー向けであり、必要に応じてWinDbgでのダンプ解析が必要。",
-        "cause": "KeStackAttachProcessを呼び出した後、PLOAD_IMAGE_NOTIFY_ROUTINEコールバックのドライバー実装でKeUnstackDetachProcessを呼び出す場合に発生する。コールバックはイメージがロードされたプロセスのスレッドで実行される。",
-        "solution": "Microsoft公式個別記事に詳細な修復手順が示されていない場合は、メモリダンプをWinDbgで開き!analyze -vを実行して根本原因を調べる。ドライバー実装に関係する場合は、スタックとパラメーターから原因コードを特定し、ドライバー開発者向け資料に従って修正する。",
+        "description": "プロセスdetach処理に関連する非常にまれなBug Check。Microsoft公式記事では、ドライバーがPLOAD_IMAGE_NOTIFY_ROUTINE callbackの実装内でKeStackAttachProcessを呼び、その後KeUnstackDetachProcessを呼び出すケースを発生例として説明している。記事に個別パラメーター表は掲載されていない。",
+        "cause": "Microsoftが具体例として挙げるのは、PLOAD_IMAGE_NOTIFY_ROUTINE callback内でKeStackAttachProcessを実行し、その後KeUnstackDetachProcessを呼び出すドライバー実装。これ以外の原因を個別資料なしに推定しない。",
+        "solution": "ドライバーのPLOAD_IMAGE_NOTIFY_ROUTINE callback内でKeStackAttachProcess/KeUnstackDetachProcessを呼ぶ実装を確認する。該当する場合はMicrosoftのプロセス/スレッド管理APIの使用条件に照らして処理を見直す。",
         "steps": [
-          "停止コードと発生時刻、4つのパラメーターを記録する。",
-          "メモリダンプがあればWinDbgで!analyze -vを実行する。",
-          "スタックと関連ドライバー/関数を確認し、同時刻のSystemログと照合する。",
-          "原因がドライバー実装にある場合は、Microsoft公式の該当API/カーネル資料に従って修正する。"
+          "停止コード0x00000006と発生時刻を記録する。",
+          "WinDbgの!analyze -vで関連ドライバーとスタックを確認する。",
+          "ドライバーにPLOAD_IMAGE_NOTIFY_ROUTINE callbackの実装があるか確認する。",
+          "callback内でKeStackAttachProcessとKeUnstackDetachProcessを呼んでいないか確認する。",
+          "該当する場合はMicrosoftのAPI使用条件に従ってドライバー実装を修正する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x6--invalid-process-detach-attempt",
-        "sourceTitle": "Bug Check 0x00000006: INVALID_PROCESS_DETACH_ATTEMPT",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x6--invalid-process-detach-attempt",
+        "sourceTitle": "Bug Check 0x6: INVALID_PROCESS_DETACH_ATTEMPT",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -2365,20 +2367,20 @@
       "id": "SC-0024",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式の個別Bug Check記事を確認。0x00000007 INVALID_SOFTWARE_INTERRUPTについて、個別記事に記載された定義・原因・パラメーター・デバッグ案内を反映。無効なソフトウェア割り込みを示す。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーター表は掲載されず、WinDbg !analyzeで根本原因を調べるよう案内されている。一般ユーザー向けの具体的な修復方法がないコードは、原因を推測で補わずWinDbg調査が必要と明記。索引URLから個別記事URLへ更新し、監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x7個別記事を確認。INVALID_SOFTWARE_INTERRUPT（0x00000007）は非常にまれなBug Check。個別記事はコード名と番号、発生頻度が低いこと、!analyzeデバッグ拡張機能で原因調査に役立つ情報を表示できることを説明する。パラメーターや詳細原因は掲載されていないため、未確認の原因を推測せず公式記載範囲で合格。",
       "updates": {
         "title": "INVALID_SOFTWARE_INTERRUPT（Bug Check 0x00000007）",
-        "description": "INVALID_SOFTWARE_INTERRUPTはBug Check 0x00000007。無効なソフトウェア割り込みを示す。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーター表は掲載されず、WinDbg !analyzeで根本原因を調べるよう案内されている。Microsoft記事はプログラマー向けであり、必要に応じてWinDbgでのダンプ解析が必要。",
-        "cause": "無効なソフトウェア割り込みを示す。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーター表は掲載されず、WinDbg !analyzeで根本原因を調べるよう案内されている。",
-        "solution": "Microsoft公式個別記事に詳細な修復手順が示されていない場合は、メモリダンプをWinDbgで開き!analyze -vを実行して根本原因を調べる。ドライバー実装に関係する場合は、スタックとパラメーターから原因コードを特定し、ドライバー開発者向け資料に従って修正する。",
+        "description": "ソフトウェア割り込みに関連する非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と、!analyzeデバッグ拡張機能が原因特定に役立つ情報を表示することを説明している。個別の停止パラメーターや具体的な原因分類は掲載されていない。",
+        "cause": "Microsoft公式個別記事は個別の根本原因やパラメーターを説明していない。停止コード名だけで特定のドライバーや割り込み処理を原因と断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
         "steps": [
-          "停止コードと発生時刻、4つのパラメーターを記録する。",
-          "メモリダンプがあればWinDbgで!analyze -vを実行する。",
-          "スタックと関連ドライバー/関数を確認し、同時刻のSystemログと照合する。",
-          "原因がドライバー実装にある場合は、Microsoft公式の該当API/カーネル資料に従って修正する。"
+          "停止コード0x00000007と4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7--invalid-software-interrupt",
-        "sourceTitle": "Bug Check 0x00000007: INVALID_SOFTWARE_INTERRUPT",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7--invalid-software-interrupt",
+        "sourceTitle": "Bug Check 0x7: INVALID_SOFTWARE_INTERRUPT",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -2387,20 +2389,20 @@
       "id": "SC-0025",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式の個別Bug Check記事を確認。0x00000008 IRQL_NOT_DISPATCH_LEVELについて、個別記事に記載された定義・原因・パラメーター・デバッグ案内を反映。IRQLがDISPATCH_LEVELではない状態を示す。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーター表は掲載されず、WinDbg !analyzeで根本原因を調べるよう案内されている。一般ユーザー向けの具体的な修復方法がないコードは、原因を推測で補わずWinDbg調査が必要と明記。索引URLから個別記事URLへ更新し、監査合格。",
+      "note": "Microsoft Learn公式Bug Check 0x8個別記事を確認。IRQL_NOT_DISPATCH_LEVEL（0x00000008）は非常にまれなBug Check。個別記事はコード名・番号と、!analyzeデバッグ拡張機能による原因調査を案内している。パラメーターや具体的原因は掲載されていないため、推測を加えず公式記載範囲で合格。",
       "updates": {
         "title": "IRQL_NOT_DISPATCH_LEVEL（Bug Check 0x00000008）",
-        "description": "IRQL_NOT_DISPATCH_LEVELはBug Check 0x00000008。IRQLがDISPATCH_LEVELではない状態を示す。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーター表は掲載されず、WinDbg !analyzeで根本原因を調べるよう案内されている。Microsoft記事はプログラマー向けであり、必要に応じてWinDbgでのダンプ解析が必要。",
-        "cause": "IRQLがDISPATCH_LEVELではない状態を示す。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因やパラメーター表は掲載されず、WinDbg !analyzeで根本原因を調べるよう案内されている。",
-        "solution": "Microsoft公式個別記事に詳細な修復手順が示されていない場合は、メモリダンプをWinDbgで開き!analyze -vを実行して根本原因を調べる。ドライバー実装に関係する場合は、スタックとパラメーターから原因コードを特定し、ドライバー開発者向け資料に従って修正する。",
+        "description": "IRQL_NOT_DISPATCH_LEVELを示す非常にまれなBug Check。Microsoft公式個別記事はコード名・番号と、!analyzeデバッグ拡張機能でBug Check情報を取得して根本原因の調査に役立てられることを説明している。個別の停止パラメーターや具体的原因分類は掲載されていない。",
+        "cause": "Microsoft公式個別記事は個別の根本原因やパラメーターを説明していない。コード名のみで特定のドライバーやIRQL操作を原因と断定しない。",
+        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得し、ダンプ内の関連モジュールとスタックを調査する。",
         "steps": [
-          "停止コードと発生時刻、4つのパラメーターを記録する。",
-          "メモリダンプがあればWinDbgで!analyze -vを実行する。",
-          "スタックと関連ドライバー/関数を確認し、同時刻のSystemログと照合する。",
-          "原因がドライバー実装にある場合は、Microsoft公式の該当API/カーネル資料に従って修正する。"
+          "停止コード0x00000008と4つの停止パラメーターを記録する。",
+          "イベントビューアーのSystemログでBugCheckイベントを確認する。",
+          "メモリダンプがある場合はWinDbgで開き、!analyze -vを実行する。",
+          "解析結果に表示された関連モジュールとスタックを調査する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x8--irql-not-dispatch-level",
-        "sourceTitle": "Bug Check 0x00000008: IRQL_NOT_DISPATCH_LEVEL",
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x8--irql-not-dispatch-level",
+        "sourceTitle": "Bug Check 0x8: IRQL_NOT_DISPATCH_LEVEL",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -2431,31 +2433,31 @@
       "id": "DRAFT-MS-STOP-00000004",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0021が既に存在する。今回、個別Microsoft公式記事を確認して正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして正式登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x4個別記事を確認。INVALID_DATA_ACCESS_TRAPは不正なデータアクセス・トラップを示し、発生頻度は低い。記事はプログラマー向けで、個別パラメーターや具体的な原因・対処は記載せず、!analyzeによる調査を案内している。正式レコードSC-0021へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000005",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0022が既に存在する。今回、個別Microsoft公式記事を確認して正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして正式登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x5個別記事を確認。INVALID_PROCESS_ATTACH_ATTEMPTは許可されない状況でスレッドがプロセスへattachされた状態。Parameter 1=対象/元プロセスdispatcher object、2=現在attach中のプロセスobject、3=thread APC state index、4=DPC実行中なら非0。KeAttachProcessの不正利用例とKeStackAttachProcessを推奨。正式SC-0022へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000006",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0023が既に存在する。今回、個別Microsoft公式記事を確認して正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして正式登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x6個別記事を確認。INVALID_PROCESS_DETACH_ATTEMPTは非常にまれで、ドライバーのPLOAD_IMAGE_NOTIFY_ROUTINE callback実装内でKeStackAttachProcess後にKeUnstackDetachProcessを呼ぶケースが原因例として説明される。詳細なパラメーター表や一般的な原因は記載されていない。正式SC-0023へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000007",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0024が既に存在する。今回、個別Microsoft公式記事を確認して正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして正式登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x7個別記事を確認。INVALID_SOFTWARE_INTERRUPTは0x00000007で発生頻度が非常に低く、個別記事は!analyzeで原因を調べるよう案内するのみ。パラメーターや具体的な原因・対処は記載されていない。正式SC-0024へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000008",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "同じ停止コードの正式レコードSC-0025が既に存在する。今回、個別Microsoft公式記事を確認して正式レコード側を更新・監査合格にするため、このキュー候補は重複として統合待ちで保留。別レコードとして正式登録しない。"
+      "note": "Microsoft Learn公式Bug Check 0x8個別記事を確認。IRQL_NOT_DISPATCH_LEVELは0x00000008で発生頻度が非常に低く、個別記事は!analyzeによる原因調査を案内するのみ。個別パラメーターや原因分類は掲載されていない。正式SC-0025へ統合するため重複候補は保留。"
     },
     {
       "id": "DRAFT-MS-STOP-00000009",
