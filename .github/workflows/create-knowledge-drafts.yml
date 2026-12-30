@@ -4802,28 +4802,35 @@ jobs:
 
           def event_provider(item):
               # Event IDは番号だけでなくProviderも識別する。
-              # 明示フィールドを優先し、未設定時はタイトル接頭辞やcode表記を補助利用する。
+              # Microsoft公式資料で同一Providerの短縮表記と完全名が確認できる場合だけ正規化する。
+              value = ""
               for field in ("provider", "eventProvider", "eventSource", "sourceProvider"):
                   value = norm(item.get(field))
                   if value:
-                      return value
-              title = as_text(item.get("title"))
-              if " - " in title:
-                  prefix = title.split(" - ", 1)[0].strip()
-                  if prefix and not prefix.casefold().startswith("event id"):
-                      return norm(prefix)
-              code = as_text(item.get("code"))
-              if " / " in code:
-                  suffix = code.split(" / ", 1)[-1].strip()
-                  if suffix and not suffix.casefold().startswith("event id"):
-                      return norm(suffix)
-              # 既存レコードのeventProvidersも利用。複数候補は一意に決めない。
-              providers = item.get("eventProviders")
-              if isinstance(providers, list) and len(providers) == 1:
-                  return norm(providers[0])
-              if isinstance(providers, str) and providers.strip():
-                  return norm(providers)
-              return ""
+                      break
+              if not value:
+                  title = as_text(item.get("title"))
+                  if " - " in title:
+                      prefix = title.split(" - ", 1)[0].strip()
+                      if prefix and not prefix.casefold().startswith("event id"):
+                          value = norm(prefix)
+              if not value:
+                  code = as_text(item.get("code"))
+                  if " / " in code:
+                      suffix = code.split(" / ", 1)[-1].strip()
+                      if suffix and not suffix.casefold().startswith("event id"):
+                          value = norm(suffix)
+              if not value:
+                  providers = item.get("eventProviders")
+                  if isinstance(providers, list) and len(providers) == 1:
+                      value = norm(providers[0])
+                  elif isinstance(providers, str) and providers.strip():
+                      value = norm(providers)
+              aliases = {
+                  "kernel-power": "microsoft-windows-kernel-power",
+                  "microsoft-windows-kernel-power": "microsoft-windows-kernel-power"
+              }
+              return aliases.get(value, value)
 
           def normalized_code(value):
               # コード欄に複数コードがある場合、順序・区切り・大文字小文字の違いを吸収する。
@@ -4844,7 +4851,24 @@ jobs:
           def event_log(item):
               value = item.get("eventLog") or item.get("eventLogs") or item.get("logName") or item.get("eventChannel") or item.get("channel")
               values = value if isinstance(value, list) else ([value] if value else [])
-              return "|".join(sorted({norm(x) for x in values if norm(x)}))
+              normalized = "|".join(sorted({norm(x) for x in values if norm(x)}))
+              if normalized:
+                  return normalized
+              # Microsoft公式Event ID 41資料はSystemログを明記する。
+              # 対象URL・Event ID・公式ソース種別・Providerが全て一致する場合だけ照合用に補完する。
+              source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+              if (
+                  norm(item.get("type")) == "eventid"
+                  and normalized_code(item.get("code")) == "event id 41"
+                  and norm(item.get("sourceType")) == "microsoft_official"
+                  and source_url in {
+                      "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart",
+                      "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart"
+                  }
+                  and event_provider(item) == "microsoft-windows-kernel-power"
+              ):
+                  return "system"
+              return ""
 
           def identity(item):
               kind = norm(item.get("type"))
