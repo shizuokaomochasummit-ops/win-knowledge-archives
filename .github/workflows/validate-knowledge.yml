@@ -370,14 +370,12 @@ jobs:
           exec(textwrap.dedent(preserve_helper.group(0)), preserve_ns)
           preserved = preserve_ns["manual_audit_queue"]
           preserved_map = {x["id"]: x for x in preserved}
-          print("Legacy queue preservation debug:", preserved_map.get("WI-0003", {}).get("previousManualAudit"))
           assert len(preserved) == 4
           assert preserved_map["WI-0002"]["reconciliationAction"] == "duplicate_candidate"
           assert preserved_map["WI-0002"]["duplicateOfDraftId"] == "WI-0001"
           assert preserved_map["WI-0003"]["reconciliationAction"] == "duplicate_candidate"
           assert preserved_map["WI-0003"]["manualAuditStatus"] == "手動監査未完"
-          print("Legacy queue fixture diagnostic:", {k: {key: v.get(key) for key in ("manualAuditStatus", "previousManualAudit", "manualAuditNote", "reconciliationAction", "duplicateOfDraftId")} for k, v in preserved_map.items()})
-          assert grouped["WI-0003"]["previousManualAudit"]["note"] == "過去の保留理由"
+          assert preserved_map["WI-0003"]["previousManualAudit"]["note"] == "以前の保留理由"
           assert "reconciliationAction" not in preserved_map["WI-0004"]
           event_level_key = preserve_ns["source_content_key"](same_level)
           event_error_key = preserve_ns["source_content_key"](different_level)
@@ -398,6 +396,9 @@ jobs:
                   return "|".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
               return str(value or "").strip().casefold()
 
+          def event_provider(item):
+              return norm(item.get("provider") or item.get("eventProvider") or item.get("eventProviders"))
+
           def comparable(value):
               if isinstance(value, list):
                   return "|".join(sorted(norm(v) for v in value))
@@ -415,7 +416,6 @@ jobs:
           })
           exec(textwrap.dedent(formal_group_helper.group(0)), formal_group_ns)
           grouped = {x["id"]: x for x in formal_group_ns["manual_audit_queue"]}
-          print("Formal grouping diagnostic:", formal_group_ns["formal_duplicate_group_count"], formal_group_ns["formal_duplicate_candidate_count"], {k: {f: v.get(f) for f in ("reconciliationAction", "targetRecordId", "duplicateOfDraftId", "manualAuditStatus", "changedFields", "previousManualAudit")} for k, v in grouped.items()})
           assert formal_group_ns["formal_duplicate_group_count"] == 1
           assert formal_group_ns["formal_duplicate_candidate_count"] == 2
           assert grouped["WI-0001"]["reconciliationAction"] == "update"
@@ -424,13 +424,11 @@ jobs:
           assert grouped["WI-0002"]["duplicateOfDraftId"] == "WI-0001"
           assert "eventLevels" in grouped["WI-0002"]["changedFields"]
           assert grouped["WI-0002"]["manualAuditStatus"] == "手動監査未完"
-          assert grouped["WI-0002"]["manualAuditStatus"] == "手動監査未完"
           assert grouped["WI-0003"]["reconciliationAction"] == "duplicate_candidate"
           assert grouped["WI-0003"]["duplicateOfDraftId"] == "WI-0001"
           assert "eventLevels" not in grouped["WI-0003"]["changedFields"]
-          assert "eventLevels" not in grouped["WI-0003"]["changedFields"]
           assert grouped["WI-0003"]["manualAuditStatus"] == "手動監査未完"
-          assert grouped["WI-0003"]["previousManualAudit"]["note"] == "以前の保留理由"
+          assert grouped["WI-0003"]["previousManualAudit"]["note"] == "過去の保留理由"
           print("Formal duplicate grouping and event-level difference fixture passed")
 
           promotion_workflow = Path(".github/workflows/promote-approved-knowledge.yml")
