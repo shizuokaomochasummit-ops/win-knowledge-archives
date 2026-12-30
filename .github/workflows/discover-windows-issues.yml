@@ -863,84 +863,84 @@ jobs:
                   if index < len(entries):
                       balanced_sitemap_entries.append((source_name, entries[index]))
           for source_name, entry in balanced_sitemap_entries[:MAX_SITEMAP_PAGES_TOTAL]:
-                  source = entry["source"]
-                  page_url = entry["url"]
-                  scan = {"source": source_name, "url": page_url, "status": "failed"}
-                  sitemap_pages_attempted += 1
-                  try:
-                      page_request = Request(
-                          page_url,
-                          headers={
-                              "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/5.0",
-                              "Accept": "text/html,application/xhtml+xml"
+              source = entry["source"]
+              page_url = entry["url"]
+              scan = {"source": source_name, "url": page_url, "status": "failed"}
+              sitemap_pages_attempted += 1
+              try:
+                  page_request = Request(
+                      page_url,
+                      headers={
+                          "User-Agent": "Mozilla/5.0 WindowsKnowledgeArchive/5.0",
+                          "Accept": "text/html,application/xhtml+xml"
+                      }
+                  )
+                  with urlopen(page_request, timeout=10) as response:
+                      raw_page = response.read(512 * 1024 + 1)
+                      charset = response.headers.get_content_charset() or "utf-8"
+                  if len(raw_page) > 512 * 1024:
+                      raise ValueError("HTML page exceeds 512KB scan limit")
+                  page_parser = PageTitleParser()
+                  page_parser.feed(raw_page.decode(charset, errors="replace"))
+                  document_title = " ".join(" ".join(page_parser.title_parts).split())
+                  article_h1 = " ".join(" ".join(page_parser.h1_parts).split())
+                  # サイト名だけの<title>より、記事固有のH1を優先する。
+                  title = article_h1 or document_title
+                  if not title:
+                      title = urlparse(page_url).path.rstrip("/").split("/")[-1].replace("-", " ").replace("_", " ")
+                  description = " ".join(" ".join(page_parser.description_parts).split())
+                  headings = " ".join(" ".join(page_parser.heading_parts).split())
+                  body_text = " ".join(" ".join(page_parser.body_parts).split())[:6000]
+                  context_text = " ".join(part for part in (description, headings, body_text) if part)
+                  page_path = urlparse(page_url).path.lower()
+                  is_microsoft_qa = (
+                      (urlparse(page_url).hostname or "").lower() == "answers.microsoft.com"
+                      or (
+                          (urlparse(page_url).hostname or "").lower() == "learn.microsoft.com"
+                          and "/answers/" in page_path
+                      )
+                  )
+                  if is_microsoft_qa:
+                      # Microsoft Q&Aは一般ユーザー投稿を含むため、Microsoft公式見解として
+                      # サイトマップ候補へ混在させない。Q&A専用検索経路で別途扱う。
+                      accepted, reason, category, matched = (
+                          False, "microsoft_qa_community_not_official", "none", []
+                      )
+                  else:
+                      accepted, reason, category, matched = classify_candidate(
+                          title, page_url, source["type"], context_text
+                      )
+                  scan.update({
+                      "status": "candidate" if accepted else "checked_not_candidate",
+                      "title": title[:180],
+                      "description": description[:240],
+                      "headings": headings[:240],
+                      "bodyEvidence": body_text[:500],
+                      "reason": reason
+                  })
+                  sitemap_pages_fetched += 1
+                  if accepted:
+                      normalized = normalize_url(page_url)
+                      if normalized not in candidates:
+                          candidates[normalized] = {
+                              "title": title[:300],
+                              "url": normalized,
+                              "source": source_name + " official sitemap",
+                              "manufacturer": "" if source_name == "Microsoft" else source_name,
+                              "sourceType": source["type"],
+                              "sourceDomain": entry["host"],
+                              "discoveryMethod": "official_sitemap_direct_fetch",
+                              "discoveryReason": reason,
+                              "candidateCategory": category,
+                              "matchedSignals": matched,
+                              "reliability": "unassessed",
+                              "verificationStatus": "unverified"
                           }
-                      )
-                      with urlopen(page_request, timeout=10) as response:
-                          raw_page = response.read(512 * 1024 + 1)
-                          charset = response.headers.get_content_charset() or "utf-8"
-                      if len(raw_page) > 512 * 1024:
-                          raise ValueError("HTML page exceeds 512KB scan limit")
-                      page_parser = PageTitleParser()
-                      page_parser.feed(raw_page.decode(charset, errors="replace"))
-                      document_title = " ".join(" ".join(page_parser.title_parts).split())
-                      article_h1 = " ".join(" ".join(page_parser.h1_parts).split())
-                      # サイト名だけの<title>より、記事固有のH1を優先する。
-                      title = article_h1 or document_title
-                      if not title:
-                          title = urlparse(page_url).path.rstrip("/").split("/")[-1].replace("-", " ").replace("_", " ")
-                      description = " ".join(" ".join(page_parser.description_parts).split())
-                      headings = " ".join(" ".join(page_parser.heading_parts).split())
-                      body_text = " ".join(" ".join(page_parser.body_parts).split())[:6000]
-                      context_text = " ".join(part for part in (description, headings, body_text) if part)
-                      page_path = urlparse(page_url).path.lower()
-                      is_microsoft_qa = (
-                          (urlparse(page_url).hostname or "").lower() == "answers.microsoft.com"
-                          or (
-                              (urlparse(page_url).hostname or "").lower() == "learn.microsoft.com"
-                              and "/answers/" in page_path
-                          )
-                      )
-                      if is_microsoft_qa:
-                          # Microsoft Q&Aは一般ユーザー投稿を含むため、Microsoft公式見解として
-                          # サイトマップ候補へ混在させない。Q&A専用検索経路で別途扱う。
-                          accepted, reason, category, matched = (
-                              False, "microsoft_qa_community_not_official", "none", []
-                          )
-                      else:
-                          accepted, reason, category, matched = classify_candidate(
-                              title, page_url, source["type"], context_text
-                          )
-                      scan.update({
-                          "status": "candidate" if accepted else "checked_not_candidate",
-                          "title": title[:180],
-                          "description": description[:240],
-                          "headings": headings[:240],
-                          "bodyEvidence": body_text[:500],
-                          "reason": reason
-                      })
-                      sitemap_pages_fetched += 1
-                      if accepted:
-                          normalized = normalize_url(page_url)
-                          if normalized not in candidates:
-                              candidates[normalized] = {
-                                  "title": title[:300],
-                                  "url": normalized,
-                                  "source": source_name + " official sitemap",
-                                  "manufacturer": "" if source_name == "Microsoft" else source_name,
-                                  "sourceType": source["type"],
-                                  "sourceDomain": entry["host"],
-                                  "discoveryMethod": "official_sitemap_direct_fetch",
-                                  "discoveryReason": reason,
-                                  "candidateCategory": category,
-                                  "matchedSignals": matched,
-                                  "reliability": "unassessed",
-                                  "verificationStatus": "unverified"
-                              }
-                              sitemap_candidates_found += 1
-                  except Exception as page_error:
-                      scan["error"] = str(page_error)[:180]
-                  if len(sitemap_page_scan_results) < 100:
-                      sitemap_page_scan_results.append(scan)
+                          sitemap_candidates_found += 1
+              except Exception as page_error:
+                  scan["error"] = str(page_error)[:180]
+              if len(sitemap_page_scan_results) < 100:
+                  sitemap_page_scan_results.append(scan)
 
           print(
               "公式サイトマップ個別ページ調査:",
