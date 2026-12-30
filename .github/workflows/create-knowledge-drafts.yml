@@ -67,6 +67,16 @@ jobs:
 
           INPUT = Path("data/review-report.json")
           OUTPUT = Path("data/windows/knowledge-drafts.json")
+          MERGED_DUPLICATES = Path("data/windows/reconciled-duplicates.json")
+          reconciled_duplicate_ids = set()
+          if MERGED_DUPLICATES.exists():
+              with MERGED_DUPLICATES.open("r", encoding="utf-8") as f:
+                  merged_archive = json.load(f)
+              reconciled_duplicate_ids = {
+                  str(item.get("id", "")).strip()
+                  for item in merged_archive.get("records", [])
+                  if isinstance(item, dict) and str(item.get("id", "")).strip()
+              }
 
           if not INPUT.exists():
               raise SystemExit("data/review-report.json がありません")
@@ -1924,10 +1934,15 @@ jobs:
               return False
 
           previous_drafts = [
-              item for item in previous_drafts if is_in_scope_draft(item)
+              item for item in previous_drafts
+              if is_in_scope_draft(item)
+              and str(item.get("id", "")).strip() not in reconciled_duplicate_ids
+              and item.get("reconciliationAction") != "merged"
           ]
           drafts = [
-              item for item in drafts if is_in_scope_draft(item)
+              item for item in drafts
+              if is_in_scope_draft(item)
+              and str(item.get("id", "")).strip() not in reconciled_duplicate_ids
           ]
 
           merged_by_id = {}
@@ -1992,6 +2007,9 @@ jobs:
                           if field in previous and field not in item:
                               item[field] = previous[field]
                       excluded["duplicate"] += 1
+                  for field in ("mergedCandidateIds", "mergedSources"):
+                      if field in previous and field not in item:
+                          item[field] = previous[field]
                   merged_by_id[item_id] = item
                   continue
               merged_by_id[item_id] = item
