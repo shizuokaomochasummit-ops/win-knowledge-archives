@@ -8886,6 +8886,216 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x152--invalid-push-lock-flags",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x152: INVALID_PUSH_LOCK_FLAGS"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000153",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で、スレッドがAutoBoostロックエントリをすべて解放する前に終了した状態を確認。Parameter 1=thread、2=未解放entry、3=entry状態（0x1～0x4）、4予約。典型原因として取得ロックの未解放やlock package APIに一貫しないflagsを渡すことを確認。",
+      "updates": {
+        "title": "KERNEL_LOCK_ENTRY_LEAKED_ON_THREAD_TERMINATION（Bug Check 0x153）",
+        "description": "スレッドがすべてのAutoBoostロックエントリを解放する前に終了したことを示します。Parameter 3は未解放エントリの状態を示します。",
+        "cause": "スレッドが取得したロックを解放しないまま終了した、別スレッドにロック解放を依存した、またはlock package APIへ一貫しないフラグを渡した可能性があります。",
+        "solution": "Parameter 1のスレッド、Parameter 2の未解放エントリ、Parameter 3の状態をWinDbgで解析し、ロックを扱うカーネルドライバーを特定します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "Parameter 3が0x1～0x4のどの状態か確認する",
+          "WinDbgでスレッドと未解放エントリを調べる",
+          "ロック取得・解放の経路とlock package APIのflagsを確認する",
+          "関係ドライバーの更新・切り戻しを検討する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x153--kernel-lock-entry-leaked-on-thread-termination",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x153: KERNEL_LOCK_ENTRY_LEAKED_ON_THREAD_TERMINATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000155",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事は0x155 OS_DATA_TAMPERINGの名称とコード値を確認できるが、公開本文には原因説明もパラメーターも記載されていない。原因・対処を推測で補わず、情報不足を明示する形に限定して監査合格とした。",
+      "updates": {
+        "title": "OS_DATA_TAMPERING（Bug Check 0x155）",
+        "description": "Microsoft公式Bug Check個別記事でコード値0x00000155と名称を確認できる停止コードです。公開されている個別記事本文には原因の詳細やパラメーターの説明がありません。",
+        "cause": "Microsoft公式個別記事の公開本文では、根本原因の詳細は確認できません。OSデータの改ざんを示す名称以上の原因を推測で確定しません。",
+        "solution": "停止コードとダンプを保存し、WinDbgの !analyze -v で追加情報を確認します。原因の詳細は公開資料だけでは確定できないため、ダンプ解析またはMicrosoft/PCメーカーの追加情報を待ちます。",
+        "steps": [
+          "停止コードと発生時刻、Windowsビルドを記録する",
+          "メモリダンプを保存する",
+          "WinDbgの !analyze -v で追加情報とスタックを確認する",
+          "直前のOS更新やカーネルドライバー変更を記録する",
+          "公式の追加説明が公開された場合に再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x155--os-data-tampering",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x155: OS_DATA_TAMPERING"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000157",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で特定スレッドのpriority floorに対する不正操作を確認。Parameter 1=thread、2=target priority、3=違反状態（counter overflow/underflow/illegal value）、4予約。",
+      "updates": {
+        "title": "KERNEL_THREAD_PRIORITY_FLOOR_VIOLATION（Bug Check 0x157）",
+        "description": "特定スレッドの優先度フロアに対して不正な操作が試みられたことを示します。Parameter 3は違反の種類を示します。",
+        "cause": "対象優先度のカウンターがオーバーフローした、アンダーフローした、または不正な優先度値が指定された状態です。",
+        "solution": "Parameter 1のスレッド、Parameter 2の優先度値、Parameter 3の違反コードをダンプで確認し、優先度フロアを操作するカーネルドライバーを特定します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "Parameter 3が0x1（overflow）、0x2（underflow）、0x3（不正値）のどれか確認する",
+          "WinDbgで対象スレッドと呼び出しスタックを調べる",
+          "スレッド優先度を操作するドライバーやカーネルコンポーネントを特定する",
+          "該当ドライバーの公式更新版を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x157--kernel-thread-priority-floor-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x157: KERNEL_THREAD_PRIORITY_FLOOR_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000158",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でIOMMUが無効なASID向けのpage fault packetを配信した状態を確認。ASIDが既に再利用されている可能性があり安全でない。Parameter 1=invalid ASID、2=使用中ASID数、3=そのASIDを使うprocess、4=ASID参照カウント。",
+      "updates": {
+        "title": "ILLEGAL_IOMMU_PAGE_FAULT（Bug Check 0x158）",
+        "description": "IOMMUが無効なASID（Address Space Identifier）に対するページフォールトパケットを配信したことを示します。ASIDが既に再利用されている可能性があるため、安全でない状態です。",
+        "cause": "IOMMUが無効なASIDを参照した状態です。Microsoft資料では、ASIDが既に再利用されている可能性を示しています。Parameter 1～4にASID、使用中ASID数、関連プロセス、参照カウントが示されます。",
+        "solution": "Parameter 1～4を記録してダンプを解析し、IOMMU、DMA、デバイスドライバーのASID管理や要求のライフサイクルを調べます。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "無効ASID、使用中ASID数、関連プロセス、参照カウントを照合する",
+          "WinDbgの !analyze -v で関係するドライバーとデバイスを調べる",
+          "直前に更新したチップセット、ストレージ、ネットワーク、DMA利用デバイスのドライバーを確認する",
+          "BIOS/UEFIとIOMMU関連ファームウェアの公式更新情報を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x158--illegal-iommu-page-fault",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x158: ILLEGAL_IOMMU_PAGE_FAULT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000159",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でIOMMUが解放処理中のASIDに対するpage faultを配信した状態を確認。ドライバーはその時点までにin-flight要求を完了すべきと説明。Parameter 1=IOMMU vendor識別、2=fault packet、3・4=vendor固有データ。0x3xxxの場合は2=Status、3=PASID、4=DirectoryBase。",
+      "updates": {
+        "title": "HAL_ILLEGAL_IOMMU_PAGE_FAULT（Bug Check 0x159）",
+        "description": "IOMMUが解放処理中のASIDに対してページフォールトを配信したことを示します。ドライバーはその時点までに処理中の要求を完了している必要があり、未完了要求が残っていた可能性があります。",
+        "cause": "ASIDの解放が進行しているにもかかわらず、IOMMUがそのASIDに対するページフォールトを配信した状態です。Microsoft資料では、ドライバーが事前に処理中の要求を完了していなかったことを示すと説明しています。",
+        "solution": "Parameter 1のIOMMUベンダー識別とParameter 2のfault packetを解析し、Parameter 3・4のベンダー固有情報を確認します。IOMMUを利用するデバイスドライバーと未完了DMA要求の処理をベンダーと調査します。",
+        "steps": [
+          "Parameter 1～4とデバイス/ドライバー情報を保存する",
+          "IOMMUベンダー識別値に応じてfault packetの形式を確認する",
+          "WinDbgでParameter 2～4の情報を解析する",
+          "IOMMU/DMAを利用するデバイスのドライバーと処理中要求の終了処理を調べる",
+          "チップセット・BIOS/UEFI・デバイスドライバーの公式更新を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x159--hal-illegal-iommu-page-fault",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x159: HAL_ILLEGAL_IOMMU_PAGE_FAULT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000015A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でSD接続デバイス上の回復不能なハードウェア障害を確認。Parameter 1=内部SD work packet、2=controller socket情報、3=bus driverへ送られたSD request packet、4予約。",
+      "updates": {
+        "title": "SDBUS_INTERNAL_ERROR（Bug Check 0x15A）",
+        "description": "SDバスに接続されたデバイスで回復不能なハードウェア障害が発生したことを示します。Parameter 1～3はSDバス内部処理、コントローラー、要求パケットへのポインターです。",
+        "cause": "SD接続デバイスまたはSDバス/コントローラー処理で回復不能な障害が発生した状態です。公開資料は個々のカードやコントローラーの故障を停止コードだけで特定していません。",
+        "solution": "Parameter 1～3をWinDbgで解析し、SD要求とコントローラー情報を確認します。SDカード、カードリーダー、内蔵SDコントローラー、関連ドライバーを切り分けます。",
+        "steps": [
+          "Parameter 1～3を記録しダンプを保存する",
+          "WinDbgでSD work packet、controller socket、SD request packetを調べる",
+          "SDカードや接続機器を取り外せる環境では安全に切り分ける",
+          "カードリーダー/SDコントローラーのドライバーとファームウェアを確認する",
+          "別カードやメーカー診断でデバイス側の障害を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x15a--sdbus-internal-error",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x15A: SDBUS_INTERNAL_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000015B",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で呼び出されたworker routineがsystem page priorityをリークした状態を確認。Parameter 1=worker routine address（lnで問題ドライバー特定）、2=current priority、3=WorkItem parameter、4=WorkItem address。",
+      "updates": {
+        "title": "WORKER_THREAD_RETURNED_WITH_SYSTEM_PAGE_PRIORITY_ACTIVE（Bug Check 0x15B）",
+        "description": "呼び出されたワーカールーチンがsystem page priorityを解放せず、ワーカースレッドに残したことを示します。",
+        "cause": "ワーカールーチンがsystem page priorityを変更した後、処理終了までに元の状態へ戻さなかった可能性があります。Parameter 1はワーカールーチンのアドレスを示します。",
+        "solution": "Parameter 1のアドレスに対してWinDbgの ln を実行して問題のあるドライバーを特定し、Parameter 2～4のWorkItem情報と呼び出し経路を調べます。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgでln <Parameter 1>を実行しワーカールーチンとドライバーを特定する",
+          "Parameter 2のsystem page priority値を確認する",
+          "Parameter 3・4からWorkItemの内容と呼び出し元を調べる",
+          "該当ドライバーの更新・切り戻しを確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x15b--worker-thread-returned-with-system-page-priority-active",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x15B: WORKER_THREAD_RETURNED_WITH_SYSTEM_PAGE_PRIORITY_ACTIVE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000160",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でWin32k関数がATOMICCHECKに違反した状態を確認。Parameter 1=ATOMIC操作中のスタック上の関数数、2～4予約。ユーザー向けの一般的な設定変更ではなく、Win32k/グラフィックス経路のカーネル解析対象として整理。",
+      "updates": {
+        "title": "WIN32K_ATOMIC_CHECK_FAILURE（Bug Check 0x160）",
+        "description": "Win32k関数がATOMICCHECKに違反したことを示します。Parameter 1はATOMIC操作中にスタック上にある関数の数で、Parameter 2～4は予約されています。",
+        "cause": "Win32k内部のATOMIC操作に関する整合性チェックに違反した状態です。公開資料は一般ユーザー向けの詳細な根本原因を示していないため、停止コードだけで特定のアプリやGPUを原因と断定できません。",
+        "solution": "WinDbgでParameter 1とスタックトレースを確認し、Win32kおよびグラフィックス/入力関連のカーネル経路を解析します。直前のディスプレイドライバーやシステム更新を確認します。",
+        "steps": [
+          "Parameter 1とWindowsビルド、発生条件を記録する",
+          "メモリダンプをWinDbgの !analyze -v で解析する",
+          "ATOMIC操作に関係するスタックとWin32k呼び出し経路を確認する",
+          "ディスプレイ、入力、ウィンドウ管理関連ドライバーの更新履歴を確認する",
+          "再発時はダンプをPCメーカーまたはMicrosoftへ提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x160--win32k-atomic-check-failure",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x160: WIN32K_ATOMIC_CHECK_FAILURE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000162",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でAutoBoost追跡ロックを所有していないスレッドが解放した状態を確認。Parameter 1=thread、2=lock address、3=session ID、4予約。典型原因は他スレッドの代理解放または所有権を失ったロックの解放。",
+      "updates": {
+        "title": "KERNEL_AUTO_BOOST_INVALID_LOCK_RELEASE（Bug Check 0x162）",
+        "description": "AutoBoostによって追跡されているロックを、そのロックを所有していないスレッドが解放したことを示します。",
+        "cause": "あるスレッドが別スレッドに代わってロックを解放した、または既に所有していないロックを解放しようとした可能性があります。",
+        "solution": "Parameter 1のスレッド、Parameter 2のロックアドレス、Parameter 3のセッションIDをWinDbgで調べ、ロックの取得・所有・解放を行うカーネルドライバーを特定します。",
+        "steps": [
+          "Parameter 1～3を記録する",
+          "WinDbgでスレッドとロックアドレスを解析する",
+          "呼び出しスタックからロックを解放したドライバーを特定する",
+          "ロックの取得スレッドと解放スレッドが一致しているか確認する",
+          "該当ドライバーの修正版をメーカー公式サイトで確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x162--kernel-auto-boost-invalid-lock-release",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x162: KERNEL_AUTO_BOOST_INVALID_LOCK_RELEASE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000163",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でカーネルworker thread向けテストが失敗を発生させた状態を確認。Parameter 1=active test flags、2=失敗を起こしたテストのflag、3・4予約。公開記事は詳細なテスト意味を示さないため、テストフラグとダンプ解析を優先し原因を断定しない。",
+      "updates": {
+        "title": "WORKER_THREAD_TEST_CONDITION（Bug Check 0x163）",
+        "description": "カーネルワーカースレッド向けのテストで失敗が発生したことを示します。Parameter 1は有効なテストフラグ、Parameter 2は失敗を引き起こしたテストに対応するフラグです。",
+        "cause": "カーネルworker threadのテスト条件が失敗した状態です。Microsoftの公開個別記事はテストフラグの詳細な意味や一般的な根本原因を示していないため、フラグ値とダンプの追加情報が必要です。",
+        "solution": "Parameter 1・2を記録してWinDbgでスタックと追加情報を解析します。カーネルドライバーやテスト/検証用コンポーネントの更新履歴を確認し、公開資料にない原因を推測で断定しません。",
+        "steps": [
+          "Parameter 1・2とWindowsビルドを記録する",
+          "WinDbgの !analyze -v で追加情報とスタックを確認する",
+          "失敗を起こしたテストフラグを記録し、関連するカーネルコンポーネントを調べる",
+          "直前に更新したドライバーや検証用ソフトウェアを確認する",
+          "追加の公式説明が公開された場合に再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x163--worker-thread-test-condition",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x163: WORKER_THREAD_TEST_CONDITION"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
