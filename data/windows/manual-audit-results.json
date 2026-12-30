@@ -10724,6 +10724,176 @@
       "sourceChecked": true,
       "note": "Microsoft公式資料でEvent ID 153にエラーメッセージが伴わない場合があるのはStorport miniport driverとStorport driverの相互作用によると確認。この補足は既存正式Event IDレコードEV-0014へ統合し、同じEvent ID 153を別レコードとして重複登録しないため本候補は不採用履歴へ保管。",
       "updates": {}
+    },
+    {
+      "id": "DRAFT-D5D0C28D3104",
+      "decision": "reject",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式記事ではEvent ID 55/50/140/98がファイルシステム破損に関連するNTFSイベントと説明されていますが、ID 55、50、140、98は既存ナレッジEV-0012、DRAFT-EVENT-0050、DRAFT-EVENT-0140、EV-0048で個別管理済みです。イベントの総覧候補として重複するため不採用履歴へ保管。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-C0EB162F3917",
+      "decision": "reject",
+      "sourceChecked": true,
+      "note": "Microsoft Learn MPIO記事の「MPIOの状態が低下している、フェールオーバー中に遅い、または応答しない」項目は既存候補DRAFT-AE4C3E4E29FCと同じ症状・Event ID 46/129/140/153・対処内容で、既に手動監査済み。重複のため不採用履歴へ保管。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-AC4036013D9B",
+      "decision": "reject",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event ID 41記事冒頭のHome users向け免責/対象読者案内であり、障害の症状・原因・対処を示すナレッジ本文ではないため不採用履歴へ保管。",
+      "updates": {}
+    },
+    {
+      "id": "DRAFT-4DE9DD0367D3",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Event ID 41記事でKernel-Power Event ID 41（Critical、System log）が予期しないshutdown/restart後の次回起動時に記録されることを確認。電源断またはStop error等が原因となり得るが、Event ID 41単独では原因を特定できない。BugcheckCodeはdecimal、PowerButtonTimestamp、SleepInProgress等のdata fieldsを確認。",
+      "updates": {
+        "title": "Kernel-Power - Event ID 41：正常なシャットダウンを経ずにシステムが再起動した",
+        "description": "Windowsが正常なシャットダウンを完了せずに停止/再起動した場合、次回起動時にSystemログへKernel-Power Event ID 41（Critical）が記録されます。電源供給の中断、Stop error、ハング、電源ボタン長押しなどが関係しますが、Event ID 41単独では原因を特定できません。BugcheckCodeと4つのBugcheckParameter、PowerButtonTimestamp、SleepInProgress等を確認します。",
+        "cause": "電源供給の中断、Stop error、システムハング、電源ボタン長押し、Hyper-V/VMware heartbeat等が原因候補です。BugcheckCodeが0の場合は、電源断、dumpを書き込めないハング、電源ボタン長押しなどでStop error情報が保存されなかった可能性があります。",
+        "solution": "Event ID 41のBugcheckCodeは10進数で記録されるため16進数へ変換し、Bug Check Code Referenceと照合します。BugcheckCodeが0でEvent ID 46（volmgr: Crash dump initialization failed）がある場合はpagefile/dump設定を確認します。電源、メモリ、温度、VM heartbeat、Event ID 6008/1074/6006も照合します。",
+        "steps": [
+          "SystemログでKernel-Power Event ID 41の発生時刻とEventDataを記録する",
+          "BugcheckCodeが0以外なら10進数から16進数へ変換し、BugcheckParameter1～4を確認する",
+          "BugcheckCodeが0ならPowerButtonTimestamp、SleepInProgress、BootAppStatusを確認する",
+          "Event ID 46（volmgr）がある場合はdump初期化とpagefile構成を確認する",
+          "Event ID 6008、1074、6006と直前のApplication/Systemログを照合する",
+          "電源供給、メモリ、過熱、オーバークロック、UPS、Hyper-V/VMware heartbeatを切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart",
+        "sourceTitle": "Microsoft Learn - Event ID 41: The system has rebooted without cleanly shutting down first"
+      }
+    },
+    {
+      "id": "DRAFT-7BBB94BF796A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event ID 41記事でStop error codeが画面に表示されるのにEvent ID 41に含まれない場合、Startup and RecoveryのAutomatically restartを解除する公式手順を確認。関連Event ID 1074（application/user shutdown）、6006（clean shutdown）、6008（unexpected shutdown）、46 volmgr（dump initialization failed）を照合。",
+      "updates": {
+        "title": "Event ID 41にStop error codeが記録されない場合の再起動設定と関連イベント確認",
+        "description": "Stop error画面にBug Check codeが表示されるのにEvent ID 41にそのコードが含まれない場合、Windowsの自動再起動設定を変更して停止画面を確認しやすくする方法をMicrosoftが案内しています。関連イベントIDは41、1074、6006、6008、46（volmgr）です。",
+        "cause": "Stop error後の自動再起動で画面が消えるためBug Check codeを確認できない場合があります。また、Event ID 41のBugcheckCodeが0の場合は電源断/ハング、dump書き込み失敗等の可能性があります。",
+        "solution": "システムのプロパティ > 詳細設定 > 起動と回復 > 設定で「自動的に再起動する」をオフにします。Event ID 1074（shutdown開始）、6006（正常終了）、6008（予期しない終了）、46 volmgr（dump初期化失敗）を時系列で照合します。",
+        "steps": [
+          "Event ID 41と画面のStop error code、発生時刻を記録する",
+          "システムのプロパティ > 詳細設定 > 起動と回復 > 設定を開く",
+          "「自動的に再起動する」のチェックを外して適用する",
+          "再発時に停止画面のBug Check codeと4つのParameterを記録する",
+          "Event ID 1074、6006、6008、46（volmgr）を同時刻で照合する",
+          "Event ID 41のBugcheckCodeが0なら電源/ハング/dump設定を切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart",
+        "sourceTitle": "Microsoft Learn - Event ID 41: The system has rebooted without cleanly shutting down first"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-859316EC2A6D",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Support公式NTLM auditing enhancement記事でEvent ID 4020（Information）/4021（Warning）がMicrosoft-Windows-NTLM/Operationalのclient outgoing NTLM authentication logであることを確認。4020/21は同じ情報でlevelだけ異なる。ログにはprocess/user/domain/target/SPN/IP/NTLM version/security flags/Usage ID Reasonが含まれる。対象OSと更新要件も確認。",
+      "updates": {
+        "title": "NTLM Operational - Event ID 4020：クライアント送信NTLM認証（Information）",
+        "description": "Windows 11 24H2以降および対応更新済みWindows ServerのMicrosoft-Windows-NTLM/Operationalログで、クライアントがリモートリソースへNTLM認証を試みたことを示します。Event ID 4020はInformation、同じ内容のWarningレベルは4021です。process、ユーザー、domain、target machine/resource/IP、NTLM version、Usage ID/Reason等が記録されます。",
+        "cause": "クライアント上のアプリケーションまたはサービスがリモートリソースへの認証にNTLMを使用した状態です。NTLMv1等のsecurity downgradeは対応するWarningイベント4021で示されます。",
+        "solution": "Microsoft-Windows-NTLM/OperationalでEvent ID 4020/4021を確認し、Process Name/PID、Username/Domain、Target Resource/SPN/IP、NTLM Version、Usage ID/Reasonを調べます。NTLM利用理由を特定し、可能ならKerberos等のより安全な認証へ移行します。",
+        "steps": [
+          "Event ViewerのApplications and Services Logs > Microsoft > Windows > NTLM > Operationalを開く",
+          "Event ID 4020または4021を確認する",
+          "Process Name/PID、ユーザー、domain、target/SPN/IPを記録する",
+          "Usage ID/ReasonとNTLMv1/v2、MIC、Channel Binding等のsecurity情報を確認する",
+          "NTLM利用が必要な理由を調べ、Kerberos等へ移行可能か検討する"
+        ],
+        "sourceUrl": "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025",
+        "sourceTitle": "Microsoft Support - Overview of NTLM auditing enhancements"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-9CEFA3673965",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Support公式NTLM auditing enhancement記事でEvent ID 4021（Warning）がEvent ID 4020と同一のclient outgoing NTLM authentication情報を持ち、NTLMv1使用、Extended Protection非対応/安全でない状態、MIC未使用等のsecurity downgradeをWarningとして示すことを確認。",
+      "updates": {
+        "title": "NTLM Operational - Event ID 4021：クライアント送信NTLM認証（Warning）",
+        "description": "Microsoft-Windows-NTLM/Operationalのクライアント送信NTLM認証ログです。Event ID 4021はWarningレベルで、Event ID 4020（Information）と同じ認証情報を記録し、NTLMv1利用、Extended Protection for Authenticationが非対応/安全でない状態、MIC未使用等のsecurity downgradeを示します。",
+        "cause": "クライアントがNTLM認証を使用し、NTLMv1やExtended Protection/MIC等のセキュリティ機能に弱体化が検出された状態です。",
+        "solution": "Event ID 4021のProcess/Target/Usage ReasonとNTLM Version、Channel Binding、MIC等を確認し、NTLMv1利用やsecurity downgradeの理由を解消します。",
+        "steps": [
+          "NTLM/OperationalでEvent ID 4021を確認する",
+          "Process Name/PIDとtarget resource/SPN/IPを記録する",
+          "NTLM Version、Channel Binding、MIC、Negotiated Flagsを確認する",
+          "Usage ID/ReasonからNTLM利用の理由を特定する",
+          "NTLMv1や弱い認証設定を解消し、Kerberos等のより安全な認証へ移行する"
+        ],
+        "sourceUrl": "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025",
+        "sourceTitle": "Microsoft Support - Overview of NTLM auditing enhancements"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-FFC250180487",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Support公式NTLM auditing enhancement記事でEvent ID 4022（Information）/4023（Warning）がMicrosoft-Windows-NTLM/Operationalのserver incoming NTLM authentication logであることを確認。4022/23は同じ情報でlevelだけ異なる。client process、remote username/domain/machine/IP、NTLM version/security flags/statusを記録。",
+      "updates": {
+        "title": "NTLM Operational - Event ID 4022：サーバーへの受信NTLM認証（Information）",
+        "description": "Microsoft-Windows-NTLM/Operationalで、リモートクライアントがこのワークステーションへNTLM認証を行ったことを示します。Event ID 4022はInformation、同じ内容のWarningレベルは4023です。Process、remote client username/domain/machine/IP、NTLM version/security flags、認証status等が記録されます。",
+        "cause": "リモートクライアントがサーバー/ワークステーションへの認証にNTLMを使用した状態です。security downgradeが検出された場合はWarningの4023として記録されます。",
+        "solution": "Event ID 4022/4023のremote client、process、IP、NTLM Version、status、security flagsを確認し、NTLM利用元と認証成功/失敗の理由を特定します。",
+        "steps": [
+          "Event ViewerのApplications and Services Logs > Microsoft > Windows > NTLM > Operationalを開く",
+          "Event ID 4022または4023を確認する",
+          "Process Name/PIDとremote client username/domain/machine/IPを記録する",
+          "NTLM Version、Channel Binding、MIC、Status/Status Messageを確認する",
+          "NTLM利用元のアプリケーション/サービスとKerberos等への移行可否を確認する"
+        ],
+        "sourceUrl": "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025",
+        "sourceTitle": "Microsoft Support - Overview of NTLM auditing enhancements"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-EF2A714983DE",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Support公式NTLM auditing enhancement記事でEvent ID 4023（Warning）がEvent ID 4022と同一のserver incoming NTLM authentication情報を持ち、NTLMv1使用、Extended Protection非対応/安全でない状態、MIC未使用等のsecurity downgradeを示すことを確認。",
+      "updates": {
+        "title": "NTLM Operational - Event ID 4023：サーバーへの受信NTLM認証（Warning）",
+        "description": "Microsoft-Windows-NTLM/Operationalのサーバー受信NTLM認証ログです。Event ID 4023はWarningレベルで、Event ID 4022（Information）と同じ認証情報を記録し、NTLMv1利用、Extended Protection for Authenticationが非対応/安全でない状態、MIC未使用等のsecurity downgradeを示します。",
+        "cause": "リモートクライアントからのNTLM認証でsecurity downgradeが検出された状態です。",
+        "solution": "Event ID 4023のremote client、process、IP、NTLM Version、Status、Channel Binding/MIC等を確認し、弱い認証設定やNTLMv1利用を解消します。",
+        "steps": [
+          "NTLM/OperationalでEvent ID 4023を確認する",
+          "remote client、process、IP、domainを記録する",
+          "NTLM Version、Channel Binding、MIC、Status/Status Messageを確認する",
+          "認証元アプリケーション/サービスとNTLM利用理由を特定する",
+          "NTLMv1や弱い認証設定を解消し、Kerberos等のより安全な認証へ移行する"
+        ],
+        "sourceUrl": "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025",
+        "sourceTitle": "Microsoft Support - Overview of NTLM auditing enhancements"
+      }
+    },
+    {
+      "id": "DRAFT-EVENT-3A273D0F09B5",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Support公式NTLM auditing enhancement記事でEvent ID 4032（Information）が同一domainのdomain controller logとして、domain内で発生したforwarded NTLM authentication requestを処理したことを示すと確認。Warning counterpartは4033。4030/4031はcross-domain scenario別logであり4032と混同しない。",
+      "updates": {
+        "title": "NTLM Operational - Event ID 4032：ドメインコントローラーの同一ドメインNTLM監査（Information）",
+        "description": "Microsoft-Windows-NTLM/Operationalで、同じドメイン内から転送されたNTLM認証要求をドメインコントローラーが処理したことを示します。Event ID 4032はInformation、対応するWarningは4033です。Event ID 4030/4031は別のcross-domainシナリオであり、4032/4033とは区別します。",
+        "cause": "同一ドメイン内のクライアント/サーバー間NTLM認証要求がドメインコントローラーへ転送され、処理された状態です。security downgradeがある場合はWarningの4033として記録されます。",
+        "solution": "Event ID 4032/4033でclient/server machine、domain、IP、NTLM Version、security flags、Status等を確認し、NTLM利用の依存関係と安全性を評価します。",
+        "steps": [
+          "ドメインコントローラーのNTLM/OperationalログでEvent ID 4032を確認する",
+          "client/server name、domain、IPを記録する",
+          "NTLM Version、Channel Binding、MIC、Status/Status Messageを確認する",
+          "同一ドメインログ4032/4033とcross-domainログ4030/4031を区別する",
+          "NTLM依存を調査し、Kerberos等のより安全な認証へ移行可能か確認する"
+        ],
+        "sourceUrl": "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025",
+        "sourceTitle": "Microsoft Support - Overview of NTLM auditing enhancements"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
