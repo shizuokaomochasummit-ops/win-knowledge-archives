@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:34:00Z",
+  "updatedAt": "2026-12-30T01:36:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -385,6 +385,50 @@
       "sourceChecked": true,
       "note": "Dell公式KB 000181163の本文を確認。記事種別はArticle Type: How Toで、Dell Preboot Diagnosticsの起動、Quick Test/Advanced Test、診断ログの参照方法を説明する操作ガイド。固定されたePSA/PSAコードの意味・原因・対処を列挙するコード資料ではなく、エラーが出た場合は別資料の2000-0NNN/2000-4NNN/2000-8NNN各コード表で個別コードを調べるよう明示している。対象レコードはcode欄が空で、原因・解決策・手順もナレッジとして整理されていないため、障害コード候補として不採用とする。診断起動手順自体はメーカー別のDell診断案内に再利用できるが、ここではコード検索用レコードだけを除外し、リンク先の個別コード表・コードレコードは別途監査対象として保持する。",
       "auditedAt": "2026-12-30T01:34:00Z"
+    },
+    {
+      "id": "DRAFT-04FA805577B7",
+      "decision": "revise",
+      "sourceChecked": true,
+      "note": "Dell公式BSODガイド本文を確認。Windows 10/11のBSOD概要、代表的な16種類のコード名・値、一部コードの意味・原因、周辺機器切り離し・ハードリセット・BIOS初期化・Dell診断・SupportAssist等の共通対処が記載されている。一方、候補のcode欄には本文で説明されないコードも含む30件の集合が設定され、単一コードの個別ナレッジとしては不適切。記事自体は共通ガイドとして情報価値があるため不採用にはせず、共通ガイドとして要修正扱いにする。個別Stop Codeレコードは別途コード単位で照合する。",
+      "updates": {
+        "title": "Dell公式：Windows 10/11 BSOD・STOPエラー共通ガイド",
+        "description": "Dell公式ガイドはWindows 10/11のBSOD/STOPエラーの概要、代表的なSTOPコードと値、原因調査方法、共通トラブルシューティングを説明する。本文ではPAGE_FAULT_IN_NONPAGED_AREA (0x00000050)、IRQL_NOT_LESS_OR_EQUAL (0x0000000A)、SYSTEM_SERVICE_EXCEPTION (0x0000003B)、KMODE_EXCEPTION_NOT_HANDLED (0x0000001E)、CRITICAL_PROCESS_DIED (0x000000EF)、MEMORY_MANAGEMENT (0x0000001A)、DRIVER_IRQL_NOT_LESS_OR_EQUAL (0x000000D1)、VIDEO_TDR_FAILURE (0x00000116)、INACCESSIBLE_BOOT_DEVICE (0x0000007B)、BAD_POOL_HEADER (0x00000019)、SYSTEM_THREAD_EXCEPTION_NOT_HANDLED (0x0000007E)、BAD_SYSTEM_CONFIG_INFO (0x00000074)、WHEA_UNCORRECTABLE_ERROR (0x00000124)、UNMOUNTABLE_BOOT_VOLUME (0x000000ED)、MACHINE_CHECK_EXCEPTION (0x0000009C)、DPC_WATCHDOG_VIOLATION (0x00000133)を例示する。FAQでは一部コードの意味と代表的原因を説明する。すべてのコードの個別原因を網羅する資料ではない。",
+        "cause": "BSODはWindowsが回復不能な重大エラーを検出した際に発生する。Dell公式ガイドは一般的要因としてハードウェア障害、ドライバー競合、破損したシステムファイル、ソフトウェア問題、RAM不良、ストレージ障害、古いドライバー、過熱などを挙げる。個々のSTOPコードの原因はコード別資料やクラッシュダンプ解析で確認する必要があり、この共通ガイドだけで一律に確定できない。",
+        "solution": "外付け周辺機器を最小限にして再起動し、改善しなければ電源を切って残留電荷を放電する。BIOS/UEFI設定が原因と疑われる場合は既定値への復元を検討する。起動時にF12からDell Diagnostics/SupportAssist Pre-Boot System Assessmentを実行し、失敗時はエラーコード・検証コード・Service Tagを記録する。Windowsに入れる場合はSupportAssistのBSODトラブルシューターを実行する。再発時はイベントビューアーやWinDbgによるダンプ解析で原因を特定する。",
+        "steps": [
+          "USBストレージ、プリンター、Webカメラ等の外付け周辺機器を外し、キーボードとマウスのみで再起動する。",
+          "改善しない場合はPCをシャットダウンし、電源ケーブルを外す。取り外し可能バッテリー搭載機ではバッテリーも外し、電源ボタンを15～20秒押して放電する。",
+          "BIOS/UEFI設定の不整合が疑われる場合は、機種のマニュアルを確認して既定値へ戻す。",
+          "起動時にF12を押し、Diagnosticsを選択してDellの起動前診断を実行する。失敗時はエラーコード、検証コード、Service Tagを記録する。",
+          "Windowsにログインできる場合はSupportAssistのSupportタブからView Common Issues、Fix my PCを開き、Fix nowを実行する。",
+          "原因が特定できない場合はイベントビューアーのシステムログやメモリダンプを確認し、WinDbg等でドライバー・障害モジュールを調査する。"
+        ]
+      }
+    },
+    {
+      "id": "DRAFT-E60B58EF833B",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じDell公式BSODガイドの総合タイトルだけをdescriptionに転記した候補。個別コードの説明・原因・対処を持たず、同一URLの代表ガイド候補DRAFT-04FA805577B7と内容が重複する。代表候補を共通ガイドとして要修正扱いにしたため、本レコードは重複整理・統合方針の確認待ちとして保留。"
+    },
+    {
+      "id": "DRAFT-514D420171D2",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じDell公式BSODガイドの概要説明を抽出した候補。一般的な原因は記載されているが、個別コードごとの意味・原因・対処は不足し、同一URLの代表候補DRAFT-04FA805577B7と重複する。代表候補へ共通説明を統合する方針とし、本レコードは重複整理待ちで保留。"
+    },
+    {
+      "id": "DRAFT-79092EB3C95C",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じDell公式BSODガイドのトラブルシューティング章見出し・導入文を抽出した候補。stepsが空で、個別コードとの対応もない。手順本文は代表候補DRAFT-04FA805577B7の共通ガイドへ統合するのが適切なため、重複整理待ちとして保留。"
+    },
+    {
+      "id": "DRAFT-317A713DFA9C",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じDell公式BSODガイドのSupportAssistによる自動修復手順の一部を抽出した候補。手順はSupportAssistの一般的なBSODトラブルシューティングであり、code欄には記事全体のSTOPコード群が誤って付与されている。単独コード情報ではなく、代表候補DRAFT-04FA805577B7へ手順を統合するのが適切。誤ったコード紐付けを修正するまで保留。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:29:38.625Z"
