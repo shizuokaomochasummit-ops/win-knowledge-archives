@@ -252,6 +252,19 @@ jobs:
               "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"
           }
+          event_218_powerchute = {
+              "type": "eventid", "code": "Event ID 218 / PowerChute Network Shutdown v5.2",
+              "eventProviders": ["PowerChute Network Shutdown v5.2"],
+              "manufacturer": "APC (Schneider Electric)", "sourceType": "manufacturer_official",
+              "sourceUrl": "https://download.se.com/files?p_Doc_Ref=SPD_PMAR-9E5LVY_EN",
+              "eventLevels": ["warning"]
+          }
+          event_218_powerchute_wrong_source = {
+              **event_218_powerchute, "sourceUrl": "https://example.com/powerchute-guide"
+          }
+          event_218_powerchute_wrong_manufacturer = {
+              **event_218_powerchute, "manufacturer": "Other Vendor"
+          }
           event_10016_official = {
               "type": "eventid", "code": "Event ID 10016 / Microsoft-Windows-DistributedCOM",
               "eventProviders": ["Microsoft-Windows-DistributedCOM"], "sourceType": "microsoft_official",
@@ -288,6 +301,12 @@ jobs:
           # Event ID 7000の対象記事はsystem event logとProvider/IDを示すが、Levelは明記しない。
           assert namespace["event_log"](event_7000_trace_manager) == "system"
           assert namespace["event_levels"](event_7000_trace_manager) == ""
+          # PowerChute公式ガイドはWindows Logs > Application / Source=PowerChuteを明記。
+          assert namespace["event_provider"](event_218_powerchute) == "powerchute"
+          assert namespace["event_log"](event_218_powerchute) == "application"
+          assert namespace["event_levels"](event_218_powerchute) == "warning"
+          assert namespace["event_log"](event_218_powerchute_wrong_source) == ""
+          assert namespace["event_log"](event_218_powerchute_wrong_manufacturer) == ""
           # Microsoft LearnのSystem Center記事にEvent ID 7009のSystem/SCM/Errorが明記されている。
           assert namespace["event_log"](event_7009_official) == "system"
           assert namespace["event_levels"](event_7009_official) == "error"
