@@ -431,13 +431,13 @@ jobs:
           import sys
           import tempfile
 
-          def run_promotion_identity_fixture(kind, mismatch_field):
+          def run_promotion_identity_fixture(kind, mismatch_field, no_code=False):
               with tempfile.TemporaryDirectory() as tmp:
                   root = Path(tmp) / "data"
                   windows = root / "windows"
                   windows.mkdir(parents=True)
                   record_id = "EV-0001" if kind == "eventid" else "WI-0001"
-                  code = "1001" if kind == "eventid" else "0x80070005"
+                  code = "1001" if kind == "eventid" else ("" if no_code else "0x80070005")
                   formal = {
                       "id": record_id, "type": kind, "title": "Original formal title",
                       "code": code, "manufacturer": "Vendor A" if mismatch_field == "manufacturer" else "",
@@ -447,7 +447,7 @@ jobs:
                       "updatedAt": "2026-12-01"
                   }
                   candidate = {
-                      "id": record_id, "type": kind, "title": "Updated unique fixture title",
+                      "id": record_id, "type": kind, "title": formal["title"] if no_code else "Updated unique fixture title",
                       "code": code, "manufacturer": "Vendor B" if mismatch_field == "manufacturer" else "",
                       "description": "Updated description", "cause": "Updated cause",
                       "solution": "Updated solution", "steps": [], "windows": [],
@@ -470,14 +470,23 @@ jobs:
                       [sys.executable, "-c", promotion_script], cwd=tmp,
                       text=True, capture_output=True
                   )
-                  if completed.returncode == 0:
-                      raise SystemExit(f"承認登録が{mismatch_field}不一致を許可しました")
-                  assert json.loads(main_path.read_text(encoding="utf-8")) == main_payload
-                  assert json.loads(approved_path.read_text(encoding="utf-8")) == approved_payload
+                  if no_code:
+                      if completed.returncode != 0:
+                          raise SystemExit("コードなしWindows障害情報の正式更新fixtureが失敗: " + completed.stderr + completed.stdout)
+                      updated_main = json.loads(main_path.read_text(encoding="utf-8"))
+                      updated_approved = json.loads(approved_path.read_text(encoding="utf-8"))
+                      assert updated_main["knowledge"][0]["description"] == "Updated description"
+                      assert updated_approved["knowledge"] == []
+                  else:
+                      if completed.returncode == 0:
+                          raise SystemExit(f"承認登録が{mismatch_field}不一致を許可しました")
+                      assert json.loads(main_path.read_text(encoding="utf-8")) == main_payload
+                      assert json.loads(approved_path.read_text(encoding="utf-8")) == approved_payload
 
           run_promotion_identity_fixture("windows_issue", "manufacturer")
           run_promotion_identity_fixture("eventid", "eventProvider")
-          print("Approved promotion rejects manufacturer and Event Provider identity mismatches")
+          run_promotion_identity_fixture("windows_issue", "", no_code=True)
+          print("Approved promotion rejects identity mismatches and supports verified no-code legacy Windows issue updates")
 
           def run_fixture(include_merge_updates, identity_mismatch=False, legacy_queue_only=False):
               with tempfile.TemporaryDirectory() as tmp:
