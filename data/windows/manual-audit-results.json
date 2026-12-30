@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:03:44.951Z",
+  "updatedAt": "2026-12-30T03:20:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -3696,29 +3696,26 @@
       "id": "DRAFT-MS-STOP-0000003B",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x3B個別記事を確認。SYSTEM_SERVICE_EXCEPTIONは非特権コードから特権コードへ遷移するルーチン実行中の例外。P1=例外コード、P2=障害命令アドレス、P3=例外context recordアドレス、P4=0。NULL pointer/不正アドレス、解放済みメモリ参照、データ構造破損等が候補。WinDbgの.cxr(P3)、kb、!analyze、!error(P1)、KiBugCheckDriverを使う。正式SC-0004へ統合するため重複候補は保留。"
+      "note": "同じ停止コードの正式レコードSC-0004が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     },
     {
       "id": "SC-0004",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x3B個別記事を確認。SYSTEM_SERVICE_EXCEPTIONは非特権コードから特権コードへ遷移するルーチン実行中の例外。P1=例外コード、P2=障害命令アドレス、P3=例外context recordアドレス、P4=0。NULL pointer/不正アドレスアクセス、解放済みメモリ参照、データ構造破損などが原因候補。WinDbgの.cxr(P3)後kb、!analyze、!error(P1)、dx KiBugCheckDriver等で調査。",
+      "note": "Microsoft Learn公式Bug Check 0x3B個別記事を確認。SYSTEM_SERVICE_EXCEPTIONは非特権コードから特権コードへ遷移するルーチン実行中の例外。Parameter 1=例外、2=命令アドレス、3=例外コンテキストレコード、4=0。NULLポインター参照、誤アドレス、解放済みメモリ参照、データ構造破損が原因候補。STATUS_BREAKPOINT/ACCESS_VIOLATIONの例と.cxr、kbによる解析を確認。既存SC-0004を個別記事に基づき再監査合格。",
       "updates": {
         "title": "SYSTEM_SERVICE_EXCEPTION（Bug Check 0x0000003B）",
-        "description": "非特権コードから特権コードへ遷移するルーチンの実行中に例外が発生したことを示すBug Check。Parameter 1は例外コード、2は障害命令のアドレス、3は例外のcontext recordアドレス、4は0（未使用）。",
-        "cause": "実行中のコードで例外が発生し、その下位スレッドがシステムスレッドである状態。NULLポインター参照または不正アドレスへのアクセスがあり、メモリの早期解放やデータ構造破損が原因となる場合がある。代表的な例外コードは0x80000003=STATUS_BREAKPOINT、0xC0000005=STATUS_ACCESS_VIOLATION。",
-        "solution": "WinDbgで!analyze -vを実行し、Parameter 3を指定して.cxrを実行後、kbでスタックを確認する。Parameter 1は!errorで内容を調べる。KiBugCheckDriverやSTACK_TEXT、複数ダンプの共通点を確認し、原因ドライバーを特定する。",
+        "description": "非特権コードから特権コードへ遷移するルーチンの実行中に例外が発生したことを示すBug Check。Parameter 1は例外コード、2は原因命令アドレス、3は例外コンテキストレコード、4は0。代表的な例外コードは0x80000003 STATUS_BREAKPOINT、0xC0000005 STATUS_ACCESS_VIOLATION。",
+        "cause": "実行中コードの例外で、下位スレッドがシステムスレッドである状態。NULLポインターの逆参照、無効なアドレスへのアクセス、解放済みメモリの参照、データ構造破損等が原因候補。",
+        "solution": "WinDbgでParameter 3を使った.cxrを実行し、kbでスタックバックトレースを確認する。!analyze -vで例外コード・障害モジュールを確認し、該当モジュールのソース/ドライバーを調査する。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "Parameter 1の例外コードを!errorで調べる。",
-          "Parameter 3を指定して.cxrを実行し、kbで障害時のスタックを確認する。",
           "WinDbgで!analyze -vを実行する。",
-          "dx KiBugCheckDriverでドライバー名が記録されているか確認する。",
-          "複数ダンプがある場合は共通するスタックやモジュールを比較する。",
-          "最近追加・更新したドライバー/サービス、デバイスマネージャー、Systemログを確認し、対象を更新またはロールバックする。"
+          "Parameter 3を使って.cxrを実行し、kbでスタックを確認する。",
+          "原因モジュールを特定し、関連ドライバー/サービスを更新または修正する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
-        "sourceTitle": "Bug Check 0x3B: SYSTEM_SERVICE_EXCEPTION",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
+        "sourceTitle": "バグ チェック 0x3B: SYSTEM_SERVICE_EXCEPTION",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -3755,27 +3752,26 @@
       "id": "DRAFT-MS-STOP-0000003D",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x3D個別記事を確認。INTERRUPT_EXCEPTION_NOT_HANDLEDはkernel interrupt objectのinterrupt management用exception handlerが例外を処理できなかった状態。P1=exception record（利用可能時）、P2=context record（利用可能時）、P3/P4=0。WinDbgの!analyzeで調査する。正式SC-0067へ統合するため重複候補は保留。"
+      "note": "同じ停止コードの正式レコードSC-0067が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     },
     {
       "id": "SC-0067",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x3D個別記事を確認。INTERRUPT_EXCEPTION_NOT_HANDLEDはkernel interrupt objectのinterrupt management用exception handlerが生成された例外を処理できなかった状態。P1=exception record（利用可能な場合）、P2=context record（利用可能な場合）、P3/P4=0。Microsoftは!analyzeで原因調査を案内。",
+      "note": "Microsoft Learn公式Bug Check 0x3D個別記事を確認。INTERRUPT_EXCEPTION_NOT_HANDLEDはカーネル割り込みオブジェクトの割り込み管理例外ハンドラーが生成された例外を処理できなかった状態。Parameter 1は例外レコード、2はコンテキストレコード、3/4は0。公式対処は!analyzeで情報を取得。既存SC-0067を個別記事に基づき再監査合格。",
       "updates": {
         "title": "INTERRUPT_EXCEPTION_NOT_HANDLED（Bug Check 0x0000003D）",
-        "description": "kernel interrupt objectのinterrupt management用exception handlerが、生成された例外を処理できなかったことを示すBug Check。Parameter 1はexception record（利用可能な場合）、2はcontext record（利用可能な場合）、3と4は0。",
-        "cause": "kernel interrupt objectのinterrupt managementに関連するexception handlerが、生成された例外を処理できなかった状態。Microsoft公式個別記事は個別の根本原因分類を示していない。",
-        "solution": "WinDbgの!analyzeデバッグ拡張機能でBug Check情報を取得する。Parameter 1のexception recordとParameter 2のcontext recordが利用可能な場合は、それらを使って障害時の例外・コンテキストを調査する。",
+        "description": "カーネル割り込みオブジェクトの割り込み管理例外ハンドラーが、生成された例外を処理できなかったことを示すBug Check。Parameter 1は例外レコード（使用可能な場合）、2はコンテキストレコード（使用可能な場合）、3/4は0。",
+        "cause": "カーネル割り込みオブジェクトの割り込み管理例外ハンドラーが、発生した例外を処理できなかった状態。Microsoft公式個別記事は、これ以上の具体的原因を限定していない。",
+        "solution": "WinDbgの!analyzeでBug Check情報を表示し、例外レコード/コンテキストレコードとスタックから原因を調べる。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "Parameter 1にexception record、Parameter 2にcontext recordがあるか確認する。",
           "WinDbgで!analyze -vを実行する。",
-          "exception record/context recordが利用可能な場合はWinDbgで内容を調べる。",
-          "解析結果に表示された割り込み処理、関連モジュール、スタックを確認する。"
+          "Parameter 1の例外レコードとParameter 2のコンテキストレコードを確認する。",
+          "スタックと関連割り込み/ドライバーモジュールを調査する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3d--interrupt-exception-not-handled",
-        "sourceTitle": "Bug Check 0x3D: INTERRUPT_EXCEPTION_NOT_HANDLED",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3d--interrupt-exception-not-handled",
+        "sourceTitle": "バグ チェック 0x3D: INTERRUPT_EXCEPTION_NOT_HANDLED",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
@@ -3813,32 +3809,112 @@
       "id": "DRAFT-MS-STOP-0000003F",
       "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x3F個別記事を確認。NO_MORE_SYSTEM_PTESは過剰なI/Oによりsystem PTEが断片化し、要求された大きな連続ブロックを確保できない状態。P1=0 system expansion PTE / 1 nonpaged pool expansion PTE、P2=要求メモリサイズ、P3=空きsystem PTE総数、P4=system PTE総数。ビデオドライバーやバックアップソフトが大量のkernel memoryを確保する例がある。!sysptes 3/TrackPtesで調査。正式SC-0069へ統合するため保留。"
+      "note": "同じ停止コードの正式レコードSC-0069が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     },
     {
       "id": "SC-0069",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式Bug Check 0x3F個別記事を確認。NO_MORE_SYSTEM_PTESは過剰なI/O操作でsystem PTEが断片化し、要求されたサイズの連続ブロックを確保できない状態。P1=0ならsystem expansion PTE、1ならnonpaged pool expansion PTE、P2=要求メモリサイズ、P3=空きsystem PTE総数、P4=system PTE総数。ほとんどの場合、システム全体のPTEが完全に枯渇しているわけではなく、大きな連続ブロックが確保できない。ビデオドライバーやバックアップソフトが大きなkernel memoryを割り当てる例がある。",
+      "note": "Microsoft Learn公式Bug Check 0x3F個別記事を確認。NO_MORE_SYSTEM_PTESはI/Oアクション過多でシステムPTEが断片化した状態。Parameter 1はシステム拡張PTE/非ページプール拡張PTEの種別、2は要求サイズ、3は空きシステムPTE数、4はシステム全体のPTE数。大きな連続メモリ要求、ビデオドライバー、バックアップソフトが原因候補。!sysptes、TrackPtes=1、PTE数増加や最近のソフト削除を確認し監査合格。",
       "updates": {
         "title": "NO_MORE_SYSTEM_PTES（Bug Check 0x0000003F）",
-        "description": "過剰なI/O操作によりsystem page table entries（PTE）が断片化し、要求された大きさの連続ブロックを確保できなくなったことを示すBug Check。P1=0はsystem expansion PTE、1はnonpaged pool expansion PTE。P2=要求メモリサイズ、P3=空きsystem PTE総数、P4=system PTE総数。",
-        "cause": "多くの場合、システム全体でPTEが完全に枯渇したわけではなく、ドライバーが大きなメモリブロックを要求した際に十分な連続領域が残っていない状態。ビデオドライバーやバックアップソフトウェアが大きなkernel memoryを確保する例がある。",
-        "solution": "WinDbgでスタックトレースを取得し、!sysptes 3でsystem PTEの使用状況を調べる。必要に応じてTrackPtesをDWORD 1に設定して再起動し、次回の発生時にPTE所有者のスタック情報を収集する。Microsoftはレジストリでsystem PTE総数を増やす回避策も記載しているが、適用前に環境への影響を評価する。",
+        "description": "I/Oアクションが多すぎる結果、システムページテーブルエントリ（PTE）が断片化したことを示すBug Check。Parameter 1=0はシステム拡張PTE、1は非ページプール拡張PTE。2はメモリ要求サイズ、3は空きシステムPTE数、4はシステム全体のPTE数。",
+        "cause": "システムがPTE不足になるよりも、ドライバーが大きなメモリブロックを要求し、要求を満たす連続領域がないケースが多い。ビデオドライバーや一部バックアッププログラムが大量のカーネルメモリを割り当てる場合がある。",
+        "solution": "回避策としてレジストリでシステムPTE総数を増やす方法がMicrosoft資料に記載されるが、変更前にバックアップし、適用可否を十分確認する。改善しない場合は最近インストールされたソフト、特にバックアップユーティリティやディスク集中型アプリを切り分ける。デバッグではスタックトレースと!sysptes 3を確認し、TrackPtesをDWORD 1に設定して再起動するとPTE所有者情報を取得できる。",
         "steps": [
           "停止パラメーター1～4を記録する。",
-          "Parameter 1でsystem expansion PTEかnonpaged pool expansion PTEか確認する。",
-          "Parameter 2の要求サイズ、P3の空きPTE総数、P4の総数を記録する。",
-          "WinDbgでスタックトレースを取得し、!sysptes 3を実行する。",
-          "PTEを大量に割り当てるドライバーやバックアップ/ディスク集約型アプリを調査する。",
-          "詳細な所有者情報が必要な場合はMicrosoft手順に従ってTrackPtesを設定し、再起動後のダンプで調べる。",
-          "system PTE数を変更する回避策は、公式手順と環境影響を確認したうえで慎重に評価する。"
+          "WinDbgで!analyze -vと!sysptes 3を実行し、PTEの使用状況を確認する。",
+          "最近導入したビデオ/バックアップ/ディスク集中型ドライバーやソフトウェアを確認する。",
+          "必要な場合のみシステムPTE設定を見直す。レジストリ変更前にバックアップし、影響を理解したうえで実施する。",
+          "必要に応じてTrackPtesをDWORD 1に設定して再起動し、PTE所有者のスタック情報を収集する。"
         ],
-        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3f--no-more-system-ptes",
-        "sourceTitle": "Bug Check 0x3F: NO_MORE_SYSTEM_PTES",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x3f--no-more-system-ptes",
+        "sourceTitle": "バグ チェック 0x3F: NO_MORE_SYSTEM_PTES",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000044",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x44個別記事を確認。MULTIPLE_IRP_COMPLETE_REQUESTSは既に完了したIRPをドライバーが再度完了しようとした状態。Parameter 1はIRPアドレス、2～4予約。原因はIoCompleteRequestの二重呼び出し、または2つの別ドライバーが同じIRPを自分の所有と誤認して完了させようとすること。IRPスタック位置のDeviceObjectフィールドからドライバーを追跡する手順を確認し監査合格。",
+      "updates": {
+        "title": "MULTIPLE_IRP_COMPLETE_REQUESTS（Bug Check 0x00000044）",
+        "description": "ドライバーが既に完了しているIRP（I/O Request Packet）の完了を再度要求したことを示すBug Check。Parameter 1はIRPアドレス、2～4は予約。",
+        "cause": "ドライバーがIoCompleteRequestを呼び出した時点でIRPは既に完了している。単一ドライバーが同じIRPを2回完了する場合もあるが、より可能性が高いのは別々の2つのドライバーが同じIRPを自分の所有物と考えて完了しようとするケース。",
+        "solution": "WinDbgでParameter 1のIRPを調べ、現在の要求に関係するドライバースタックの各スタック位置にあるDeviceObjectフィールドを確認する。最初のドライバーの証跡が2番目のドライバーにより損なわれる場合があり、特定が難しいためIRPの所有権・完了責任を追跡する。",
+        "steps": [
+          "停止コード0x44とParameter 1のIRPアドレスを記録する。",
+          "WinDbgでIRP構造体とスタック位置を確認する。",
+          "各スタック位置のDeviceObjectフィールドからIRPを扱ったドライバーを特定する。",
+          "複数ドライバーが同じIRPを完了していないか、IoCompleteRequestの呼び出し責任を調べる。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x44--multiple-irp-complete-requests",
+        "sourceTitle": "バグ チェック 0x44: MULTIPLE_IRP_COMPLETE_REQUESTS",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0082",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x4D個別記事を確認。NO_PAGES_AVAILABLEは処理を続ける空きページがない状態。Parameter 1=dirty page総数、2=pagefile向けdirty page数、3=利用可能な非ページプールサイズ、4=直近の変更された書き込みエラー状態。原因はドライバーのmodified page writerデッドロック、ストレージドライバーが要求を処理しない/ドライブ無応答、高優先度リアルタイムスレッドがページトリミングを妨げる、ストレージスタックのプール不足等。!vm/!process/!ready/!poolusedを確認し監査合格。",
+      "updates": {
+        "title": "NO_PAGES_AVAILABLE（Bug Check 0x0000004D）",
+        "description": "処理を続行するための空きページがないことを示すBug Check。Parameter 1はdirty page総数、2はpagefile向けdirty page数、3は発生時の利用可能な非ページプールサイズ、4は直近で変更された書き込みエラー状態。",
+        "cause": "原因候補は、ドライバーがブロックされmodified page writerをデッドロックする（mutex deadlockやファイルシステム/フィルタードライバーがページングメモリへアクセス）、ストレージドライバーが要求を処理しない/キュー停止/ドライブ無応答、高優先度リアルタイムスレッドがBalance Set Managerによるページトリミングを妨げる、ストレージスタックがdirty page書き出しに必要なプールを確保できない等。",
+        "solution": "WinDbgで!vm 3によりメモリ統計を確認する。Parameter 1/2が大きい場合は!vm 8と!process 0 7でストレージドライバーの停滞や高優先度スレッドを調べる。Parameter 3が小さい場合は!vmと!poolused 2でプール不足を確認する。ドライバーのデッドロック、応答しないストレージ、優先度の高いスレッドを解消する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで!vm 3を実行してメモリ統計を確認する。",
+          "Parameter 1/2が大きい場合は!vm 8、!process 0 7、!readyでブロックされたスレッド/ストレージ処理を調べる。",
+          "Parameter 3が小さい場合は!vmと!poolused 2でストレージスタックのプール不足を確認する。",
+          "ストレージドライバーのキュー停止、無応答ドライブ、デッドロック、高優先度スレッドの問題を修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x4d--no-pages-available",
+        "sourceTitle": "バグ チェック 0x4D: NO_PAGES_AVAILABLE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0005",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x50個別記事を再確認。PAGE_FAULT_IN_NONPAGED_AREAは無効なシステムメモリ（誤ったアドレス/解放済みメモリ）の参照。Parameter 1=参照アドレス、2=操作種別（Windows 1507以降x64/x86は0 read/2 write/10 execute、旧版は0 read/1 write）、3=参照命令アドレス、4=ページフォールト種別。原因候補はドライバー/システムサービス不良、AV、NTFS破損、RAM等のハードウェア。公式手順はSystemログ、ドライバー更新、サービス/AV切り分け、chkdsk /f /r、Windowsメモリ診断、メーカー診断、!analyze。既存SC-0005を更新し監査合格。",
+      "updates": {
+        "title": "PAGE_FAULT_IN_NONPAGED_AREA（Bug Check 0x00000050）",
+        "description": "無効なシステムメモリが参照されたことを示すBug Check。通常、誤ったアドレスまたは解放済みメモリを参照している。Parameter 1=参照アドレス、2=操作種別（Windows 1507以降x64/x86: 0 read、2 write、10 execute。ARM: 0 read、1 write、8 execute。旧x64/x86: 0 read、1 write）、3=参照命令アドレス、4=ページフォールト種別。Parameter 4の例は0=解放済みPTE、2=有効なPTEなし、3=wrong session（Windows 10 RS4以降は2へ統合）、4=非正規仮想アドレス、0xF=カーネルからのユーザーVAアクセス不整合。",
+        "cause": "障害のあるシステムサービス/ドライバー、ウイルス対策ソフトウェア、破損したNTFSボリューム、追加または故障したハードウェアが原因候補。RAM、L2キャッシュ、ビデオRAMの故障も含む。原因ドライバーが特定できる場合はブルースクリーンとKiBugCheckDriverに名前が記録されることがある。",
+        "solution": "Systemログで同時刻の重大エラーを確認する。原因ドライバーが表示された場合はベンダーに更新版を確認する。疑わしいシステムサービスやウイルス対策ソフトを一時的に無効化して切り分ける。NTFS破損にはバックアップ後chkdsk /f /r、RAMにはWindowsメモリ診断とMemoryDiagnostics-Results確認、追加/故障ハードウェアにはメーカー診断を行う。WinDbgの!analyze -vでMODULE_NAME/FAULTING_MODULE、.trap、kbを調べる。",
+        "steps": [
+          "ブルースクリーンの0x50とParameter 1～4、表示されたドライバー名を記録する。",
+          "イベントビューアーのSystemログで同時刻の重大エラーを確認する。",
+          "ドライバー名が示された場合はメーカー公式更新版を確認する。",
+          "システムサービス/ウイルス対策ソフトが疑われる場合は一時的に無効化して再発を確認する。",
+          "NTFS破損が疑われる場合はバックアップ後にchkdsk /f /rを実行する。",
+          "Windowsメモリ診断を実行し、MemoryDiagnostics-Resultsを確認する。",
+          "WinDbgで!analyze -v、.trap、kbを使い、障害モジュールとスタックを調べる。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
+        "sourceTitle": "バグ チェック 0x50: PAGE_FAULT_IN_NONPAGED_AREA",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000004D",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0082が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000050",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0005が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
