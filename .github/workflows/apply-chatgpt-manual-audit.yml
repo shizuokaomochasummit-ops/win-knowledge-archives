@@ -178,5 +178,22 @@ jobs:
             echo "変更がないためコミットをスキップします"
           else
             git commit -m "Apply ChatGPT manual audit results"
-            git push
+            # Reconcile a non-fast-forward update without discarding another writer's commit.
+            for attempt in 1 2 3; do
+              git fetch origin main
+              if ! git rebase origin/main; then
+                git rebase --abort || true
+                echo "Rebase conflict: shared audit data requires reconciliation; no remote data was overwritten."
+                exit 1
+              fi
+              if git push origin HEAD:main; then
+                echo "Manual audit results pushed successfully."
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "Push failed after 3 attempts."
+                exit 1
+              fi
+              sleep 2
+            done
           fi
