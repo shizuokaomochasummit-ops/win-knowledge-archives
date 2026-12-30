@@ -5466,8 +5466,14 @@ jobs:
                   str(draft.get("id", "")), "未判定"
               )
               queue_item.setdefault("manualAuditStatus", "手動監査未完")
-              manual_audit_queue.append(preserve_manual_audit(queue_item))
-              queued_ids.add(str(draft.get("id", "")))
+              queue_item = preserve_manual_audit(queue_item)
+              if update_match:
+                  # 既存レコードの過去の合格判定を、新しい差分内容へ引き継がない。
+                  queue_item["manualAuditStatus"] = "手動監査未完"
+                  for field in ("manualAuditAt", "manualAuditNote", "manualAuditDecision"):
+                      queue_item.pop(field, None)
+              manual_audit_queue.append(queue_item)
+              queued_ids.add(str(queue_item.get("id", draft.get("id", ""))))
               if source_key:
                   queued_source_keys.add(source_key)
 
