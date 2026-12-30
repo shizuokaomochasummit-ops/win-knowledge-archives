@@ -192,6 +192,11 @@ jobs:
           event_153_microsoft_blog_supported = {
               "type": "eventid", "code": "Event ID 153",
               "eventProviders": ["Disk"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://jpwinsup.github.io/blog/2022/08/05/Storage/Management/Disk153/"
+          }
+          event_153_general_learn_source = {
+              "type": "eventid", "code": "Event ID 153",
+              "eventProviders": ["Disk"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
           }
           # 公式資料が問題内容のみを列挙し、Event Viewerのログ名・表示レベルを確定しないもの。
@@ -265,9 +270,12 @@ jobs:
           # 専用Microsoft公式記事を直接出典とする場合だけSystem/Warningを補完する。
           assert namespace["event_log"](event_157_dedicated_source) == "system"
           assert namespace["event_levels"](event_157_dedicated_source) == "warning"
-          # Microsoft Japanの社員執筆記事で確認できたEvent ID 153はSystem/Disk/Warning。
+          # Microsoft Japan社員執筆記事の正確なURLに一致するEvent ID 153のみSystem/Disk/Warningを補完。
           assert namespace["event_log"](event_153_microsoft_blog_supported) == "system"
           assert namespace["event_levels"](event_153_microsoft_blog_supported) == "warning"
+          # 一般的なMicrosoft Learn記事は表示メタデータを明示しないため補完しない。
+          assert namespace["event_log"](event_153_general_learn_source) == ""
+          assert namespace["event_levels"](event_153_general_learn_source) == ""
           # Event ID 129はMicrosoft資料上のProviderが実機ごとのMiniport Driver Nameであり、既存レコードのStorport表記と一致しないため未補完。
           # 55/129/7009/7011は現状の正式レコードの出典・Provider条件では確定できず、空欄を維持する。
           for item in event_metadata_unverified:
