@@ -782,14 +782,20 @@ jobs:
 
           candidates = sorted(candidates, key=candidate_priority)
 
-          # Stop CodeとEvent IDをそれぞれ取得枠へ割り当て、片方に偏らないようにする。
-          stopcode_candidates = [
-              item for item in candidates
-              if item.get("candidateCategory") == "stopcode"
-          ]
+          # Stop Code、Windowsエラーコード、Microsoft Event IDを取得枠へ配分する。
+          stopcode_candidates = [item for item in candidates if item.get("candidateCategory") == "stopcode"]
+          errorcode_candidates = [item for item in candidates if item.get("candidateCategory") == "error_code"]
           event_candidates = [
               item for item in candidates
               if item.get("candidateCategory") == "eventid"
+              and (
+                  item.get("sourceType") == "microsoft_official"
+                  or str(item.get("sourceDomain", "")).lower() in (
+                      "learn.microsoft.com", "support.microsoft.com",
+                      "answers.microsoft.com", "techcommunity.microsoft.com",
+                      "blogs.windows.com", "windows.com"
+                  )
+              )
           ]
 
           def source_rank(item):
@@ -800,12 +806,14 @@ jobs:
               )
 
           stopcode_candidates.sort(key=source_rank)
+          errorcode_candidates.sort(key=source_rank)
           event_candidates.sort(key=source_rank)
 
-          # まず半数ずつ確保し、片方が少ない場合は残りの枠を他方へ回す。
-          per_type_limit = MAX_PAGES // 2
+          # 3カテゴリを均等に確保し、不足分は残り候補へ回す。
+          per_type_limit = max(1, MAX_PAGES // 3)
           selected = (
               stopcode_candidates[:per_type_limit]
+              + errorcode_candidates[:per_type_limit]
               + event_candidates[:per_type_limit]
           )
           selected_urls = {
@@ -813,7 +821,7 @@ jobs:
               for item in selected
           }
           remaining_candidates = [
-              item for item in stopcode_candidates + event_candidates
+              item for item in stopcode_candidates + errorcode_candidates + event_candidates
               if (item.get("url") or "").strip() not in selected_urls
           ]
           if len(selected) < MAX_PAGES:
@@ -826,7 +834,16 @@ jobs:
           # 最終段でも候補種別を限定し、古いキューの他カテゴリを取得しない。
           selected = [
               item for item in selected
-              if item.get("candidateCategory") in ("stopcode", "eventid")
+              if item.get("candidateCategory") in ("stopcode", "error_code", "eventid")
+              and (
+                  item.get("candidateCategory") != "eventid"
+                  or item.get("sourceType") == "microsoft_official"
+                  or str(item.get("sourceDomain", "")).lower() in (
+                      "learn.microsoft.com", "support.microsoft.com",
+                      "answers.microsoft.com", "techcommunity.microsoft.com",
+                      "blogs.windows.com", "windows.com"
+                  )
+              )
           ][:MAX_PAGES]
 
           print("候補総数:", len(candidates))
@@ -1276,7 +1293,16 @@ jobs:
                       nas_text, re.I
                   ))
               )
-              event_match = (
+              source_domain = str(item.get("sourceDomain", "")).lower()
+              microsoft_source = (
+                  item.get("sourceType") == "microsoft_official"
+                  or source_domain in (
+                      "learn.microsoft.com", "support.microsoft.com",
+                      "answers.microsoft.com", "techcommunity.microsoft.com",
+                      "blogs.windows.com", "windows.com"
+                  )
+              )
+              event_match = microsoft_source and (
                   re.search(
                       r"\bEvent\s*ID\s*[:#]?\s*\d{1,6}\b|"
                       r"\bEvent\s*ID\b.*\b(?:list|reference|explanations)\b|"
@@ -1291,18 +1317,31 @@ jobs:
                   r"停止コード|バグチェック|ブルースクリーン",
                   evidence, re.I
               )
-              if is_nas or not (event_match or stop_match):
+              windows_error_match = microsoft_source and re.search(
+                  r"Windows\\s+(?:Update\\s+)?error\\s+codes?|Windows\\s+system\\s+error\\s+codes?|"
+                  r"Win32\\s+system\\s+error\\s+codes?|NTSTATUS|HRESULT|"
+                  r"システム\\s*エラー\\s*コード|Windows\\s*(?:Update)?\\s*エラー\\s*コード",
+                  evidence, re.I
+              )
+              if is_nas or not (event_match or stop_match or windows_error_match):
                   k = key(item)
                   if k and k != "title:" and k not in out_of_scope_seen:
                       out_of_scope.append({
                           **item,
-                          "exclusionReason": "nas_new_collection_not_requested" if is_nas else "not_stopcode_or_eventid",
+                          "exclusionReason": "nas_new_collection_not_requested" if is_nas else ("third_party_event_id_manual_collection" if re.search(r"\\bEvent\\s*ID\\b|イベント\\s*ID", evidence, re.I) else "outside_automatic_collection_scope"),
                           "excludedAt": datetime.now(timezone.utc).isoformat()
                       })
                       out_of_scope_seen.add(k)
                   continue
-              item["candidateCategory"] = "eventid" if event_match else "stopcode"
-              item["collectionScope"] = "Windows Event ID" if event_match else "Windows Stop Code"
+              if event_match:
+                  item["candidateCategory"] = "eventid"
+                  item["collectionScope"] = "Microsoft Event ID"
+              elif stop_match:
+                  item["candidateCategory"] = "stopcode"
+                  item["collectionScope"] = "Windows Stop Code"
+              else:
+                  item["candidateCategory"] = "error_code"
+                  item["collectionScope"] = "Windows Error Code"
               scoped_items.append(item)
 
           for item in scoped_items:
@@ -1329,7 +1368,7 @@ jobs:
           result.update({k:v for k,v in generated.items() if k not in ("items","count","updatedAt")})
           result["items"] = list(merged.values())
           result["count"] = len(result["items"])
-          result["collectionScope"] = ["stopcode", "eventid"]
+          result["collectionScope"] = ["stopcode", "error_code", "microsoft_eventid"]
           result["excludedOutOfScopeItems"] = out_of_scope
           result["excludedOutOfScopeCount"] = len(out_of_scope)
           result["updatedAt"] = datetime.now(timezone.utc).isoformat()
