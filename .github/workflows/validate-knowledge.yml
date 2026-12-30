@@ -211,11 +211,7 @@ jobs:
                   "eventProviders": ["storport"], "sourceType": "microsoft_official",
                   "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
               },
-              {
-                  "type": "eventid", "code": "Event ID 7009 / Service Control Manager",
-                  "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
-                  "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"
-              },
+
               {
                   "type": "eventid", "code": "Event ID 7011 / Service Control Manager",
                   "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
@@ -226,6 +222,15 @@ jobs:
               "type": "eventid", "code": "Event ID 6008 / EventLog",
               "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_7009_official = {
+              "type": "eventid", "code": "Event ID 7009 / Service Control Manager",
+              "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/system-center/scsm/resolve-upgrade-problems?view=sc-sm-2022"
+          }
+          event_7009_existing_source = {
+              **event_7009_official,
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/windows-trace-session-manager-service-not-start-event-id-7000"
           }
           event_7001_official = {
               "type": "eventid", "code": "Event ID 7001 / Service Control Manager",
@@ -259,6 +264,12 @@ jobs:
           assert namespace["event_levels"](event_6008_official) == ""
           assert namespace["event_log"](event_7001_official) == "system"
           assert namespace["event_levels"](event_7001_official) == "error"
+          # Microsoft LearnのSystem Center記事にEvent ID 7009のSystem/SCM/Errorが明記されている。
+          assert namespace["event_log"](event_7009_official) == "system"
+          assert namespace["event_levels"](event_7009_official) == "error"
+          # 既存の7000記事は7009の具体的な表示メタデータを示さないため適用しない。
+          assert namespace["event_log"](event_7009_existing_source) == ""
+          assert namespace["event_levels"](event_7009_existing_source) == ""
           assert namespace["event_log"](event_10016_official) == "system"
           assert namespace["event_levels"](event_10016_official) == ""
           assert namespace["event_log"](event_4770_official) == "security"
