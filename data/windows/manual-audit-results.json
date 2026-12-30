@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:49:41.889Z",
+  "updatedAt": "2026-12-30T02:14:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -1514,6 +1514,119 @@
           "Windows Server 2012 R2",
           "Windows Server 2012"
         ]
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000001",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x1個別記事を確認。0x00000001 APC_INDEX_MISMATCHはAPC state indexの不一致。最も一般的な原因はファイルシステムまたはドライバーがAPCのdisable/enable呼び出しを不整合に行うこと。パラメーター1～4の意味、WinDbgの!analyze/!apc、Systemログ、原因ドライバーの無効化・更新、追加ハードウェアの互換性確認を確認。元候補はコード一覧索引のみだったため個別公式記事URLへ更新し、監査合格。記事はプログラマー向けと明記されているため、デバッグ用途として扱う。",
+      "updates": {
+        "title": "APC_INDEX_MISMATCH（Bug Check 0x00000001）",
+        "description": "Microsoft公式Bug Check 0x1は、非同期プロシージャ呼び出し（APC）の状態インデックス不一致を示す。パラメーター1はシステム関数/システムコールまたはワーカールーチンのアドレス、2はApcStateIndex、3はCombinedApcDisable、4は呼び出し種別（0=System call、1=Worker routine）。Microsoft記事はプログラマー向けのデバッグ資料。",
+        "cause": "最も一般的な原因は、ファイルシステムまたはドライバーがAPCを無効化/再有効化する呼び出し順序を不整合にすること。CombinedApcDisable内のSpecialApcDisableまたはKernelApcDisableが負値なら無効化後に再有効化されていない可能性があり、正値なら有効化回数が多すぎる可能性がある。",
+        "solution": "WinDbgで!analyzeを実行し、必要に応じて!apcでAPC内容を確認する。WinDbgを使わない場合はイベントビューアーのSystemログを確認し、停止コードメッセージで特定されたドライバーを無効化またはメーカー提供の更新版へ変更する。新しく追加したハードウェアがWindowsのバージョンと互換か確認する。",
+        "steps": [
+          "ブルースクリーンの0x00000001とパラメーター1～4を記録する。",
+          "メモリダンプをWinDbgで開き、!analyze -vを実行する。",
+          "必要に応じて!apcでAPC状態を調べ、CombinedApcDisableの値を確認する。",
+          "イベントビューアーのSystemログから関連するデバイス/ドライバーのエラーを確認する。",
+          "原因ドライバーが特定された場合は無効化またはメーカー公式の互換ドライバーへ更新し、最近追加したハードウェアの互換性を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1--apc-index-mismatch",
+        "sourceTitle": "Bug Check 0x1: APC_INDEX_MISMATCH",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000019",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x19個別記事を確認。BAD_POOL_HEADERはプールヘッダー破損。Parameter 1が違反種別を示し、フリーリスト破損、隣接エントリの不整合、ヘッダーサイズ異常、解放後のブロック変更、プールブロックのオーバーラン/不正解放などが列挙される。呼び出し元が必ず破損原因とは限らない。WinDbgで内部プールリンクを調査し、疑わしいタグ/ドライバーに限定したSpecial PoolやDriver Verifier、再現性が不定の場合のWindowsメモリ診断を確認。記事はプログラマー向けのためその旨を明記し監査合格。",
+      "updates": {
+        "title": "BAD_POOL_HEADER（Bug Check 0x00000019）",
+        "description": "プールヘッダーが破損していることを示すBug Check。Parameter 1が違反の種類を示し、0x2/0x3はプールパターン・フリーリストの異常、0x5は隣接プールエントリのヘッダー不整合、0x7～0xA/0x20はヘッダーサイズ破損、0xD/0xE/0xF/0x23/0x24/0x25は解放後のブロック変更、0x21はブロック後方のデータ破損、0x22は追跡されていないアドレスの解放を示す。Microsoft記事はプログラマー向け。",
+        "cause": "プールは現在の要求時点ですでに破損している。破損させた主体は直近の呼び出し元とは限らない。Parameter 1の種類に応じて、プールフリーリスト破損、隣接エントリの不整合、ブロックのオーバーラン、解放済み/未割り当てポインターの不正解放などが考えられる。",
+        "solution": "WinDbgのカーネルデバッガーで内部プールリンクを調べ、疑わしいプールタグにSpecial Poolを設定するか、疑わしいドライバーだけにDriver VerifierのSpecial Poolを設定する。!analyzeは疑わしいドライバーの特定に役立つ場合がある。発生が一貫しない場合はWindowsメモリ診断を実行する。",
+        "steps": [
+          "停止パラメーター1～4を記録し、特にParameter 1を公式の違反種別表と照合する。",
+          "WinDbgで!analyze -vを実行し、スタックとプール破損の情報を確認する。",
+          "疑わしいプールタグまたはドライバーを絞り込み、対象を限定してSpecial Pool/Driver Verifierを使用する。",
+          "再現性が不定の場合はWindowsメモリ診断を実行し、結果をイベントビューアーのMemoryDiagnostics-Resultsで確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x19--bad-pool-header",
+        "sourceTitle": "バグ チェック 0x19: BAD_POOL_HEADER",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000024",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x24個別記事を確認。NTFS_FILE_SYSTEMはNTFS読み書きドライバーntfs.sysで問題が発生したことを示す。原因候補はNTFS/ディスク破損、不良セクター、SATA/IDEストレージドライバー破損、以前からの非ページプール枯渇。Systemログのディスク関連イベント、ストレージメーカー診断、ファイルシステム検査、SFC、必要に応じたDriver Verifierを確認。記事はプログラマー向けであり、原因を単一に断定しない形で監査合格。",
+      "updates": {
+        "title": "NTFS_FILE_SYSTEM（Bug Check 0x00000024）",
+        "description": "NTFS_FILE_SYSTEMは、NTFSドライブの読み書きを担うドライバーファイルntfs.sysで問題が発生したことを示すBug Check。パラメーター1はソースファイル/行番号、2～3はNtfsExceptionFilterがスタック上にある場合の例外/コンテキストレコードを示す。Microsoft記事はプログラマー向け。",
+        "cause": "考えられる原因はNTFSファイルシステムまたはハードディスクの破損、不良ブロック/セクター、SATA/IDE等のストレージドライバー破損。以前は非ページプールメモリの枯渇も原因候補として挙げられている。",
+        "solution": "Systemログでディスク関連エラーを確認し、ストレージメーカー提供のハードウェア診断を実行する。ファイルシステムエラーをチェックし、必要に応じてSFC /scannowでシステムファイルを修復する。継続的にディスクを監視するウイルススキャナー、バックアップ、デフラグツールが関係していないか一時的に切り分ける。必要に応じて対象を絞ってDriver Verifierを使用する。",
+        "steps": [
+          "ブルースクリーンの0x00000024とパラメーター1～4を記録する。",
+          "イベントビューアーのSystemログでDisk/Ntfs/ストレージ関連のエラーを確認する。",
+          "重要データをバックアップし、ストレージメーカー提供のハードウェア診断を実行する。",
+          "ドライブのエラーチェックまたは管理者権限のchkdskでファイルシステム/不良セクターを確認する。",
+          "管理者権限でsfc /scannowを実行し、必要に応じて疑わしいストレージドライバーを調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x24--ntfs-file-system",
+        "sourceTitle": "バグ チェック 0x24: NTFS_FILE_SYSTEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000002E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x2E個別記事を確認。DATA_BUS_ERRORは通常、システムメモリでパリティエラーが検出されたことを示す。原因の大半はハードウェア構成/故障/非互換で、不良RAM、L2キャッシュ、ビデオRAM、ディスク破損、ドライバーによる存在しない物理アドレスへのアクセスが挙げられる。追加ハードウェア取り外し、メーカー診断、ドライバー切り戻し、Systemログ、chkdsk /f /r等の対処を確認。記事はプログラマー向けだが実用的な原因・切り分けがあるため監査合格。",
+      "updates": {
+        "title": "DATA_BUS_ERROR（Bug Check 0x0000002E）",
+        "description": "DATA_BUS_ERRORはシステムメモリでパリティエラーが検出されたことを通常示すBug Check。パラメーター1は障害を起こした仮想アドレス、2は物理アドレス、3はProcessor Status Register、4はFaulting Instruction Register。Microsoft記事はプログラマー向け。",
+        "cause": "ほとんどの場合、ハードウェアの構成問題、故障、非互換が原因。代表例は不良RAM、L2 RAMキャッシュエラー、ビデオRAMエラー、ディスク破損。ドライバーが物理アドレスマッピングのない0x8xxxxxxx範囲へアクセスした場合も発生する。",
+        "solution": "最近追加したハードウェアを取り外して再発を確認し、メーカー提供のハードウェア診断を実行する。故障が確認された部品は交換を検討する。新しいドライバー導入後に発生した場合はそのドライバーを削除/置換する。ディスク破損が疑われる場合はバックアップ後にchkdsk /f /rを実行する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "最近追加したRAM、拡張カード、GPU等を取り外して再発を確認する。",
+          "メーカー提供のRAM/ハードウェア診断を実行し、アダプターカードの装着状態を確認する。",
+          "新規導入・更新したドライバーがあれば切り戻し、Systemログで関連エラーを調べる。",
+          "ディスク破損が疑われる場合はデータをバックアップし、chkdsk /f /rを実行する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x2e--data-bus-error",
+        "sourceTitle": "Bug Check 0x2E: DATA_BUS_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000004E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x4E個別記事を確認。PFN_LIST_CORRUPTはPFNリスト破損。Parameter 1は違反種別で、ハードウェアPTE/prototype PTE破損、DMA転送エラー、ドライバーによるページの過剰unlock、PFN/free list破損、I/Oロック中ページの解放などの違いを示す。一般的原因はドライバーが不正なMemory Descriptor Listを渡すこと。WinDbgの!analyzeとスタックトレースで原因を調査する公式手順を確認し、監査合格。",
+      "updates": {
+        "title": "PFN_LIST_CORRUPT（Bug Check 0x0000004E）",
+        "description": "PFN_LIST_CORRUPTはページフレーム番号（PFN）リストが破損していることを示すBug Check。Parameter 1は違反種別で、0x01はリストヘッド破損、0x02はリストエントリ破損、0x06はハードウェアPTE/prototype PTE構造破損（単一ビットエラーやDMA転送不良等）、0x07はドライバーによるページの過剰unlock、0x8Dはpage-free list破損（ハードウェア問題の可能性が高い）、0x99はPTE/PFN破損、0x9AはI/Oロック中ページの解放を示す。Microsoft記事はプログラマー向け。",
+        "cause": "一般的な原因はドライバーが不正なMemory Descriptor Listを渡すこと。例として同じリストに対してMmUnlockPagesを2回呼び出すことが挙げられる。Parameter 1によってはPTE/PFN構造のハードウェア単一ビットエラーやDMA転送不良、ドライバーの過剰unlock、I/Oロック中ページの解放などが示される。",
+        "solution": "WinDbgで!analyzeを実行し、スタックトレースを確認して原因となるドライバーを特定する。Parameter 1が0x06や0x8D等でハードウェア破損を示す場合は、メモリ/デバイスのメーカー診断も検討する。コードだけでRAM故障と断定しない。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 1をMicrosoft公式の違反種別表と照合する。",
+          "WinDbgで!analyze -vを実行し、表示されたスタック情報を確認する。",
+          "必要に応じてkコマンドでスタックバックトレースを表示し、関連ドライバーを調査する。",
+          "Parameter 1がハードウェア構造破損を示す場合は、対象メモリ/デバイスのメーカー診断を実行する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x4e--pfn-list-corrupt",
+        "sourceTitle": "Bug Check 0x4E: PFN_LIST_CORRUPT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
       }
     }
   ],
