@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:46:36.434Z",
+  "updatedAt": "2026-12-30T02:05:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -927,55 +927,34 @@
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000098",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn日本語公式記事（KB4010137）の本文を確認。Azure Windows VMでStatus 0xc0000098、File欄にシステムバイナリが表示され、重要なシステムドライバーが欠落・破損した旨の症状を記載。原因としてVMのOSと異なるWindowsバージョン由来のバイナリを使用していることを明記。OSディスクを別VMへ接続し、chkdskまたはWinSxS内の適切なバイナリを確認して修復・置換する手順がある。Azure VM限定と明記して合格。",
+      "note": "Microsoft Learn公式Azure VM向けKB 4010137を確認。0xC0000098は重要なシステムドライバーが欠落/破損した表示で、原因はVMのOSとは異なるWindowsバージョンのバイナリが配置されていること。chkdskとWinSxSからの適合バイナリ復元手順を確認。元候補の参照先は索引だったため個別記事URLへ更新し、Azure Windows VM限定で監査合格。",
       "updates": {
-        "title": "Azure Windows VM ブートエラー 0xC0000098（システムバイナリ不整合）",
-        "description": "Azure Windows VMの起動時にStatus 0xC0000098が表示され、重要なシステムドライバーが見つからない／破損しているためWindowsを読み込めない障害。Microsoft公式資料では、VMのOSとは異なるWindowsバージョン由来のシステムバイナリが原因となるケースを説明している。",
-        "cause": "エラー画面に表示されたシステムバイナリが、仮想マシンのオペレーティングシステムとは異なるバージョンのWindows由来であること。",
-        "solution": "Azure VMのOSディスクをバックアップしたうえで別のトラブルシューティングVMへ接続する。Microsoft公式手順に従って対象ディスクを確認し、chkdskで修復を試すか、WinSxS内から対象OSと整合するバイナリを特定して置換する。異なるWindowsバージョンのファイルを混在させない。",
+        "title": "Azure Windows VM 起動エラー 0xC0000098（Windows OSとドライバーのバージョン不一致）",
+        "description": "Azure Windows VMの起動時にバイナリ名、Status 0xC0000098、重要なシステムドライバーが欠落または破損した旨が表示される。Microsoft公式KB 4010137は、対象バイナリがVMのOSとは異なるWindowsバージョンのものであることを原因としている。",
+        "cause": "エラー画面に示されたシステムバイナリが、VMにインストールされているWindows OSとは異なるバージョンのものである。",
+        "solution": "OSディスクをバックアップして調査用VMへ接続し、chkdskで確認する。対象.sysをWinSxS内から探し、VMと同じWindows OSバージョンに適合するバイナリへ置き換える。",
         "steps": [
-          "Status 0xC0000098とFile欄に表示されたバイナリ名を記録する。",
-          "OSディスクのバックアップを確保し、別VMへデータディスクとして接続する。",
-          "対象ディスクに対してchkdsk <drive-letter>: /Fを実行する。",
-          "改善しない場合はWinSxS内で該当バイナリのバージョンを確認し、OSと一致するファイルを特定する。",
-          "Microsoft公式手順に従って修復・置換し、OSディスクを戻して起動を確認する。"
+          "エラー画面のバイナリ名とStatus 0xC0000098を記録する。",
+          "OSディスクを保持して調査用VMへ接続する。",
+          "chkdsk <drive-letter>: /Fを実行する。",
+          "対象.sysを.oldへリネームし、WinSxSでdir <binary-name> /sを実行して対象OSに適合するファイルを探す。",
+          "適合バイナリを\\Windows\\System32\\Driversへコピーし、修復済みディスクからVMを再作成する。"
         ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000098",
+        "sourceTitle": "Windows boot error 0xc0000098 on an Azure VM",
+        "product": "Microsoft Azure Virtual Machines（Windows VM）",
         "windows": [
-          "Azure Windows VM"
+          "Windows VM"
         ],
-        "server": [
-          "Azure VM"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000098",
-        "sourceTitle": "Azure VM 上で発生する Windows の起動エラー 0xc0000098"
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
       }
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000221",
-      "decision": "pass",
+      "decision": "hold",
       "sourceChecked": true,
-      "note": "Microsoft Learn日本語公式記事（KB4010132）の本文を確認。Azure Windows VMでFile: \\Windows\\system32\\ntoskrnl.exe、Status 0xc0000221となり、カーネルが欠落または破損している症状を記載。原因はファイルシステム破損。WinREイメージまたはWindows ISOをソースにしたDISM RestoreHealth、オフラインSFCの手順がある。Bug Check 0xC0000221の別用途（STATUS_IMAGE_CHECKSUM_MISMATCH）と混同しないようAzure VMの起動エラー文脈に限定して合格。",
-      "updates": {
-        "title": "Azure Windows VM ブートエラー 0xC0000221（ntoskrnl.exe）",
-        "description": "Azure Windows VMの起動時に\\Windows\\system32\\ntoskrnl.exe、Status 0xC0000221が表示され、カーネルが見つからない／破損しているためOSを読み込めない障害。Microsoft公式のAzure VM向け記事ではファイルシステムの破損を原因としている。別文脈のBug Check 0xC0000221と混同せず、Azure VMのブートエラーとして扱う。",
-        "cause": "Microsoft公式のAzure VMブートエラー記事では、ファイルシステムの破損が原因として示されている。",
-        "solution": "OSディスクのバックアップを確保して別VMへ接続し、対象WindowsのWinREイメージまたは一致するWindows ISOのWIMを修復ソースとしてDISM RestoreHealthを実行する。必要に応じてオフラインSFCを実行し、修復後にVMを再作成・起動確認する。",
-        "steps": [
-          "Fileが\\Windows\\system32\\ntoskrnl.exe、Statusが0xC0000221であることを確認する。",
-          "Azure VMのOSディスクを保全し、別のトラブルシューティングVMへ接続する。",
-          "適切なWinREイメージをソースにDISM /image:<offline-Windows> /cleanup-image /restorehealth /source:wim:<WinRE-WIM>:1を実行する。",
-          "必要なファイルが見つからない場合は、対象Windowsバージョンに一致するISO内のWIMを修復ソースとして使用する。",
-          "必要に応じてDISMとオフラインSFCを実行し、修復済みディスクからVMを起動する。"
-        ],
-        "windows": [
-          "Azure Windows VM"
-        ],
-        "server": [
-          "Azure VM"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000221",
-        "sourceTitle": "Azure VM でのWindowsブート エラーの0xc0000221"
-      }
+      "note": "Microsoft Learn公式Azure VM向けKB 4010132を確認。0xC0000221はntoskrnl.exeの読み込み失敗として表示され、記事ではファイルシステム破損を原因としてDISM RestoreHealthとオフラインSFCを案内する。ただし正式データSC-0017が同じ0xC0000221をSTATUS_IMAGE_CHECKSUM_MISMATCHとして管理しているため、別レコード化せずSC-0017へAzure VM固有シナリオを統合するまで保留。"
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000605",
@@ -1061,6 +1040,88 @@
         ],
         "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/troubleshoot-directory-service-initialization-failure",
         "sourceTitle": "Windows停止エラーのトラブルシューティング - ディレクトリ サービスの初期化エラー"
+      }
+    },
+    {
+      "id": "DRAFT-MS-AZURE-BOOT-0XC00000BA",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Azure VM向けKB 4010136を確認。0xC00000BAはSystem32\\drivers配下の重要なシステムドライバー欠落/エラー表示。原因としてWindowsシステムファイル破損、未完了インストール/ファイル削除、アプリ・機器の不適切な削除、トロイの木馬感染、不適切なシャットダウン等が列挙される。サービス無効化、DISM RestoreHealth、オフラインSFCの手順を確認。個別記事URLへ更新しAzure Windows VM限定で監査合格。",
+      "updates": {
+        "title": "Azure Windows VM 起動エラー 0xC00000BA（システムファイル・ドライバーの破損）",
+        "description": "Azure Windows VMが起動せず、\\Windows\\System32\\drivers\\<filename>についてStatus 0xC00000BAと重要なシステムドライバーの欠落/エラーが表示される。Microsoft公式KB 4010136はWindowsシステムファイルの破損を原因としている。",
+        "cause": "Windowsシステムファイルの破損。Microsoft資料では、インストール未完了、ファイル消去未完了、アプリケーションや機器の不適切な削除、トロイの木馬感染、不適切なシャットダウン等が発生条件として挙げられている。",
+        "solution": "最近インストールしたソフトウェアやサービスの直後に起動障害が始まった場合は、バックアップを確保したうえで対象サービスを無効化、必要に応じてソフトウェアをアンインストールする。OSディスクを調査用VMへ接続し、DISM /RestoreHealthと必要に応じたオフラインSFCを実行する。",
+        "steps": [
+          "エラー画面のFile欄とStatus 0xC00000BAを記録し、直前のソフト/サービス導入・削除を確認する。",
+          "OSディスクを保持して調査用VMへ接続する。",
+          "レジストリを変更する前に\\Windows\\System32\\configのファイルをバックアップする。",
+          "最近追加したサービスが原因と疑われる場合は、Microsoft公式手順に従いオフラインレジストリから対象サービスを一時無効化する。",
+          "対象OSのWinREイメージまたは同じWindowsバージョンのISOをソースとしてDISM /RestoreHealthを実行し、必要に応じてオフラインSFCを実行する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/boot-error-0xc00000ba",
+        "sourceTitle": "Windows boot error 0xc00000ba in the Azure VM",
+        "product": "Microsoft Azure Virtual Machines（Windows VM）",
+        "windows": [
+          "Windows VM"
+        ],
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-AZURE-BOOT-0XC000014C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Azure VM向けKB 4010141を確認。0xC000014Cは\\Windows\\System32\\config\\systemのレジストリファイルが欠落/エラー表示で、原因はハイブ破損または正しく閉じられなかったこと。configフォルダーをバックアップしRegBackのファイルを戻す公式手順を確認。個別記事URLへ更新し、Azure Windows VM限定で監査合格。",
+      "updates": {
+        "title": "Azure Windows VM 起動エラー 0xC000014C（SYSTEMレジストリハイブの破損）",
+        "description": "Azure Windows VMの起動時に\\Windows\\System32\\config\\systemについてStatus 0xC000014Cと、システムレジストリファイルが見つからない/エラーを含む旨が表示される。Microsoft公式KB 4010141はレジストリハイブの破損または不正終了を原因としている。",
+        "cause": "SYSTEMレジストリハイブが破損している、または正しく閉じられなかった。",
+        "solution": "OSディスクを保持して調査用VMへ接続する。\\Windows\\System32\\config内のファイルを別の場所へバックアップしてから、RegBack内のファイルをconfigへ戻す。修復済みディスクからVMを再作成する。レジストリ操作前のバックアップを必須とする。",
+        "steps": [
+          "エラー画面のFileが\\Windows\\System32\\config\\system、Statusが0xC000014Cであることを確認する。",
+          "OSディスクを保持して調査用VMへ接続する。",
+          "\\Windows\\System32\\config内のファイルをすべてバックアップする。",
+          "Microsoft公式KBに従い\\Windows\\System32\\config\\RegBack内のファイルをconfigへコピーする。",
+          "修復済みOSディスクからVMを再作成する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/boot-error-0xc000014c",
+        "sourceTitle": "Windows boot error 0xc000014c on an Azure VM",
+        "product": "Microsoft Azure Virtual Machines（Windows VM）",
+        "windows": [
+          "Windows VM"
+        ],
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0017",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式Bug Check Code ReferenceとAzure VM向けKB 4010132を確認。0xC0000221はSTATUS_IMAGE_CHECKSUM_MISMATCHとして掲載され、Azure Windows VMの起動時にはntoskrnl.exeの読み込み失敗・ファイルシステム破損の事例が具体的に説明される。Bug Check Code Reference単独で全環境の原因を断定せず、Azure VM固有の原因・対処を補足情報として統合する。",
+      "updates": {
+        "title": "STATUS_IMAGE_CHECKSUM_MISMATCH（0xC0000221）- Azure VM起動時のntoskrnl.exe読み込み失敗",
+        "description": "Microsoft公式Bug Check Code Referenceに掲載されるSTATUS_IMAGE_CHECKSUM_MISMATCH（0xC0000221）。Azure Windows VMの起動時には\\Windows\\System32\\ntoskrnl.exeの読み込みに失敗し、Status 0xC0000221が表示される事例がMicrosoft Learn KB 4010132に記載されている。Azure VM記事ではファイルシステム破損が原因とされる。このAzure VM固有の原因・対処を他のWindows環境すべてに一般化しない。",
+        "cause": "Bug Check Code Referenceはコード名と番号を示す索引であり、全環境に共通する個別原因は記載していない。Azure Windows VMの起動障害については、Microsoft KB 4010132がファイルシステム破損を原因として示し、ntoskrnl.exeの読み込み失敗例を掲載している。",
+        "solution": "通常のBug Check調査では停止コードとパラメーターを記録し、メモリダンプをWinDbgで解析する。Azure Windows VMでntoskrnl.exe読み込み時に0xC0000221が出る場合は、OSディスクのバックアップを確保してから調査用VMへ接続し、Microsoft KB 4010132に従いDISM /RestoreHealthとオフラインSFCを実行する。Azure VM向け手順を物理PCへそのまま適用しない。",
+        "steps": [
+          "ブルースクリーンまたはBoot Manager画面の0xC0000221と表示ファイル名を記録する。",
+          "通常のBug Checkの場合はイベントログとメモリダンプを確認し、WinDbgで!analyze -vを実行する。",
+          "Azure VMでntoskrnl.exeの読み込み失敗が表示された場合はOSディスクをバックアップし、調査用VMへ接続する。",
+          "Microsoft KB 4010132に従いWinREイメージまたは同じWindowsバージョンのISOをソースとしてDISM /RestoreHealthを実行し、必要に応じてオフラインSFCを実行する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000221",
+        "sourceUrls": [
+          "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000221",
+          "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+        ],
+        "sourceTitle": "STATUS_IMAGE_CHECKSUM_MISMATCH (0xC0000221) と Azure VM 起動エラー",
+        "supportingSourceNote": "Microsoft公式Bug Check Code ReferenceはSTATUS_IMAGE_CHECKSUM_MISMATCHのコード名・値を確認する一次資料。Microsoft Learn KB 4010132はAzure Windows VMでntoskrnl.exe読み込み失敗となる具体例、ファイルシステム破損という原因、DISM/オフラインSFCの手順を補足する。Azure VM固有の情報を他環境に一般化しない。",
+        "product": "Microsoft Azure Virtual Machines（Windows VM）",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
       }
     }
   ],
