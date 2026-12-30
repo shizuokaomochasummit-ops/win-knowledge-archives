@@ -5531,6 +5531,8 @@ jobs:
               "id", "type", "title", "code", "description", "cause",
               "solution", "steps", "windows", "server", "manufacturer",
               "sourceType", "sourceLabel", "sourceUrl", "sourceTitle",
+              "eventIdentifierType", "eventProvider", "eventProviders", "eventLevel",
+              "eventLevels", "eventLog", "eventIds", "eventIdCategory", "keywords",
               "causeEvidenceStatus", "causeFollowupStatus", "causeHistory",
               "causeLastCheckedAt",
               "mergedCandidateIds", "mergedSources",
@@ -5634,6 +5636,55 @@ jobs:
               )
               manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(record_id)
+
+          # 正式データ内に残っている同一内容のWindows障害情報を、監査キュー上で重複候補として分類する。
+          # 正式knowledge.jsonは変更せず、統合先・差分・過去の監査結果をキューに記録する。
+          formal_windows_groups = {}
+          for queue_item in manual_audit_queue:
+              if not isinstance(queue_item, dict) or queue_item.get("type") != "windows_issue":
+                  continue
+              content_key = source_content_key(queue_item)
+              if content_key:
+                  formal_windows_groups.setdefault(content_key, []).append(queue_item)
+
+          formal_duplicate_candidate_count = 0
+          formal_duplicate_group_count = 0
+          for group in formal_windows_groups.values():
+              if len(group) < 2:
+                  continue
+              group.sort(key=lambda item: str(item.get("id", "")))
+              representative = group[0]
+              representative_id = str(representative.get("id", "")).strip()
+              if not representative_id:
+                  continue
+              formal_duplicate_group_count += 1
+              representative["reconciliationAction"] = "update"
+              representative["targetRecordId"] = representative_id
+              for duplicate in group[1:]:
+                  duplicate_id = str(duplicate.get("id", "")).strip()
+                  if not duplicate_id or duplicate_id == representative_id:
+                      continue
+                  previous_status = str(duplicate.get("manualAuditStatus", "")).strip()
+                  if previous_status and previous_status != "手動監査未完":
+                      duplicate["previousManualAudit"] = {
+                          "status": previous_status,
+                          "at": duplicate.get("manualAuditAt", ""),
+                          "decision": duplicate.get("manualAuditDecision", ""),
+                          "note": duplicate.get("manualAuditNote", "")
+                      }
+                  duplicate["reconciliationAction"] = "duplicate_candidate"
+                  duplicate["duplicateOfDraftId"] = representative_id
+                  duplicate["changedFields"] = [
+                      field for field in diff_fields
+                      if comparable(duplicate.get(field)) != comparable(representative.get(field))
+                  ]
+                  duplicate["manualAuditStatus"] = "手動監査未完"
+                  duplicate.pop("manualAuditAt", None)
+                  duplicate.pop("manualAuditDecision", None)
+                  duplicate.pop("manualAuditNote", None)
+                  formal_duplicate_candidate_count += 1
+          print("正式Windows障害情報の完全一致重複グループ:", formal_duplicate_group_count)
+          print("正式データを変更せず監査キューに分類した重複候補:", formal_duplicate_candidate_count)
 
           # 今回の再収集結果に現れなかった既存の未完了監査項目を保持する。
           # 同じ出典・同じ内容の別IDが複数ある場合も黙って捨てず、
