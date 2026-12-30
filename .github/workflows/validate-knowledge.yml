@@ -96,7 +96,6 @@ jobs:
         run: |
           python - <<'PY'
           import json
-          import re
           from pathlib import Path
 
           formal = json.loads(Path("data/windows/knowledge.json").read_text(encoding="utf-8"))["knowledge"]
@@ -145,10 +144,9 @@ jobs:
           workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
           if 'or item.get("candidateCategory") == "update_candidate"' not in workflow:
               raise SystemExit("Manually identified Event ID update candidates would be discarded on the next draft run")
-          queue_fields_match = re.search(r"(?ms)^          queue_fields = \\(.*?^          \\)", workflow)
-          if not queue_fields_match:
+          if "queue_fields = (" not in workflow:
               raise SystemExit("Manual audit queue field schema not found")
-          queue_fields = queue_fields_match.group(1)
+          queue_fields = workflow.split("queue_fields = (", 1)[1].split(")", 1)[0]
           for required_field in (
               "eventProviders", "eventProvider", "eventProviderTemplate",
               "eventLog", "eventLevels", "candidateCategory", "updateReason",
