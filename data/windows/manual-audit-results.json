@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:49:00Z",
+  "updatedAt": "2026-12-30T02:17:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -1430,6 +1430,103 @@
         ],
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x4e--pfn-list-corrupt",
         "sourceTitle": "Bug Check 0x4E: PFN_LIST_CORRUPT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000051",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x51個別記事を確認。REGISTRY_ERRORは重大なレジストリエラー。Parameter 3は可能ならハイブのポインター、4はハイブ破損時のHvCheckHive戻りコード。原因候補はレジストリファイル読み込み時のI/Oエラー（ハードウェア/ファイルシステム破損）またはセキュリティシステムのrefresh処理失敗（リソース制限時）。公式記事に一般ユーザー向けの具体的修復手順はないため、原因候補とデバッガー/ログ調査を明示して監査合格。",
+      "updates": {
+        "title": "REGISTRY_ERROR（Bug Check 0x00000051）",
+        "description": "重大なレジストリエラーを示すBug Check。Parameter 1/2は予約、3は可能な場合にレジストリハイブへのポインター、4はハイブ破損時のHvCheckHive戻りコード。Microsoft記事はプログラマー向けで、具体的な修復手順は限定的。",
+        "cause": "レジストリ処理中に重大なエラーが発生した状態。レジストリファイル読み込み時のI/Oエラーが原因となることがあり、その背景にはハードウェア問題やファイルシステム破損がある。セキュリティシステムがリソース制限に遭遇した際のrefresh処理失敗でも発生する可能性がある。",
+        "solution": "WinDbgの!analyzeで情報を確認し、kコマンドでスタックトレースを調査する。イベントログで直前のディスク/ストレージエラーを確認し、ハードウェア・ファイルシステムの問題がないか調べる。公式記事は原因分析の説明が中心であり、特定の修復操作を一律に指定していない。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "メモリダンプがある場合はWinDbgで!analyze -vを実行し、kでスタックトレースを確認する。",
+          "イベントビューアーのSystemログでBug Check直前のDisk、ストレージ、ファイルシステム関連エラーを確認する。",
+          "ストレージとメモリのメーカー診断、ファイルシステム検査を行い、原因を特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x51--registry-error",
+        "sourceTitle": "Bug Check 0x51: REGISTRY_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000005A",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x5A個別記事を確認。CRITICAL_SERVICE_FAILEDは0x0000005Aで発生頻度が非常に低いと説明されるが、公式ページには原因の説明や個別パラメーター、一般的な修復手順が掲載されず、!analyzeで原因を調査する案内のみ。コード名と番号は確認できたが、原因・対処を推測で補わず、追加の一次資料または実際のダンプ根拠が得られるまで保留。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000007A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x7A個別記事を確認。KERNEL_DATA_INPAGE_ERRORはページングファイルからカーネルデータをメモリへ読み込めない状態。Parameter 2のNTSTATUSが原因特定に役立ち、C000009C/C000016Aは不良セクター、C000009D/C000000Eはデバイス接続/構成、C0000185はSCSI接続/終端等、C000009Aは非ページプール資源不足を示す。ストレージ/RAM障害、ウイルス等も原因候補。chkdsk /f /r、メーカー診断、イベントログ、更新確認を確認し監査合格。",
+      "updates": {
+        "title": "KERNEL_DATA_INPAGE_ERROR（Bug Check 0x0000007A）",
+        "description": "ページングファイルからカーネルデータの要求ページをメモリへ読み込めなかったことを示すBug Check。Parameter 2は通常I/O状態コード（NTSTATUS）で原因特定に重要。Parameter 1～4の意味は保持されたロックの種類やPTE/コンテキストにより異なる。Microsoft記事はプログラマー向け。",
+        "cause": "Parameter 2の状態コードによって異なる。0xC000009Aは非ページプール資源不足、0xC000009C/0xC000016Aはディスク不良セクター、0xC000009D/0xC000000Eはデバイス未接続・ドライブ構成不良、0xC0000185はSCSIデバイスの終端/ケーブル/IRQ問題を示す。ストレージハードウェア不良、RAM障害、ウイルス感染も原因候補。",
+        "solution": "Parameter 2のNTSTATUSを確認して切り分ける。不良セクター系はバックアップ後にchkdsk /f /rを実行し、起動できない場合は回復環境からchkdsk /rを実行する。RAM/ストレージはメーカー提供のハードウェア診断を実施する。SCSI接続コードではケーブル・終端を確認し、Systemログの直前エラーとWindows更新状態も確認する。",
+        "steps": [
+          "ブルースクリーンの0x7Aとパラメーター1～4を記録する。",
+          "特にParameter 2のNTSTATUSを確認し、公式資料の状態コード一覧と照合する。",
+          "SystemログでBug Check直前のI/O、Disk、ストレージ関連エラーを確認する。",
+          "不良セクターが疑われる場合はバックアップ後にchkdsk /f /rを実行し、起動不能時は回復環境からchkdsk /rを実行する。",
+          "メーカーのストレージ/RAM診断を実行し、ケーブル・コントローラー・SCSI終端等を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7a--kernel-data-inpage-error",
+        "sourceTitle": "バグ チェック 0x7A: KERNEL_DATA_INPAGE_ERROR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000007E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x7E個別記事を確認。SYSTEM_THREAD_EXCEPTION_NOT_HANDLEDはシステムスレッドが未処理例外を生成した状態。Parameter 1は例外コード、2は発生アドレス、3は例外レコード、4はコンテキストレコード。代表例はSTATUS_DATATYPE_MISALIGNMENT、STATUS_BREAKPOINT、STATUS_ACCESS_VIOLATION。WinDbg !analyze/!thread、Systemログ、原因ドライバーの無効化/更新、ACPI/BIOS・ハードウェア診断を確認し監査合格。",
+      "updates": {
+        "title": "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED（Bug Check 0x0000007E）",
+        "description": "システムスレッドがエラーハンドラーに捕捉されない例外を生成したことを示すBug Check。Parameter 1は例外コード、2は例外発生アドレス、3は例外レコード、4はコンテキストレコード。代表的な例外コードは0x80000002 STATUS_DATATYPE_MISALIGNMENT、0x80000003 STATUS_BREAKPOINT、0xC0000005 STATUS_ACCESS_VIOLATION。Microsoft記事はプログラマー向け。",
+        "cause": "エラーハンドラーが捕捉しなかった例外をシステムスレッドが生成した状態。根本原因はParameter 1の例外コードとParameter 2の例外アドレスから調べる。例外コードは不整列データ参照、デバッガー未接続時のブレークポイント/ASSERT、メモリアクセス違反などを示す。原因ドライバー、ファームウェア、メモリ/IRQ等のハードウェア問題が関係する場合がある。",
+        "solution": "WinDbgで!analyzeを実行し、例外アドレスと原因ドライバー/関数を特定する。必要に応じて!threadやdds/dps/dqsで追加調査する。ドライバーが特定された場合は無効化・削除またはメーカー提供の更新版へ変更する。Systemログ、ACPI/BIOS更新、メーカーのハードウェア診断、新規ハードウェアの互換性も確認する。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 1の例外コードをNTSTATUS一覧と照合する。",
+          "WinDbgで!analyze -vを実行し、Parameter 2の例外アドレスとドライバー/関数を確認する。",
+          "必要に応じて!thread、dds、dps、dqsでスレッド・コンテキストを調べる。",
+          "Systemログで関連エラーを確認し、特定されたドライバーを無効化/更新する。",
+          "ACPI/BIOS、ハードウェア診断、新規機器のWindows互換性を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7e--system-thread-exception-not-handled",
+        "sourceTitle": "バグ チェック 0x7E: SYSTEM_THREAD_EXCEPTION_NOT_HANDLED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000007F",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x7F個別記事を確認。UNEXPECTED_KERNEL_MODE_TRAPはCPUが生成したトラップをカーネルが処理できなかった状態。Parameter 1はトラップ番号で、0x8はDouble Fault。原因は故障/非互換ハードウェア（特にメモリ）、メモリ故障、カーネルスタックオーバーフロー、複数フィルタードライバーのスタック競合等。WinDbg !analyze -v/kv/.trap、メーカー診断、Windowsメモリ診断、オーバークロック解除、ドライバー/BIOS更新等を確認し監査合格。",
+      "updates": {
+        "title": "UNEXPECTED_KERNEL_MODE_TRAP（Bug Check 0x0000007F）",
+        "description": "CPUが生成したトラップをWindowsカーネルが捕捉できなかったことを示すBug Check。Parameter 1はトラップ番号。代表例0x0はゼロ除算、0x6は無効命令、0x8はDouble Fault。Double Faultは先行例外処理中に別の例外が発生した状態で、カーネルスタックオーバーフローやハードウェア問題が関係する。Microsoft記事はプログラマー向け。",
+        "cause": "故障または非互換ハードウェア、特にメモリの問題で発生することが多い。Double Faultはカーネルスタックオーバーフローで発生する場合があり、複数のファイルシステムフィルタードライバーが同じスタックに接続され、再帰呼び出しでスタックが枯渇する例が示されている。",
+        "solution": "WinDbgで!analyze -vを実行し、kvでスタックを調べる。必要に応じて.tssまたは.trapでトラップフレームを確認する。最近追加したハードウェアを外し、メーカー診断とWindowsメモリ診断を実行する。オーバークロックを標準クロックへ戻し、Systemログ、ACPI/BIOS、ストレージコントローラー/ネットワークドライバーを確認する。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 1のトラップ番号を公式表と照合する。",
+          "WinDbgで!analyze -vを実行し、kvでスタックバックトレースを確認する。",
+          "必要に応じて.tssまたは.trapでトラップフレームを調べる。",
+          "最近追加したハードウェアを外し、メーカー診断とWindowsメモリ診断を実行する。",
+          "オーバークロックを標準値へ戻し、Systemログ、ACPI/BIOS、ストレージ/ネットワークドライバーを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7f--unexpected-kernel-mode-trap",
+        "sourceTitle": "Bug Check 0x7F: UNEXPECTED_KERNEL_MODE_TRAP",
         "sourceType": "microsoft_official",
         "sourceLabel": "Microsoft公式"
       }
