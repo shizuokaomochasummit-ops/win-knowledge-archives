@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:12:07.162Z",
+  "updatedAt": "2026-12-30T04:12:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -5598,6 +5598,342 @@
       "decision": "hold",
       "sourceChecked": true,
       "note": "同じ停止コードの正式レコードSC-0127が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "SC-0128",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x90個別記事を確認。PP1_INITIALIZATION_FAILEDはPnPマネージャーが初期化できなかった状態。Parameterなし。原因はkernel-mode PnP managerのPhase 1初期化中のエラー。Phase 1では後続I/O初期化でドライバーが使うレジストリや環境設定など多くの初期化を行う。",
+      "updates": {
+        "title": "PP1_INITIALIZATION_FAILED（Bug Check 0x00000090）",
+        "description": "Plug and Play（PnP）managerを初期化できなかったことを示すBug Check。パラメーターなし。",
+        "cause": "Kernel-mode PnP managerのPhase 1初期化中にエラーが発生した。Phase 1では後続のI/O初期化中にドライバーが呼び出すレジストリファイルや環境設定など、多くの初期化処理が行われる。",
+        "solution": "Microsoft公式個別記事は具体的な修復手順を示していない。ダンプがあればWinDbgで!analyze -vを実行し、PnP managerのPhase 1初期化とレジストリ/環境設定の読み込みに関係するスタックを調べる。",
+        "steps": [
+          "停止コード0x90と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "PnP managerのPhase 1初期化、レジストリファイル、環境設定、ドライバー初期化のスタックを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x90--pp1-initialization-failed",
+        "sourceTitle": "バグ チェック 0x90: PP1_INITIALIZATION_FAILED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0129",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x92個別記事を確認。UP_DRIVER_ON_MP_SYSTEMは単一プロセッサ専用にコンパイルされたドライバーがマルチプロセッサシステムへ読み込まれた状態。Parameter 1=ドライバーのベースアドレス、2～4予約。!analyzeで根本原因を特定する案内を確認。",
+      "updates": {
+        "title": "UP_DRIVER_ON_MP_SYSTEM（Bug Check 0x00000092）",
+        "description": "単一プロセッサ専用ドライバーがマルチプロセッサシステムに読み込まれたことを示すBug Check。Parameter 1はドライバーのベースアドレス、2～4は予約。",
+        "cause": "単一プロセッサコンピューターでのみ動作するようコンパイルされたドライバーが、複数のアクティブプロセッサを持つシステムへ読み込まれた。",
+        "solution": "WinDbgの!analyzeで情報を確認し、Parameter 1のドライバーベースアドレスから原因ドライバーを特定する。マルチプロセッサ対応のメーカー公式ドライバーへ置き換える。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1のドライバーベースアドレスを確認する。",
+          "WinDbgで!analyze -vを実行する。",
+          "原因ドライバーを特定し、マルチプロセッサ対応版へ更新する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x92--up-driver-on-mp-system",
+        "sourceTitle": "バグ チェック 0x92: UP_DRIVER_ON_MP_SYSTEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0130",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x93個別記事を確認。INVALID_KERNEL_HANDLEは無効/保護されたハンドルがNtCloseへ渡された状態。パラメーター表は保護ハンドルclose、無効ハンドルclose/reference、無効カーネルハンドル参照の検出を区別。原因はサーバー/リダイレクター/別ドライバー等のカーネルコードが無効ハンドルを閉じる/参照すること。",
+      "updates": {
+        "title": "INVALID_KERNEL_HANDLE（Bug Check 0x00000093）",
+        "description": "無効なハンドルまたは保護されたハンドルがNtCloseに渡されたことを示すBug Check。Parameter 1はNtCloseに渡されたハンドルまたは参照ハンドル、2～4は操作/検出状態により異なる。代表例はP2～4=0で保護ハンドルのclose、P2=1/P3=0/P4=0で無効ハンドルのclose/reference、P2=handle table/P4=1で無効カーネルハンドル参照時の検出。",
+        "cause": "サーバー、リダイレクター、その他ドライバー等のカーネルコードが、無効または保護されたハンドルを閉じようとした。無効ハンドル検出が有効な場合は、無効なカーネルハンドルを参照した場合にも発生する。",
+        "solution": "WinDbgで!analyze -vを実行し、Parameter 1～4の組み合わせからNtClose/ハンドル参照の種類を確認する。スタックから無効ハンドルを操作したドライバーを特定し、ハンドルの所有権・close処理を修正する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 2～4の組み合わせを公式表と照合する。",
+          "WinDbgで!analyze -vを実行し、NtClose呼び出し元とスタックを確認する。",
+          "無効/保護ハンドルをclose/referenceしたドライバーを特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x93--invalid-kernel-handle",
+        "sourceTitle": "バグ チェック 0x93: INVALID_KERNEL_HANDLE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0131",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x94個別記事を確認。KERNEL_STACK_LOCKED_AT_EXITはカーネルスタックがスワップ不可としてマークされたままスレッドが終了した状態。パラメーターなし。個別記事は具体的な根本原因/修復手順を示さないため、原因を推測せずダンプ調査を明記。",
+      "updates": {
+        "title": "KERNEL_STACK_LOCKED_AT_EXIT（Bug Check 0x00000094）",
+        "description": "カーネルスタックがスワップ不可としてマークされた状態のままスレッドが終了したことを示すBug Check。パラメーターなし。",
+        "cause": "カーネルスタックがスワップ不可としてマークされている間にスレッドが終了した。Microsoft公式個別記事は、具体的な呼び出し元や根本原因を説明していない。",
+        "solution": "メモリダンプがあればWinDbgで!analyze -vを実行し、スレッド終了時のスタックとロック状態、関連ドライバーを調べる。",
+        "steps": [
+          "停止コード0x94と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "終了したスレッドのスタックとカーネルスタックのロック状態を確認する。",
+          "関連ドライバー/カーネル処理を特定する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x94--kernel-stack-locked-at-exit",
+        "sourceTitle": "バグ チェック 0x94: KERNEL_STACK_LOCKED_AT_EXIT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0132",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x96個別記事を確認。INVALID_WORK_QUEUE_ITEMはflink/blinkがNULLのキューエントリをKeRemoveQueueが削除した状態。通常はworker thread work itemの誤用で、キューエントリを複数回挿入/削除することが原因。Parameter 1=無効entry、2=queue、3=ExWorkerQueue base、4=有効なら呼び出されるworker routine。ドライバー特定手順を確認。",
+      "updates": {
+        "title": "INVALID_WORK_QUEUE_ITEM（Bug Check 0x00000096）",
+        "description": "flinkまたはblinkフィールドがNULLのキューエントリをKeRemoveQueueが削除したことを示すBug Check。Parameter 1=無効なキューエントリのアドレス、2=参照キューのアドレス（通常ExWorkerQueue）、3=ExWorkerQueue配列のベースアドレス、4=ExWorkerQueueの場合に作業項目が有効なら呼び出されたワーカールーチンのアドレス。",
+        "cause": "キューの誤用。通常はワーカースレッドのwork itemが誤って使用される。キューエントリは1回だけ挿入でき、削除後はflinkがNULLになるため、同じ項目を2回削除すると発生する。",
+        "solution": "Parameter 4のworker routineアドレスから原因ドライバーを特定する。IRP/worker itemの所有権を確認し、同じ作業項目を二重にキュー登録/削除しないよう修正する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1の無効entryとParameter 2のqueueを確認する。",
+          "Parameter 4のworker routineアドレスからドライバーを特定する。",
+          "作業項目が1回だけキューに挿入され、削除後に再利用/再削除されないことを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x96--invalid-work-queue-item",
+        "sourceTitle": "バグ チェック 0x96: INVALID_WORK_QUEUE_ITEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0133",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x97個別記事を確認。BOUND_IMAGE_UNSUPPORTEDは0x00000097で発生頻度が低いとされる。個別記事は原因/パラメーター/修復方法を示さないため、推測を追加せずコード名・番号のみ確認済みとして監査合格。",
+      "updates": {
+        "title": "BOUND_IMAGE_UNSUPPORTED（Bug Check 0x00000097）",
+        "description": "BOUND_IMAGE_UNSUPPORTEDはBug Check 0x00000097。Microsoft公式個別記事では発生頻度が低いとされ、詳細な原因・パラメーター・修復手順は示されていない。",
+        "cause": "Microsoft公式個別記事は根本原因を説明していない。原因未確認として扱う。",
+        "solution": "メモリダンプがあればWinDbgで!analyze -vを実行し、スタックと関連モジュールを調べる。",
+        "steps": [
+          "停止コード0x97と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "スタックと関連モジュール、同時刻のSystemログを確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x97--bound-image-unsupported",
+        "sourceTitle": "バグ チェック 0x97: BOUND_IMAGE_UNSUPPORTED",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0134",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x98個別記事を確認。END_OF_NT_EVALUATION_PERIODはWindows評価版の試用期間終了。Parameter 1=製品有効期限の下位32bit、2=上位32bit、3/4予約。評価ユニットの有効期限が過ぎたことを示し、通常のハードウェア障害ではない。",
+      "updates": {
+        "title": "END_OF_NT_EVALUATION_PERIOD（Bug Check 0x00000098）",
+        "description": "Microsoft Windows OSの評価版試用期間が終了したことを示すBug Check。Parameter 1=製品有効期限の下位32bit、2=上位32bit、3/4は予約。",
+        "cause": "インストールされているWindows OSが有効期限のある評価版で、試用期間が経過した。",
+        "solution": "評価版の有効期限とインストールされているエディションを確認する。継続利用には組織/ライセンス条件に適合する正規のWindowsエディションへ移行する。ハードウェア故障として扱わない。",
+        "steps": [
+          "停止コード0x98とParameter 1/2を記録する。",
+          "Windowsのエディションと評価版の有効期限を確認する。",
+          "利用条件に適合する正規ライセンス/エディションへ移行する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x98--end-of-nt-evaluation-period",
+        "sourceTitle": "バグ チェック 0x98: END_OF_NT_EVALUATION_PERIOD",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0135",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x99個別記事を確認。INVALID_REGION_OR_SEGMENTはExInitializeRegionまたはExInterlockedExtendRegionが無効なパラメーターセットで呼び出された状態。パラメーターなし。ドライバーのAPI呼び出し不正として監査合格。",
+      "updates": {
+        "title": "INVALID_REGION_OR_SEGMENT（Bug Check 0x00000099）",
+        "description": "ExInitializeRegionまたはExInterlockedExtendRegionが無効なパラメーターセットで呼び出されたことを示すBug Check。パラメーターなし。",
+        "cause": "カーネル/ドライバーコードがExInitializeRegionまたはExInterlockedExtendRegionを無効な引数で呼び出した。",
+        "solution": "WinDbgで!analyze -vを実行し、スタックから該当APIの呼び出し元ドライバーを特定する。APIに渡した領域/セグメントのパラメーターを修正する。",
+        "steps": [
+          "停止コード0x99と発生時刻を記録する。",
+          "WinDbgで!analyze -vを実行する。",
+          "ExInitializeRegion/ExInterlockedExtendRegionの呼び出し元と引数を確認する。",
+          "無効な領域/セグメント引数を渡すドライバーを修正する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x99--invalid-region-or-segment",
+        "sourceTitle": "バグ チェック 0x99: INVALID_REGION_OR_SEGMENT",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0136",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x9A個別記事を確認。SYSTEM_LICENSE_VIOLATIONはWindowsでソフトウェア使用許諾契約違反が検出された状態。Parameter 1は違反種別、他の意味は種別依存。製品タイプ/評価期間/ライセンスCPU数のオフライン変更、ProductOptions/Setupキー読み取り・変更通知失敗、Suiteライセンスキー/ConcurrentLimit関連等のサブコードを確認。通常のライセンスキー入力ミスと混同せず、コードのサブタイプで判断する。",
+      "updates": {
+        "title": "SYSTEM_LICENSE_VIOLATION（Bug Check 0x0000009A）",
+        "description": "Windows OSでソフトウェア使用許諾契約違反が検出されたことを示すBug Check。Parameter 1が違反種別を示し、Parameter 2～4の意味は種別に依存する。代表例は0x00=製品タイプのオフライン変更、0x01=評価期間のオフライン変更、0x05=ライセンスプロセッサ数のオフライン変更、0x02/0x06=Setup/ProductOptionsキーを開けない、0x14=メモリ割り当て失敗、0x19=PDCと見なされるシステムでSuiteが実行。",
+        "cause": "Windowsがソフトウェア使用許諾契約違反を検出した。Parameter 1に応じて、オフラインでの製品タイプ/評価期間/ライセンスプロセッサ数の変更、Setup/ProductOptions/LicenseInfoSuitesキーの読み書きや変更通知失敗、Suiteライセンス関連等に分類される。",
+        "solution": "Parameter 1を公式のサブコード表と照合し、Parameter 2～4の値から具体的な違反を確認する。製品タイプや評価期間のオフライン変更、ライセンスCPU数変更などの不正なシステム変更がないか調査する。単純なプロダクトキー入力ミスと同一視しない。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1をMicrosoft公式の違反種別表と照合する。",
+          "Parameter 2～4を該当サブコードの意味と照合する。",
+          "製品タイプ/評価期間/CPUライセンス数/Setup/ProductOptions/LicenseInfoSuitesに対する直前の変更を確認する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x9a--system-license-violation",
+        "sourceTitle": "バグ チェック 0x9A: SYSTEM_LICENSE_VIOLATION",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0137",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x9B個別記事を確認。UDFS_FILE_SYSTEMはUDFファイルシステムの問題。Parameter 1=ソースファイル/行、2=例外レコード、3=コンテキストレコード、4予約。原因はディスク/ファイルシステム破損、不良セクター、破損したSCSI/IDEドライバー、非ページプール枯渇。公式対処は.cxr/kb、イベントログ、ハードウェア診断、chkdsk /f /r、プール枯渇時の物理メモリ追加。",
+      "updates": {
+        "title": "UDFS_FILE_SYSTEM（Bug Check 0x0000009B）",
+        "description": "UDFファイルシステムで問題が発生したことを示すBug Check。Parameter 1はソースファイル/行番号情報、2はUdfExceptionFilterがスタック上にある場合の例外レコード、3はコンテキストレコード、4は予約。",
+        "cause": "ディスク/ファイルシステム破損、不良ブロック/セクター、破損したSCSI/IDEドライバー、非ページプールメモリ枯渇が原因候補。",
+        "solution": "WinDbgでParameter 3を使った.cxrとkbを実行する。イベントビューアーでSCSI/FASTFAT（Systemログ）またはAutochk（Applicationログ）を確認する。継続監視型のウイルススキャナー/バックアップ/デフラグを一時的に切り分け、メーカー診断とchkdsk /f /rを実行する。非ページプール枯渇時は物理メモリ追加を検討する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "WinDbgで.cxrとkbを使いコンテキスト/スタックを確認する。",
+          "イベントビューアーのSystem/ApplicationログでSCSI/FASTFAT/Autochk関連エラーを確認する。",
+          "バックアップ後にメーカー診断とchkdsk /f /rを実行する。",
+          "非ページプール枯渇が疑われる場合はプール使用量を調べる。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x9b--udfs-file-system",
+        "sourceTitle": "バグ チェック 0x9B: UDFS_FILE_SYSTEM",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0138",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x9E個別記事を確認。USER_MODE_HEALTH_MONITORは重要なユーザーモードコンポーネントが健康状態チェックに失敗。Parameter 1=タイムアウトしたプロセス、2=タイムアウト秒数、3=watchdog source、4予約。RHS resource deadlock/unhandled exception、clussvc unhandled exception、cluster heartbeat/NetFT、Physical Disk/Storage Pool/File Server/Storage Replica等のdeadlock subtypesを確認。原因はメモリリーク/ロック競合/スケジューリング優先度設定不良等のリソース不足。Failover Cluster/RHS環境の診断コードとして監査合格。",
+      "updates": {
+        "title": "USER_MODE_HEALTH_MONITOR（Bug Check 0x0000009E）",
+        "description": "1つ以上の重要なユーザーモードコンポーネントが正常性チェックに失敗したことを示すBug Check。Parameter 1=タイムアウトしたプロセス、2=正常性監視タイムアウト（秒）、3=watchdog source、4=予約。Watchdog sourceはRHS resource deadlock/unhandled exception、clussvc unhandled exception、cluster heartbeat、Physical Disk/Storage Pool/File Server/Storage Replica等のresource deadlock subtypeを示す。",
+        "cause": "メモリリーク、ロック競合、スケジューリング優先度の設定ミス等のリソース不足により、重要なユーザーモードコンポーネントがブロックされ、正常性チェックに失敗する。Failover Cluster環境ではRHS、clussvc、NetFT heartbeat、物理ディスク/Storage Pool/File Server/Storage Replica等のリソースdeadlockや未処理例外が関係する。",
+        "solution": "Parameter 1のプロセス、2のタイムアウト、3のwatchdog sourceを確認する。クラスターノードではFailover Cluster/RHS/clussvcのログとリソースdeadlockを調べる。WinDbgで!analyzeを実行し、関連プロセスとスタックを特定する。",
+        "steps": [
+          "停止パラメーター1～4を記録する。",
+          "Parameter 1のプロセス、2のタイムアウト秒数、3のwatchdog sourceを確認する。",
+          "Parameter 3を公式一覧と照合し、RHS/clussvc/NetFT/対象リソースのどのwatchdogか特定する。",
+          "Failover Clusterログ、RHS/clussvcイベント、ストレージ/リソースdeadlockを確認する。",
+          "WinDbgで!analyze -vを実行し、該当プロセス/スタックを調査する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x9e--user-mode-health-monitor",
+        "sourceTitle": "バグ チェック 0x9E: USER_MODE_HEALTH_MONITOR",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "SC-0006",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Bug Check 0x9F個別記事を再確認。DRIVER_POWER_STATE_FAILUREはドライバーが不整合/無効な電源状態にある状態。Parameter 1=違反種別。0x1 outstanding power requestを残したdevice object解放、0x2 PoStartNextPowerIrp未呼び出し、0x3 IRP長時間ブロック、0x4 PnP lock同期タイムアウト、0x5/0x6 directed power transition未完了。!analyze、!irp、!devstack、!poaction、!stacks、Device Manager、Systemログ、ドライバー/BIOS/firmware更新、電源節約一時無効化を確認。既存SC-0006を更新して監査合格。",
+      "updates": {
+        "title": "DRIVER_POWER_STATE_FAILURE（Bug Check 0x0000009F）",
+        "description": "ドライバーが不整合または無効な電源状態にあることを示すBug Check。Parameter 1が違反種別。0x1=未完了power requestを持つdevice objectの解放、0x2=system power IRP完了後のPoStartNextPowerIrp未呼び出し、0x3=device objectがIRPを長時間ブロック、0x4=PnP subsystemとの同期待ちタイムアウト、0x5/0x6=directed power transitionの未完了/コールバック失敗。",
+        "cause": "デバイスドライバーが電源遷移要求を完了しない、IRPを長時間ブロックする、PnP lockとの同期がタイムアウトする、power IRP完了後に必要な呼び出しを行わない等。Parameter 1で具体的な違反を分類する。",
+        "solution": "WinDbgの!analyze -vで初期解析し、Parameter 1=0x3では!irp、!devstack、!poaction、!stacksでブロックされたIRP/デバイススタック/電源スレッドを調べる。Parameter 1=0x4ではPnP lock保持スレッドと!TRIAGE_9F_PNPを確認する。KiBugCheckDriver、Device Manager、Systemログで原因ドライバーを特定する。基本対処は最近追加したドライバー/サービスの更新または削除、電源節約機能の一時無効化、ハードウェア診断、ACPI/BIOS/firmware更新。",
+        "steps": [
+          "停止パラメーター1～4を記録し、Parameter 1を公式サブタイプ表と照合する。",
+          "WinDbgで!analyze -vを実行し、KiBugCheckDriverを確認する。",
+          "Parameter 1=0x3では!irp、!devstack、!poaction、!stacksでブロックされたpower IRPを調べる。",
+          "Parameter 1=0x4ではPnP lock保持スレッドと!TRIAGE_9F_PNPを調べる。",
+          "Device ManagerとSystemログで関連ドライバーを確認し、最近追加したドライバー/サービスの更新・削除、電源節約一時無効化、ハードウェア診断、BIOS/firmware更新を行う。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
+        "sourceTitle": "Bug Check 0x9F: DRIVER_POWER_STATE_FAILURE",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000090",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0128が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000092",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0129が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000093",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0130が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000094",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0131が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000096",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0132が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000097",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0133が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000098",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0134が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000099",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0135が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000009A",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0136が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000009B",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0137が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000009E",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0138が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000009F",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "同じ停止コードの正式レコードSC-0006が既に存在する。個別Microsoft公式記事を確認し、正式レコード側を更新・監査合格にするため、このキュー候補は重複として保留。別レコードとして登録しない。"
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
