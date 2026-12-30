@@ -5410,7 +5410,10 @@ jobs:
           # 内容差分がある場合は同一レコードの更新候補として手動監査へ回す。
           def source_content_key(item):
               def normalized_text(value):
-                  value = clean(value).casefold()
+                  if isinstance(value, list):
+                      value = "|".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
+                  else:
+                      value = str(value or "").strip().casefold()
                   return re.sub(r"\s+", " ", value)
               url = clean(item.get("sourceUrl") or item.get("url")).rstrip("/").lower()
               fields = (
