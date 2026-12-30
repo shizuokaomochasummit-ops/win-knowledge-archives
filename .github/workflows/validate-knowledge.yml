@@ -85,12 +85,18 @@ jobs:
           assert normalize("0x80070005, PAGE_FAULT_IN_NONPAGED_AREA") == normalize("page_fault_in_nonpaged_area; 0X80070005")
           assert normalize("Event ID 41; Event ID 55") == normalize("event id 55, event id 41")
           assert normalize("0x80070005, 0x80070006") != normalize("0x80070005")
-          a = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "Kernel-Power"}
-          b = {"type": "eventid", "code": "Event ID 55, Event ID 41", "provider": "Kernel-Power"}
-          c = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "NTFS"}
+          a = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "Kernel-Power", "eventLevels": ["error", "warning"], "eventLog": "System"}
+          b = {"type": "eventid", "code": "Event ID 55, Event ID 41", "provider": "Kernel-Power", "eventLevels": ["warning", "error"], "eventLog": "System"}
+          c = {"type": "eventid", "code": "Event ID 41; Event ID 55", "provider": "NTFS", "eventLevels": ["error", "warning"], "eventLog": "System"}
+          missing_code = {"type": "windows_issue", "code": "", "title": "same title", "sourceUrl": "https://example.com"}
+          missing_event_metadata = {"type": "eventid", "code": "Event ID 41", "provider": "Kernel-Power"}
           assert identity(a) == identity(b)
           assert logical_identity(a) == logical_identity(b)
           assert logical_identity(a) != logical_identity(c)
+          assert identity(missing_code) == ""
+          assert logical_identity(missing_code) == ""
+          assert identity(missing_event_metadata) == ""
+          assert logical_identity(missing_event_metadata) == ""
           for script_path, end_marker in (
               (".github/workflows/apply-chatgpt-manual-audit.yml", "          now = "),
               (".github/workflows/promote-approved-knowledge.yml", "          if not os.path.exists(MAIN):")
@@ -112,11 +118,13 @@ jobs:
               event_level_diff = {**event_a, "eventLevels": ["error"]}
               event_log_diff = {**event_a, "eventLog": "Application"}
               event_level_missing = {key: value for key, value in event_a.items() if key != "eventLevels"}
+              event_metadata_missing_both = {key: value for key, value in event_a.items() if key not in ("eventLevels", "eventLog")}
               assert same(event_a, event_b), script_path + " did not normalize Event ID order or level order"
               assert not same(event_a, event_c), script_path + " ignored Event Provider mismatch"
               assert not same(event_a, event_level_diff), script_path + " ignored Event Level mismatch"
               assert not same(event_a, event_log_diff), script_path + " ignored Event Log mismatch"
               assert not same(event_a, event_level_missing), script_path + " merged when Event Level evidence was missing"
+              assert not same(event_metadata_missing_both, event_metadata_missing_both), script_path + " accepted Event ID without level/log evidence"
 
           print("Draft, audit-apply, and promotion identity normalization fixtures passed")
           PY
