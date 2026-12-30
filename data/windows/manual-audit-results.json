@@ -12337,6 +12337,222 @@
         "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4634",
         "sourceTitle": "Microsoft Learn - 4634(S): An account was logged off"
       }
+    },
+    {
+      "id": "EV-0109",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4647個別記事で、ユーザーアカウントがログオフ処理を開始した時点で生成されると確認。4634はセッションが終了したイベントで役割が異なり、ユーザー起点の通常ログオフでは両方が記録されることが多い。Logon IDで4624と相関可能。",
+      "updates": {
+        "title": "Security - Event ID 4647 ユーザーによるログオフ開始",
+        "description": "ユーザーアカウントがログオフ処理を開始したときに生成される成功監査イベントです。セッションが実際に終了したことを示す4634とは異なり、ログオフ開始を記録します。",
+        "cause": "ユーザーがログオフ機能を使用してログオフ処理を開始した状態です。通常の対話型/リモート対話型ログオフでは4634と併せて記録されることがあります。",
+        "solution": "Subject Account、Logon ID、Logon Typeを確認し、4624の同一Logon IDと照合します。4647がない場合でも、ユーザーがログオフしていないと断定せず、サービスや異常終了なども考慮します。",
+        "steps": [
+          "対象コンピューターのSecurityログでEvent ID 4647を確認する",
+          "Subjectのアカウント名とLogon IDを記録する",
+          "Logon Typeを確認する",
+          "同一コンピューターの4624とLogon IDで対応付ける",
+          "セッション終了の4634と照合し、開始と終了の時系列を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4647",
+        "sourceTitle": "Microsoft Learn - 4647(S): User initiated logoff"
+      }
+    },
+    {
+      "id": "EV-0110",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4648個別記事でプロセスがアカウント資格情報を明示してログオンを試みた際に生成されると確認。Scheduled TaskやRUNASでよく発生するが、通常のOS動作でも定期的に発生し得る。単独で不正と判断しない。",
+      "updates": {
+        "title": "Security - Event ID 4648 明示的な資格情報を使用したログオン試行",
+        "description": "プロセスが特定アカウントの資格情報を明示的に指定してログオンを試みたときに生成される監査イベントです。スケジュールされたタスクやRUNASコマンド等で発生し、通常のOS動作でも定期的に記録される場合があります。",
+        "cause": "現在のログオンとは別のアカウント資格情報を明示してログオンを試みた状態です。",
+        "solution": "Subject、Account Whose Credentials Were Used、Target Server、Process Information、Network Informationを確認し、実行元プロセスと利用目的が正当かを判断します。単独で不正アクセスと断定しません。",
+        "steps": [
+          "SecurityログでEvent ID 4648を確認する",
+          "SubjectのアカウントとLogon IDを確認する",
+          "明示的に使用されたアカウント名/ドメインを確認する",
+          "Target ServerとProcess Name/Process IDを確認する",
+          "ネットワークアドレス等を確認し、スケジュールタスクやRUNAS等の正当な処理か調べる",
+          "必要に応じて4624等の関連ログと時刻・アカウントを照合する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4648",
+        "sourceTitle": "Microsoft Learn - 4648(S): A logon was attempted using explicit credentials"
+      }
+    },
+    {
+      "id": "EV-0111",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 4662個別記事でActive Directory objectへの操作ごとに生成されると確認。対象オブジェクトに適切なSACLが設定され、操作が監査条件に合致した場合のみ生成。操作失敗ならFailureイベント。操作種別ごとにイベントが生成される。",
+      "updates": {
+        "title": "Security - Event ID 4662 Active Directoryオブジェクト操作",
+        "description": "Active Directoryオブジェクトに対して操作が実行されたことを示す監査イベントです。対象オブジェクトに適切なSACLが設定され、実行された操作が監査条件に合致した場合にのみ生成されます。",
+        "cause": "監査対象として設定されたActive Directoryオブジェクトに対して、読み取り/書き込み等の監査対象操作が実行された状態です。操作が失敗した場合はFailureイベントが生成されます。",
+        "solution": "Subject、Object、Accesses、Access Mask、Properties等を確認し、誰がどのオブジェクトにどの操作を行ったかを特定します。大量発生時はSACLの範囲と監査対象を確認します。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 4662を確認する",
+          "SubjectのアカウントとLogon IDを記録する",
+          "Object Name/Typeと操作対象を確認する",
+          "Accesses、Access Mask、Propertiesを確認する",
+          "SACL設定と操作種別を照合する",
+          "必要に応じて関連するDirectory Service Access監査イベントと突き合わせる"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4662",
+        "sourceTitle": "Microsoft Learn - 4662(S, F): An operation was performed on an object"
+      }
+    },
+    {
+      "id": "EV-0112",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 5136個別記事でActive Directory object変更時に生成されると確認。変更対象の属性にWrite actionのSACLが必要。1回の変更でValue Deleted（旧値）とValue Added（新値）の2イベントが生成されることが多い。",
+      "updates": {
+        "title": "Security - Event ID 5136 Active Directoryオブジェクト変更",
+        "description": "Active Directoryオブジェクトが変更されたときに生成される監査イベントです。変更された属性に対するWrite操作のSACL監査設定が必要です。",
+        "cause": "監査対象に設定されたActive Directoryオブジェクトまたは属性の値が変更された状態です。1回の変更で旧値を示すValue Deletedと新値を示すValue Addedの2イベントが記録されることがあります。",
+        "solution": "Subject、Object DN、Attribute LDAP Display Name、Attribute Value、Operation Typeを確認し、変更者・対象・変更前後の値を特定します。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 5136を確認する",
+          "SubjectのアカウントとLogon IDを確認する",
+          "Object DNとAttribute LDAP Display Nameを確認する",
+          "Operation TypeがValue DeletedかValue Addedか確認する",
+          "同じ対象/属性/時刻の5136を組み合わせて変更前後の値を確認する",
+          "SACLのWrite監査設定と変更の正当性を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5136",
+        "sourceTitle": "Microsoft Learn - 5136(S): A directory service object was modified"
+      }
+    },
+    {
+      "id": "EV-0113",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 5137個別記事でActive Directory object作成時に生成されると確認。親オブジェクトに特定クラス/オブジェクトのCreate actionを監査するSACLが必要。",
+      "updates": {
+        "title": "Security - Event ID 5137 Active Directoryオブジェクト作成",
+        "description": "Active Directoryオブジェクトが作成されたときに生成される監査イベントです。親オブジェクトに、対象クラス/オブジェクトのCreate操作を監査するSACL設定が必要です。",
+        "cause": "監査対象として設定されたコンテナー/OU配下に、ユーザー、コンピューター等のActive Directoryオブジェクトが新規作成された状態です。",
+        "solution": "Subject、Object DN、Object Class等を確認し、作成者・作成先・作成されたオブジェクトを特定します。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 5137を確認する",
+          "SubjectのアカウントとLogon IDを確認する",
+          "作成されたObject DNとObject Classを確認する",
+          "作成先コンテナー/OUのSACLでCreate監査が有効か確認する",
+          "作成操作が承認された管理作業か確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5137",
+        "sourceTitle": "Microsoft Learn - 5137(S): A directory service object was created"
+      }
+    },
+    {
+      "id": "EV-0114",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 5138個別記事でActive Directory objectがundeletedされたときに生成されると確認。Active Directory Recycle Binからの復元例があり、復元先コンテナーにCreate actionを監査するSACLが必要。",
+      "updates": {
+        "title": "Security - Event ID 5138 Active Directoryオブジェクトの復元",
+        "description": "削除済みActive Directoryオブジェクトがundelete（削除解除）されたときに生成される監査イベントです。Active Directory Recycle Binからの復元などが該当し、復元先コンテナーにCreate操作を監査するSACL設定が必要です。",
+        "cause": "削除済みActive Directoryオブジェクトが復元された状態です。",
+        "solution": "Subject、Object DN、復元先コンテナー、Object Class等を確認し、復元を実施したアカウントと対象オブジェクトを特定します。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 5138を確認する",
+          "SubjectのアカウントとLogon IDを確認する",
+          "復元されたObject DNとObject Classを確認する",
+          "復元先コンテナーのSACLでCreate監査が有効か確認する",
+          "Active Directory Recycle Bin等を使った復元作業の承認履歴と照合する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5138",
+        "sourceTitle": "Microsoft Learn - 5138(S): A directory service object was undeleted"
+      }
+    },
+    {
+      "id": "EV-0115",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 5139個別記事でActive Directory objectが移動されたときに生成されると確認。移動先オブジェクトにCreate actionのSACLが必要。",
+      "updates": {
+        "title": "Security - Event ID 5139 Active Directoryオブジェクト移動",
+        "description": "Active Directoryオブジェクトが別のコンテナー/OUへ移動されたときに生成される監査イベントです。移動先オブジェクトにCreate操作を監査するSACL設定が必要です。",
+        "cause": "Active Directoryオブジェクトが別の場所へ移動された状態です。",
+        "solution": "Subject、Object DN、Source/Destination情報等を確認し、移動を実施したアカウントと移動元/移動先を特定します。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 5139を確認する",
+          "SubjectのアカウントとLogon IDを確認する",
+          "移動されたObject DNを確認する",
+          "移動元と移動先の情報をイベント詳細で確認する",
+          "移動先オブジェクトのSACLにCreate監査が設定されているか確認する",
+          "移動操作が承認された管理作業か確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5139",
+        "sourceTitle": "Microsoft Learn - 5139(S): A directory service object was moved"
+      }
+    },
+    {
+      "id": "EV-0116",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn Event 5141個別記事でActive Directory object削除時に生成されると確認。削除対象オブジェクトにDelete actionのSACLが必要。",
+      "updates": {
+        "title": "Security - Event ID 5141 Active Directoryオブジェクト削除",
+        "description": "Active Directoryオブジェクトが削除されたときに生成される監査イベントです。削除対象オブジェクトにDelete操作を監査するSACL設定が必要です。",
+        "cause": "監査対象として設定されたActive Directoryオブジェクトが削除された状態です。",
+        "solution": "Subject、Object DN、Object Class等を確認し、削除者・対象オブジェクト・削除時刻を特定します。",
+        "steps": [
+          "ドメインコントローラーのSecurityログでEvent ID 5141を確認する",
+          "SubjectのアカウントとLogon IDを確認する",
+          "削除されたObject DNとObject Classを確認する",
+          "対象オブジェクトにDelete監査のSACLが設定されているか確認する",
+          "削除が承認された管理作業か確認し、必要ならバックアップ/Recycle Binからの復元を検討する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5141",
+        "sourceTitle": "Microsoft Learn - 5141(S): A directory service object was deleted"
+      }
+    },
+    {
+      "id": "EV-0118",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式記事でService Control ManagerのEvent ID 7034はサービスが予期せず終了したことを示すと確認。ただし元の参照記事は7031を扱っていたため、Event 7034を実際に記載するMicrosoft公式OpenSSH記事へ出典差し替え。7034は対象サービス名・終了回数を示す一般イベントで、原因はサービスごとに別途調査が必要。",
+      "updates": {
+        "title": "System - Event ID 7034 サービスの予期しない終了",
+        "description": "Service Control Managerが、指定されたWindowsサービスが予期せず終了したことを記録するErrorイベントです。イベント本文にはサービス名と、予期しない終了が発生した回数が含まれます。",
+        "cause": "対象サービスのプロセスが予期せず終了した状態です。イベントIDだけでは終了原因は特定できず、サービス固有のログやApplicationログ、クラッシュ情報等の確認が必要です。",
+        "solution": "イベント本文のサービス名と発生回数を確認し、同時刻のApplication/Systemログ、サービス固有ログ、障害ダンプを調べます。対象サービスの更新・設定・依存関係も確認します。",
+        "steps": [
+          "SystemログでSourceがService Control Manager、Event ID 7034を確認する",
+          "イベント本文から終了したサービス名と発生回数を記録する",
+          "同時刻のApplicationログとSystemログで関連エラーを確認する",
+          "サービス固有ログやクラッシュダンプを確認する",
+          "サービスの実行ファイル、更新履歴、依存サービス、実行アカウントを確認する",
+          "原因が判明した場合は対象アプリ/サービスの公式修正手順に従う"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/system-management-components/error-1053-1067-7034-after-update-openssh-doesnt-start",
+        "sourceTitle": "Microsoft Learn - Error 1053, Error 1067, or Event ID 7034 and OpenSSH Server Service Doesn't Start After You Install a Windows Update"
+      }
+    },
+    {
+      "id": "EV-0119",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式Netlogon startup troubleshooting記事でSystem/Service Control Manager Event ID 7003を確認。NetlogonのDependOnService値に存在しない/無効なサービス名がある場合に生成され、サービスがインストールされていない可能性を示す。",
+      "updates": {
+        "title": "System - Event ID 7003 Service Control Manager依存サービス構成エラー",
+        "description": "Netlogonサービスの依存関係として指定されたサービスが存在しない、無効、またはインストールされていない場合に記録されるErrorイベントの例です。SystemログのSourceはService Control Managerです。",
+        "cause": "Netlogonサービスまたは依存サービスのDependOnServiceレジストリ値に、存在しない/無効なサービス名が登録されている可能性があります。",
+        "solution": "services.mscでNetlogonの依存関係を確認し、レジストリのDependOnService値に存在しないサービス名がないか確認します。誤ったエントリのみをバックアップ後に修正します。",
+        "steps": [
+          "SystemログでSourceがService Control Manager、Event ID 7003を確認する",
+          "イベント本文に表示された依存サービス名を記録する",
+          "services.mscでNetlogonサービスの依存関係を確認する",
+          "レジストリのHKLM\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\DependOnServiceを確認する",
+          "参照先サービスがインストール済みで有効か確認する",
+          "誤った依存関係エントリをバックアップ後に修正し、Netlogonの起動を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures",
+        "sourceTitle": "Microsoft Learn - Troubleshoot Netlogon Service Startup Failures"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
