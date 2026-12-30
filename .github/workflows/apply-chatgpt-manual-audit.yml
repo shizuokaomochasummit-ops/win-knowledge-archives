@@ -156,7 +156,10 @@ jobs:
                   if item_id in draft_items:
                       targets.append(draft_items[item_id])
               if item_id in main_items and decision != "reject":
-                  targets.append(main_items[item_id])
+                  queue_candidate = queue_items.get(item_id)
+                  # 更新候補はIDが既存正式IDと衝突した旧キューでも、監査適用時に正式データへ直接書き込まない。
+                  if not queue_candidate or queue_candidate.get("reconciliationAction") != "update":
+                      targets.append(main_items[item_id])
               if not targets and item_id in queue_items:
                   targets.append(queue_items[item_id])
               updates = result.get("updates", {})
