@@ -388,28 +388,36 @@ jobs:
           run_promotion_identity_fixture("eventid", "eventProvider")
           print("Approved promotion rejects manufacturer and Event Provider identity mismatches")
 
-          def run_fixture(include_merge_updates, identity_mismatch=False):
+          def run_fixture(include_merge_updates, identity_mismatch=False, legacy_queue_only=False):
               with tempfile.TemporaryDirectory() as tmp:
                   root = Path(tmp) / "data" / "windows"
                   root.mkdir(parents=True)
                   base = {
-                      "id": "DRAFT-BASE", "type": "windows_issue", "code": "0x80070005", "manufacturer": "",
+                      "id": "DRAFT-BASE", "type": "windows_issue",
+                      "code": "" if legacy_queue_only else "0x80070005", "manufacturer": "",
                       "title": "Representative issue", "description": "old description",
-                      "manualAuditStatus": "手動監査済み・合格",
-                      "verificationStatus": "verified", "reliability": "verified",
-                      "reviewStatus": "確認済み"
+                      "sourceUrl": "https://learn.microsoft.com/legacy-example" if legacy_queue_only else "",
+                      "manualAuditStatus": "手動監査済み・保留",
+                      "verificationStatus": "unverified", "reliability": "unassessed",
+                      "reviewStatus": "保留"
                   }
                   candidate = {
-                      "id": "DRAFT-CAND", "type": "windows_issue", "code": "0x80070006" if identity_mismatch else "0x80070005", "manufacturer": "",
-                      "title": "Duplicate issue", "description": "candidate details",
-                      "sourceType": "microsoft_official", "sourceUrl": "https://learn.microsoft.com/example",
+                      "id": "DRAFT-CAND", "type": "windows_issue",
+                      "code": "" if legacy_queue_only else ("0x80070006" if identity_mismatch else "0x80070005"), "manufacturer": "",
+                      "title": "Representative issue" if legacy_queue_only else "Duplicate issue",
+                      "description": "candidate details",
+                      "sourceType": "microsoft_official",
+                      "sourceUrl": "https://learn.microsoft.com/legacy-example" if legacy_queue_only else "https://learn.microsoft.com/example",
                       "reconciliationAction": "duplicate_candidate", "duplicateOfDraftId": "DRAFT-BASE",
                       "manualAuditStatus": "手動監査未完"
                   }
                   fixtures = {
                       "chatgpt-audit-queue.json": {"updatedAt": "", "count": 2, "knowledge": [dict(base), dict(candidate)]},
                       "knowledge.json": {"updatedAt": "", "count": 0, "knowledge": []},
-                      "knowledge-drafts.json": {"updatedAt": "", "count": 2, "knowledge": [dict(base), dict(candidate)]},
+                      "knowledge-drafts.json": {
+                          "updatedAt": "", "count": 1 if legacy_queue_only else 2,
+                          "knowledge": [dict(candidate)] if legacy_queue_only else [dict(base), dict(candidate)]
+                      },
                       "manual-audit-results.json": {
                           "results": [{
                               "id": "DRAFT-CAND", "decision": "pass", "sourceChecked": True,
@@ -444,7 +452,10 @@ jobs:
                       qmap = {x["id"]: x for x in queue["knowledge"]}
                       dmap = {x["id"]: x for x in drafts["knowledge"]}
                       assert qmap["DRAFT-BASE"]["description"] == "combined description"
-                      assert dmap["DRAFT-BASE"]["description"] == "combined description"
+                      if legacy_queue_only:
+                          assert "DRAFT-BASE" not in dmap
+                      else:
+                          assert dmap["DRAFT-BASE"]["description"] == "combined description"
                       assert qmap["DRAFT-BASE"]["manualAuditStatus"] == "手動監査未完"
                       assert "DRAFT-CAND" in qmap["DRAFT-BASE"]["mergedCandidateIds"]
                       assert qmap["DRAFT-CAND"]["reconciliationAction"] == "merged"
@@ -462,6 +473,7 @@ jobs:
           run_fixture(True)
           run_fixture(False)
           run_fixture(True, identity_mismatch=True)
+          run_fixture(True, legacy_queue_only=True)
 
           def candidate_record(candidate_id, code):
               return {
@@ -572,7 +584,7 @@ jobs:
               assert len(rejected) == 1 and rejected[0]["id"] == "WI-0010"
               assert rejected[0]["manualAuditDecision"] == "reject"
           print("Rejected candidate ID-collision safety fixture OK")
-          print("Manual duplicate merge and new/update staging plus logical-identity rejection fixtures OK")
+          print("Manual duplicate merge, legacy queue-only merge, and new/update staging plus logical-identity rejection fixtures OK")
           PY
 
       - name: Validate scheduled reinvestigation workflow Python syntax
