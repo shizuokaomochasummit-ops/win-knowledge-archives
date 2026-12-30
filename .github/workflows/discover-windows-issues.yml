@@ -851,13 +851,19 @@ jobs:
           sitemap_pages_attempted = 0
           sitemap_pages_fetched = 0
           sitemap_candidates_found = 0
-          for source_name, entries in sitemap_pages_by_source.items():
-              if sitemap_pages_attempted >= MAX_SITEMAP_PAGES_TOTAL:
-                  break
-              source = entries[0]["source"]
-              for entry in entries:
-                  if sitemap_pages_attempted >= MAX_SITEMAP_PAGES_TOTAL:
-                      break
+          # 1社のURLで全体上限を使い切らないよう、情報源ごとに1件ずつ交互に調査する。
+          # これにより、辞書の並び順や巨大サイトマップを持つメーカーへの偏りを抑える。
+          balanced_sitemap_entries = []
+          max_entries_per_source = max(
+              (len(entries) for entries in sitemap_pages_by_source.values()),
+              default=0
+          )
+          for index in range(max_entries_per_source):
+              for source_name, entries in sitemap_pages_by_source.items():
+                  if index < len(entries):
+                      balanced_sitemap_entries.append((source_name, entries[index]))
+          for source_name, entry in balanced_sitemap_entries[:MAX_SITEMAP_PAGES_TOTAL]:
+                  source = entry["source"]
                   page_url = entry["url"]
                   scan = {"source": source_name, "url": page_url, "status": "failed"}
                   sitemap_pages_attempted += 1
