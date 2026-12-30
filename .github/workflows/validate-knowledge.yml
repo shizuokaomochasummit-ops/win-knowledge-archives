@@ -343,11 +343,11 @@ jobs:
                   "manualAuditStatus": "手動監査未完", "reconciliationAction": "new"
               }
 
-          def run_candidate_fixture(action, mismatch=False):
+          def run_candidate_fixture(action, mismatch=False, collide=False):
               with tempfile.TemporaryDirectory() as tmp:
                   root = Path(tmp) / "data" / "windows"
                   root.mkdir(parents=True)
-                  candidate_id = "WI-0099" if action == "new" else "DRAFT-UPDATE"
+                  candidate_id = "WI-0099" if action == "new" else ("WI-0010" if collide else "DRAFT-UPDATE")
                   code = "0x80070005" if not mismatch else "0x80070006"
                   candidate = candidate_record(candidate_id, code)
                   candidate["reconciliationAction"] = action
@@ -395,6 +395,7 @@ jobs:
           run_candidate_fixture("new")
           run_candidate_fixture("update")
           run_candidate_fixture("update", mismatch=True)
+          run_candidate_fixture("update", collide=True)
           print("Manual duplicate merge and new/update staging fixtures OK")
           PY
 
