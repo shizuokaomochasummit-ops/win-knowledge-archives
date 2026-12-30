@@ -4845,6 +4845,25 @@ jobs:
                   "microsoft-windows-kernel-power": "microsoft-windows-kernel-power",
                   "powerchute network shutdown v5.2": "powerchute"
               }
+              # 旧正式レコードの一部はEvent SourceではなくEvent Log名をeventProvidersに格納している。
+              # NTLM公式記事・Event IDの完全一致時に限り、比較用Providerを正しいSourceへ正規化する。
+              code_ids = sorted(set(re.findall(r"\\bevent\\s*id\\s*(\\d+)\\b", as_text(item.get("code")), flags=re.I)))
+              source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+              ntlm_source_url = "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025"
+              ntlm_provider_by_id = {
+                  "4020": "ntlm", "4021": "ntlm", "4022": "ntlm", "4023": "ntlm",
+                  "4030": "security-netlogon", "4031": "security-netlogon",
+                  "4032": "security-netlogon", "4033": "security-netlogon"
+              }
+              if (
+                  value == "microsoft-windows-ntlm/operational"
+                  and norm(item.get("type")) == "eventid"
+                  and norm(item.get("sourceType")) == "microsoft_official"
+                  and source_url == ntlm_source_url
+                  and len(code_ids) == 1
+                  and code_ids[0] in ntlm_provider_by_id
+              ):
+                  value = ntlm_provider_by_id[code_ids[0]]
               return aliases.get(value, value)
 
           def normalized_code(value):
@@ -4950,6 +4969,16 @@ jobs:
                   return normalized
               code_ids = re.findall(r"\bevent\s*id\s*(\d+)\b", as_text(item.get("code")), flags=re.I)
               source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+              ntlm_event_ids = {"4020", "4021", "4022", "4023", "4030", "4031", "4032", "4033"}
+              if (
+                  norm(item.get("type")) == "eventid"
+                  and norm(item.get("sourceType")) == "microsoft_official"
+                  and source_url == "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025"
+                  and len(code_ids) == 1
+                  and code_ids[0] in ntlm_event_ids
+              ):
+                  # Microsoft公式記事は8件すべてのEvent Logを明示。旧レコードの誤格納も比較時だけ補正。
+                  return "microsoft-windows-ntlm/operational"
               if (
                   norm(item.get("type")) == "eventid"
                   and code_ids in (["9"], ["11"])
