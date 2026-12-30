@@ -1879,18 +1879,65 @@ jobs:
                   merged_by_id.setdefault(item_id, item)
 
           new_added = 0
+          draft_revision_updates = 0
+          draft_diff_fields = (
+              "title", "code", "description", "cause", "solution",
+              "steps", "windows", "server", "manufacturer",
+              "sourceType", "sourceUrl", "sourceTitle"
+          )
+
+          def draft_comparable(value):
+              if isinstance(value, str):
+                  return re.sub(r"\\s+", " ", value).strip().casefold()
+              if isinstance(value, list):
+                  return [draft_comparable(x) for x in value]
+              if isinstance(value, dict):
+                  return {str(k): draft_comparable(v) for k, v in sorted(value.items())}
+              return value
+
           for item in drafts:
               item_id = clean(item.get("id", ""))
               if not item_id:
                   continue
               if item_id in merged_by_id:
-                  # 同じ障害の下書きは最新の抽出結果で更新する。
-                  # コード抽出ルール修正を既存下書きにも反映する。
+                  # 同一IDの既存下書きと新しい抽出結果を比較し、旧版を監査履歴に残す。
+                  previous = merged_by_id[item_id]
+                  changed = [
+                      field for field in draft_diff_fields
+                      if draft_comparable(previous.get(field)) != draft_comparable(item.get(field))
+                  ]
+                  if changed:
+                      history = previous.get("draftRevisionHistory", [])
+                      if not isinstance(history, list):
+                          history = []
+                      history = list(history)
+                      snapshot = {
+                          field: previous.get(field)
+                          for field in draft_diff_fields
+                          if field in previous
+                      }
+                      snapshot["recordedAt"] = previous.get("updatedAt") or previous.get("createdAt") or ""
+                      history.append(snapshot)
+                      item["draftRevisionHistory"] = history
+                      item["draftChangedFields"] = changed
+                      item["draftChangeStatus"] = "既存下書き更新候補・手動監査待ち"
+                      # 変更があった下書きに以前の監査合格を引き継がない。
+                      item["manualAuditStatus"] = "手動監査未完"
+                      item.pop("manualAuditAt", None)
+                      item.pop("manualAuditNote", None)
+                      item.pop("manualAuditDecision", None)
+                      draft_revision_updates += 1
+                  else:
+                      for field in ("draftRevisionHistory", "draftChangedFields", "draftChangeStatus"):
+                          if field in previous and field not in item:
+                              item[field] = previous[field]
+                      excluded["duplicate"] += 1
                   merged_by_id[item_id] = item
-                  excluded["duplicate"] += 1
                   continue
               merged_by_id[item_id] = item
               new_added += 1
+
+          print("既存下書きの内容変更・監査待ち:", draft_revision_updates)
 
           drafts = [
               item for item in merged_by_id.values()
