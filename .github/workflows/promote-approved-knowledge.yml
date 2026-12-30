@@ -94,7 +94,27 @@ jobs:
               if kind == "eventid":
                   left_provider = provider_signature(left)
                   right_provider = provider_signature(right)
-                  return bool(left_provider) and left_provider == right_provider
+                  if not left_provider or left_provider != right_provider:
+                      return False
+
+                  def event_signature(item, fields):
+                      for field in fields:
+                          value = normalized(item.get(field))
+                          if value:
+                              return value if isinstance(value, list) else [value]
+                      return []
+
+                  # Event IDはProviderだけでなく、既知の重要度とログ名も照合する。
+                  # 片側だけに値がある場合も同一性を断定せず、手動監査へ回す。
+                  for fields in (
+                      ("eventLevels", "eventLevel", "level"),
+                      ("eventLog", "eventLogs", "logName", "eventChannel", "channel")
+                  ):
+                      left_value = event_signature(left, fields)
+                      right_value = event_signature(right, fields)
+                      if left_value != right_value:
+                          return False
+                  return True
               return True
 
 
