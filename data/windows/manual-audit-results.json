@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:45:34.684Z",
+  "updatedAt": "2026-12-30T02:03:00Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -759,89 +759,133 @@
       "id": "DRAFT-MS-AZURE-BOOT-0XC000000F",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn日本語公式記事（KB4010130）の本文を確認。Azure Windows VMでStatus 0xC000000Fが表示される事例として、winload.exe、Boot\\BCD、重要なシステムドライバーの読み込み失敗を列挙。原因はBCD破損、DEVICE/OSDEVICE参照不備、OSディスク上に必要なバイナリがないこと。OSディスクを別VMへ接続してBCDを確認・修復する手順が示されている。コード単独の一般PC全般の原因とは扱わず、Azure VM限定をタイトル・説明で明示する条件で合格。",
+      "note": "Microsoft Learn公式Azure VM向けKB 4010130を本文確認。0xC000000Fはwinload.exe、\\Boot\\BCD、重要なシステムドライバーの読み込み失敗として表示される。原因はBCD破損、DEVICE/OSDEVICE参照の欠落・不明、または表示されたバイナリがOSディスクに存在しないこと。OSディスクを保持して調査用VMへ接続し、BCDを修復する公式手順を確認。Azure Windows VM限定で監査合格。",
       "updates": {
-        "title": "Azure Windows VM ブートエラー 0xC000000F",
-        "description": "Azure上のWindows仮想マシンが起動せず、Windows Boot ManagerにStatus 0xC000000Fが表示される障害。Microsoft公式資料では、winload.exe、Boot\\BCD、重要なシステムドライバーの読み込み失敗例が示されている。対象はAzure Windows VMであり、一般PC全般に同じ原因・修復手順を適用できるとは限らない。",
-        "cause": "Microsoft公式資料が示す原因は、ブート構成データ（BCD）の破損、BCD内のDEVICEまたはOSDEVICE参照が存在しない／不明であること、または画面に表示されたシステムバイナリがOSディスク上に存在しないこと。",
-        "solution": "Azure VMのバックアップを確認し、OSディスクを別のトラブルシューティングVMへデータディスクとして接続して、ブート／WindowsパーティションとBCDストアを確認する。表示されたファイルに応じてBCD参照または欠落・破損したシステムバイナリを修復する。破壊的なディスク操作の前にバックアップを確保し、Microsoft公式手順に従う。",
+        "title": "Azure Windows VM 起動エラー 0xC000000F（BCD・起動ファイルの読み込み失敗）",
+        "description": "Azure Windows VMが起動せず、winload.exe、\\Boot\\BCD、または重要なシステムドライバーの読み込みに失敗する。Microsoft公式資料ではStatus 0xC000000Fが表示される複数の症状を説明する。対象はAzure Windows VM。",
+        "cause": "BCDの破損、BCD内のDEVICE/OSDEVICE参照が欠落・不明であること、またはエラー画面に表示されたシステムバイナリがOSディスクに存在しないこと。",
+        "solution": "VMバックアップからの復元を検討する。復元できない場合はOSディスクを保持して調査用VMへ接続し、ブート/Windowsパーティションを特定する。Microsoft公式手順に従いBCDEditでBCDのDEVICE/OSDEVICE参照を修復する。Gen1/Gen2でBCDストアの場所が異なるためVM世代に合った手順を使う。",
         "steps": [
-          "Windows Boot ManagerのStatus、File、Infoを記録する。",
-          "Azure VMのバックアップを確認し、OSディスクを保全する。",
-          "OSディスクをトラブルシューティングVMへ接続し、BootパーティションとWindowsパーティションを特定する。",
-          "Microsoft公式手順に従ってBCDのDEVICE／OSDEVICE参照、または表示されたシステムバイナリを確認・修復する。",
-          "修復済みOSディスクからVMを起動し、再発の有無を確認する。"
+          "File欄とStatus 0xC000000Fを記録する。",
+          "OSディスクを削除せず保持し、調査用VMへ接続する。",
+          "ブートパーティションとWindowsパーティションを特定する。",
+          "bcdedit /store <Boot partition>:\\Boot\\BCD /enum /v（Gen2はEFI\\Microsoft\\Boot\\BCD）でWindows Boot Loader識別子を確認する。",
+          "Microsoft公式手順に従いBCD参照を修復し、修復済みディスクからVMを再作成する。"
         ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc000000f",
+        "sourceTitle": "Azure VM で発生したブートエラーコード 0xC000000F",
+        "product": "Microsoft Azure Virtual Machines（Windows VM）",
         "windows": [
-          "Azure Windows VM"
+          "Windows VM"
         ],
-        "server": [
-          "Azure VM"
-        ]
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
       }
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000225",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn日本語公式記事（KB4010138）の本文を確認。Azure Windows VMの起動時に0xC0000225が表示される例として、ドライバー欠落・破損、必要デバイスへアクセスできない状態、SYSTEMレジストリハイブの欠落・破損を区別している。表示されるFile/Infoにより対処が異なる。Azure VM限定を明示し、コードだけで原因を単一化しない内容に修正して合格。",
+      "note": "Microsoft Learn公式Azure VM向けKB 4010138を本文確認。0xC0000225は状態/オブジェクトが見つからないことを示し、File/Info欄により.sysドライバーの欠落・破損、必要デバイスへのアクセス不可（BCD破損/VHD準備不備）、SYSTEMレジストリハイブの欠落・破損の複数ケースがある。コードだけで原因を断定しないAzure Windows VM限定の情報として監査合格。",
       "updates": {
-        "title": "Azure Windows VM ブートエラー 0xC0000225",
-        "description": "Azure上のWindows仮想マシンの起動時にWindows Boot Managerまたは回復画面へStatus 0xC0000225が表示される障害。Microsoft公式資料では、重要なドライバーの欠落・破損、起動に必要なデバイスへアクセスできない状態、システムレジストリファイルの問題など複数の症状を説明している。画面のFile／Info欄による切り分けが必要で、対象はAzure Windows VM。",
-        "cause": "表示されたFile／Infoにより異なる。Microsoft公式資料では、重要なシステムドライバーの欠落・破損、必要な起動デバイスへアクセスできないこと、または\\Windows\\System32\\config\\SYSTEMなどのシステムレジストリファイルの欠落・破損を挙げている。0xC0000225だけで原因を一つに断定しない。",
-        "solution": "Windows Boot Manager画面のFileとInfoを確認し、ドライバー、BCD／起動デバイス、SYSTEMレジストリハイブのどれが示されているかを切り分ける。Azure VMのOSディスクを保全し、Microsoft公式のAzure VM向け手順に従って該当箇所を修復する。",
+        "title": "Azure Windows VM 起動エラー 0xC0000225（必要なファイル・デバイスが見つからない）",
+        "description": "Azure Windows VMの起動時にWindows Boot ManagerがStatus 0xC0000225を表示する。Microsoft資料では状態またはオブジェクトが見つからないとされ、File/Info欄によってドライバー、起動デバイス、SYSTEMレジストリハイブの異なる障害が示される。",
+        "cause": "Fileが.sysの場合は重要なドライバーの欠落・破損。File欄がなく必要デバイスにアクセスできない場合はBCD破損または未準備のVHD。\\Windows\\System32\\config\\systemが示される場合はレジストリハイブの欠落・破損・不正終了。",
+        "solution": "File/Info欄に応じて修復方法を分ける。ドライバーはOSディスクを調査用VMへ接続しchkdskとWinSxSからの復元を検討する。デバイスアクセス不可はBCDとVHDを確認する。SYSTEMハイブはconfigフォルダーを事前バックアップしてからMicrosoft公式手順で修復する。Azure VM専用手順であり一般PCへそのまま適用しない。",
         "steps": [
-          "Status 0xC0000225と画面のFile／Info全文を記録する。",
-          "Azure VMのOSディスクのバックアップを確保する。",
-          "File／Infoに応じて、ドライバー、BCD・起動デバイス、SYSTEMレジストリハイブのいずれの問題かを切り分ける。",
-          "Microsoft公式のAzure VM向け修復手順を実施し、OSディスクを戻して起動を確認する。"
+          "Status、File、Info欄を記録し、コードだけで原因を決めない。",
+          "VM/OSディスクのバックアップを確保し、OSディスクを保持する。",
+          ".sysが表示された場合は調査用VMでchkdskを行い、WinSxS内の適切なバイナリを確認する。",
+          "必要デバイスへのアクセス不可の場合はBCDとVHDの準備状態を確認し、BCDEditで参照を修復する。",
+          "SYSTEMハイブが示された場合はconfigフォルダーをバックアップしてから公式手順で修復する。"
         ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-status-not-found",
+        "sourceTitle": "Windowsブートマネージャーエラー - 0xC0000225",
+        "product": "Microsoft Azure Virtual Machines（Windows VM）",
         "windows": [
-          "Azure Windows VM"
+          "Windows VM"
         ],
-        "server": [
-          "Azure VM"
-        ]
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
       }
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC000000E",
-      "decision": "hold",
+      "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式のAzure VMブート診断ページ本文を確認。0xC000000Eは一般的な起動エラー一覧に掲載されるが、このページは診断機能とコード一覧の説明が中心で、当該コード固有の原因・解決策を示していない。既存の個別記事（Winload.exe 0xc000000e等）と照合し、単独レコードの根拠・範囲を特定してから判断する必要がある。推測による原因記載を避け保留。"
+      "note": "Microsoft Learn公式Azure VM向けKB 4010129を確認。0xC000000Eはwinload.exeの読み込み時に必要ファイルがない/エラーを含む状態で、原因は存在しないデバイスがBCDに指定されていること。BCDのDEVICE参照修復手順を確認。元候補の参照先は索引だったため個別記事URLへ更新し、Azure Windows VM限定で監査合格。",
+      "updates": {
+        "title": "Azure Windows VM 起動エラー 0xC000000E（BCDが存在しないデバイスを参照）",
+        "description": "Azure Windows VMの起動時にwinload.exeの読み込みが失敗し、Status 0xC000000Eと必要ファイルの欠落/エラーが表示される。Microsoft公式KB 4010129は、BCDで存在しないデバイスが指定されているケースを説明する。",
+        "cause": "Boot Configuration Data（BCD）に存在しないデバイスが指定されている。",
+        "solution": "バックアップを確認し、OSディスクを保持して調査用VMへ接続する。ブートパーティションのBCDストアをBCDEditで調べ、Windows Boot LoaderのDEVICE/OSDEVICEを実際のパーティションへ修正する。修復後、OSディスクからVMを再作成する。",
+        "steps": [
+          "Fileがwinload.exe、Statusが0xC000000Eであることを確認する。",
+          "OSディスクを保持して調査用VMへ接続し、パーティションにドライブ文字を割り当てる。",
+          "bcdedit /store <Boot partition>:\\boot\\bcd /enum /vでWindows Boot Loader識別子を確認する。",
+          "Microsoft公式手順に従いBCDのデバイス参照を修復し、ディスクからVMを再作成する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/error-code-0xc000000e",
+        "sourceTitle": "Winload.exe error code 0xc000000e on an Azure VM",
+        "product": "Microsoft Azure Virtual Machines（Windows VM）",
+        "windows": [
+          "Windows VM"
+        ],
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000011",
-      "decision": "hold",
+      "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn公式のAzure VMブート診断ページ本文を確認。0xC0000011は一般的な起動エラー一覧に掲載されるものの、一覧ページだけではコード固有の症状、原因、修復方法を確認できない。個別のMicrosoft公式トラブルシューティング記事または一次資料を特定できるまで保留し、BCDやドライバー等を推測で原因として確定しない。"
+      "note": "Microsoft Learn公式Azure VM向けKB 4010134を確認。0xC0000011はSystem32\\drivers配下の重要なドライバーの欠落/破損表示で、原因はエラー画面のバイナリとOSが期待するファイルのバージョン不一致。chkdsk、WinSxSからの復元手順を確認。元候補の参照先は索引だったため個別記事URLへ更新し、Azure Windows VM限定で監査合格。",
+      "updates": {
+        "title": "Azure Windows VM 起動エラー 0xC0000011（システムドライバーのバージョン不一致）",
+        "description": "Azure Windows VMが起動せず、\\Windows\\System32\\drivers\\<BINARY>についてStatus 0xC0000011と重要なシステムドライバーの欠落/破損が表示される。Microsoft公式KB 4010134は、エラー画面のバイナリとOSが期待するファイルのバージョン不一致を原因としている。",
+        "cause": "エラー画面に示されたシステムバイナリ（.sys）のバージョンが、VMのWindows OSが必要とするバージョンと一致していない。",
+        "solution": "OSディスクをバックアップして調査用VMへ接続する。chkdskで確認し、対象.sysをWinSxS内から検索して対象OSに適合するバージョンで置き換える。",
+        "steps": [
+          "エラー画面の.sysファイル名とStatus 0xC0000011を記録する。",
+          "OSディスクを保持して調査用VMへ接続する。",
+          "chkdsk <drive-letter>: /Fを実行する。",
+          "対象.sysを.oldへリネームし、WinSxSでdir <binary-name> /sを実行して適切なファイルを探す。",
+          "正しいファイルを\\Windows\\System32\\Driversへコピーし、修復済みディスクからVMを再作成する。"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000011",
+        "sourceTitle": "Boot error code 0xc0000011 on an Azure VM",
+        "product": "Microsoft Azure Virtual Machines（Windows VM）",
+        "windows": [
+          "Windows VM"
+        ],
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
+      }
     },
     {
       "id": "DRAFT-MS-AZURE-BOOT-0XC0000034",
       "decision": "pass",
       "sourceChecked": true,
-      "note": "Microsoft Learn日本語公式の個別記事「Azure 上の Windows VM でのブートエラー 0xc0000034」（KB4010140）本文を確認。Status 0xc0000034、File \\Boot\\BCD、BCD破損によりブートパーティションからWindowsフォルダーの場所を特定できない症状・原因が明記されている。Azure VMの復旧VM作成、BCD列挙・再作成、ブートマネージャー設定の修復手順が掲載されている。元候補の一覧ページURLを個別記事URLへ差し替え、Azure VM限定を明記して合格。",
+      "note": "Microsoft Learn公式Azure VM向けKB 4010140を確認。0xC0000034は\\Boot\\BCDのエラーで、BCD破損によりブートパーティションが\\Windowsフォルダーの場所を特定できない状態。修復用VM、BCD再構築手順を確認。元候補の参照先は索引だったため個別記事URLへ更新し、Azure Windows VM限定で監査合格。",
       "updates": {
-        "title": "Azure Windows VM ブートエラー 0xC0000034",
-        "description": "Azure上のWindows仮想マシンが起動せず、Windows Boot ManagerにFile: \\Boot\\BCD、Status: 0xC0000034が表示される障害。Microsoft公式資料では、ブートパーティションからWindowsフォルダーの場所を特定できないBCD破損が原因として説明されている。対象はAzure Windows VM。",
-        "cause": "ブート構成データ（BCD）が破損し、ブートパーティションからWindowsフォルダーの場所を特定できないこと。",
-        "solution": "Azure VMのバックアップを確認したうえで、Microsoft公式手順に従い修復／復旧VMを用意し、障害VMのOSディスクを接続する。BCDストアを列挙してWindowsブートローダーの識別子を確認し、必要なWindows Boot Manager設定を再作成・修復する。作業後、修復済みOSディスクからVMを再作成して起動を確認する。",
+        "title": "Azure Windows VM 起動エラー 0xC0000034（BCD破損）",
+        "description": "Azure Windows VMの起動時に\\Boot\\BCDについてError Code 0xC0000034が表示される。Microsoft公式KB 4010140は、BCD破損によりブートパーティションが\\Windowsフォルダーの場所を特定できない状態と説明する。",
+        "cause": "Boot Configuration Data（BCD）が破損し、ブートパーティションからWindowsフォルダーの場所を特定できない。",
+        "solution": "バックアップを確認し、Repair/Rescue VMを作成するか障害VMのOSディスクを別VMへ接続する。ブートパーティションとWindowsパーティションを特定し、BCDEditでBCDストアを再構築する。修復済みOSディスクからVMを再作成する。",
         "steps": [
-          "エラー画面でFileが\\Boot\\BCD、Statusが0xC0000034であることを確認する。",
-          "Azure VMのバックアップを確保し、Microsoft公式の復旧VM手順に従って作業環境を用意する。",
-          "障害VMのOSディスクを復旧VMへ接続し、ブートパーティションとWindowsパーティションを特定する。",
-          "管理者としてbcdedit /store <Boot partition>:\\boot\\bcd /enum /vを実行し、Windowsブートローダーの識別子を確認する。",
-          "Microsoft公式手順に従ってBCDのWindows Boot Managerエントリと設定を修復する。",
-          "修復済みOSディスクからVMを作成し、起動を確認する。"
+          "Fileが\\Boot\\BCD、Error Codeが0xC0000034であることを確認する。",
+          "OSディスクを保持してRepair/Rescue VMへ接続し、オンライン化する。",
+          "ブート/Windowsパーティションを特定し、bcdedit /store <Boot partition>:\\boot\\bcd /enum /vで識別子を確認する。",
+          "Microsoft公式KBの手順でbootmgrエントリを再構築し、修復済みディスクからVMを作成する。"
         ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000034",
+        "sourceTitle": "Windows boot error 0xc0000034 on an Azure VM",
+        "product": "Microsoft Azure Virtual Machines（Windows VM）",
         "windows": [
-          "Azure Windows VM"
+          "Windows VM"
         ],
-        "server": [
-          "Azure VM"
-        ],
-        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000034",
-        "sourceTitle": "Azure 上の Windows VM でのブートエラー 0xc0000034"
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式"
       }
     }
   ],
