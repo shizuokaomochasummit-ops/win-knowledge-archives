@@ -134,8 +134,12 @@ jobs:
                   raise SystemExit(f"Fixed Event Source mismatch: {item_id}")
               if item.get("eventLog") != event_log or item.get("eventLevels") != levels:
                   raise SystemExit(f"Log/level metadata mismatch: {item_id}")
-              if item.get("manualAuditStatus") != "手動監査未完":
-                  raise SystemExit(f"Manual audit flag missing: {item_id}")
+              if item.get("manualAuditStatus") != "手動監査済み・合格" or item.get("manualAuditDecision") != "pass":
+                  raise SystemExit(f"Manual audit result missing: {item_id}")
+              if not item.get("manualAuditNote") or not item.get("manualAuditAt"):
+                  raise SystemExit(f"Manual audit evidence missing: {item_id}")
+              if item.get("reviewStatus") != "未確認" or item.get("verificationStatus") != "unverified":
+                  raise SystemExit(f"Manual audit must not imply full verification: {item_id}")
 
           workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
           if 'or item.get("candidateCategory") == "update_candidate"' not in workflow:
