@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T01:46:00Z",
+  "updatedAt": "2026-12-30T01:46:36.434Z",
   "notice": "ChatGPTが手動監査した結果を登録するファイルです。結果を追記してから GitHub Actions の Apply ChatGPT Manual Audit を実行します。decision: pass / revise / hold / reject。sourceChecked は監査時に出典本文を確認できた場合のみ true。",
   "results": [
     {
@@ -922,7 +922,147 @@
           "CMOSクリア"
         ]
       }
+    },
+    {
+      "id": "DRAFT-MS-AZURE-BOOT-0XC0000098",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn日本語公式記事（KB4010137）の本文を確認。Azure Windows VMでStatus 0xc0000098、File欄にシステムバイナリが表示され、重要なシステムドライバーが欠落・破損した旨の症状を記載。原因としてVMのOSと異なるWindowsバージョン由来のバイナリを使用していることを明記。OSディスクを別VMへ接続し、chkdskまたはWinSxS内の適切なバイナリを確認して修復・置換する手順がある。Azure VM限定と明記して合格。",
+      "updates": {
+        "title": "Azure Windows VM ブートエラー 0xC0000098（システムバイナリ不整合）",
+        "description": "Azure Windows VMの起動時にStatus 0xC0000098が表示され、重要なシステムドライバーが見つからない／破損しているためWindowsを読み込めない障害。Microsoft公式資料では、VMのOSとは異なるWindowsバージョン由来のシステムバイナリが原因となるケースを説明している。",
+        "cause": "エラー画面に表示されたシステムバイナリが、仮想マシンのオペレーティングシステムとは異なるバージョンのWindows由来であること。",
+        "solution": "Azure VMのOSディスクをバックアップしたうえで別のトラブルシューティングVMへ接続する。Microsoft公式手順に従って対象ディスクを確認し、chkdskで修復を試すか、WinSxS内から対象OSと整合するバイナリを特定して置換する。異なるWindowsバージョンのファイルを混在させない。",
+        "steps": [
+          "Status 0xC0000098とFile欄に表示されたバイナリ名を記録する。",
+          "OSディスクのバックアップを確保し、別VMへデータディスクとして接続する。",
+          "対象ディスクに対してchkdsk <drive-letter>: /Fを実行する。",
+          "改善しない場合はWinSxS内で該当バイナリのバージョンを確認し、OSと一致するファイルを特定する。",
+          "Microsoft公式手順に従って修復・置換し、OSディスクを戻して起動を確認する。"
+        ],
+        "windows": [
+          "Azure Windows VM"
+        ],
+        "server": [
+          "Azure VM"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000098",
+        "sourceTitle": "Azure VM 上で発生する Windows の起動エラー 0xc0000098"
+      }
+    },
+    {
+      "id": "DRAFT-MS-AZURE-BOOT-0XC0000221",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn日本語公式記事（KB4010132）の本文を確認。Azure Windows VMでFile: \\Windows\\system32\\ntoskrnl.exe、Status 0xc0000221となり、カーネルが欠落または破損している症状を記載。原因はファイルシステム破損。WinREイメージまたはWindows ISOをソースにしたDISM RestoreHealth、オフラインSFCの手順がある。Bug Check 0xC0000221の別用途（STATUS_IMAGE_CHECKSUM_MISMATCH）と混同しないようAzure VMの起動エラー文脈に限定して合格。",
+      "updates": {
+        "title": "Azure Windows VM ブートエラー 0xC0000221（ntoskrnl.exe）",
+        "description": "Azure Windows VMの起動時に\\Windows\\system32\\ntoskrnl.exe、Status 0xC0000221が表示され、カーネルが見つからない／破損しているためOSを読み込めない障害。Microsoft公式のAzure VM向け記事ではファイルシステムの破損を原因としている。別文脈のBug Check 0xC0000221と混同せず、Azure VMのブートエラーとして扱う。",
+        "cause": "Microsoft公式のAzure VMブートエラー記事では、ファイルシステムの破損が原因として示されている。",
+        "solution": "OSディスクのバックアップを確保して別VMへ接続し、対象WindowsのWinREイメージまたは一致するWindows ISOのWIMを修復ソースとしてDISM RestoreHealthを実行する。必要に応じてオフラインSFCを実行し、修復後にVMを再作成・起動確認する。",
+        "steps": [
+          "Fileが\\Windows\\system32\\ntoskrnl.exe、Statusが0xC0000221であることを確認する。",
+          "Azure VMのOSディスクを保全し、別のトラブルシューティングVMへ接続する。",
+          "適切なWinREイメージをソースにDISM /image:<offline-Windows> /cleanup-image /restorehealth /source:wim:<WinRE-WIM>:1を実行する。",
+          "必要なファイルが見つからない場合は、対象Windowsバージョンに一致するISO内のWIMを修復ソースとして使用する。",
+          "必要に応じてDISMとオフラインSFCを実行し、修復済みディスクからVMを起動する。"
+        ],
+        "windows": [
+          "Azure Windows VM"
+        ],
+        "server": [
+          "Azure VM"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/boot-error-0xc0000221",
+        "sourceTitle": "Azure VM でのWindowsブート エラーの0xc0000221"
+      }
+    },
+    {
+      "id": "DRAFT-MS-AZURE-BOOT-0XC0000605",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn日本語公式記事（KB4010131）の本文を確認。Azure VMでFile: \\Windows\\System32\\winload.exe、Status 0xc0000605、OSコンポーネントの有効期限切れと表示される。期限付きプレビューイメージのライフサイクル／試用期間終了が原因で、通常の修復方法はなく正しいRTMまたは有効なイメージでVMを再デプロイするよう明記。候補内容と一致し、Azure VM限定を維持して合格。",
+      "updates": {
+        "title": "Azure Windows VM Winload.exe エラー 0xC0000605（プレビューイメージ期限切れ）",
+        "description": "Azure Windows VMの起動時にwinload.exe、Status 0xC0000605、OSコンポーネントの有効期限切れと表示される障害。Microsoft公式資料では、期限付きプレビューイメージのライフサイクルまたは試用期間が終了した場合に発生すると説明している。",
+        "cause": "VM作成に使用したイメージがRTMではなく有効期限付きのプレビューイメージであり、そのイメージの指定されたライフサイクル／試用期間が終了していること。",
+        "solution": "この問題は通常のシステムファイル修復では解消できない。必要なデータを保全し、Microsoft公式資料に従って有効なRTMイメージまたは有効期限内の適切なMarketplaceイメージからVMを再デプロイする。",
+        "steps": [
+          "エラー画面でFileが\\Windows\\System32\\winload.exe、Statusが0xC0000605であることを確認する。",
+          "VMの作成元イメージがプレビュー／評価版か、試用期間が終了していないか確認する。",
+          "VM内の必要なデータを保全する。",
+          "有効なRTMイメージまたは適切なMarketplaceイメージからVMを再デプロイする。"
+        ],
+        "windows": [
+          "Azure Windows VM"
+        ],
+        "server": [
+          "Azure VM"
+        ]
+      }
+    },
+    {
+      "id": "DRAFT-MS-DS-BOOT-0XC00002E1",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn日本語公式記事の本文を確認。Azure内のActive DirectoryドメインコントローラーVMで、Windows Server 2008 R2にStop code 0xC00002E1（STATUS_DS_CANT_START）が表示される。原因候補はNTDS.DITを保持するディスクへアクセスできない、空き領域不足、NTDS.DIT欠落・破損、SANポリシー不整合。修復VM、ディスク空き容量・接続確認、DSRM起動、SANポリシー再構成等の具体的手順あり。対象OSバージョンをWindows Server 2008 R2に限定し、推測原因を整理して合格。",
+      "updates": {
+        "title": "Azure Windows Server 2008 R2 AD DC Stopエラー 0xC00002E1（STATUS_DS_CANT_START）",
+        "description": "Azure上のWindows Server 2008 R2 Active DirectoryドメインコントローラーVMで、ディレクトリサービスを開始できず再起動ループとなり、Stop code 0xC00002E1が表示される障害。Microsoft公式資料ではSTATUS_DS_CANT_STARTに対応する。",
+        "cause": "ディレクトリサービスの問題。Microsoft公式資料では、NTDS.DITを保持するディスクへアクセスできない、ディスク空き領域不足、NTDS.DITファイルの欠落・破損、または複数ディスク環境でSANポリシーが正しく設定されずデータディスクがオフラインになることを原因として挙げている。",
+        "solution": "ゲストOSが起動できないため、Azureの修復VMを使用してオフラインで調査する。NTDS.DITを保持するディスクの空き容量と接続状態を確認し、必要に応じてDSRMで起動できるようBCDを設定する。全ディスクをオンラインにするSANポリシーを確認し、修復後にDSRMフラグを解除して再起動する。",
+        "steps": [
+          "Azure VMのBoot diagnosticsでStop code 0xC00002E1を確認し、Windows Server 2008 R2のドメインコントローラーであることを確認する。",
+          "Microsoft公式VM修復手順に従って修復VMを作成し、障害VMのOSディスクを接続する。",
+          "NTDS.DITを保持するディスクの空き容量、ファイルの存在、ディスク接続・オンライン状態を確認する。",
+          "必要に応じてBCDの起動エントリにsafeboot dsrepairを設定し、DSRMで起動する。",
+          "SANポリシーを確認し、必要なデータディスクがオンラインになるよう修正する。",
+          "復旧後にDSRMフラグを解除し、VMを再起動してDirectory Servicesの起動を確認する。"
+        ],
+        "windows": [
+          "Windows Server 2008 R2"
+        ],
+        "server": [
+          "Azure VM",
+          "Active Directory Domain Controller"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/troubleshoot-directory-service-initialization-failure",
+        "sourceTitle": "Windows停止エラーのトラブルシューティング - ディレクトリ サービスの初期化エラー"
+      }
+    },
+    {
+      "id": "DRAFT-MS-DS-BOOT-0XC00002E2",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn日本語公式記事の本文を確認。Azure内のActive DirectoryドメインコントローラーVMで、Windows Server 2012以降にStop code 0xC00002E2（STATUS_DS_INIT_FAILURE）が表示される。原因候補はNTDS.DITを保持するディスクへのアクセス不能、空き領域不足、NTDS.DIT欠落・破損、SANポリシー不整合。修復VM、DSRM、SANポリシー等の手順がある。0xC00002E1とはOSバージョン・STATUS値を分けて登録し、Windows Server 2012以降の対象を明記して合格。",
+      "updates": {
+        "title": "Azure Windows Server 2012以降 AD DC Stopエラー 0xC00002E2（STATUS_DS_INIT_FAILURE）",
+        "description": "Azure上のWindows Server 2012以降のActive DirectoryドメインコントローラーVMで、ディレクトリサービスの初期化に失敗して再起動ループとなり、Stop code 0xC00002E2が表示される障害。Microsoft公式資料ではSTATUS_DS_INIT_FAILUREに対応する。",
+        "cause": "ディレクトリサービスの初期化に関する問題。Microsoft公式資料では、NTDS.DITを保持するディスクへアクセスできない、ディスク空き領域不足、NTDS.DITファイルの欠落・破損、または複数ディスク環境でSANポリシーが正しく設定されずデータディスクがオフラインになることを原因として挙げている。LSASS.exeがADへアクセスできずOSの再起動が強制される。",
+        "solution": "ゲストOSが起動できないため、Azureの修復VMを使用してオフラインで調査する。NTDS.DITを保持するディスクの空き容量と接続状態を確認し、必要に応じてDSRMで起動できるようBCDを設定する。全ディスクをオンラインにするSANポリシーを確認し、修復後にDSRMフラグを解除して再起動する。",
+        "steps": [
+          "Azure VMのBoot diagnosticsでStop code 0xC00002E2を確認し、Windows Server 2012以降のドメインコントローラーであることを確認する。",
+          "Microsoft公式VM修復手順に従って修復VMを作成し、障害VMのOSディスクを接続する。",
+          "NTDS.DITを保持するディスクの空き容量、ファイルの存在、ディスク接続・オンライン状態を確認する。",
+          "必要に応じてBCDの起動エントリにsafeboot dsrepairを設定し、DSRMで起動する。",
+          "SANポリシーを確認し、必要なデータディスクがオンラインになるよう修正する。",
+          "復旧後にDSRMフラグを解除し、VMを再起動してDirectory Servicesの起動を確認する。"
+        ],
+        "windows": [
+          "Windows Server 2012",
+          "Windows Server 2016",
+          "Windows Server 2019",
+          "Windows Server 2022",
+          "Windows Server 2025"
+        ],
+        "server": [
+          "Azure VM",
+          "Active Directory Domain Controller"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/troubleshoot-directory-service-initialization-failure",
+        "sourceTitle": "Windows停止エラーのトラブルシューティング - ディレクトリ サービスの初期化エラー"
+      }
     }
   ],
-  "reapplyRequestedAt": "2026-12-30T01:45:34.684Z"
+  "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
 }
