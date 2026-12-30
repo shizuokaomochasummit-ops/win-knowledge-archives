@@ -180,6 +180,16 @@ jobs:
               "eventProviders": ["Disk"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information"
           }
+          event_11_dynamic_hba = {
+              "type": "eventid", "code": "Event ID 11 / Disk",
+              "title": "Disk - ストレージコントローラーエラー",
+              "eventProviders": [], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network"
+          }
+          event_11_wrong_source = {
+              **event_11_dynamic_hba,
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+          }
           event_51_wrong_source = {
               **event_51_official, "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
           }
@@ -313,6 +323,12 @@ jobs:
           assert namespace["event_levels"](event_107_official) == "information"
           assert namespace["event_log"](event_51_official) == "system"
           assert namespace["event_levels"](event_51_official) == "warning"
+          # Event ID 11のProviderは%HBA_DRIVER_NAME%で環境依存。Diskへ誤正規化せずSystemログのみ補完。
+          assert namespace["event_provider"](event_11_dynamic_hba) == ""
+          assert namespace["event_log"](event_11_dynamic_hba) == "system"
+          assert namespace["event_levels"](event_11_dynamic_hba) == ""
+          assert namespace["event_log"](event_11_wrong_source) == ""
+          assert namespace["event_provider"](event_11_wrong_source) == "disk"
           # Event ID 51はURLとDisk Providerが完全一致する場合だけ補完する。
           assert namespace["event_log"](event_51_wrong_source) == ""
           assert namespace["event_levels"](event_51_wrong_source) == ""
