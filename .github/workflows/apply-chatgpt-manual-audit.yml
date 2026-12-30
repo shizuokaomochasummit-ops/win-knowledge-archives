@@ -197,6 +197,35 @@ jobs:
                   return True
               return True
 
+          def same_duplicate_candidate(left, right):
+              if not same_logical_record(left, right):
+                  return False
+              kind = normalized(left.get("type"))
+              if kind == "windows_issue":
+                  left_url = normalized(left.get("sourceUrl") or left.get("url")).rstrip("/")
+                  right_url = normalized(right.get("sourceUrl") or right.get("url")).rstrip("/")
+                  left_title = normalized(left.get("title"))
+                  right_title = normalized(right.get("title"))
+                  # Windows issue duplicates require source URL and title to match even when codes match.
+                  if not left_url or left_url != right_url or not left_title or left_title != right_title:
+                      return False
+              if kind == "eventid":
+                  for fields in (
+                      ("eventLevels", "eventLevel", "level"),
+                      ("eventLog", "eventLogs", "logName", "eventChannel", "channel")
+                  ):
+                      def signature(item):
+                          for field in fields:
+                              value = normalized(item.get(field))
+                              if value:
+                                  return value if isinstance(value, list) else [value]
+                          return []
+                      left_signature = signature(left)
+                      right_signature = signature(right)
+                      if bool(left_signature) != bool(right_signature) or left_signature != right_signature:
+                          return False
+              return True
+
           now = datetime.now(timezone.utc).isoformat()
           labels = {
               "pass": ("手動監査済み・合格", "確認済み"),
@@ -273,8 +302,8 @@ jobs:
                   target_draft = draft_items.get(target_id)
                   if not target_id or target_id == item_id or not target_queue:
                       raise SystemExit(f"重複候補の統合先が監査キューにありません: {item_id} -> {target_id}")
-                  if not same_logical_record(target_queue, candidate):
-                      raise SystemExit(f"重複候補と統合先の論理識別情報（種別・コード・メーカー・Event Provider）が一致しません: {item_id} -> {target_id}")
+                  if not same_duplicate_candidate(target_queue, candidate):
+                      raise SystemExit(f"重複候補と統合先の論理識別情報・タイトル・出典・Event Level/Logが一致しません: {item_id} -> {target_id}")
                   merge_updates = result.get("mergeUpdates")
                   if not isinstance(merge_updates, dict) or not merge_updates:
                       raise SystemExit(f"重複候補の合格には、統合後の内容を示すmergeUpdatesが必要です: {item_id}")
