@@ -45,6 +45,53 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test exact-source storage Event ID metadata
+        run: |
+          python - <<'PY'
+          import re
+          import textwrap
+          from pathlib import Path
+          from urllib.parse import urlparse
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          match = re.search(
+              r"(?ms)^ {10}def exact_microsoft_storage_event_metadata\(.*?(?=^ {10}def event_platform\(item\):)",
+              workflow
+          )
+          if not match:
+              raise SystemExit("Exact-source storage metadata helper not found")
+
+          def clean(value):
+              return str(value or "").strip()
+
+          namespace = {"clean": clean, "urlparse": urlparse}
+          exec(textwrap.dedent(match.group(0)), namespace)
+          lookup = namespace["exact_microsoft_storage_event_metadata"]
+
+          expected = [
+              (
+                  "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+                  11,
+                  {"eventLog": "System", "eventProviderTemplate": "%HBA_DRIVER_NAME%", "eventProviders": [], "eventLevels": []}
+              ),
+              (
+                  "https://jpwinsup.github.io/blog/2022/09/15/Storage/Management/Miniport%20Driver129/",
+                  129,
+                  {"eventLog": "System", "eventProviderTemplate": "Miniport Driver Name (actual miniport driver name)", "eventProviders": [], "eventLevels": ["warning"]}
+              )
+          ]
+          for url, event_id, metadata in expected:
+              if lookup(url, event_id, "microsoft_official") != metadata:
+                  raise SystemExit(f"Exact metadata mismatch for Event ID {event_id}")
+          if lookup(expected[0][0], 129, "microsoft_official") is not None:
+              raise SystemExit("Event ID 11 mapping leaked to Event ID 129")
+          if lookup("https://example.com/" + expected[1][0].split("/", 3)[-1], 129, "microsoft_official") is not None:
+              raise SystemExit("Storage mapping accepted a non-Microsoft source host")
+          if lookup(expected[1][0], 129, "web_unclassified") is not None:
+              raise SystemExit("Storage mapping accepted an unclassified source")
+          print("Exact-source storage Event ID metadata checks passed")
+          PY
+
       - name: Test NTLM Event ID source and log normalization
         run: |
           python - <<'PY'
