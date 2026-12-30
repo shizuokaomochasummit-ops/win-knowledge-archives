@@ -236,6 +236,25 @@ jobs:
           print("NASアーカイブ・重複・未確認状態の検査成功")
           PY
 
+      - name: Validate manual audit application workflow Python syntax
+        run: |
+          python - <<'PY'
+          import re
+          import textwrap
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/apply-chatgpt-manual-audit.yml")
+          content = workflow.read_text(encoding="utf-8")
+          blocks = re.findall(
+              r"(?ms)^ {10}python - <<'PY'\\s*\\n(.*?)^ {10}PY\\s*$",
+              content
+          )
+          if not blocks:
+              raise SystemExit("手動監査反映ワークフローにPython処理がありません")
+          compile(textwrap.dedent(blocks[-1]), str(workflow), "exec")
+          print("Manual audit application Python syntax OK")
+          PY
+
       - name: Validate scheduled reinvestigation workflow Python syntax
         run: |
           python - <<'PY'
