@@ -5630,14 +5630,17 @@ jobs:
           print("過去に手動監査済みの同一出典内容・キュー内重複を除外:", duplicate_reviewed_draft_count)
 
           # 既に正式データへ登録済みの自動収集レコードも監査待ちに含める。
-          # 出自が明確なものだけを対象とし、他の既存レコードには触れない。
+          # ただし統合済み重複IDは正式データに履歴として残し、監査キューへ再投入しない。
+          def is_reconciled_duplicate_id(record_id):
+              return str(record_id or "").strip() in reconciled_duplicate_ids
+
           for record in existing:
               if not isinstance(record, dict):
                   continue
               if not record.get("manualAuditStatus"):
                   continue
               record_id = str(record.get("id", ""))
-              if not record_id or record_id in queued_ids:
+              if not record_id or record_id in queued_ids or is_reconciled_duplicate_id(record_id):
                   continue
               queue_item = {
                   key: record[key]
