@@ -114,6 +114,45 @@ jobs:
           if missing:
               raise SystemExit("監査キューに存在しないID: " + ", ".join(missing))
 
+          def normalized(value):
+              if isinstance(value, list):
+                  return sorted({str(x).strip().casefold() for x in value if str(x).strip()})
+              return str(value or "").strip().casefold()
+
+          def provider_signature(item):
+              for field in ("provider", "eventProvider", "eventSource", "sourceProvider"):
+                  value = normalized(item.get(field))
+                  if value:
+                      return [value] if isinstance(value, str) else value
+              providers = normalized(item.get("eventProviders"))
+              if providers:
+                  return providers if isinstance(providers, list) else [providers]
+              title = str(item.get("title", ""))
+              if " - " in title:
+                  prefix = title.split(" - ", 1)[0].strip().casefold()
+                  if prefix and not prefix.startswith("event id"):
+                      return [prefix]
+              code = str(item.get("code", ""))
+              if " / " in code:
+                  suffix = code.split(" / ", 1)[-1].strip().casefold()
+                  if suffix and not suffix.startswith("event id"):
+                      return [suffix]
+              return []
+
+          def same_logical_record(left, right):
+              kind = normalized(left.get("type"))
+              if kind != normalized(right.get("type")) or not normalized(left.get("code")):
+                  return False
+              if normalized(left.get("code")) != normalized(right.get("code")):
+                  return False
+              if normalized(left.get("manufacturer")) != normalized(right.get("manufacturer")):
+                  return False
+              if kind == "eventid":
+                  left_provider = provider_signature(left)
+                  right_provider = provider_signature(right)
+                  return bool(left_provider) and left_provider == right_provider
+              return True
+
           now = datetime.now(timezone.utc).isoformat()
           labels = {
               "pass": ("手動監査済み・合格", "確認済み"),
@@ -190,8 +229,8 @@ jobs:
                   target_draft = draft_items.get(target_id)
                   if not target_id or target_id == item_id or not target_queue or not target_draft:
                       raise SystemExit(f"重複候補の統合先が監査キューと下書きの両方にありません: {item_id} -> {target_id}")
-                  if target_queue.get("type") != candidate.get("type"):
-                      raise SystemExit(f"重複候補と統合先の種別が一致しません: {item_id} -> {target_id}")
+                  if not same_logical_record(target_queue, candidate):
+                      raise SystemExit(f"重複候補と統合先の論理識別情報（種別・コード・メーカー・Event Provider）が一致しません: {item_id} -> {target_id}")
                   merge_updates = result.get("mergeUpdates")
                   if not isinstance(merge_updates, dict) or not merge_updates:
                       raise SystemExit(f"重複候補の合格には、統合後の内容を示すmergeUpdatesが必要です: {item_id}")
@@ -277,8 +316,8 @@ jobs:
                           target = main_items.get(target_id)
                           if not target_id or not target:
                               raise SystemExit(f"更新候補の正式データ更新先がありません: {item_id} -> {target_id}")
-                          if target.get("type") != staged.get("type") or str(target.get("code", "")).strip().casefold() != str(staged.get("code", "")).strip().casefold():
-                              raise SystemExit(f"更新候補と正式データの種別・コードが一致しません: {item_id} -> {target_id}")
+                          if not same_logical_record(target, staged):
+                              raise SystemExit(f"更新候補と正式データの論理識別情報（種別・コード・メーカー・Event Provider）が一致しません: {item_id} -> {target_id}")
                           staged["id"] = target_id
                           staged["targetRecordId"] = target_id
                       else:
