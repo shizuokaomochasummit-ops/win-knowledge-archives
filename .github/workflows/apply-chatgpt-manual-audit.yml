@@ -152,12 +152,25 @@ jobs:
 
           def same_logical_record(left, right):
               kind = normalized(left.get("type"))
-              if kind != normalized(right.get("type")) or not normalized(left.get("code")):
+              if kind != normalized(right.get("type")):
                   return False
-              if normalized_code(left.get("code")) != normalized_code(right.get("code")):
+              left_codes = normalized_code(left.get("code"))
+              right_codes = normalized_code(right.get("code"))
+              if left_codes != right_codes:
                   return False
               if normalized(left.get("manufacturer")) != normalized(right.get("manufacturer")):
                   return False
+              if not left_codes:
+                  # 旧Windows障害情報にはコードがないものがある。
+                  # その場合は出典URLとタイトルの両方が一致するときだけ同一候補とする。
+                  if kind != "windows_issue":
+                      return False
+                  left_url = normalized(left.get("sourceUrl") or left.get("url")).rstrip("/")
+                  right_url = normalized(right.get("sourceUrl") or right.get("url")).rstrip("/")
+                  left_title = normalized(left.get("title"))
+                  right_title = normalized(right.get("title"))
+                  if not left_url or left_url != right_url or not left_title or left_title != right_title:
+                      return False
               if kind == "eventid":
                   left_provider = provider_signature(left)
                   right_provider = provider_signature(right)
@@ -238,8 +251,8 @@ jobs:
                   target_id = str(candidate.get("duplicateOfDraftId", "")).strip()
                   target_queue = queue_items.get(target_id)
                   target_draft = draft_items.get(target_id)
-                  if not target_id or target_id == item_id or not target_queue or not target_draft:
-                      raise SystemExit(f"重複候補の統合先が監査キューと下書きの両方にありません: {item_id} -> {target_id}")
+                  if not target_id or target_id == item_id or not target_queue:
+                      raise SystemExit(f"重複候補の統合先が監査キューにありません: {item_id} -> {target_id}")
                   if not same_logical_record(target_queue, candidate):
                       raise SystemExit(f"重複候補と統合先の論理識別情報（種別・コード・メーカー・Event Provider）が一致しません: {item_id} -> {target_id}")
                   merge_updates = result.get("mergeUpdates")
@@ -267,7 +280,11 @@ jobs:
                   }
                   source_snapshot["manualAuditNote"] = note
                   source_snapshot["manualAuditAt"] = now
+                  # 旧キュー由来の候補は正式な下書きファイルに存在しない場合がある。
+                  # その場合も監査キューの代表項目へ統合し、正式データには触れない。
                   for target in (target_queue, target_draft):
+                      if target is None:
+                          continue
                       target.update(merge_updates)
                       merged_sources = target.setdefault("mergedSources", [])
                       if not isinstance(merged_sources, list):
