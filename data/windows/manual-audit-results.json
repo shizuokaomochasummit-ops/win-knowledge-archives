@@ -266,6 +266,53 @@
           "PowerChute Serial Shutdown for Business"
         ]
       }
+    },
+    {
+      "id": "EV-0005",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn公式「Troubleshoot unexpected reboots using system event logs」でSystemログのEvent ID 1001、Source WER-SystemErrorReporting、BugCheck後に再起動したこと、BugCheckコードとダンプ保存先を記録する定義を確認。候補に検出されたApplication Service CrashingページはApplicationログのEvent ID 1000/1001を扱う別用途の資料であり、今回のSystem/WER-SystemErrorReportingレコードの根拠には使用しない。正式データの出典を再起動調査資料に限定し、適用範囲注記を修正。",
+      "updates": {
+        "title": "WER-SystemErrorReporting - Event ID 1001 BugCheckによる再起動",
+        "description": "WindowsのSystemログに記録されるWER-SystemErrorReportingのイベントです。コンピューターがBugCheck（Stopエラー）から再起動したことを示し、イベント本文にはBugCheckコード、パラメーター、ダンプ保存先、Report IDなどが含まれる場合があります。",
+        "cause": "Event ID 1001はBugCheck後の再起動を記録するもので、根本原因を特定するイベントではありません。BugCheckの原因はドライバー、メモリ、ハードウェア、OS内部の問題など多岐にわたります。",
+        "solution": "イベント本文のBugCheckコードとメモリダンプを確認して原因を調査します。Event ID 41や6008など同時刻のイベント、発生直前のドライバー・Windows Update・アプリ更新履歴も照合します。",
+        "steps": "1. Event ViewerのWindows Logs > SystemでProvider=W​​ER-SystemErrorReporting、Event ID 1001を確認\n2. イベント本文からBugCheckコード、4つのパラメーター、ダンプ保存先、Report IDを記録\n3. 同時刻のKernel-Power Event ID 41、EventLog Event ID 6008と照合\n4. MEMORY.DMPまたはMinidumpを保全し、WinDbg等で解析\n5. 発生直前のドライバー・Windows Update・アプリ更新履歴を確認",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
+        "sourceTitle": "Microsoft Learn - Troubleshoot unexpected reboots using system event logs",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式",
+        "sourceUrls": [
+          "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs",
+          "https://learn.microsoft.com/en-gb/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+        ],
+        "platformScopeNote": "Microsoft公式資料はWindows Server向けのトラブルシューティング記事ですが、適用範囲欄でWindows ServerおよびWindows Clientを対象とし、Event ID 1001 / WER-SystemErrorReportingのBugCheck後再起動を説明しています。"
+      }
+    },
+    {
+      "id": "EV-0122",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft公式SetServiceStatus関数ドキュメント（日本語）で、サービスがSERVICE_STOPPED状態をdwCurrentStateに設定し、dwWin32ExitCodeを非ゼロにしてSetServiceStatusを呼ぶと、SystemログにProvider=Service Control Manager、Event ID 7023、Type=Error、サービス名とエラー内容が記録されると確認。候補のWAS終了記事は7023の個別事例にすぎず、KDCとも一般定義とも異なるため一般Event ID 7023の根拠から除外。KDC専用のタイトル・原因・対処を外し、汎用定義へ修正。",
+      "updates": {
+        "title": "Service Control Manager - Event ID 7023 サービスがエラーで終了",
+        "description": "WindowsのSystemログに記録されるService Control Managerのエラーイベントです。サービスがエラーコードを伴って停止したことを示し、イベント本文には終了したサービス名とエラー内容が記録されます。",
+        "cause": "MicrosoftのSetServiceStatus資料では、サービスがSERVICE_STOPPED状態を設定し、dwWin32ExitCodeに0以外の値を指定してSetServiceStatusを呼び出した場合にEvent ID 7023が記録される例が示されています。実際の停止原因はサービス名とエラーコードによって異なります。",
+        "solution": "イベント本文から終了したサービス名、エラー文字列、エラーコードを確認します。該当サービスのアプリケーションログ、依存サービス、実行アカウント、構成ファイルなどを調査します。7023という番号だけでKDCやWASなど特定サービスの対処を適用しないでください。",
+        "steps": "1. Event ViewerのWindows Logs > SystemでProvider=Service Control Manager、Event ID 7023を確認\n2. イベント本文からサービス名、エラー文字列、エラーコード、発生時刻を記録\n3. 同時刻のApplicationログと該当サービス固有ログを確認\n4. 依存サービス、実行アカウント、構成ファイル、必要なリソースへのアクセスを確認\n5. エラーコードとサービス名に対応した公式資料で個別に対処し、サービス再起動後の再発有無を確認",
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows/desktop/api/Winsvc/nf-winsvc-setservicestatus",
+        "sourceTitle": "Microsoft Learn - SetServiceStatus 関数 (winsvc.h)",
+        "sourceType": "microsoft_official",
+        "sourceLabel": "Microsoft公式",
+        "sourceUrls": [
+          "https://learn.microsoft.com/ja-jp/windows/desktop/api/Winsvc/nf-winsvc-setservicestatus"
+        ],
+        "product": "Windows Service Control Manager",
+        "sourceProviderScope": "Windows Service Control Manager / System event log",
+        "supportingSourceNote": "Microsoft公式SetServiceStatus関数資料に、SERVICE_STOPPEDかつdwWin32ExitCodeが非ゼロの場合にEvent ID 7023、Source=Service Control Manager、Type=Errorとして記録される例が明記されています。",
+        "platformScope": "Windows Client and Windows Server",
+        "platformScopeNote": "Windowsサービスの終了イベントです。実際の原因と対処は終了したサービス名・エラーコード・OS環境に依存します。"
+      }
     }
   ]
 }
