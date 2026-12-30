@@ -4809,6 +4809,17 @@ jobs:
                   if value:
                       break
               if not value:
+                  code_ids = re.findall(r"\\bevent\\s*id\\s*(\\d+)\\b", as_text(item.get("code")), flags=re.I)
+                  source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+                  if (
+                      norm(item.get("type")) == "eventid"
+                      and code_ids == ["11"]
+                      and norm(item.get("sourceType")) == "microsoft_official"
+                      and source_url == "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network"
+                  ):
+                      # このMicrosoft資料のEvent ID 11は%HBA_DRIVER_NAME%と記載。固定Providerを推定しない。
+                      return ""
+              if not value:
                   title = as_text(item.get("title"))
                   if " - " in title:
                       prefix = title.split(" - ", 1)[0].strip()
@@ -4918,6 +4929,16 @@ jobs:
               normalized = "|".join(sorted({norm(x) for x in values if norm(x)}))
               if normalized:
                   return normalized
+              code_ids = re.findall(r"\\bevent\\s*id\\s*(\\d+)\\b", as_text(item.get("code")), flags=re.I)
+              source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+              if (
+                  norm(item.get("type")) == "eventid"
+                  and code_ids == ["11"]
+                  and norm(item.get("sourceType")) == "microsoft_official"
+                  and not event_provider(item)
+                  and source_url == "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network"
+              ):
+                  return "system"
               if (
                   norm(item.get("type")) == "eventid"
                   and norm(item.get("sourceType")) == "manufacturer_official"
