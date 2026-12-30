@@ -650,6 +650,15 @@ jobs:
                       text + " " + path + " " + query
                   ).lower()
 
+                  # 新規自動収集のメーカー情報はStop Codeに限定する。
+                  # BIOS・ドライバー更新や一般的な不具合案内へのリンクは追跡しない。
+                  if not re.search(
+                      r"\b(?:stop\s*code|stop\s*error|bug\s*check|bugcheck|bsod|blue\s*screen)\b|"
+                      r"停止コード|バグチェック|ブルースクリーン",
+                      combined, re.I
+                  ):
+                      continue
+
                   # 詳細取得枠をログイン・購入・汎用サポート導線で消費しない。
                   # 個別の診断・エラー・障害ページは引き続き候補に残す。
                   generic_navigation = (
@@ -1282,6 +1291,9 @@ jobs:
                    " ".join(str(section.get("text", "")) for section in (item.get("sections") or []) if isinstance(section, dict)),
                    " ".join(str(x) for x in (item.get("matchedSignals") or []))]
               )
+              identity_evidence = " ".join([
+                  str(item.get("title", "")), str(item.get("url", ""))
+              ])
               nas_text = " ".join([
                   str(item.get("title", "")), str(item.get("manufacturer", "")),
                   str(item.get("sourceName", "")), str(item.get("deviceCategory", ""))
@@ -1315,13 +1327,13 @@ jobs:
               stop_match = re.search(
                   r"\b(?:stop\s*code|stop\s*error|bug\s*check|bugcheck|bsod|blue\s*screen)\b|"
                   r"停止コード|バグチェック|ブルースクリーン",
-                  evidence, re.I
+                  identity_evidence, re.I
               )
               windows_error_match = microsoft_source and re.search(
                   r"Windows\s+(?:Update\s+)?error\s+codes?|Windows\s+system\s+error\s+codes?|"
                   r"Win32\s+system\s+error\s+codes?|NTSTATUS|HRESULT|"
                   r"システム\s*エラー\s*コード|Windows\s*(?:Update)?\s*エラー\s*コード",
-                  evidence, re.I
+                  identity_evidence, re.I
               )
               # Discoveryで確定したカテゴリを優先し、取得本文中の別語句で誤分類しない。
               existing_category = str(item.get("candidateCategory", "")).strip().lower()
@@ -1352,15 +1364,15 @@ jobs:
                           })
                           out_of_scope_seen.add(k)
                       continue
-                  if event_match and microsoft_source:
-                      item["candidateCategory"] = "eventid"
-                      item["collectionScope"] = "Microsoft Event ID"
+                  if windows_error_match and microsoft_source:
+                      item["candidateCategory"] = "error_code"
+                      item["collectionScope"] = "Windows Error Code"
                   elif stop_match:
                       item["candidateCategory"] = "stopcode"
                       item["collectionScope"] = "Windows Stop Code"
-                  elif windows_error_match and microsoft_source:
-                      item["candidateCategory"] = "error_code"
-                      item["collectionScope"] = "Windows Error Code"
+                  elif event_match and microsoft_source:
+                      item["candidateCategory"] = "eventid"
+                      item["collectionScope"] = "Microsoft Event ID"
                   else:
                       k = key(item)
                       if k and k != "title:" and k not in out_of_scope_seen:
