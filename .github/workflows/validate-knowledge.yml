@@ -185,6 +185,21 @@ jobs:
               "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
           }
+          event_7001_official = {
+              "type": "eventid", "code": "Event ID 7001 / Service Control Manager",
+              "eventProviders": ["Service Control Manager"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures"
+          }
+          event_10016_official = {
+              "type": "eventid", "code": "Event ID 10016 / Microsoft-Windows-DistributedCOM",
+              "eventProviders": ["Microsoft-Windows-DistributedCOM"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/application-management/event-10016-logged-when-accessing-dcom"
+          }
+          event_4770_official = {
+              "type": "eventid", "code": "Event ID 4770",
+              "eventProviders": ["Microsoft-Windows-Security-Auditing"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4770"
+          }
           event_42_untrusted = {**event_42_official, "sourceType": "web_unclassified"}
           event_42_wrong_url = {**event_42_official, "sourceUrl": "https://example.com/event-id-42"}
           event_multiple_ids = {**event_42_official, "code": "Event ID 42; Event ID 107"}
@@ -197,6 +212,13 @@ jobs:
           assert namespace["event_levels"](event_51_official) == "warning"
           assert namespace["event_log"](event_6008_official) == "system"
           assert namespace["event_levels"](event_6008_official) == ""
+          assert namespace["event_log"](event_7001_official) == "system"
+          assert namespace["event_levels"](event_7001_official) == "error"
+          assert namespace["event_log"](event_10016_official) == "system"
+          assert namespace["event_levels"](event_10016_official) == ""
+          assert namespace["event_log"](event_4770_official) == "security"
+          # Event XMLのLevel=0はEvent Viewerの表示レベルへ単純変換せず、空欄を維持する。
+          assert namespace["event_levels"](event_4770_official) == ""
           # Event ID 157の専用Microsoft資料は、正式レコードに登録されたsourceUrlではないため補完しない。
           assert namespace["event_log"](event_157_unlinked_source) == ""
           assert namespace["event_levels"](event_157_unlinked_source) == ""
