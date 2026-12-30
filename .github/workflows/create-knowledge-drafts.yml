@@ -1895,7 +1895,7 @@ jobs:
               title = clean(item.get("title", ""))
 
               if item_type == "stopcode":
-                  return True
+                  return bool(code)
               if item_type == "eventid":
                   return source_type == "microsoft_official" and has_numeric_event_id(item)
               if item_type != "windows_issue":
@@ -1921,12 +1921,10 @@ jobs:
               )
               error_token = bool(re.search(r"\b(?:ERROR_[A-Z0-9_]+|STATUS_[A-Z0-9_]+)\b", code, re.I))
               hex_code = bool(re.search(r"\b0x[0-9a-f]{4,10}\b", code, re.I))
-              error_catalog = bool(re.search(
-                  r"system error codes?|windows error codes?|ntstatus|hresult|ms-erref",
-                  title, re.I
-              ))
-              if source_type == "microsoft_official" and (
-                  error_category or error_token or hex_code or error_catalog
+              # エラーコードの一覧ページでも、実際のコードを抽出できない
+              # 空欄レコードは下書きへ入れない。タイトルだけでは対象と判定しない。
+              if source_type == "microsoft_official" and code and (
+                  error_category or error_token or hex_code
               ):
                   return True
               if source_type == "cloud_provider_official" and hex_code:
