@@ -45,6 +45,83 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test NTLM Event ID source and log normalization
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          import textwrap
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          match = re.search(
+              r"(?ms)^ {10}def event_provider\\(item\\):\\n.*?(?=^ {10}def identity\\(item\\):)",
+              workflow
+          )
+          if not match:
+              raise SystemExit("NTLM Event Provider normalization helper not found")
+
+          def norm(value):
+              if isinstance(value, list):
+                  return ",".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
+              return str(value or "").strip().casefold()
+
+          def as_text(value):
+              if isinstance(value, list):
+                  return " ".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
+          namespace = {"re": re, "norm": norm, "as_text": as_text}
+          exec(textwrap.dedent(match.group(0)), namespace)
+
+          formal = json.loads(Path("data/windows/knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+          drafts = json.loads(Path("data/windows/knowledge-drafts.json").read_text(encoding="utf-8"))["knowledge"]
+          archive = json.loads(Path("data/windows/promoted-drafts-archive.json").read_text(encoding="utf-8"))
+          expected = {
+              "DRAFT-EVENT-859316EC2A6D": ("Event ID 4020", "ntlm"),
+              "DRAFT-EVENT-9CEFA3673965": ("Event ID 4021", "ntlm"),
+              "DRAFT-EVENT-FFC250180487": ("Event ID 4022", "ntlm"),
+              "DRAFT-EVENT-EF2A714983DE": ("Event ID 4023", "ntlm"),
+              "DRAFT-EVENT-617212075A07": ("Event ID 4030", "security-netlogon"),
+              "DRAFT-EVENT-05FB3BDA284C": ("Event ID 4031", "security-netlogon"),
+              "DRAFT-EVENT-3A273D0F09B5": ("Event ID 4032", "security-netlogon"),
+              "DRAFT-EVENT-07B1FB194E2E": ("Event ID 4033", "security-netlogon")
+          }
+          official_url = "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025"
+          formal_by_id = {x.get("id"): x for x in formal}
+          active_ids = {x.get("id") for x in drafts}
+          archived = {x.get("id"): x for x in archive.get("records", [])}
+          if len(archived) != 8:
+              raise SystemExit("NTLM promoted-drafts archive must contain exactly 8 records")
+          for item_id, (code, provider) in expected.items():
+              item = formal_by_id.get(item_id)
+              if not item or item.get("code") != code:
+                  raise SystemExit(f"Formal NTLM record missing or code mismatch: {item_id}")
+              if namespace["event_provider"](item) != provider:
+                  raise SystemExit(f"Legacy formal Event Source normalization failed: {item_id}")
+              if item_id in active_ids:
+                  raise SystemExit(f"Promoted NTLM copy still active in drafts: {item_id}")
+              record = archived.get(item_id)
+              if not record or record.get("formalRecordSnapshot", {}).get("id") != item_id:
+                  raise SystemExit(f"Promoted NTLM snapshot missing from archive: {item_id}")
+              draft_snapshot = record.get("draftSnapshot", {})
+              if draft_snapshot.get("manualAuditStatus") != "手動監査未完":
+                  raise SystemExit(f"Original draft audit state not preserved: {item_id}")
+              audit = record.get("manualAuditResult", {})
+              if audit.get("decision") != "pass" or not audit.get("sourceChecked"):
+                  raise SystemExit(f"Manual audit pass evidence missing: {item_id}")
+
+          wrong_source = dict(formal_by_id["DRAFT-EVENT-859316EC2A6D"])
+          wrong_source["sourceUrl"] = "https://example.com/ntlm"
+          if namespace["event_provider"](wrong_source) != "ntlm operational":
+              raise SystemExit("NTLM provider normalization was applied to an unverified source URL")
+
+          workflow_text = workflow
+          if 'item["eventProvider"] = provider' not in workflow_text or 'item["eventLog"] = "Microsoft-Windows-NTLM/Operational"' not in workflow_text:
+              raise SystemExit("New NTLM drafts must store Event Source and Event Log in separate fields")
+          print("NTLM Event ID provider normalization, field separation, archive, and formal-data protection checks passed")
+          PY
+
       - name: Validate all data JSON files
         run: |
           python - <<'PY'
