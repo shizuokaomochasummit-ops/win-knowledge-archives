@@ -64,6 +64,7 @@ jobs:
           missing = [
               item_id for item_id in ids
               if item_id not in queue_items
+              and item_id not in main_items
               and not (item_id in rejected_by_id and str(result_by_id[item_id].get("decision", "")).strip().lower() == "reject")
           ]
           if missing:
@@ -94,7 +95,7 @@ jobs:
                       raise SystemExit(f"不採用履歴に登録済みのIDは再判定できません: {item_id}")
                   rejected_by_id[item_id]["manualAuditNote"] = note
                   continue
-              item_source = queue_items[item_id]
+              item_source = queue_items.get(item_id) or main_items.get(item_id)
               if decision == "reject":
                   archived = dict(item_source)
                   archived["manualAuditDecision"] = "reject"
@@ -103,10 +104,28 @@ jobs:
                   rejected_items.append(archived)
                   rejected_by_id[item_id] = archived
               status, review = labels[decision]
-              targets = [item_source]
+              targets = []
+              if item_id in queue_items:
+                  targets.append(queue_items[item_id])
               if item_id in main_items and decision != "reject":
                   targets.append(main_items[item_id])
+              if not targets and item_id in queue_items:
+                  targets.append(queue_items[item_id])
+              updates = result.get("updates", {})
+              if not isinstance(updates, dict):
+                  raise SystemExit(f"監査結果のupdatesはオブジェクトである必要があります: {item_id}")
+              allowed_update_fields = {
+                  "title", "description", "cause", "solution", "steps",
+                  "sourceUrl", "sourceTitle", "sourceType", "sourceLabel",
+                  "relatedSourceUrl", "eventIdentifierType", "eventProvider",
+                  "eventProviders", "eventLevel", "eventLevels", "keywords",
+                  "windows", "server", "manufacturer", "product", "model", "models"
+              }
+              invalid_update_fields = sorted(set(updates) - allowed_update_fields)
+              if invalid_update_fields:
+                  raise SystemExit(f"更新禁止フィールドが含まれています: {item_id}: {invalid_update_fields}")
               for item in targets:
+                  item.update(updates)
                   item["manualAuditStatus"] = status
                   item["manualAuditDecision"] = decision
                   item["manualAuditAt"] = now
