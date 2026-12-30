@@ -160,6 +160,43 @@ jobs:
               "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-client/performance/event-id-41-restart"
           }
           event_41_wrong_source = {**event_41_short, "sourceUrl": "https://example.com/event-id-41"}
+          event_42_official = {
+              "type": "eventid", "code": "Event ID 42 / Kernel-Power",
+              "eventProviders": ["Kernel-Power"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/azure/virtual-machines/windows/hibernate-resume-troubleshooting-windows"
+          }
+          event_107_official = {
+              "type": "eventid", "code": "Event ID 107 / Kernel-Power",
+              "eventProviders": ["Kernel-Power"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/hibernate-resume-troubleshooting-windows"
+          }
+          event_51_official = {
+              "type": "eventid", "code": "Event ID 51 / Disk",
+              "eventProviders": ["Disk"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/event-id-51-information"
+          }
+          event_6008_official = {
+              "type": "eventid", "code": "Event ID 6008 / EventLog",
+              "eventProviders": ["EventLog"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/troubleshoot-unexpected-reboots-system-event-logs"
+          }
+          event_42_untrusted = {**event_42_official, "sourceType": "web_unclassified"}
+          event_42_wrong_url = {**event_42_official, "sourceUrl": "https://example.com/event-id-42"}
+          event_multiple_ids = {**event_42_official, "code": "Event ID 42; Event ID 107"}
+          assert namespace["event_log"](event_42_official) == "system"
+          assert namespace["event_levels"](event_42_official) == "information"
+          assert namespace["event_log"](event_107_official) == "system"
+          assert namespace["event_levels"](event_107_official) == "information"
+          assert namespace["event_log"](event_51_official) == "system"
+          assert namespace["event_levels"](event_51_official) == "warning"
+          assert namespace["event_log"](event_6008_official) == "system"
+          assert namespace["event_levels"](event_6008_official) == ""
+          assert namespace["event_log"](event_42_untrusted) == ""
+          assert namespace["event_levels"](event_42_untrusted) == ""
+          assert namespace["event_log"](event_42_wrong_url) == ""
+          assert namespace["event_levels"](event_42_wrong_url) == ""
+          assert namespace["event_log"](event_multiple_ids) == ""
+          assert namespace["event_levels"](event_multiple_ids) == ""
           assert identity(a) == identity(b)
           assert logical_identity(a) == logical_identity(b)
           assert logical_identity(a) != logical_identity(c)
