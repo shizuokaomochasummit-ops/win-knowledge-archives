@@ -8676,6 +8676,216 @@
         "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x147--abnormal-reset-detected",
         "sourceTitle": "Microsoft Learn - バグ チェック 0x147: ABNORMAL_RESET_DETECTED"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000149",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で0x149はReFSファイルシステムエラーであること、Parameter 1=ソース行番号、2=EXCEPTION_RECORD、3=CONTEXT_RECORD、4=例外アドレスを確認。RefsExceptionFilterがスタックにある場合は.exr、.cxr、kbで解析する公式手順を反映。",
+      "updates": {
+        "title": "REFS_FILE_SYSTEM（Bug Check 0x149）",
+        "description": "ReFSファイルシステムでエラーが発生したことを示すBug Checkです。Microsoftの個別資料は、例外レコードとコンテキストレコードを使ったカーネルダンプ解析を案内しています。",
+        "cause": "ReFS内部で例外が発生した状態です。停止コードだけでディスク故障やデータ破損を断定できません。例外レコード、コンテキスト、スタックトレースから発生箇所を特定する必要があります。",
+        "solution": "ダンプをWinDbgで開き、Parameter 1～4を確認します。スタックにRefsExceptionFilterがある場合、Parameter 2に対して .exr、Parameter 3に対して .cxr を実行し、その後 kb でスタックを確認します。",
+        "steps": [
+          "Parameter 1～4とWindows/ReFSのバージョンを記録する",
+          "メモリダンプをWinDbgで開き !analyze -v を実行する",
+          "RefsExceptionFilterがスタックにあるか確認する",
+          "該当する場合は .exr <Parameter 2>、.cxr <Parameter 3>、kb の順で調べる",
+          "ReFSボリュームのストレージ・ドライバー・直前の更新履歴を追加確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x149--refs-file-system",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x149: REFS_FILE_SYSTEM"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000014A",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で内部カーネルWMIサブシステムの致命的エラーを確認。Parameter 1=0はWMI entry参照カウントが0から増加、1はWMI datasourceの早期削除。Parameter 2は該当オブジェクトポインター、3・4は予約。",
+      "updates": {
+        "title": "KERNEL_WMI_INTERNAL（Bug Check 0x14A）",
+        "description": "内部カーネルWMIサブシステムで致命的なエラーが発生したことを示します。Parameter 1により、WMIエントリの参照カウント異常か、データソースの早期削除かを区別します。",
+        "cause": "Parameter 1=0の場合、カーネルWMIエントリの参照カウントが0からインクリメントされた状態です。Parameter 1=1の場合、カーネルWMIデータソースが早期に削除された状態です。",
+        "solution": "Parameter 1と2を確認し、ダンプで対象WMIエントリまたはデータソースを解析します。WMIを利用するカーネルドライバーや管理ソフトの更新履歴を調べ、一般的なWMIリポジトリ修復を原因未確認のまま実行しないでください。",
+        "steps": [
+          "Parameter 1・2を記録し、0か1かを確認する",
+          "Parameter 2が示すWMIエントリまたはデータソースをWinDbgで調べる",
+          "!analyze -v とスタックトレースで関係ドライバーを確認する",
+          "直前に更新したチップセット、デバイス管理、監視系ドライバー/ソフトを確認する",
+          "対象ベンダーの修正版や既知問題を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x14a--kernel-wmi-internal",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x14A: KERNEL_WMI_INTERNAL"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000014B",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でSoCサブシステムの回復不能な障害を確認。Parameter 1はSOC_SUBSYSTEM_FAILURE_DETAILS構造体、Parameter 4は任意のベンダーデータブロック。dtで構造体を展開し、ベンダーと解析する公式手順を反映。",
+      "updates": {
+        "title": "SOC_SUBSYSTEM_FAILURE（Bug Check 0x14B）",
+        "description": "System on a Chip（SoC）サブシステムで回復不能な重大障害が発生したことを示します。Parameter 1はSOC_SUBSYSTEM_FAILURE_DETAILS構造体、Parameter 4は任意のベンダー提供データブロックを指します。",
+        "cause": "SoC内のサブシステムが回復不能な障害を検出した状態です。具体的なサブシステム種別や障害分類は、Parameter 1が示す構造体内の情報やベンダー固有データによって異なります。",
+        "solution": "WinDbgの !analyze -v で概要を確認し、Parameter 1のアドレスを使って dt nt!_SOC_SUBSYSTEM_FAILURE_DETAILS を実行します。Parameter 4のベンダーデータも含め、PC/SoCメーカーと解析してください。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgの !analyze -v でSoC障害の概要を確認する",
+          "dt nt!_SOC_SUBSYSTEM_FAILURE_DETAILS <Parameter 1> で構造体を展開する",
+          "Parameter 4にベンダーデータがある場合は保存する",
+          "イベントログとメーカー提供ハードウェア診断を確認し、SoC/PCメーカーへダンプを提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/Windows-hardware/drivers/debugger/bug-check-0x14b--soc-subsystem-failure",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x14B: SOC_SUBSYSTEM_FAILURE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000014C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で異常なシステムリセットまたは回復不能なシステムエラーを確認。パラメーターなし。原因例はアプリ/補助プロセッサのハードウェアウォッチドッグ、ハング時のユーザー操作キーシーケンス、電圧低下、既定BugCheck経路の失敗。Blackboxデータを.enumtagで確認する記述を反映。",
+      "updates": {
+        "title": "FATAL_ABNORMAL_RESET_ERROR（Bug Check 0x14C）",
+        "description": "回復不能なシステムエラーが発生した、またはシステムが異常なリセットを行ったことを示します。このBug Checkにはパラメーターがありません。",
+        "cause": "Microsoftが挙げる原因例は、アプリケーションまたは補助プロセッサのハードウェアウォッチドッグによるハング検出、ハング時のユーザー操作キーシーケンス、電圧低下（brownout）、既定のBugCheck経路の障害です。キャッシュがフラッシュされず、ダンプに現在のスレッドコンテキストが含まれない場合があります。",
+        "solution": "ダンプのSecondary DataにあるBlackbox情報を確認し、電源・ハードウェアウォッチドッグ・直前のハング状況を調べます。Microsoft資料では.enumtagでSecondary Callback Dataを列挙する方法が示されています。",
+        "steps": [
+          "発生直前のハング、強制操作、電源断/電圧低下の有無を記録する",
+          "イベントビューアーでKernel-PowerやBugCheck関連イベントを確認する",
+          "ダンプのSecondary Dataを.enumtagで列挙し、該当GUIDのBlackbox情報を確認する",
+          "電源装置、バッテリー、ACアダプター、SoC/補助プロセッサの診断を行う",
+          "同じ条件で再発する場合はメーカーへダンプと発生状況を提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/Windows-hardware/drivers/debugger/bug-check-0x14c--fatal-abnormal-reset-error",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x14C: FATAL_ABNORMAL_RESET_ERROR"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000014D",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で例外ディスパッチ処理の内部不整合を検出した状態を確認。4つのパラメーターはいずれも予約。一般ユーザー向けの原因断定・一律修復を避け、カーネルダンプと例外処理経路の解析対象として記載。",
+      "updates": {
+        "title": "EXCEPTION_SCOPE_INVALID（Bug Check 0x14D）",
+        "description": "例外ディスパッチ処理に内部不整合が検出されたことを示すBug Checkです。Microsoftの個別資料では4つのパラメーターはいずれも予約されています。",
+        "cause": "カーネル内部の例外ディスパッチ処理で整合性が崩れた状態です。公開資料は詳細な個別原因を示していないため、特定ドライバーやアプリケーションを停止コードだけで原因と断定できません。",
+        "solution": "メモリダンプをWinDbgで解析し、例外処理に至るスタックと直前に導入・更新されたカーネルドライバーを調べます。パラメーターは予約のため、原因判定に使えると誤解しないようにします。",
+        "steps": [
+          "停止コードと発生時刻、Windowsビルドを記録する",
+          "メモリダンプを保存しWinDbgの !analyze -v を実行する",
+          "例外ディスパッチに至るスタックトレースと障害命令を確認する",
+          "直前に更新したドライバーやカーネル拡張を切り分ける",
+          "再現する場合はダンプを添えてMicrosoftまたはPCメーカーへ調査を依頼する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x14d--exception-scope-invalid",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x14D: EXCEPTION_SCOPE_INVALID"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000014E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で重要なSoCデバイスが予期せず取り外された、または故障した状態を確認。Parameter 1は利用可能な場合に取り外されたデバイスID（4文字packed code）、2～4は予約。",
+      "updates": {
+        "title": "SOC_CRITICAL_DEVICE_REMOVED（Bug Check 0x14E）",
+        "description": "重要なSoCデバイスが予期せず取り外された、または故障したことを示します。Parameter 1は利用可能な場合に対象デバイスIDを示す4文字のpacked codeです。",
+        "cause": "SoC内の重要デバイスが予期せず利用不能になった、切断された、または故障した状態です。対象デバイスの詳細はParameter 1が提供される場合に確認できます。",
+        "solution": "Parameter 1のデバイスIDとダンプを保存し、SoC/デバイスメーカーの診断を実施します。ファームウェア、BIOS/UEFI、チップセット、関連デバイスドライバーの公式更新情報を確認します。",
+        "steps": [
+          "Parameter 1が示す4文字のデバイスIDを記録する",
+          "WinDbgの !analyze -v とイベントログで障害デバイスを確認する",
+          "BIOS/UEFI、SoCファームウェア、チップセットの更新履歴を確認する",
+          "メーカー提供のハードウェア診断を実行する",
+          "ダンプとデバイスIDをPC/SoCメーカーへ提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x14e--soc-critical-device-removed",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x14E: SOC_CRITICAL_DEVICE_REMOVED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000014F",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で、システムコンポーネントが割り当て時間内に応答せずConnected Standby終了を妨げた状態を確認。Parameter 1=クライアントID、Parameter 2=通知/レジリエンス/アクティベーター/Win32kの種類、Parameter 3・4は種類に応じた構造体等を指す。",
+      "updates": {
+        "title": "PDC_WATCHDOG_TIMEOUT（Bug Check 0x14F）",
+        "description": "システムコンポーネントが割り当てられた時間内に応答せず、Connected Standby（接続スタンバイ）からの復帰・終了を妨げたことを示します。Parameter 2が応答しなかったクライアント種別を示します。",
+        "cause": "通知クライアント、レジリエンスクライアント、アクティベータークライアントが応答しない、参照を長時間保持する、またはWin32kがモニターON要求を時間内に完了できないなど、Parameter 2の値に応じた問題です。",
+        "solution": "Parameter 1～4を記録し、Parameter 2の種別に応じてParameter 3・4の構造体をWinDbgで解析します。電源管理、スリープ/復帰、ディスプレイ、ネットワーク、チップセット関連ドライバーとファームウェアを切り分けます。",
+        "steps": [
+          "Parameter 1～4と発生時の電源状態を記録する",
+          "Parameter 2が0x1、0x2、0x3、0x100のどれか確認する",
+          "WinDbgの !analyze -v でクライアント情報とPDC triage構造体を解析する",
+          "スリープ/Connected Standby/モニター復帰時に関係するドライバーを確認する",
+          "BIOS/UEFI、チップセット、ディスプレイ、ネットワークドライバーの公式更新を確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x14f--pdc-watchdog-timeout",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x14F: PDC_WATCHDOG_TIMEOUT"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000150",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で送信キューが完全に空になった時点でNICのactive referenceが解放されるべきなのに残存する状態を確認。記事はパラメーターなし。TCP/IP・NICドライバーの参照管理問題として、根拠を超えた原因断定は避けた。",
+      "updates": {
+        "title": "TCPIP_AOAC_NIC_ACTIVE_REFERENCE_LEAK（Bug Check 0x150）",
+        "description": "送信キューが完全に処理され空になった時点で解放されるべきNICのactive referenceが、解放されずに残っている状態を示します。このBug Checkにはパラメーターはありません。",
+        "cause": "Always On/Always Connected（AOAC）に関係するネットワーク処理で、送信キューが空になった後もNICのactive referenceが保持された状態です。公開資料は特定のNICやドライバーを一律に原因とはしていません。",
+        "solution": "ダンプと発生時のネットワーク/電源状態を保存し、TCP/IPおよびNICドライバーのスタックを解析します。ネットワークアダプター、チップセット、BIOS/UEFIの公式ドライバー・ファームウェアを確認します。",
+        "steps": [
+          "発生時のスリープ/復帰、ネットワーク送信、接続状態を記録する",
+          "メモリダンプを保存しWinDbgの !analyze -v を実行する",
+          "ネットワークスタックとNIC関連ドライバーのスタックを確認する",
+          "NICドライバー、チップセット、BIOS/UEFIの公式更新情報を確認する",
+          "再発時はダンプとNIC型番をメーカーへ提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x150--tcpip-aoac-nic-active-reference-leak",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x150: TCPIP_AOAC_NIC_ACTIVE_REFERENCE_LEAK"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000151",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事で未対応のプロセッサ命令モードでコードを実行しようとした状態を確認。例としてArmのclassic命令とThumbV2の不一致。Parameter 1=検出時のProgram Counter、2=Trap Frame、3・4は予約。",
+      "updates": {
+        "title": "UNSUPPORTED_INSTRUCTION_MODE（Bug Check 0x151）",
+        "description": "サポートされていないプロセッサ命令モードでコードを実行しようとしたことを示します。Microsoftの例ではArmのclassic命令をThumbV2命令として扱うべき環境で実行するなど、命令モードの不一致が挙げられています。",
+        "cause": "実行コードまたは実行環境の命令セット/命令モードが一致していない状態です。Parameter 1は問題検出時のProgram Counter、Parameter 2はTrap Frameを示します。",
+        "solution": "WinDbgでParameter 1の命令位置とParameter 2のTrap Frameを解析し、該当バイナリやカーネルドライバーが対象CPUアーキテクチャと命令モードに適合しているか確認します。",
+        "steps": [
+          "Parameter 1（Program Counter）とParameter 2（Trap Frame）を記録する",
+          "WinDbgでTrap Frameを確認し、障害命令と実行モードを調べる",
+          "対象バイナリ/ドライバーのCPUアーキテクチャとビルド対象を確認する",
+          "直前に導入したドライバーや低レベルソフトウェアを切り分ける",
+          "適合するアーキテクチャ向けの公式版へ更新または切り戻す"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x151--unsupported-instruction-mode",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x151: UNSUPPORTED_INSTRUCTION_MODE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000152",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でpush lock APIに無効なflagsが渡された状態を確認。Parameter 1=呼び出し元が渡した無効flags、Parameter 2=push lockアドレス、3・4は予約。",
+      "updates": {
+        "title": "INVALID_PUSH_LOCK_FLAGS（Bug Check 0x152）",
+        "description": "Push lock APIのいずれかに無効なフラグが渡されたことを示します。Parameter 1は呼び出し元が指定した無効フラグ、Parameter 2はpush lockのアドレスです。",
+        "cause": "カーネルモードの呼び出し元がpush lock APIに許可されないフラグを渡した状態です。ドライバーまたはカーネルコンポーネントの呼び出し側実装を調べる必要があります。",
+        "solution": "WinDbgでParameter 1のフラグ値、Parameter 2のpush lockアドレス、呼び出しスタックを解析し、APIを呼び出したドライバーを特定します。対象ドライバーの修正版を確認します。",
+        "steps": [
+          "Parameter 1の無効フラグとParameter 2のpush lockアドレスを記録する",
+          "WinDbgの !analyze -v で呼び出しスタックを確認する",
+          "push lock APIを呼び出したカーネルドライバーを特定する",
+          "直前に更新したドライバーやカーネル拡張を確認する",
+          "対象ドライバーの公式修正版へ更新し、再発時はダンプをベンダーへ提供する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x152--invalid-push-lock-flags",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x152: INVALID_PUSH_LOCK_FLAGS"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
