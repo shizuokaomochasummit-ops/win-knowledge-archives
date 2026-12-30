@@ -163,6 +163,10 @@ jobs:
           event_42_official = {
               "type": "eventid", "code": "Event ID 42 / Kernel-Power",
               "eventProviders": ["Kernel-Power"], "sourceType": "microsoft_official",
+              "sourceUrl": "https://learn.microsoft.com/ja-jp/azure/virtual-machines/windows/hibernate-resume-troubleshooting-windows"
+          }
+          event_42_other_official_url = {
+              **event_42_official,
               "sourceUrl": "https://learn.microsoft.com/en-us/windows/client-management/troubleshoot-sleep-states"
           }
           event_107_official = {
@@ -203,9 +207,12 @@ jobs:
           event_42_untrusted = {**event_42_official, "sourceType": "web_unclassified"}
           event_42_wrong_url = {**event_42_official, "sourceUrl": "https://example.com/event-id-42"}
           event_multiple_ids = {**event_42_official, "code": "Event ID 42; Event ID 107"}
-          # Event ID 42の別のMicrosoft公式資料は確認できたが、正式レコードのsourceUrlとは異なるため補完しない。
-          assert namespace["event_log"](event_42_official) == ""
-          assert namespace["event_levels"](event_42_official) == ""
+          # Event ID 42は正式レコードと完全一致するMicrosoft公式URLからSystem/Informationを補完する。
+          assert namespace["event_log"](event_42_official) == "system"
+          assert namespace["event_levels"](event_42_official) == "information"
+          # 内容が同じEvent IDの別公式URLでも、登録済み出典URLと一致しない場合は補完しない。
+          assert namespace["event_log"](event_42_other_official_url) == ""
+          assert namespace["event_levels"](event_42_other_official_url) == ""
           assert namespace["event_log"](event_107_official) == "system"
           assert namespace["event_levels"](event_107_official) == "information"
           assert namespace["event_log"](event_51_official) == "system"
