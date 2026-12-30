@@ -35,6 +35,45 @@ jobs:
 
           def fail(message):
               sys.exit("登録中止: " + message)
+          def normalized(value):
+              if isinstance(value, list):
+                  return sorted({str(x).strip().casefold() for x in value if str(x).strip()})
+              return str(value or "").strip().casefold()
+
+          def provider_signature(item):
+              for field in ("provider", "eventProvider", "eventSource", "sourceProvider"):
+                  value = normalized(item.get(field))
+                  if value:
+                      return [value] if isinstance(value, str) else value
+              providers = normalized(item.get("eventProviders"))
+              if providers:
+                  return providers if isinstance(providers, list) else [providers]
+              title = str(item.get("title", ""))
+              if " - " in title:
+                  prefix = title.split(" - ", 1)[0].strip().casefold()
+                  if prefix and not prefix.startswith("event id"):
+                      return [prefix]
+              code = str(item.get("code", ""))
+              if " / " in code:
+                  suffix = code.split(" / ", 1)[-1].strip().casefold()
+                  if suffix and not suffix.startswith("event id"):
+                      return [suffix]
+              return []
+
+          def same_logical_record(left, right):
+              kind = normalized(left.get("type"))
+              if kind != normalized(right.get("type")) or not normalized(left.get("code")):
+                  return False
+              if normalized(left.get("code")) != normalized(right.get("code")):
+                  return False
+              if normalized(left.get("manufacturer")) != normalized(right.get("manufacturer")):
+                  return False
+              if kind == "eventid":
+                  left_provider = provider_signature(left)
+                  right_provider = provider_signature(right)
+                  return bool(left_provider) and left_provider == right_provider
+              return True
+
 
           if not os.path.exists(MAIN):
               fail("正式データがありません")
@@ -181,10 +220,8 @@ jobs:
                   if target_id in update_targets:
                       fail(f"同じ正式レコードへの更新が複数あります: {target_id}")
                   target = next((x for x in existing if x.get("id") == target_id), None)
-                  if not target or target.get("type") != item["type"]:
-                      fail(f"更新対象とデータ種別が一致しません: {target_id}")
-                  if str(target.get("code", "")).strip().casefold() != str(item.get("code", "")).strip().casefold():
-                      fail(f"更新対象とコードが一致しません: {target_id}")
+                  if not target or not same_logical_record(target, item):
+                      fail(f"更新対象と論理識別情報（種別・コード・メーカー・Event Provider）が一致しません: {target_id}")
                   if item["id"] != target_id:
                       fail(f"更新レコードのIDは既存IDを維持してください: {target_id}")
                   update_targets.add(target_id)
