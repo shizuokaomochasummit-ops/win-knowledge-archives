@@ -5250,6 +5250,30 @@ jobs:
               except (json.JSONDecodeError, AttributeError, TypeError):
                   raise SystemExit("既存の手動監査キューを読み取れません。上書きを中止します。")
 
+          # IDが変わっても同一の公式資料・同一障害内容なら再投入しない。
+          # cause/solution/stepsは抽出品質の揺れで変化するため、出典本文の主要識別には
+          # URL・種別・コード・タイトル・descriptionを使用する。descriptionが変われば
+          # 新しい資料内容として更新候補にできる。
+          def source_content_key(item):
+              def normalized_text(value):
+                  value = clean(value).casefold()
+                  return re.sub(r"\\s+", " ", value)
+              url = clean(item.get("sourceUrl") or item.get("url")).rstrip("/").lower()
+              fields = (
+                  normalized_text(item.get("type")),
+                  normalized_text(item.get("code")),
+                  normalized_text(item.get("title")),
+                  normalized_text(item.get("description"))
+              )
+              return "|".join((url, *fields)) if url else ""
+
+          previous_reviewed_source_keys = {
+              source_content_key(item)
+              for item in previous_queue.values()
+              if source_content_key(item)
+              and item.get("manualAuditStatus") != "手動監査未完"
+          }
+
           def preserve_manual_audit(queue_item):
               previous = previous_queue.get(str(queue_item.get("id", "")), {})
               for field in ("manualAuditStatus", "manualAuditAt", "manualAuditNote", "manualAuditDecision"):
@@ -5355,8 +5379,17 @@ jobs:
               "reliability", "reviewStatus"
           )
           queued_ids = set()
+          queued_source_keys = set()
+          duplicate_reviewed_draft_count = 0
           for draft in drafts:
               if not isinstance(draft, dict):
+                  continue
+              source_key = source_content_key(draft)
+              if source_key and source_key in previous_reviewed_source_keys:
+                  duplicate_reviewed_draft_count += 1
+                  continue
+              if source_key and source_key in queued_source_keys:
+                  duplicate_reviewed_draft_count += 1
                   continue
               queue_item = {
                   key: draft[key]
@@ -5369,6 +5402,10 @@ jobs:
               queue_item.setdefault("manualAuditStatus", "手動監査未完")
               manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(str(draft.get("id", "")))
+              if source_key:
+                  queued_source_keys.add(source_key)
+
+          print("過去に手動監査済みの同一出典内容・キュー内重複を除外:", duplicate_reviewed_draft_count)
 
           # 既に正式データへ登録済みの自動収集レコードも監査待ちに含める。
           # 出自が明確なものだけを対象とし、他の既存レコードには触れない。
