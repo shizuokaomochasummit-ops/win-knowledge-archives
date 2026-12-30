@@ -180,6 +180,12 @@ jobs:
               "eventProviders": ["Disk"], "sourceType": "microsoft_official",
               "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information"
           }
+          event_51_wrong_source = {
+              **event_51_official, "sourceUrl": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors"
+          }
+          event_51_wrong_provider = {
+              **event_51_official, "eventProviders": ["Ntfs"]
+          }
           event_157_unlinked_source = {
               "type": "eventid", "code": "Event ID 157 / Disk",
               "eventProviders": ["Disk"], "sourceType": "microsoft_official",
@@ -307,6 +313,11 @@ jobs:
           assert namespace["event_levels"](event_107_official) == "information"
           assert namespace["event_log"](event_51_official) == "system"
           assert namespace["event_levels"](event_51_official) == "warning"
+          # Event ID 51はURLとDisk Providerが完全一致する場合だけ補完する。
+          assert namespace["event_log"](event_51_wrong_source) == ""
+          assert namespace["event_levels"](event_51_wrong_source) == ""
+          assert namespace["event_log"](event_51_wrong_provider) == ""
+          assert namespace["event_levels"](event_51_wrong_provider) == ""
           assert namespace["event_log"](event_6008_official) == "system"
           assert namespace["event_levels"](event_6008_official) == ""
           # 同じMicrosoft公式再起動調査記事に明記された1001/6005/6009もSystemログ。
