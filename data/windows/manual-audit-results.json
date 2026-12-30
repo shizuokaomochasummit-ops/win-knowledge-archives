@@ -7631,6 +7631,214 @@
         "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x105---agp-gart-corruption",
         "sourceTitle": "Microsoft Learn - Bug Check 0x105: AGP_GART_CORRUPTION"
       }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000106",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でAGPハードウェアが許可されていないエージェントにより再プログラムされた状態を確認。Parameter 1=元のAGP command register値、2=現在値、3・4=0。典型原因は未署名/未検証ビデオドライバー、対処はドライバー更新またはVGA modeを確認。",
+      "updates": {
+        "title": "AGP_ILLEGALLY_REPROGRAMMED（Bug Check 0x106）",
+        "description": "Accelerated Graphics Port（AGP）ハードウェアが許可されていないエージェントによって再プログラムされたことを示します。Parameter 1は元のAGP command register値、Parameter 2は現在の値です。",
+        "cause": "Microsoftは、未署名または十分にテストされていないビデオドライバーが典型的な原因と説明しています。",
+        "solution": "GPUメーカー/PCメーカーの公式ディスプレイドライバーを確認し、必要に応じてVGAモードで切り分けます。",
+        "steps": [
+          "Parameter 1・2のAGP command register値を記録する",
+          "使用中のビデオドライバーの署名状態と提供元を確認する",
+          "GPU/PCメーカー公式の更新ドライバーを確認する",
+          "更新後も発生する場合はVGAモード等でドライバー起因を切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x106---agp-illegally-reprogrammed",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x106: AGP_ILLEGALLY_REPROGRAMMED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000108",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でサードパーティファイルシステム/フィルターの回復不能障害を確認。Parameter 1は失敗ファイルシステム（例: Polyserve Psfs.sys）、2=exception record、3=context record、4=予約。ディスク破損・不良セクター・SCSI/IDEドライバー破損・nonpaged pool枯渇を原因候補として確認。",
+      "updates": {
+        "title": "THIRD_PARTY_FILE_SYSTEM_FAILURE（Bug Check 0x108）",
+        "description": "サードパーティのファイルシステムまたはファイルシステムフィルターで回復不能な問題が発生したことを示します。Parameter 1は失敗したファイルシステムを識別し、例として1はPolyserve（Psfs.sys）です。Parameter 2・3は例外レコードとコンテキストレコードのアドレスです。",
+        "cause": "ディスクやサードパーティファイルシステムの破損、不良セクター、SCSI/IDEドライバーの破損、nonpaged poolメモリの枯渇などがMicrosoft公式資料に挙げられています。",
+        "solution": "Parameter 3を使ってWinDbgの .cxr でコンテキストを設定し、kbでスタックを確認します。Systemログのストレージエラー、ファイルシステムフィルター製品、ディスク診断を併せて調べます。",
+        "steps": [
+          "Parameter 1～3を記録し失敗したファイルシステムとレコードアドレスを確認する",
+          "WinDbgで .cxr <Parameter 3> を実行し、続けて kb でスタックを表示する",
+          "イベントビューアーでSCSI/IDE/ディスクコントローラー関連エラーを確認する",
+          "ウイルス対策・バックアップ・デフラグ等の常時監視フィルターを切り分ける",
+          "ディスク/ファイルシステムフィルターのメーカー診断を実施する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x108--third-party-file-system-failure",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x108: THIRD_PARTY_FILE_SYSTEM_FAILURE"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000010A",
+      "decision": "hold",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事を確認。0x10Aであることと発生頻度が非常に低いことのみが記載され、原因・パラメーター・解決方法の説明がない。根拠のない原因/対処を作らず保留とする。",
+      "updates": {
+        "title": "APP_TAGGING_INITIALIZATION_FAILED（Bug Check 0x10A）",
+        "description": "Microsoft公式資料でBug Check 0x10Aとして掲載されており、発生頻度は非常に低いとされています。公開されている当該個別記事には原因・パラメーター・解決手順の詳細説明がありません。",
+        "cause": "Microsoft公式の個別記事で根本原因の説明を確認できていません。推測による原因の補完は行わず、未確認として扱います。",
+        "solution": "現時点でコード固有の確定的な対処は示せません。発生時は停止パラメーターとメモリダンプを保存し、WinDbgで解析したうえで追加の公式情報を待ちます。",
+        "steps": [
+          "停止コードと表示されたパラメーターを記録する",
+          "メモリダンプを保存する",
+          "WinDbgの !analyze -v で追加情報を取得する",
+          "Microsoft公式資料に新しい原因・解決情報が公開されたら再監査する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x10a---app-tagging-initialization-failed",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x10A: APP_TAGGING_INITIALIZATION_FAILED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000010C",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でFsRtl Extra Create Parameter（ECP）パッケージの違反を確認。Parameter 1が違反種別、2=0、3=ECPアドレス、4=ECP list開始アドレス。0x1～0x6および0x11～0x15の不正signature/flags/割当元/サイズ/list pointer等の分類を確認。",
+      "updates": {
+        "title": "FSRTL_EXTRA_CREATE_PARAMETER_VIOLATION（Bug Check 0x10C）",
+        "description": "File System Run-Time Library（FsRtl）のExtra Create Parameter（ECP）パッケージで違反が検出されたことを示します。Parameter 1が違反種別、Parameter 3がECPアドレス、Parameter 4がECPリストの開始アドレスです。",
+        "cause": "Parameter 1の値に応じて、ECP/ECPリストのsignature不正、未定義または不正なflags、FsRtl以外による割り当て、headerより小さいサイズ、リストに残ったままのECP解放などが原因となります。",
+        "solution": "Parameter 1をMicrosoft公式の違反表と照合し、ECPとリストのアドレスをWinDbgで解析します。ファイルシステムフィルターやcreate要求を処理するドライバーの実装を確認します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1を公式ECP違反一覧と照合する",
+          "WinDbgでParameter 3のECPとParameter 4のリストを調べる",
+          "ファイルシステムフィルターやcreate要求処理ドライバーを特定する",
+          "対象ドライバーのECP割り当て・flags・解放処理を修正/更新する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x10c---fsrtl-extra-create-parameter-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x10C: FSRTL_EXTRA_CREATE_PARAMETER_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000010D",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でKMDFがフレームワークベースドライバーのエラーを検出した状態を確認。Parameter 1のサブコードにより電源処理タイムアウト、既保持ロック取得、未解放参照、不正引数等を区別。!analyze、!wdfkd.wdflogdump、サブコード別デバッグ手順を確認。",
+      "updates": {
+        "title": "WDF_VIOLATION（Bug Check 0x10D）",
+        "description": "Kernel-Mode Driver Framework（KMDF）が、フレームワークベースのドライバーでエラーを検出したことを示します。Parameter 1が具体的な違反コードを示し、Parameter 4は予約済みです。",
+        "cause": "Parameter 1のサブコードにより原因が異なります。公式資料の例では0x1は電源処理中のタイムアウト、0x2は既に保持されているロックの取得試行です。その他も要求・ハンドル・参照管理などの違反がサブコードごとに定義されています。",
+        "solution": "WinDbgの !analyze で障害モジュールを確認し、WDFダンプがある場合は !wdfkd.wdflogdump <WDF_Driver_Name> でログを取得します。Parameter 1の値に対応した公式デバッグ手順で原因を特定します。",
+        "steps": [
+          "Parameter 1～4を記録しParameter 1を公式サブコード表と照合する",
+          "WinDbgの !analyze -v で障害モジュールを確認する",
+          "WDFログがある場合は !wdfkd.wdflogdump で取得する",
+          "Parameter 1=0x2なら呼び出し元スタックからロック所有状況を調べる",
+          "該当デバイスドライバーを公式配布元の修正版へ更新または切り戻す"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x10d---wdf-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x10D: WDF_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000010E",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でビデオメモリマネージャーが回復不能状態を検出することを確認。Parameter 1が違反分類で、非回転範囲のrotate、非空heap破棄、aperture segment unmap失敗等多数のサブタイプを示す。通常は不適切なビデオドライバーが原因とする記載を反映。",
+      "updates": {
+        "title": "VIDEO_MEMORY_MANAGEMENT_INTERNAL（Bug Check 0x10E）",
+        "description": "ビデオメモリマネージャーが回復不能な状態を検出したことを示します。Parameter 1がビデオメモリエラーの種類を示し、一覧にない値は個別調査が必要です。",
+        "cause": "Microsoftは通常、不適切なビデオドライバーが原因と説明しています。Parameter 1には、非回転範囲のrotate、非空プロセスheapの破棄、aperture segmentからのunmap失敗など多くの内部違反分類があります。",
+        "solution": "Parameter 1を公式サブタイプ表と照合し、WinDbgの !analyze -v でグラフィックスドライバーを確認します。Windows UpdateまたはGPUメーカーの公式ドライバーを更新し、改善しない場合は安定版へ切り戻します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "Parameter 1をMicrosoft公式0x10Eサブタイプ表と照合する",
+          "WinDbgの !analyze -v で障害モジュールを調べる",
+          "GPUドライバーをWindows Updateまたはメーカー公式版へ更新する",
+          "再発する場合は直前のドライバー更新やGPU関連設定を切り分ける"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x10e---video-memory-management-internal",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x10E: VIDEO_MEMORY_MANAGEMENT_INTERNAL"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-0000010F",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でKernel Transaction Managerがkernel-mode resource managerのdirect callback応答中の例外を検出し、resource managerが予期しない回復不能状態となることを確認。Parameter 1～4はexception/context/exception code/resource manager各アドレス。",
+      "updates": {
+        "title": "RESOURCE_MANAGER_EXCEPTION_NOT_HANDLED（Bug Check 0x10F）",
+        "description": "Kernel Transaction Managerが、カーネルモードのResource Managerが直接コールバックへの応答中に例外を発生させ、予期しない回復不能状態になったことを検出したことを示します。",
+        "cause": "カーネルモードResource Managerがdirect callbackへの応答中に例外を発生させた状態です。Parameter 1は例外レコード、2はコンテキストレコード、3は例外コード、4はResource Managerのアドレスです。",
+        "solution": "Parameter 1～4のアドレスを使ってWinDbgで例外・コンテキスト・Resource Managerを解析し、トランザクション処理や関連カーネルドライバーを特定します。",
+        "steps": [
+          "Parameter 1～4を記録する",
+          "WinDbgで例外レコードとコンテキストレコードを確認する",
+          "Parameter 3の例外コードとParameter 4のResource Managerを特定する",
+          "トランザクション処理に関係するカーネルドライバーと製品を調べる",
+          "特定したドライバー/製品の修正版をベンダーに確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x10f---resource-manager-exception-not-handled",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x10F: RESOURCE_MANAGER_EXCEPTION_NOT_HANDLED"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000111",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でNMI処理中に別のNMIが発生する再帰NMI状態を確認。RemarksにSMIコードのエラーでSMIがNMIへ割り込み、割り込みを有効にしたまま実行が続いて二つ目のNMIが発生する説明がある。",
+      "updates": {
+        "title": "RECURSIVE_NMI（Bug Check 0x111）",
+        "description": "前のNon-Maskable Interrupt（NMI）の処理中に、別のNMIが発生したことを示します。",
+        "cause": "Microsoft公式資料では、System Management Interrupt（SMI）コードのエラーにより、SMIがNMIへ割り込み、割り込みを有効にしたまま実行が継続し、処理中のNMIへ別のNMIが割り込むケースが説明されています。",
+        "solution": "停止コードだけで一般的なWindows設定の問題と断定せず、メモリダンプ、BIOS/UEFI、システム管理ファームウェア、ハードウェア診断を確認します。",
+        "steps": [
+          "停止コードと発生条件を記録する",
+          "メモリダンプを保存してWinDbgの !analyze -v で確認する",
+          "BIOS/UEFIとシステムファームウェアの更新履歴を確認する",
+          "同時期に発生したハードウェア管理・温度・電源関連の異常を確認する",
+          "PCメーカーへダンプと発生条件を提供して調査を依頼する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x111---recursive-nmi",
+        "sourceTitle": "Microsoft Learn - Bug Check 0x111: RECURSIVE_NMI"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000112",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でMsrpc.sysがbug checkを開始することを確認。Parameter 1が状態違反分類、2が分類別の値。ALPC異常、MSRPC使用中のアンロード、invalid close、二重bind、未bind handle操作等のサブコード表を確認。",
+      "updates": {
+        "title": "MSRPC_STATE_VIOLATION（Bug Check 0x112）",
+        "description": "Msrpc.sysドライバーがBug Checkを開始したことを示します。重要なパラメーターは1と2で、Parameter 1が状態違反の種類、Parameter 2の意味はParameter 1の値によって異なります。",
+        "cause": "Microsoft公式資料では、継続不能例外の継続、ALPCの無効なエラー、使用中のMSRPCドライバーのアンロード、ALPCからの不正なclose、RPC binding handleの二重bindや未bind状態での操作などが分類されています。",
+        "solution": "Parameter 1・2を公式違反表と照合し、WinDbgで呼び出し元とRPC/ALPCの状態を解析します。RPCを利用するカーネルドライバーや関連ソフトウェアの更新・修正を確認します。",
+        "steps": [
+          "Parameter 1・2を記録しParameter 1を公式分類表と照合する",
+          "WinDbgの !analyze -v でMsrpc.sysと呼び出し元スタックを調べる",
+          "Parameter 1に応じてALPC、binding handle、RPC call/pipeの状態を確認する",
+          "RPC関連ドライバーやソフトウェアの更新履歴を調べる",
+          "特定した製品の修正版をベンダーに確認する"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x112---msrpc-state-violation",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x112: MSRPC_STATE_VIOLATION"
+      }
+    },
+    {
+      "id": "DRAFT-MS-STOP-00000113",
+      "decision": "pass",
+      "sourceChecked": true,
+      "note": "Microsoft Learn個別記事でMicrosoft DirectX Graphics Kernelサブシステムが違反を検出するコードであることを確認。記事に原因分類や対処詳細がないため、GPU故障やドライバー不具合と断定せず、ダンプ・関連ドライバーの解析に限定して更新。",
+      "updates": {
+        "title": "VIDEO_DXGKRNL_FATAL_ERROR（Bug Check 0x113）",
+        "description": "Microsoft DirectX Graphics Kernel（DXGKRNL）サブシステムが違反を検出したことを示します。",
+        "cause": "Microsoft公式個別記事はDXGKRNLサブシステムによる違反検出を説明していますが、当該ページには個別原因の分類や詳細な原因説明はありません。GPU本体故障や特定ドライバーの不具合とコードだけで断定できません。",
+        "solution": "メモリダンプをWinDbgで解析し、DXGKRNLとディスプレイドライバーのスタック・追加情報を確認します。グラフィックス関連ドライバーやファームウェアは公式配布元の情報に基づいて切り分けます。",
+        "steps": [
+          "停止コードと4つのパラメーターを記録する",
+          "WinDbgの !analyze -v でDXGKRNLとディスプレイドライバーのスタックを調べる",
+          "直前に更新したGPUドライバーやグラフィックス関連ソフトウェアを確認する",
+          "GPUメーカー/PCメーカー公式のドライバー更新・既知問題情報を確認する",
+          "追加の原因情報が得られない場合は未解決事項として再調査に残す"
+        ],
+        "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x113---video-dxgkrnl-fatal-error",
+        "sourceTitle": "Microsoft Learn - バグ チェック 0x113: VIDEO_DXGKRNL_FATAL_ERROR"
+      }
     }
   ],
   "reapplyRequestedAt": "2026-12-30T01:46:36.434Z"
