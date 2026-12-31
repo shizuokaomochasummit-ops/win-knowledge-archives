@@ -172,6 +172,24 @@ jobs:
                   raise SystemExit(f"Supplemental auto-audit status must remain unassessed: {item.get('id')}")
           if {item.get("id") for item in supplemental_items} != set(expected_candidates):
               raise SystemExit("Supplemental queue IDs do not match the four audited storage candidates")
+          appcontrol_path = Path("data/windows/chatgpt-audit-queue-appcontrol-supplemental.json")
+          if not appcontrol_path.exists():
+              raise SystemExit("App Control supplemental audit queue file is missing")
+          appcontrol_supplement = json.loads(appcontrol_path.read_text(encoding="utf-8"))
+          appcontrol_items = appcontrol_supplement.get("knowledge", [])
+          if len(appcontrol_items) != 54:
+              raise SystemExit("Expected 54 App Control manual-audit queue candidates")
+          if {item.get("id") for item in appcontrol_items} != {item.get("id") for item in app_candidates}:
+              raise SystemExit("App Control supplemental queue IDs do not match active draft candidates")
+          for item in appcontrol_items:
+              if item.get("type") != "eventid" or item.get("candidateCategory") != "new_candidate":
+                  raise SystemExit(f"App Control supplemental queue scope mismatch: {item.get('id')}")
+              if item.get("manualAuditStatus") != "手動監査未完" or item.get("verificationStatus") != "unverified":
+                  raise SystemExit(f"App Control supplemental queue must remain pending: {item.get('id')}")
+              if item.get("autoAuditStatus") != "未判定" or item.get("sourceType") != "microsoft_official":
+                  raise SystemExit(f"App Control supplemental queue audit/source metadata mismatch: {item.get('id')}")
+          if "appcontrol_supplement_path = Path(" not in workflow or "appcontrol_supplement_added" not in workflow:
+              raise SystemExit("App Control supplemental queue merge is not implemented")
           if "supplemental_queue_path = Path(" not in workflow or "supplemental_added" not in workflow:
               raise SystemExit("Draft workflow does not merge the supplemental audit queue")
           for required_guard in (
