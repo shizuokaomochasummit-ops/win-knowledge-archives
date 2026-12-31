@@ -8,7 +8,7 @@
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
     "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "ledgerSha": "7132103fe31381bf4f70bc94f7bf8eecb517d157"
+    "ledgerSha": "57a9759b12506a5d46eb8461730d5a97adfcfb52"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -124,12 +124,16 @@
       "status": "会話内調査済み・台帳への詳細転記未完"
     }
   ],
-  "nextBatch": [
-    "0x128",
-    "0x129",
-    "0x12A",
-    "0x12B"
-  ],
+  "nextBatch": {
+    "batchId": "STOP-0x12C-0x12D-0x12E-0x12F-OFFICIAL-DETAIL",
+    "codes": [
+      "0x12C",
+      "0x12D",
+      "0x12E",
+      "0x12F"
+    ],
+    "status": "pending"
+  },
   "perRecordRequiredFields": [
     "parentKey",
     "code",
@@ -13742,6 +13746,179 @@
         "0x124/0x126: 同一ID文字列の正式側と下書き側は別原本。下書き側は手動監査未完を維持。",
         "0x125: Microsoft LearnのParameter 1表がNMR_INVALID_STATE説明と矛盾。正しいparameter仕様の公式裏付けが得られるまで保留。",
         "0x127: 公式記事は原因候補までで、個別のhardware/OS componentの特定方法はdump解析が必要。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x128-0x129-0x12A-0x12B-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "57a9759b12506a5d46eb8461730d5a97adfcfb52"
+      },
+      "method": "mainから正式データ・下書き・仮統合台帳をfresh fetch。正規化Stop Code親キーで既存INDEX/詳細/下書きを照合し、Microsoft Learn個別Bug Check記事の名称・parameter・原因・resolutionを確認。原本IDと正式側／下書き側の監査状態を分離。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとする。同一コードの既存親・INDEX・詳細・下書きは新規親を増やさず、原本ID・出典・監査状態を保持して枝として仮統合する。",
+      "records": [
+        {
+          "code": "0x128",
+          "parentKey": "STOP:0x128",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000128",
+            "SC-0219"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000128"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x128--worker-thread-returned-with-bad-io-priority"
+          ],
+          "officialFindings": [
+            "WORKER_THREAD_RETURNED_WITH_BAD_IO_PRIORITY。呼び出されたworker routineがworker threadのIoPriorityを誤って変更したことを示す。",
+            "P1=worker routine address（lnで該当driverのsymbolを確認）、P2=current IoPriority value、P3=workitem parameter、P4=workitem address。",
+            "個別routine/driverの確定はdumpのsymbol・stack調査が必要。Microsoft個別記事は原因の詳細・修復手順を十分には示していない。"
+          ],
+          "cause": "worker routineによるI/O優先度の不正変更。実際のroutine/driverはdump解析なしに断定しない。",
+          "resolution": [
+            "!analyze -vでbugcheck parametersとstackを確認する。",
+            "P1に対してlnを実行し、worker routineと関連driverを特定する。",
+            "P2～P4を記録し、該当work itemを処理するroutineを調査する。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-00000128: 正式側INDEX、確認済み / verified。",
+            "SC-0219: 正式側の追加詳細原本、手動監査済み・保留 / unverified。",
+            "DRAFT-MS-STOP-00000128: 下書き側、手動監査未完 / 未確認 / unverified。正式側状態を移さない。"
+          ],
+          "decision": "既存STOP:0x128親へparameter定義を枝として仮統合。INDEX・詳細候補・下書きは別原本として保持。",
+          "evidenceAndCitations": [
+            "turn677349search3"
+          ]
+        },
+        {
+          "code": "0x129",
+          "parentKey": "STOP:0x129",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000129",
+            "SC-0220"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000129"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x129--worker-thread-returned-with-bad-paging-io-priority"
+          ],
+          "officialFindings": [
+            "WORKER_THREAD_RETURNED_WITH_BAD_PAGING_IO_PRIORITY。呼び出されたworker routineがPaging IoPriorityを誤って変更したことを示す。",
+            "P1=worker routine address（lnで該当driverを確認）、P2=current Paging IoPriority value、P3=workitem parameter、P4=workitem address。",
+            "0x128と似た名前だが別のBug Check親キーであり、Paging I/O優先度のケースとして独立保持する。"
+          ],
+          "cause": "worker routineによるページングI/O優先度の不正変更。実際のroutine/driverはdump解析なしに断定しない。",
+          "resolution": [
+            "!analyze -vでparametersとstackを確認する。",
+            "P1に対してlnを実行し、worker routineと関連driverを特定する。",
+            "P2のPaging IoPriority値とP3/P4のwork item情報を照合する。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-00000129: 正式側INDEX、確認済み / verified。",
+            "SC-0220: 正式側の追加詳細原本、手動監査済み・保留 / unverified。",
+            "DRAFT-MS-STOP-00000129: 下書き側、手動監査未完 / 未確認 / unverified。正式側状態を移さない。"
+          ],
+          "decision": "既存STOP:0x129親へpaging I/O priorityのparameter定義を枝として仮統合。原本IDと状態を保持。",
+          "evidenceAndCitations": [
+            "turn677349search5"
+          ]
+        },
+        {
+          "code": "0x12A",
+          "parentKey": "STOP:0x12A",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-0000012A",
+            "SC-0221"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000012A"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12a--mui-no-valid-system-language"
+          ],
+          "officialFindings": [
+            "MUI_NO_VALID_SYSTEM_LANGUAGE。Windowsがsystem default UI language向けのinstalled, licensed language packsを見つけられなかった。",
+            "P1 subtype=0x1: phase I initialization中にlanguage packが見つからない。P2=失敗理由のNTSTATUS。",
+            "P1 subtype=0x2: kernel cache creation中にsystem default UI language向けのinstalled/licensed language packが見つからない。P2=失敗理由のNTSTATUS。",
+            "P3/P4=Reserved。"
+          ],
+          "cause": "既定UI言語に必要なインストール済み・ライセンス済み言語パックが見つからない。",
+          "resolution": [
+            "P1 subtypeとP2 NTSTATUSを記録し、失敗段階とstatusを確認する。",
+            "対象Windowsのsystem default UI languageと対応言語パックのインストール・ライセンス状態を確認する。",
+            "OSイメージや言語パックの整合性を調査する。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-0000012A: 正式側INDEX、確認済み / verified。",
+            "SC-0221: 正式側の追加詳細原本、手動監査済み・保留 / unverified。",
+            "DRAFT-MS-STOP-0000012A: 下書き側、手動監査未完 / 未確認 / unverified。正式側状態を移さない。"
+          ],
+          "decision": "既存STOP:0x12A親へP1 subtypeとP2 NTSTATUSの条件を枝として仮統合。",
+          "evidenceAndCitations": [
+            "turn677349search2"
+          ]
+        },
+        {
+          "code": "0x12B",
+          "parentKey": "STOP:0x12B",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000012B"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000012B"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12b---faulty-hardware-corrupted-page"
+          ],
+          "officialFindings": [
+            "FAULTY_HARDWARE_CORRUPTED_PAGE。Windows memory managerがphysical addressingを使うcomponentに起因するmemory corruptionを検出。",
+            "P3/P4=0の場合: expected-zero page上のsingle-bit hardware memory error。P1=corrupted pageをmapするvirtual address、P2=physical page number、P3/P4=0。",
+            "P3/P4がnon-zeroの場合: Compressed Store Managerのdecompression failure。P1=FailStatus、P2=CompressedSize、P3=Source Buffer、P4=Target Buffer。authentication/CRC/decompression failureを含み得る。",
+            "原因候補はdefective RAM、誤ったDMA/MDL操作を行うdriver/device、power transition時などにmemoryを破損させるfirmware/device。"
+          ],
+          "cause": "物理アドレス経由のメモリ破損。RAMだけでなくDMA/MDLを扱うdriver/device、firmwareも原因候補。",
+          "resolution": [
+            "P3/P4が両方zeroかnon-zeroかで2つのparameter setを区別する。",
+            "RAM疑いではWindows Memory Diagnosticsを実施し、System logのMemoryDiagnostics-Resultsを確認する。",
+            "DMA/MDLを扱うdriver/deviceやfirmware、power transitionとの関連をdumpと環境情報で調べる。"
+          ],
+          "auditStateByOriginalRecord": [
+            "DRAFT-MS-STOP-0000012B: 正式データ側原本、手動監査済み・合格 / 確認済み / verified。IDのDRAFT prefixは原本IDとして保持。",
+            "DRAFT-MS-STOP-0000012B: 下書き側原本、手動監査未完 / 未確認 / unverified。正式側状態を移さない。"
+          ],
+          "decision": "既存STOP:0x12B親へ2種類のparameter setと物理メモリ破損原因候補を枝として仮統合。正式側と下書き側の同一ID文字列は別原本として扱い、下書きの手動監査未完を維持。",
+          "evidenceAndCitations": [
+            "turn677349search0",
+            "turn677349search4"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "existingParentsSupplemented": 4,
+        "newParentCandidates": 0,
+        "unresolvedCodeCandidates": 0,
+        "formalIndexOrDetailRecordsPreserved": 7,
+        "draftRecordsManualAuditPending": 4,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x128～0x12A: 正式側のINDEXはverifiedだが、追加詳細原本SC-0219～SC-0221は保留/unverified。詳細内容の再監査が必要。",
+        "0x128～0x12A: 下書き原本は各々手動監査未完。正式側の監査状態を転記しない。",
+        "0x12B: 正式側の原本IDがDRAFT-MS-STOP-0000012Bという形式。IDは変更せず、正式データ内の原本として保持。下書き側の同ID原本とは別管理。"
       ]
     }
   ]
