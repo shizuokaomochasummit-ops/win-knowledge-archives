@@ -5592,6 +5592,46 @@ jobs:
               manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(record_id)
 
+          # 大容量の監査キューをContents APIで直接書き換えずに済むよう、
+          # 小さな補完ファイルを読み込み、ID単位で不足分だけを追加する。
+          # 補完対象はEvent IDの更新候補に限定し、手動監査結果と自動監査状態を混同しない。
+          supplemental_queue_path = Path("data/windows/chatgpt-audit-queue-supplemental.json")
+          supplemental_added = 0
+          if supplemental_queue_path.exists():
+              supplemental_data = json.loads(
+                  supplemental_queue_path.read_text(encoding="utf-8")
+              )
+              supplemental_items = supplemental_data.get("knowledge", [])
+              if not isinstance(supplemental_items, list):
+                  raise SystemExit("監査キュー補完ファイルのknowledgeが配列ではありません")
+              for supplemental in supplemental_items:
+                  if not isinstance(supplemental, dict):
+                      raise SystemExit("監査キュー補完ファイルに不正な項目があります")
+                  supplemental_id = str(supplemental.get("id", ""))
+                  if (
+                      not supplemental_id
+                      or supplemental.get("type") != "eventid"
+                      or supplemental.get("candidateCategory") != "update_candidate"
+                      or supplemental.get("manualAuditDecision") != "pass"
+                      or supplemental.get("manualAuditStatus") != "手動監査済み・合格"
+                  ):
+                      raise SystemExit("監査キュー補完ファイルに許可されない候補があります")
+                  if supplemental_id in queued_ids:
+                      continue
+                  supplemental_item = {
+                      key: supplemental[key]
+                      for key in queue_fields
+                      if key in supplemental
+                  }
+                  # 手動監査合格は保持するが、自動監査は未判定のままとする。
+                  supplemental_item["autoAuditStatus"] = supplemental.get(
+                      "autoAuditStatus", "未判定"
+                  )
+                  manual_audit_queue.append(preserve_manual_audit(supplemental_item))
+                  queued_ids.add(supplemental_id)
+                  supplemental_added += 1
+          print("監査キュー補完ファイルから追加した候補:", supplemental_added)
+
           # 現在の監査キューにある原因根拠・再確認状態を、同じIDの正式データにも同期する。
           # cause本文そのものは自動上書きせず、ChatGPTの手動監査で確認する。
           queue_by_id = {
