@@ -130,11 +130,11 @@
     }
   ],
   "nextBatch": [
-    "0x117",
-    "0x144",
-    "0x10D",
-    "0xF0",
-    "0x113"
+    "0x139",
+    "0x13A",
+    "0x154",
+    "0xF4",
+    "0xF7"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -1077,6 +1077,183 @@
       "pending": [
         "5件の同ID下書きは手動監査未完のまま。",
         "0xCAの過去下書きに記載されたサブタイプ0x6/0x7/0xBは公式表との対応未確認として保留。",
+        "正式データ・下書きの削除、上書き、昇格は行っていない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x117-0x144-0x10D-0xF0-0x113",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainから正式データ・下書きを再取得し、対象5コードの正式レコードと同ID下書きを比較。既存公式調査結果を参照し、差異・枝・未確定点を記録。原本は変更せず台帳のみ更新。",
+      "parentKeyRule": "正規化Stop Codeを親キーとし、ライブダンプと通常Bug Checkの差は親内の別枝として保持。",
+      "records": [
+        {
+          "code": "0x117",
+          "parentKey": "STOP/LIVEDUMP:0x117",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000117"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000117"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x117---video-tdr-timeout-detected"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "最重要：Microsoftは0x117を実際のBug Checkには使用せず、ライブダンプ識別に使用すると明記。通常のBSOD停止コードとして分類しない。",
+            "正式側はP1=TDR recovery context、P2=責任ドライバーモジュール内ポインター、P3=ドライバー固有分類キー、P4=内部コンテキスト依存データを記載。下書きはDisplayイベント・冷却・電源等の切り分けを補足。",
+            "GPU負荷・ドライバー・冷却・電源・互換性等は原因候補であり、コードだけで特定原因を断定しない。"
+          ],
+          "branches": [
+            "ライブダンプ専用コードとしての分類",
+            "TDR recovery contextと責任ドライバーの解析",
+            "Displayイベントとの時刻照合",
+            "GPUドライバー・冷却・電源・互換性の原因候補別切り分け"
+          ],
+          "decision": "同一親キー。ただし通常のBug Check一覧とは区別し、ライブダンプ分類として保持。BSODコードとして誤表示しない。",
+          "evidence": "Microsoft Bug Check 0x117公式説明。既存調査参照 turn342106search0/1/3/5/6。"
+        },
+        {
+          "code": "0x144",
+          "parentKey": "STOP/LIVEDUMP:0x144",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000144"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000144"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x144--bugcode-usb3-driver"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "通常のBug CheckとLive Dumpの両方の文脈で使われ、P1等の値で意味が分かれる。0x3003 USBHUB3_LIVEDUMP_CONTEXTはUSB列挙失敗のライブダンプ枝。",
+            "正式側はP1違反分類（例：URB再利用、boot/paging device再列挙失敗、破損URB送信）を詳述。下書きはUSB機器・ハブ・ドックの最小構成やメーカー公式ドライバー確認を補足。",
+            "USB機器全般の故障と断定せず、P1に応じてUSBクライアントドライバー、URB、PDO等を調べる。"
+          ],
+          "branches": [
+            "Bug Check側のP1違反種別別（URB再利用・再列挙・破損URB）",
+            "Live Dump側のUSBHUB3_LIVEDUMP_CONTEXT (0x3003) と列挙失敗",
+            "WinDbgでIRP/URB/PDO/client driver device object解析",
+            "USB機器・ハブ・ドックの最小構成切り分け"
+          ],
+          "decision": "同一親キー。Bug CheckとLive Dumpの形式を別枝として保持し、P1で区別する。下書きの一般的なUSB機器切り分けは補助枝。",
+          "evidence": "Microsoft Bug Check 0x144公式説明。既存調査参照 turn985990search9/11。"
+        },
+        {
+          "code": "0x10D",
+          "parentKey": "STOP:0x10D",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000010D"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000010D"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x10d---wdf-violation"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はParameter 1のサブコードを詳細に扱い、0x1=電源処理タイムアウト、0x2=既に保持されているロック取得試行等を例示。",
+            "下書きはWDFログ取得コマンド !wdfkd.wdflogdump とデバイスドライバー更新・切り戻しを実務手順として補足。",
+            "Parameter 2～4の意味はParameter 1のサブコード依存。Parameter 4は予約済みとして扱う。"
+          ],
+          "branches": [
+            "Parameter 1サブコード別のKMDF違反",
+            "電源処理タイムアウト等の処理経路",
+            "WDFログとWinDbgスタック解析",
+            "メーカー公式ドライバーの更新・切り戻し"
+          ],
+          "decision": "同一親キー。Parameter 1に依存する分岐を保持し、全サブコードに同一の原因やParameter 2～4の意味を当てはめない。",
+          "evidence": "Microsoft Bug Check 0x10D公式説明。既存調査参照 turn342106search10。"
+        },
+        {
+          "code": "0xF0",
+          "parentKey": "STOP:0xF0",
+          "formalIds": [
+            "DRAFT-MS-STOP-000000F0"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-000000F0"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xf0--storage-miniport-error"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はP1=4種の失敗（reset未完了、abort未完了、timeout、暗号化操作失敗）、P2=ドライバー名、P3/P4=サブタイプ依存の文脈を明記。",
+            "下書きはStorport/Miniport/NVMe/SATAログ、SSD/HDDファームウェア、バックアップとメーカー診断を補足。",
+            "SSD/HDD本体故障と断定せず、MiniportドライバーがSRB要求を完了できない事象を親の定義とする。"
+          ],
+          "branches": [
+            "P1=reset未完了",
+            "P1=abort未完了",
+            "P1=request timeout",
+            "P1=暗号化操作要求失敗",
+            "P2のドライバー名・P3/P4の文脈解析",
+            "ストレージコントローラー・Miniport・ファームウェアの切り分け"
+          ],
+          "decision": "同一親キー。P1サブタイプごとの枝を保持し、P3/P4を一律に解釈しない。バックアップを優先する実務手順を補助枝として残す。",
+          "evidence": "Microsoft Bug Check 0xF0公式説明。既存調査参照 turn985990search0/10。"
+        },
+        {
+          "code": "0x113",
+          "parentKey": "STOP:0x113",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000113"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000113"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x113---video-dxgkrnl-fatal-error"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はDXGKRNLグラフィックスカーネルサブシステムの違反検出を定義するが、個別原因を詳細に分類していない。",
+            "下書きはGPU・ドライバー・ファームウェア・複数GPU/ドック構成等の実務的な調査候補を補足するが、コードのみでGPU故障とは断定できない。",
+            "Windows 8.1のIntel+AMDハイブリッドGPU RTPM復帰問題は特定の旧OS・構成に関する歴史的枝で、全環境に一般化しない。"
+          ],
+          "branches": [
+            "DXGKRNLサブシステム違反の基本定義",
+            "ディスプレイドライバーとDXGKRNLのスタック解析",
+            "GPU構成・ドック・ファームウェアの切り分け",
+            "Windows 8.1 Intel+AMD hybrid GPU RTPM resumeの旧OS限定枝"
+          ],
+          "decision": "同一親キー。公式の限定的な定義を維持し、実務候補と旧OS固有事例を別枝として保持。未確認の一般原因に拡張しない。",
+          "evidence": "Microsoft Bug Check 0x113公式説明。既存調査参照 turn985990search1/6/12。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalRecords": 5,
+        "formalParents": 5,
+        "draftRecords": 5,
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "liveDumpClassificationPreserved": true
+      },
+      "pending": [
+        "5件の同ID下書きは手動監査未完。正式側の合格状態は移さない。",
+        "0x117はLive Dump専用コードとして通常のBSOD停止コードと区別する。",
+        "0x144はBug CheckとLive Dumpの両形式をP1等で分けて保持する。",
         "正式データ・下書きの削除、上書き、昇格は行っていない。"
       ]
     }
