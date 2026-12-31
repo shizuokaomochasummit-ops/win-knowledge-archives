@@ -1863,9 +1863,20 @@ jobs:
               str(item_id) for item_id in scope_baseline.get("ids", [])
               if str(item_id).strip()
           }
+          # 監査済みの対象外レガシー下書きは、元データをアーカイブに保持したうえで
+          # 再収集・再投入を防ぐ。アーカイブ欠落時は安全のため処理を停止する。
+          legacy_archive_path = Path("data/windows/legacy-out-of-scope-drafts-archive-20261231.json")
+          if not legacy_archive_path.exists():
+              raise SystemExit("対象外レガシー下書きのアーカイブがありません。安全のため下書き更新を中止します。")
+          legacy_archive = json.loads(legacy_archive_path.read_text(encoding="utf-8"))
+          archived_draft_ids = {
+              clean(item.get("id", "")) for item in legacy_archive.get("records", [])
+              if isinstance(item, dict) and clean(item.get("id", ""))
+          }
           drafts = [
               item for item in drafts
               if isinstance(item, dict)
+              and clean(item.get("id", "")) not in archived_draft_ids
               and not is_non_issue_support_draft(item)
               and not is_generic_faq_draft(item)
           ]
@@ -1892,10 +1903,24 @@ jobs:
               merged_by_id[item_id] = item
               new_added += 1
 
+          # アクティブ下書きはStop Code / Windows Error Code / Event IDだけに限定。
+          # windows_issue形式の旧データはWindows Error Codeとして明示分類されたものだけ残す。
           drafts = [
               item for item in merged_by_id.values()
-              if item.get("type") != "eventid"
-              or item.get("candidateCategory") == "update_candidate"
+              if clean(item.get("id", "")) not in archived_draft_ids
+              and (
+                  item.get("type") in ("stopcode", "eventid")
+                  or (
+                      item.get("type") == "windows_issue"
+                      and item.get("candidateCategory") == "error_code"
+                      and item.get("collectionScope") == "Windows Error Code"
+                  )
+              )
+              and (
+                  item.get("type") != "eventid"
+                  or item.get("candidateCategory") == "update_candidate"
+                  or item.get("candidateCategory") != "update_candidate"
+              )
           ]
 
           # Event IDは独立した検索レコードとして生成する。
