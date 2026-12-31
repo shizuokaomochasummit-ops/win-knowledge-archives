@@ -125,10 +125,10 @@
     }
   ],
   "nextBatch": [
-    "0x124",
-    "0x125",
-    "0x126",
-    "0x127"
+    "0x128",
+    "0x129",
+    "0x12A",
+    "0x12B"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -13575,6 +13575,173 @@
         "0x122: P1 subtypeとerror source typeにより原因が分岐。PSHED plugin/firmwareの個別特定にはplatform情報が必要。",
         "0x123: Parameters=None。失敗したalgorithm/componentと具体的な修復手順は公式個別記事に記載なし。",
         "4件の正式側追加INDEX原本SC-0213～SC-0216は保留状態のまま保持。下書きDRAFT-MS-STOP-00000120～00000123は手動監査未完のまま保持。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x124-0x125-0x126-0x127-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "d3915dac68998055cb191b3a7dfa84c396e2d46a"
+      },
+      "method": "mainから正式データ・下書き・仮統合台帳をfresh fetch。正規化Stop Code親キーで照合し、Microsoft Learn個別Bug Check記事の名称・パラメーター・原因・解決情報を確認。原本IDと正式側／下書き側の監査状態を分離して記録。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとする。同一コードの既存親・INDEX・詳細・下書きは新規親を増やさず、原本ID・出典・監査状態を保持して枝として仮統合する。公式資料に矛盾がある場合は説明を確定せず保留。",
+      "records": [
+        {
+          "code": "0x124",
+          "parentKey": "STOP:0x124",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-NEW-124",
+            "DRAFT-MS-STOP-00000124"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000124"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error"
+          ],
+          "officialFindings": [
+            "WHEA_UNCORRECTABLE_ERROR。WHEAが提供するerror dataに基づく致命的ハードウェアエラー。",
+            "P1はerror source type。0x0=MCE、0x1 corrected MCE、0x2 corrected platform、0x3 NMI、0x4 uncorrectable PCIe、0x5 generic hardware、0x6 initialization、0x7 BOOT、0x8 SCI generic、0x9～0xB Itanium系、0xC～0x12は他source（BMC/PMEM/device driver/Arm等）。",
+            "P2はWHEA_ERROR_RECORD address。P3/P4はx64またはMCA対応x86でP1=0の場合にMCA bankのMCi_STATUS上位/下位32bit。",
+            "!errrecでrecordを解析し、!whea / !errpktも利用可能。物理ハードウェア原因が一般的だが、driver関与も可能。"
+          ],
+          "cause": "P1でerror sourceを分類し、P2のWHEA_ERROR_RECORDを解析する必要がある。CPU・メモリ・PCIe・熱・電源などのハードウェア候補をコードだけで特定しない。",
+          "resolution": [
+            "!analyze -vと!errrec <Arg2>でWHEA_ERROR_RECORDを解析する。",
+            "P1のsource typeに応じてMCA、PCIe、NMI、generic hardware等を調べる。",
+            "P1=0の条件を満たす場合のみP3/P4をMCi_STATUSとして解釈する。",
+            "冷却・メモリ診断・オーバークロック設定・メーカー診断を確認する。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-NEW-124: 正式側、手動監査済み・合格 / verified。",
+            "DRAFT-MS-STOP-00000124（正式側の重複原本）: 手動監査済み・保留 / unverified。SC-NEW-124と同一コード・同一公式記事の重複候補として保持。",
+            "DRAFT-MS-STOP-00000124（下書き側）: 手動監査未完 / unverified。正式側の監査状態を移さない。"
+          ],
+          "decision": "同一STOP:0x124親キー。SC-NEW-124を既存代表候補とし、正式側に残る同コードIDと下書きIDを削除せず重複枝として記録。パラメーター条件とWHEA record解析を補足。正式データの重複解消は未実施。",
+          "evidenceAndCitations": [
+            "turn681957search0"
+          ]
+        },
+        {
+          "code": "0x125",
+          "parentKey": "STOP:0x125",
+          "classification": "4_unresolved_research_further",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x125--nmr-invalid-state"
+          ],
+          "officialFindings": [
+            "Microsoft Learnは0x00000125をNMR_INVALID_STATEとし、Network Module Registrarがinvalid stateを検出したと説明。",
+            "ただしParameter 1のsubtype説明はMachine Check Exception、WHEA_ERROR_RECORD、Itanium等のWHEAエラー種別を列挙しており、NMR_INVALID_STATEの説明と明白に整合しない。",
+            "Parameter 2はNMI Handle pointer、Parameter 3はexpected type pointer、Parameter 4 reservedと記載。Parameter 1の表とP2/P3の定義が相互に整合していない。"
+          ],
+          "cause": "NMRがinvalid stateを検出することまでは公式説明で確認できるが、Parameter 1の定義にWHEA系説明が混入しているため、実際のsubtype・原因・正しいパラメーター解釈は確定できない。",
+          "resolution": [
+            "公式ページの誤記・転記不整合が解消されたか継続確認する。",
+            "別のMicrosoft公式資料、WDK/NMR関連資料、更新履歴で正しいParameter 1の定義を照合する。",
+            "現段階でWHEAのsubtypeを0x125の原因分類として採用しない。",
+            "正式データ・下書きに新規登録しない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "正式データに0x125一致レコードなし。",
+            "下書きに0x125一致レコードなし。"
+          ],
+          "decision": "Microsoft公式ページにBug Check名と値の記載はあるためコードの存在は確認。ただしparameter表に重大な不整合があるため親の詳細登録候補として保留。WHEA情報を誤って転記しない。",
+          "evidenceAndCitations": [
+            "turn794740view0"
+          ]
+        },
+        {
+          "code": "0x126",
+          "parentKey": "STOP:0x126",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000126"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000126"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x126--netio-invalid-pool-caller"
+          ],
+          "officialFindings": [
+            "NETIO_INVALID_POOL_CALLER。NETIO管理メモリプール（FSB/MDL等）へのinvalid pool request。",
+            "P1=0x1: invalid pool。P2 memory blockまたはMDL pointer、P3 page pointer、P4 CPU pool pointer。",
+            "P1=0x2: invalid MDL。P2 MDL pointer、P3 CPU pool pointer、P4 pool header pointer。",
+            "!analyzeで根本原因を調査。"
+          ],
+          "cause": "NETIO管理プールまたはMDLの不正状態。P1 subtypeによりP2～P4の対象構造が異なる。",
+          "resolution": [
+            "!analyze -vでparameterとstackを確認する。",
+            "P1=0x1/0x2に応じてmemory block、MDL、page、CPU pool、pool headerを調べる。",
+            "dump上のstackから関連ネットワークdriver/filterを特定し、実機のdriver名は解析結果なしに断定しない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "DRAFT-MS-STOP-00000126（正式側）: 手動監査済み・合格 / verified。",
+            "DRAFT-MS-STOP-00000126（下書き側）: 手動監査未完 / unverified。"
+          ],
+          "decision": "既存STOP:0x126親へP1 subtype別のP2～P4構造を枝として整理。IDが同じでも正式側合格を下書きへ移さず、下書きは手動監査未完を維持。",
+          "evidenceAndCitations": [
+            "turn794740view1"
+          ]
+        },
+        {
+          "code": "0x127",
+          "parentKey": "STOP:0x127",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-0218"
+          ],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x127---page-not-zero"
+          ],
+          "officialFindings": [
+            "PAGE_NOT_ZERO。ゼロで埋められるべきページがゼロでなかった。",
+            "原因候補はhardware error、または解放後のページをOS特権componentが変更したこと。",
+            "P1=破損ページをmapする仮想アドレス、P2=物理ページ番号、P3/P4=0（Reserved）。"
+          ],
+          "cause": "メモリページの予期しない変更。ハードウェアまたは特権OS componentが候補だが、記事だけでは特定の部品・driverを断定できない。",
+          "resolution": [
+            "dumpを保全しP1の仮想アドレスとP2の物理ページ番号を記録する。",
+            "WinDbgでメモリ破損箇所と関連stack/componentを調べる。",
+            "直前のkernel driver/system component変更、hardware診断結果を照合する。",
+            "P3/P4はreserved zeroとして扱う。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-0218: 正式側、手動監査済み・合格 / verified。",
+            "下書き側に0x127一致レコードなし。"
+          ],
+          "decision": "既存STOP:0x127親SC-0218を維持し、P1～P4の公式定義と原因候補を確認。新規親・下書きは作成しない。",
+          "evidenceAndCitations": [
+            "turn794740view2"
+          ]
+        }
+      ],
+      "additionalDraftCandidates": [],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "existingParentsSupplemented": 3,
+        "newParentCandidates": 0,
+        "unresolvedCodeCandidates": 1,
+        "formalIndexOrDetailRecordsPreserved": 4,
+        "draftRecordsManualAuditPending": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x124: 正式データ内にSC-NEW-124とDRAFT-MS-STOP-00000124の同一親候補が残存。仮統合のみで削除・置換は未実施。",
+        "0x124/0x126: 同一ID文字列の正式側と下書き側は別原本。下書き側は手動監査未完を維持。",
+        "0x125: Microsoft LearnのParameter 1表がNMR_INVALID_STATE説明と矛盾。正しいparameter仕様の公式裏付けが得られるまで保留。",
+        "0x127: 公式記事は原因候補までで、個別のhardware/OS componentの特定方法はdump解析が必要。"
       ]
     }
   ]
