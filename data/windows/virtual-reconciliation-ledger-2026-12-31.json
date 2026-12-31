@@ -130,11 +130,11 @@
     }
   ],
   "nextBatch": [
-    "0x1E",
-    "0x1F",
-    "0x20",
-    "0x21",
-    "0x22"
+    "0x28",
+    "0x29",
+    "0x2A",
+    "0x2B",
+    "0x2C"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -4350,6 +4350,223 @@
         "0x17・0x1Dは公式個別記事に詳細なParameter・原因説明なし。推測で補完しない。",
         "0x1Dと0x0Fは別コード。0x0Fのspin lock取得違反の具体説明を0x1Dへ転用しない。",
         "今回の5件の下書きはすべて手動監査未完。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x1F-0x20-0x21-0x26-0x27",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainの正式データ・下書きを再取得し、正規化Stop Codeごとに全該当レコードのID、役割、本文、出典、監査状態を照合。Microsoft Learnの個別Bug Check記事と公式コード一覧で照合した。原本は変更せず、仮統合台帳のみ記録。",
+      "parentKeyRule": "正規化Stop Codeを親キーとし、INDEX・詳細記事・下書きは同一親配下で元IDと役割を保持する。正式側の監査状態は下書きに引き継がない。",
+      "records": [
+        {
+          "code": "0x1F",
+          "parentKey": "STOP:0x1F",
+          "formalIds": [
+            "SC-INDEX-0000001F",
+            "SC-0043"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000001F"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1f--shared-resource-conv-error",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "formalAudit": "SC-0043: 手動監査済み・合格。INDEX: 個別監査対象外",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側詳細記事はSHARED_RESOURCE_CONV_ERROR・0x0000001Fであり、非常にまれなBug Checkであると説明するが、パラメーター定義・具体的原因・固有の解決策は示していない。",
+            "下書きは公式コード一覧由来の索引のみで、原因を未確認としている。",
+            "正式側の一般的なWinDbg/ダンプ調査手順は記事本文からの実務的補足であり、Microsoft個別記事にコード固有の解析手順があるという意味ではない。"
+          ],
+          "branches": [
+            "発生頻度が非常に低いコードとして扱う。",
+            "停止コード・4パラメーター・BugCheckイベント・ダンプを保存し、WinDbg !analyze -vで得られる実際のスタックや関連モジュールから調査する。",
+            "コード名から特定の共有リソース操作・ドライバーを原因と断定しない。"
+          ],
+          "decision": "同一親キー。SC-INDEXとSC-0043は索引／詳細記事の役割差として保持し、下書きは同じコードの索引候補として関連付ける。Microsoft個別記事が具体的原因・パラメーターを示さないため、その部分は未確認のまま残す。",
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1f--shared-resource-conv-error",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "evidence": "Microsoft Learn個別記事は0x1Fが非常にまれと説明するが、固有パラメーター・原因・解決策の詳細は掲載していない。"
+        },
+        {
+          "code": "0x20",
+          "parentKey": "STOP:0x20",
+          "formalIds": [
+            "SC-INDEX-00000020",
+            "SC-0044"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000020"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x20--kernel-apc-pending-during-exit",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x20--kernel-apc-pending-during-exit"
+          ],
+          "formalAudit": "SC-0044: 手動監査済み・合格。INDEX: 個別監査対象外",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式詳細記事はスレッド終了時にAPCが保留中である状態を示し、P1=保留APCアドレス、P2=APC disable count、P3=現在IRQL、P4=予約と定義する。",
+            "P2の値が0でない場合、APC無効化／再有効化呼び出しの不均衡が重要な原因手掛かり。KeEnterCriticalRegion/FsRtlEnterFileSystem/ミューテックス取得と、KeLeaveCriticalRegion/KeReleaseMutex/FsRtlExitFileSystemは対応している必要がある。",
+            "P3は通常0で、非0ならキャンセルルーチンが高IRQLで戻った可能性がある。",
+            "下書きはコード一覧の索引情報のみで、これらのパラメーター定義・ドライバー実装上の原因を含まない。"
+          ],
+          "branches": [
+            "APC disable countの負値／正値による不均衡の違い。",
+            "APCを無効化・再有効化するAPIの呼び出しペア漏れ。",
+            "P3 IRQLが0以外の場合のキャンセルルーチンとドライバーの高IRQL復帰。",
+            "非標準・追加導入ドライバーを含むドライバー実装の調査。"
+          ],
+          "decision": "同一親キー。SC-0044のパラメーター・APCカウント・IRQLの詳細を下書きにない追加枝として保持。正式側の合格状態は下書きへ移さず、下書きは手動監査未完。",
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x20--kernel-apc-pending-during-exit",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "evidence": "Microsoft LearnはP2のAPC disable countとP3のIRQLを主要な診断項目として説明し、APC関連呼び出しのペア整合性を要求している。"
+        },
+        {
+          "code": "0x21",
+          "parentKey": "STOP:0x21",
+          "formalIds": [
+            "SC-INDEX-00000021",
+            "SC-0045"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000021"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x21--quota-underflow",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x21--quota-underflow"
+          ],
+          "formalAudit": "SC-0045: 手動監査済み・合格。INDEX: 個別監査対象外",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式詳細記事は、特定ブロックに対して以前課金された量を超えるクォータを返却した不整合と定義する。",
+            "P1=最初に課金されたプロセス（取得可能な場合）、P2=クォータ種別、P3=返却する初期課金量、P4=返却されず残ったクォータ量。",
+            "P2の全値はWDKのPs.hを参照する必要があり、値の意味を推測で補わない。",
+            "下書きは索引のみで、クォータの過剰返却という具体的意味とパラメーター定義を持たない。"
+          ],
+          "branches": [
+            "プロセス単位の初期課金情報（P1が取得可能な場合）。",
+            "クォータ種別（P2）とWDK Ps.hでの値の照合。",
+            "P3/P4の課金・返却量の不整合。",
+            "クォータ管理処理を行うドライバー／カーネル処理の実装調査。"
+          ],
+          "decision": "同一親キー。SC-0045の詳細なクォータ意味・P1～P4を下書きの索引に追加すべき子枝として保持。Ps.hの具体的列挙値は本調査で未確認のため、追加推測しない。",
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x21--quota-underflow",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "evidence": "Microsoft Learnは、以前課金された量より多くのクォータを返すことによる処理不整合とP1～P4を明示している。"
+        },
+        {
+          "code": "0x26",
+          "parentKey": "STOP:0x26",
+          "formalIds": [
+            "SC-INDEX-00000026",
+            "SC-0046"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000026"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x26--cdfs-file-system"
+          ],
+          "formalAudit": "SC-0046: 手動監査済み・合格。INDEX: 個別監査対象外",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式詳細記事はCDファイルシステムでの問題と定義。P1=ソースファイルIDと行番号（上位16bit/下位16bit）、P2=CdExceptionFilterがスタック上にある場合の例外レコード、P3=コンテキストレコード、P4=予約。",
+            "原因候補としてファイルシステム／ディスク破損、不良ブロック・セクター、破損したSCSI/IDEドライバー、非ページプールメモリ枯渇を挙げる。",
+            "ディスク系と非ページプール枯渇では調査・対処が異なる。下書きは原因未確認の索引として慎重に記載している。",
+            "正式側のchkdsk /f /rはMicrosoft記事に記載があるが、実行前にバックアップ・媒体状態・メーカー診断を確認する注意を枝として保持する。"
+          ],
+          "branches": [
+            "P1の上位16bit=ソースファイル識別子、下位16bit=行番号。",
+            "P2/P3の例外・コンテキストレコードとWinDbg .cxr / kbによる解析。",
+            "ディスク／ファイルシステム破損・不良セクター・SCSI/IDEドライバーの枝。",
+            "非ページプールメモリ枯渇の枝。",
+            "SystemログのSCSI/FASTFAT、ApplicationログのAutochk等を確認し、継続監視型ウイルス対策・バックアップ・デフラグツールの影響を切り分ける。",
+            "chkdsk /f /rはバックアップと媒体状態を確認してから実施し、システムパーティションでは再起動が必要。"
+          ],
+          "decision": "同一親キー。SC-0046のパラメーターと原因候補を詳細枝として保持。ディスク障害と非ページプール枯渇を混同しない。chkdskを無条件の初手として扱わない。",
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x26--cdfs-file-system",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "evidence": "Microsoft LearnはCDFS障害、P1～P4、ディスク破損・SCSI/IDEドライバー・非ページプール枯渇を説明し、.cxr / kbやログ確認、メーカー診断、chkdskを案内している。"
+        },
+        {
+          "code": "0x27",
+          "parentKey": "STOP:0x27",
+          "formalIds": [
+            "SC-INDEX-00000027",
+            "SC-0047"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000027"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x27--rdr-file-system"
+          ],
+          "formalAudit": "SC-0047: 手動監査済み・合格。INDEX: 個別監査対象外",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式詳細記事はSMBリダイレクターファイルシステムの問題と定義。P1上位16bitが問題種別を識別し、0xCA550000=CACHESUP、0xC1EE0000=CLEANUP、0xC10E0000=CLOSE、0xBAAD0000=NTEXCEPT。",
+            "P2/P3はRxExceptionFilterがスタック上にある場合の例外／コンテキストレコード、P4は予約。",
+            "原因候補は非ページプールメモリ枯渇。インデックス処理中に空きが少ない場合、別のカーネルモードドライバーが必要とするプール不足でも誘発され得る。",
+            "下書きは索引のみで、SMBリダイレクター固有のパラメーター・原因を含まない。"
+          ],
+          "branches": [
+            "SMBリダイレクターの問題種別（P1上位16bit）別。",
+            "P2/P3の例外・コンテキストレコードとWinDbg .cxr / kbによる解析。",
+            "非ページプール枯渇、インデックス処理、他のカーネルモードドライバーによるプール消費の切り分け。",
+            "物理メモリ追加は非ページプール枯渇が確認された場合のMicrosoft記載の選択肢であり、全事例に対する一般解ではない。"
+          ],
+          "decision": "同一親キー。SC-0047のSMB固有P1分類とP2/P3、非ページプール枯渇の説明を追加枝として保持。SMB接続一般の問題と短絡せず、ダンプ内のパラメーター・スタックで確認する。",
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x27--rdr-file-system",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "evidence": "Microsoft LearnはSMBリダイレクターの問題、P1の4種別、P2/P3のレコード、非ページプール枯渇と.cxr / kbを説明している。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalParentKeys": 5,
+        "draftParentKeys": 5,
+        "formalRecords": 10,
+        "draftRecords": 5,
+        "duplicateFormalParentFound": false,
+        "formalIndexAndDetailRolesPreserved": true,
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "5件の下書きはいずれも手動監査未完のまま。正式側の合格状態を引き継がない。",
+        "0x1FはMicrosoft個別記事がパラメーター・原因の詳細を示さず、具体的な根本原因は未確認。",
+        "0x21のクォータ種別の全値はWDK Ps.hでの追加確認が必要。",
+        "0x26はディスク破損系と非ページプール枯渇系を分けて調査する。",
+        "0x27はSMBリダイレクター固有の停止コードだが、一般的なSMB接続障害と同一視しない。",
+        "今回の分類は仮統合のみ。正式データ・下書きの削除、上書き、昇格は行っていない。"
       ]
     }
   ]
