@@ -148,7 +148,7 @@
     "decisionReason",
     "auditedAt"
   ],
-  "safety": "本台帳の初版作成は監査結果の保存のみ。正式データ・下書きデータは変更していない。会話内にしか存在しない詳細調査結果は『台帳への詳細転記未完』と明記し、転記確認前に保存済みと扱わない。",
+  "safety": "仮統合台帳のみ更新。knowledge.json（正式データ）とknowledge-drafts.json（下書き）は変更していない。会話内調査結果は台帳に追記・再取得確認した範囲のみ保存済みと扱う。",
   "reconciliationBatches": [
     {
       "batchId": "STOP-0x7A-0x7E-0x7F-0x9C-0xA5",
@@ -2205,6 +2205,254 @@
         "0x119のParameter 1サブタイプ一覧は正式・下書き双方で抜粋的。公式表の全項目を次回以降も照合する。",
         "0x12Bの下書きはRAM中心の簡略表現。DMA/MDLとhardware/firmware枝の欠落を手動監査で確認する。",
         "0x1Bは廃止コード。現行Windowsの新規障害として扱わず旧コード索引に限定する。"
+      ]
+    },
+    {
+      "batchId": "STOP-0xBE-0xEA-0xFE-0x10E-0x116",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainのknowledge.jsonとknowledge-drafts.jsonを再取得し、正規化Stop Codeごとに正式・下書きの本文、ID、出典、監査状態を照合。正式データと下書き原本は変更していない。",
+      "parentKeyRule": "Stop Codeは0埋めを除いた正規化コードを親キーとする。正式側に複数IDがある場合も削除せず同一親キー候補として仮リンクする。",
+      "records": [
+        {
+          "code": "0xBE",
+          "parentKey": "STOP:0xBE",
+          "classification": "4_unresolved_research_further",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-000000BE"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000BE"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbe--attempted-write-to-readonly-memory"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbe--attempted-write-to-readonly-memory",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xbe--attempted-write-to-readonly-memory"
+          ],
+          "fieldDifferences": [
+            "正式側はP1=書き込み先仮想アドレス、P2=PTE内容、P3/P4=予約としている。",
+            "同IDの下書きはP2=IRQL、P3=書き込み命令アドレス、P4=予約と記載しており、正式側の定義と矛盾する。既知のMicrosoft公式Bug Check 0xBE定義と照合すると下書き側のP2/P3は誤り候補。下書きの手動監査は未完のまま維持する。",
+            "正式側はKiBugCheckDriverとPTE解析を記載。下書き側は命令アドレス・スタック解析を中心にしている。"
+          ],
+          "childBranches": [
+            "P1: 書き込み先仮想アドレス",
+            "P2: PTE contents（PTE内容）",
+            "P3/P4: reserved",
+            "KiBugCheckDriverおよびスタックから書き込み元ドライバーを特定する診断枝"
+          ],
+          "auditStatesByOriginalRecord": {
+            "DRAFT-MS-STOP-000000BE": {
+              "formal": "手動監査済み・合格",
+              "draft": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn個別Bug Check 0xBE資料。正式側と下書き側でP2/P3の定義が不一致。"
+          ],
+          "unresolvedQuestions": [
+            "下書きの誤ったP2/P3記述を修正候補として記録するが、原本修正は別途明示的な許可が必要。"
+          ],
+          "decisionReason": "同一親キーの部分一致だが、パラメーター定義に重大な矛盾があるため安全な統合確定はせずステージ4。正式側の定義を優先候補として記録し、下書きは手動監査未完のまま。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0xEA",
+          "parentKey": "STOP:0xEA",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-000000EA"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000EA"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xea--thread-stuck-in-device-driver"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xea--thread-stuck-in-device-driver"
+          ],
+          "fieldDifferences": [
+            "正式側はP1=停止スレッド、P2=DEFERRED_WATCHDOG、P3=ドライバー名ポインター、P4=検出回数（ブルースクリーン上では1）を具体的に説明。",
+            "下書き側はパラメーター表を省略し、GPUドライバー更新・温度・電源・オーバークロックなど実務的な切り分けを追加。",
+            "正式側はビデオカード/ディスプレイドライバーを典型例とするが、下書き側はGPU故障と断定しない注意を強調。"
+          ],
+          "childBranches": [
+            "P1の停止スレッドと.thread / kbによる解析",
+            "P3のドライバー名とメーカー公式ドライバー更新・ロールバック",
+            "GPU/ディスプレイ系は代表例として保持し、他デバイスドライバーも排除しない",
+            "GPU温度・電源・冷却は原因確定ではなく補助的な切り分け"
+          ],
+          "auditStatesByOriginalRecord": {
+            "DRAFT-MS-STOP-000000EA": {
+              "formal": "手動監査済み・合格",
+              "draft": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn個別Bug Check 0xEA資料。"
+          ],
+          "unresolvedQuestions": [
+            "下書きのGPU温度・電源等の一般的切り分け項目は、個別症例の根拠と混同しない。"
+          ],
+          "decisionReason": "同一親キー。正式側のパラメーター仕様と下書き側の実務的切り分けを枝として併存させる。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0xFE",
+          "parentKey": "STOP:0xFE",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-000000FE"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000FE"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xfe--bugcode-usb-driver",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xfe--bugcode-usb-driver"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xfe--bugcode-usb-driver",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xfe--bugcode-usb-driver"
+          ],
+          "fieldDifferences": [
+            "正式側はP1サブタイプの例として0x1 USBスタック内部エラー、0x2 URB/IRP再提出の不整合を説明。",
+            "下書き側はUSBホストコントローラーのハードウェア異常やUSBポート復帰タイムアウトも候補に加えるが、個別公式資料との対応が未確認。",
+            "下書き側は最小構成でのUSB機器・ハブ・ドック切り分けとチップセット/BIOS更新を具体化。"
+          ],
+          "childBranches": [
+            "P1=0x1 USB stack internal error",
+            "P1=0x2 USB client driverが既に関連付いたURBを再提出",
+            "USBクライアント/バス/ミニポートドライバーの切り分け",
+            "ホストコントローラー故障・復帰タイムアウトは追加根拠が得られるまで未確認候補"
+          ],
+          "auditStatesByOriginalRecord": {
+            "DRAFT-MS-STOP-000000FE": {
+              "formal": "手動監査済み・合格",
+              "draft": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn個別Bug Check 0xFE資料。"
+          ],
+          "unresolvedQuestions": [
+            "下書きが追加したハードウェア異常・ポート復帰タイムアウトの記述は、公式資料の該当サブタイプと再照合が必要。"
+          ],
+          "decisionReason": "同一親キー。公式パラメーター分類を中核にし、下書きの追加候補は未確認の枝として保持する。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x10E",
+          "parentKey": "STOP:0x10E",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-0000010E"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000010E"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x10e---video-memory-management-internal"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x10e---video-memory-management-internal"
+          ],
+          "fieldDifferences": [
+            "正式側はParameter 1の複数の内部違反分類を例示し、一覧にない値は個別調査が必要とする。",
+            "下書き側はDMAバッファーの不正参照や割り当て/セグメント管理違反など、代表的な原因カテゴリを文章で補足。",
+            "両者とも通常は不適切なビデオドライバー動作を原因として挙げ、!analyze -vと公式GPUドライバー更新/ロールバックを案内。"
+          ],
+          "childBranches": [
+            "Parameter 1のサブタイプ別ビデオメモリ管理違反",
+            "DMAバッファー参照・割り当て・セグメント管理の違反候補",
+            "GPUドライバーの更新・ロールバックとWinDbg解析"
+          ],
+          "auditStatesByOriginalRecord": {
+            "DRAFT-MS-STOP-0000010E": {
+              "formal": "手動監査済み・合格",
+              "draft": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn個別Bug Check 0x10E資料。"
+          ],
+          "unresolvedQuestions": [
+            "Parameter 1の全サブタイプを列挙したかは別途確認が必要。"
+          ],
+          "decisionReason": "同一親キー。正式側の詳細サブタイプと下書き側の補足的な原因カテゴリを枝として保持する。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x116",
+          "parentKey": "STOP:0x116",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-0008",
+            "DRAFT-MS-STOP-00000116"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000116"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x116---video-tdr-failure",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x116---video-tdr-failure",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "fieldDifferences": [
+            "正式側にSC-0008（INDEX由来の親候補）とDRAFT-MS-STOP-00000116（詳細記事由来）の2件があり、同一Stop Codeの親候補重複。削除せず同一仮想親キーへリンクする。",
+            "SC-0008はGPU/ドライバー、温度、電源、オーバークロック、PCIe接続など想定原因を記載。",
+            "詳細正式レコードはP1=TDR recovery context、P2=ドライバーモジュール内ポインター、P3=最後に失敗した操作のエラーコード、P4=内部コンテキスト依存データを示す。",
+            "同ID下書きはTDR失敗の概要と一般対処を短く記載し、詳細正式レコードのパラメーター情報を十分に保持していない。"
+          ],
+          "childBranches": [
+            "INDEX一般説明（SC-0008）",
+            "Microsoft個別Bug Check詳細（DRAFT-MS-STOP-00000116）",
+            "TDR回復失敗・P1～P4のダンプ解析",
+            "GPUドライバー・温度・電源・PCIe・オーバークロックの切り分け候補"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-0008": {
+              "formal": "監査状態フィールドなし（INDEX由来）"
+            },
+            "DRAFT-MS-STOP-00000116": {
+              "formal": "手動監査済み・合格",
+              "draft": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn個別Bug Check 0x116資料およびBug Check Code Reference。"
+          ],
+          "unresolvedQuestions": [
+            "SC-0008と詳細正式レコードのどちらを最終親の表示元とするかは最終統合時に判断。原本IDとINDEX/詳細の役割は保持する。"
+          ],
+          "decisionReason": "同一親キー配下にINDEXと詳細記事を関連付ける。正式側2件は親候補の重複だが、内容と役割が異なるため削除せず保持。下書き監査状態は正式側の合格を引き継がない。",
+          "auditedAt": "2026-12-31"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalParentRecords": 6,
+        "exactCodeDraftParents": 5,
+        "duplicateFormalParentCandidates": 1,
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "0xBEの下書きはP2/P3のパラメーター定義が正式側と矛盾するため、修正候補として保留。下書き原本は未変更。",
+        "0xFEの下書きに追加されたホストコントローラー故障・ポート復帰タイムアウトの根拠は追加確認待ち。",
+        "0x116の正式側SC-0008と詳細正式レコードは同一親キー候補。最終統合時も両IDとINDEX/詳細の役割を保持する。",
+        "今回の5件すべての下書きは手動監査未完のまま。正式側の監査状態を転記していない。"
       ]
     }
   ]
