@@ -161,8 +161,25 @@ jobs:
               raise SystemExit("Supplemental audit queue file is missing")
           supplemental = json.loads(supplemental_path.read_text(encoding="utf-8"))
           supplemental_items = supplemental.get("knowledge", [])
-          if len(supplemental_items) != 4:
-              raise SystemExit("Expected exactly four supplemental storage Event ID candidates")
+          expected_reboot_candidates = {
+              "DRAFT-EVENT-6008-METADATA-UPDATE-20261231": ("Event ID 6008", "System", []),
+              "DRAFT-EVENT-6005-METADATA-UPDATE-20261231": ("Event ID 6005", "System", []),
+              "DRAFT-EVENT-6006-METADATA-UPDATE-20261231": ("Event ID 6006", "System", []),
+              "DRAFT-EVENT-6009-METADATA-UPDATE-20261231": ("Event ID 6009", "System", []),
+              "DRAFT-EVENT-1074-METADATA-UPDATE-20261231": ("Event ID 1074", "System", ["information"])
+          }
+          for item_id, (code, event_log, levels) in expected_reboot_candidates.items():
+              item = draft_by_id.get(item_id)
+              if not item or item.get("code") != code or item.get("eventLog") != event_log or item.get("eventLevels") != levels:
+                  raise SystemExit(f"Reboot Event ID metadata candidate mismatch: {item_id}")
+              if item.get("candidateCategory") != "update_candidate" or item.get("manualAuditDecision") != "pass" or item.get("manualAuditStatus") != "手動監査済み・合格":
+                  raise SystemExit(f"Reboot Event ID candidate audit state mismatch: {item_id}")
+              if item.get("verificationStatus") != "unverified" or item.get("reviewStatus") != "未確認":
+                  raise SystemExit(f"Reboot Event ID candidate must remain unverified: {item_id}")
+
+          expected_queue_candidate_ids = set(expected_candidates) | set(expected_reboot_candidates)
+          if len(supplemental_items) != len(expected_queue_candidate_ids):
+              raise SystemExit("Unexpected number of supplemental Event ID update candidates")
           for item in supplemental_items:
               if item.get("type") != "eventid" or item.get("candidateCategory") != "update_candidate":
                   raise SystemExit("Supplemental queue contains an out-of-scope item")
@@ -170,8 +187,8 @@ jobs:
                   raise SystemExit(f"Supplemental manual audit result missing: {item.get('id')}")
               if item.get("autoAuditStatus") != "未判定":
                   raise SystemExit(f"Supplemental auto-audit status must remain unassessed: {item.get('id')}")
-          if {item.get("id") for item in supplemental_items} != set(expected_candidates):
-              raise SystemExit("Supplemental queue IDs do not match the four audited storage candidates")
+          if {item.get("id") for item in supplemental_items} != expected_queue_candidate_ids:
+              raise SystemExit("Supplemental queue IDs do not match audited storage and reboot candidates")
           appcontrol_path = Path("data/windows/chatgpt-audit-queue-appcontrol-supplemental.json")
           if not appcontrol_path.exists():
               raise SystemExit("App Control supplemental audit queue file is missing")
@@ -306,7 +323,7 @@ jobs:
               if required not in workflow:
                   raise SystemExit(f"Draft workflow scope/archive guard missing: {required}")
 
-          print("Legacy draft archive, all 13 source references, 23 error-code reclassifications, 53 App Control Event IDs, and active scope checks passed")
+          print("Legacy draft archive, all 13 source references, 23 error-code reclassifications, 54 App Control Event IDs, and active scope checks passed")
           PY
 
       - name: Test NTLM Event ID source and log normalization
