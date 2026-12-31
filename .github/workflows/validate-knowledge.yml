@@ -251,6 +251,19 @@ jobs:
               raise SystemExit("Expected 54 App Control Event ID candidates and matching extraction audit")
           if set(app_audit.get("createdCandidateIds", [])) != {item.get("id") for item in app_candidates}:
               raise SystemExit("App Control extraction audit IDs do not match active candidates")
+          formal = json.loads(Path("data/windows/knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+          formal_event_ids = set()
+          for record in formal:
+              if record.get("type") != "eventid":
+                  continue
+              import re
+              match = re.match(r"^Event ID (\\d+)(?:$|\\s|/)", str(record.get("code", "")))
+              if match:
+                  formal_event_ids.add(match.group(1))
+              formal_event_ids.update(str(value) for value in record.get("eventIds", []) if str(value).isdigit())
+          app_event_ids = {str(item.get("eventIds", [""])[0]) for item in app_candidates}
+          if app_event_ids.intersection(formal_event_ids):
+              raise SystemExit(f"App Control candidates duplicate formal Event IDs: {app_event_ids.intersection(formal_event_ids)}")
           for item in app_candidates:
               if item.get("type") != "eventid" or item.get("candidateCategory") != "new_candidate":
                   raise SystemExit(f"App Control candidate scope mismatch: {item.get('id')}")
