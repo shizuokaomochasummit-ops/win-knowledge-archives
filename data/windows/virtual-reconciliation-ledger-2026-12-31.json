@@ -130,11 +130,11 @@
     }
   ],
   "nextBatch": [
-    "0x17",
-    "0x18",
-    "0x1A",
-    "0x1C",
-    "0x1D"
+    "0x1E",
+    "0x1F",
+    "0x20",
+    "0x21",
+    "0x22"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -152,7 +152,7 @@
     "decisionReason",
     "auditedAt"
   ],
-  "safety": "仮統合台帳のみ更新。knowledge.json（正式データ）とknowledge-drafts.json（下書き）は変更していない。元レコードID・出典・監査状態を保持し、重複は仮想クラスタとして記録する。",
+  "safety": "仮統合台帳のみ更新。knowledge.jsonとknowledge-drafts.jsonは変更禁止。元ID・出典・監査状態・内容差を保持し、正式監査状態を下書きへ転記しない。",
   "reconciliationBatches": [
     {
       "batchId": "STOP-0x7A-0x7E-0x7F-0x9C-0xA5",
@@ -4058,6 +4058,298 @@
         "0xFのSC-0031は既存の手動監査保留を維持。公式追加根拠による監査状態の再判定は別作業。",
         "今回5コードに対応する下書きレコードは現行下書き内で確認できなかった。",
         "INDEXと詳細レコードは同一親キー配下で関連付けるが、元IDと役割は保持する。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x17-0x18-0x1A-0x1C-0x1D",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainから正式データ・下書き・台帳を再取得し、Microsoft Learn個別Bug Check記事とコードリファレンスを照合。親キー・INDEX/詳細・下書きの差異、監査状態を分離して記録。正式データ・下書き原本は変更しない。",
+      "records": [
+        {
+          "code": "0x17",
+          "parentKey": "STOP:0x17",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000017",
+            "SC-0039"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000017"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x17--cid-handle-deletion"
+          ],
+          "officialFindings": {
+            "name": "CID_HANDLE_DELETION",
+            "meaning": "Bug Check 0x17。Microsoft個別記事は非常にまれに発生すると説明するだけで、個別パラメーター・原因・修復方法は示していない。プログラマー向け記事。"
+          },
+          "fieldDifferences": [
+            "SC-INDEX-00000017は索引情報。SC-0039は低頻度と公式個別記事に具体的原因・Parameterの説明がないことを記載。",
+            "下書きDRAFT-MS-STOP-00000017は索引由来で原因未確認を明示。詳細正式レコードの監査合格を下書きへ転記しない。",
+            "下書きのsourceUrlは日本語Bug Check Code Reference一覧で、個別解説ページではない。"
+          ],
+          "childBranches": [
+            "低頻度Bug Check",
+            "公式個別記事に具体的原因・Parameter・修復方法の記載なし",
+            "INDEX由来の下書きと詳細記事の役割差"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000017": {
+              "role": "INDEX"
+            },
+            "SC-0039": {
+              "role": "formal detail record",
+              "manualAuditStatus": "手動監査済み・合格"
+            },
+            "DRAFT-MS-STOP-00000017": {
+              "role": "INDEX-origin draft",
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn (turn855332search0, turn855332search2)"
+          ],
+          "unresolvedQuestions": [
+            "個別記事に原因・Parameter・解決策なし。CID handle deletionの具体的な内部処理を推測で追加しない。"
+          ],
+          "decisionReason": "3レコードをSTOP:0x17の親キー配下に仮リンクし、INDEX・詳細・下書きの役割と監査状態を保持。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x18",
+          "parentKey": "STOP:0x18",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000018",
+            "SC-0040"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000018"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x18--reference-by-pointer"
+          ],
+          "officialFindings": {
+            "name": "REFERENCE_BY_POINTER",
+            "meaning": "オブジェクトの参照カウントが現在のオブジェクト状態に対して不正。P1=参照カウントを減らす対象オブジェクトの型、P2=対象オブジェクト、P3/P4=予約。参照と逆参照の呼び出し不一致、余分なdereference、開いたhandleが残る状態で参照カウントが0になる、または負数になるケースがある。WinDbg !object <P2 address>でhandle/pointer countを確認。"
+          },
+          "fieldDifferences": [
+            "詳細正式SC-0040はP1～P4、参照/逆参照の不一致、余分なdereference、!objectによる調査を保持。",
+            "INDEXは個別原因を記載しない。下書きは索引由来であり、正式詳細レコードの内容・監査状態を引き継がない。",
+            "下書きのsourceUrlは日本語Bug Check Code Reference一覧。個別記事URLではない。"
+          ],
+          "childBranches": [
+            "P1オブジェクト型・P2オブジェクトアドレス",
+            "reference/dereference呼び出しの不一致",
+            "余分なdereferenceによる参照カウント低下",
+            "WinDbg !objectによるhandle数・pointer数確認",
+            "Systemログでデバイス/ドライバーの追加エラー確認"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000018": {
+              "role": "INDEX"
+            },
+            "SC-0040": {
+              "role": "formal detail record",
+              "manualAuditStatus": "手動監査済み・合格"
+            },
+            "DRAFT-MS-STOP-00000018": {
+              "role": "INDEX-origin draft",
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn (turn414096search0, turn414096search1)"
+          ],
+          "unresolvedQuestions": [
+            "具体的な原因ドライバーはダンプ・スタック・Systemログで個別特定する。"
+          ],
+          "decisionReason": "INDEX・詳細正式レコード・下書きを同一親キーに仮リンク。パラメーターと詳細な参照カウント枝を保持し、下書き監査状態は未完のまま。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x1A",
+          "parentKey": "STOP:0x1A",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-0003",
+            "DRAFT-MS-STOP-0000001A"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000001A"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management"
+          ],
+          "officialFindings": {
+            "name": "MEMORY_MANAGEMENT",
+            "meaning": "重大なメモリ管理エラー。P1が違反の種類を識別し、P2～P4の意味はP1サブコードごとに異なる。Microsoft公式一覧には多数のP1サブコードがあり、例えば0x31/0x3F/0x403/0x404/0x411/0x1010/0x1233/0x1234/0x1235/0x1236/0x1240/0x3300/0x3451/0x3453/0x3470/0x4477/0x5100/0x5305/0x6001/0x8889/0x888A/0x9696/0x15000/0x15001/0x41202/0x41286/0x41287/0x41790/0x41792/0x61941/0x61948/0x61949/0x6194Aなどが説明される。旧Windowsでのみ使用されたサブコードも存在。!analyzeが原因調査に有用。Windows Memory Diagnosticは物理メモリ確認の参考。"
+          },
+          "fieldDifferences": [
+            "正式SC-0003と同一IDのDRAFT-MS-STOP-0000001Aが正式ファイル側にも存在し、下書きファイル側にも同IDで存在する。正式IDと下書きIDを別々の格納場所の同一IDレコードとして保持し、重複を勝手に削除しない。",
+            "正式側の説明はサブコードの代表例を掲載。Microsoft公式記事にはさらに多数のP1値があり、網羅性の不足がある。",
+            "下書き側はRAM・ドライバー・ストレージを順に切り分ける一般的説明だが、原因はP1サブコードごとに異なる。RAM故障と一律に断定しない。",
+            "正式側の手動監査合格と下書き側の手動監査未完は別状態として保持する。"
+          ],
+          "childBranches": [
+            "P1サブコード別のメモリ管理違反",
+            "ページテーブル/PFN/PTE破損",
+            "ページインCRCエラー",
+            "MDL・物理ページのlock/unlock・mapping違反",
+            "driverによるメモリ破損・use-after-free等",
+            "旧Windowsのみ使用されたサブコード",
+            "物理RAM診断は一部サブコードに応じた補助調査"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-0003": {
+              "role": "formal detail record",
+              "manualAuditStatus": "手動監査済み・合格"
+            },
+            "DRAFT-MS-STOP-0000001A@formal-file": {
+              "role": "formal-file same-ID record",
+              "manualAuditStatus": "source formal record; preserve exact state"
+            },
+            "DRAFT-MS-STOP-0000001A@draft-file": {
+              "role": "draft record",
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn (turn855332search1, turn855332search2)"
+          ],
+          "unresolvedQuestions": [
+            "正式データのサブコード一覧が公式記事の全項目を網羅しているか追加照合が必要。",
+            "同一IDが正式ファイルと下書きファイルの両方にある構造上の理由は未確認。",
+            "0x1AはP1値で意味が大きく異なるため、登録データの各サブコードを個別監査する必要がある。"
+          ],
+          "decisionReason": "同一Stop Code親キーの正式詳細と下書き同一IDを仮想リンクし、サブコード網羅性の不足と格納場所ごとの監査状態を記録。IDや内容を削除・上書きしない。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x1C",
+          "parentKey": "STOP:0x1C",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-0000001C",
+            "SC-0041"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000001C"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1c--pfn-reference-count"
+          ],
+          "officialFindings": {
+            "name": "PFN_REFERENCE_COUNT",
+            "meaning": "参照カウントエラー。counter overflow/underflow、または解放後に使用されたオブジェクトが原因になり得る。P1～P4はすべて未使用。コード名にPFNを含むが、必ずしもMemory ManagerのPage Frame Numberに関連せず、複数種類の参照カウントエラーを報告する。!analyzeで原因調査し、スタックを確認する。"
+          },
+          "fieldDifferences": [
+            "SC-0041はコード名からPFNページフレーム管理の問題と決めつけないこと、P1～P4が未使用であることを記載。",
+            "下書きはINDEX由来で原因未確認。詳細記事の参照カウント異常と矛盾しない範囲で枝として保持。",
+            "正式詳細レコードの監査合格は下書きに転記しない。"
+          ],
+          "childBranches": [
+            "参照カウンターoverflow",
+            "参照カウンターunderflow",
+            "解放済みオブジェクトのuse-after-free",
+            "P1～P4は未使用",
+            "WinDbg !analyzeとstack調査"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-0000001C": {
+              "role": "INDEX"
+            },
+            "SC-0041": {
+              "role": "formal detail record",
+              "manualAuditStatus": "手動監査済み・合格"
+            },
+            "DRAFT-MS-STOP-0000001C": {
+              "role": "INDEX-origin draft",
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn (turn414096search2, turn414096search7)"
+          ],
+          "unresolvedQuestions": [
+            "具体的な対象オブジェクトやドライバーはスタックとダンプで個別特定する。"
+          ],
+          "decisionReason": "INDEX・詳細・下書きを同一親キーに仮リンク。PFNという名称だけでページフレーム固有の障害と誤解しない注意を保持する。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x1D",
+          "parentKey": "STOP:0x1D",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-0000001D",
+            "SC-0042"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000001D"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1d--no-spin-lock-available"
+          ],
+          "officialFindings": {
+            "name": "NO_SPIN_LOCK_AVAILABLE",
+            "meaning": "Bug Check 0x1D。Microsoft公式個別記事は非常にまれに発生すると説明するだけで、個別パラメーター・根本原因・修復方法は記載していない。!analyzeによるダンプ解析を一般的な調査手段として案内。"
+          },
+          "fieldDifferences": [
+            "SC-INDEX-0000001Dはコード名と検索用情報。SC-0042は低頻度・詳細未掲載を明示。",
+            "下書きはINDEX由来の原因未確認レコード。正式詳細レコードの監査合格は下書きに転記しない。",
+            "注意：0x1D NO_SPIN_LOCK_AVAILABLEと0x0F SPIN_LOCK_ALREADY_OWNEDは別コード。0x0Fの再帰取得/IRQL条件を0x1Dに流用しない。"
+          ],
+          "childBranches": [
+            "低頻度Bug Check",
+            "個別パラメーター・原因・修復方法は公式記事に記載なし",
+            "WinDbg !analyzeによるダンプ調査"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-0000001D": {
+              "role": "INDEX"
+            },
+            "SC-0042": {
+              "role": "formal detail record",
+              "manualAuditStatus": "手動監査済み・合格"
+            },
+            "DRAFT-MS-STOP-0000001D": {
+              "role": "INDEX-origin draft",
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn (turn414096search3, turn414096search4, turn855332search2)"
+          ],
+          "unresolvedQuestions": [
+            "公式個別記事に原因・Parameter・修復方法の詳細なし。0x0Fの情報を誤って転用しない。"
+          ],
+          "decisionReason": "INDEX・詳細・下書きを同一親キーに仮リンクし、0x0Fと0x1Dの混同を防ぐ明示的注意を追加。",
+          "auditedAt": "2026-12-31"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false
+      },
+      "pending": [
+        "0x1AのP1サブコード一覧について、正式データ・下書きの全サブコードをMicrosoft公式一覧と追加照合する。",
+        "0x1Aは正式側・下書き側に同一IDが存在。格納場所ごとの原文と監査状態を維持する。",
+        "0x17・0x1Dは公式個別記事に詳細なParameter・原因説明なし。推測で補完しない。",
+        "0x1Dと0x0Fは別コード。0x0Fのspin lock取得違反の具体説明を0x1Dへ転用しない。",
+        "今回の5件の下書きはすべて手動監査未完。"
       ]
     }
   ]
