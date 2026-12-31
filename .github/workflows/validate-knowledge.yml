@@ -184,9 +184,9 @@ jobs:
           for item in appcontrol_items:
               if item.get("type") != "eventid" or item.get("candidateCategory") != "new_candidate":
                   raise SystemExit(f"App Control supplemental queue scope mismatch: {item.get('id')}")
-              if item.get("manualAuditStatus") != "手動監査未完" or item.get("verificationStatus") != "unverified":
+              if item.get("manualAuditStatus") != "手動監査済み・合格" or item.get("manualAuditDecision") != "pass" or item.get("verificationStatus") != "unverified":
                   raise SystemExit(f"App Control supplemental queue must remain pending: {item.get('id')}")
-              if item.get("autoAuditStatus") != "未判定" or item.get("sourceType") != "microsoft_official":
+              if item.get("autoAuditStatus") != "未判定" or item.get("sourceType") != "microsoft_official" or not item.get("manualAuditAt") or not item.get("manualAuditNote"):
                   raise SystemExit(f"App Control supplemental queue audit/source metadata mismatch: {item.get('id')}")
           if "appcontrol_supplement_path = Path(" not in workflow or "appcontrol_supplement_added" not in workflow:
               raise SystemExit("App Control supplemental queue merge is not implemented")
