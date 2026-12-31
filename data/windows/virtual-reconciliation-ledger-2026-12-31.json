@@ -124,12 +124,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x138-0x139-0x13A-0x13B-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x13C-0x13D-OFFICIAL-DETAIL",
     "codes": [
-      "0x138",
-      "0x139",
-      "0x13A",
-      "0x13B"
+      "0x13C",
+      "0x13D"
     ],
     "status": "pending"
   },
@@ -14378,6 +14376,199 @@
         "0x136: VHD boot時のhost volume空き容量不足。通常の物理ディスク起動問題と混同しない。",
         "0x137: win32k/ntuser handle managerのfatal error。P2 object addressはavailable時のみ。追加parameterの可能性を保持する。",
         "今回の4コードは公式Bug Checkとして確認済みだが、正式登録前に対象OS・実機向け説明・既存ナレッジとの関連を別途監査する。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x138-0x139-0x13A-0x13B-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "6cd2d51854a2c9cb73fe4d68d24d24e68f3b9f9b"
+      },
+      "method": "mainから正式データ・下書き・仮統合台帳をfresh fetch。正規化Stop Code親キーで原本ID・前回バッチ・重複親を照合し、Microsoft Learn個別Bug Check記事の名称・parameter・原因・resolutionを確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとする。同一コードの既存親があれば新規親を作らず枝として補足する。同一コードの索引/候補原本は削除せず重複親候補として保持。正式データ・下書き間の監査状態は移さない。",
+      "records": [
+        {
+          "code": "0x138",
+          "parentKey": "STOP:0x138",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000138",
+            "SC-0233"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000138"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x138-gpio-controller-driver-error"
+          ],
+          "officialFindings": [
+            "GPIO_CONTROLLER_DRIVER_ERROR。GPIO class extension driverがfatal errorを検出。",
+            "P1は違反種別。P1=1: GSIVを管理するGPIO controllerが未登録。P2=GSIV、P3/P4 reserved。",
+            "P1=2: client driverがlock/unlock要求に不正contextを指定。P2=context value、P3/P4 reserved。",
+            "P1=3: PoFxがGPIO bankに不適切なF1 power stateおよび/またはcritical transitionを要求。P2=critical transition要求状態、P3=non-critical transitionによるF1状態、P4=critical transitionによるF1状態。",
+            "P1=4: PoFxがGPIO bankに不適切なF0 power stateおよび/またはcritical transitionを要求。P2=critical transition要求状態、P3=non-critical transitionによるF1状態、P4=critical transitionによるF1状態。",
+            "P1=5: on-SoC GPIO interrupt operation失敗。P2=NTSTATUS、P3=GPIO device extension、P4=GPIO interrupt parameters。",
+            "P1=6: on-SoC GPIO IO operation失敗。P2=NTSTATUS、P3=GPIO device extension、P4=GPIO IO parameters。",
+            "P1=7: _DSM methodがmalformed dataを返した。P2=Revision ID、P3=Function Index、P4 reserved。",
+            "個別記事はprogrammer向けであり、一般利用者向け修復手順は記載していない。"
+          ],
+          "cause": "GPIO class extension/SoC GPIO controllerとclient driverまたはPoFx間の登録・context・電源遷移・割り込み/I/O・_DSMデータに関する違反。P1の値で原因枝を分ける。コードだけでGPIO部品故障とは断定しない。",
+          "resolution": [
+            "ダンプのP1～P4を保存し、P1の1～7に対応する分岐表で解釈する。",
+            "P1=1/2はGPIO controller登録状態またはclient driverのcontext、P1=3/4はPoFxとbankの電源遷移状態を調べる。",
+            "P1=5/6はP2のNTSTATUSとP3/P4のGPIO extension/operation parametersを解析する。",
+            "P1=7はRevision ID・Function Indexと該当_ACPI _DSM実装を確認する。",
+            "公式記事に一般ユーザー向けの一律修復手順はないため、機種・SoC・GPIO関連ドライバーの製造元資料とdump解析に基づき切り分ける。"
+          ],
+          "auditStateByOriginalRecord": {
+            "SC-INDEX-00000138": "正式データ: reviewStatus=確認済み, verificationStatus=verified。内容はコード名のみの索引。",
+            "SC-0233": "正式データ: reviewStatus=保留, verificationStatus=unverified。個別原因未確認として登録された原本。",
+            "DRAFT-MS-STOP-00000138": "下書き: reviewStatus=未確認, verificationStatus=unverified。手動監査未完の状態を維持。"
+          },
+          "decision": "既存親キーSTOP:0x138を維持。Microsoft個別記事で詳細を補い、SC-INDEX-00000138とSC-0233の同一コード親重複は仮統合候補として記録する。原本ID・監査状態・差異は保持し、正式/下書きの変更や削除はしない。",
+          "evidenceAndCitations": [
+            "turn811726view0",
+            "turn953215search2"
+          ]
+        },
+        {
+          "code": "0x139",
+          "parentKey": "STOP:0x139",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000139"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000139"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x139--kernel-security-check-failure"
+          ],
+          "officialFindings": [
+            "KERNEL_SECURITY_CHECK_FAILURE。kernelがcritical data structureの破損を検出。",
+            "P1=破損種別、P2=trap frame address、P3=exception record address、P4=Reserved。",
+            "P1の定義済み値: 0=stack-based buffer overrun (legacy /GS)、1=VTGuardの不正virtual function table検出、2=stack cookie (/GS) overrun、3=LIST_ENTRY破損、4=Reserved、5=致命的関数へのinvalid parameter、6=stack cookie未初期化、7=fatal program exit、8=array bounds違反、9=RtlQueryRegistryValuesのregistry type-check不備、10=invalid control transfer、11=invalid memory write、12=invalid fiber context、13=invalid register context、14=object reference count不正。",
+            "P1の追加値: 18=invalid jmp_buf context、19=read-only dataのunsafe modification、20=cryptographic self-test失敗、21=invalid exception chain、22=cryptographic library error、23=DllMain内のinvalid call、24=invalid image base、25=delay-load import保護の回復不能失敗、26=unsafe extension、27=deprecated service、28=out-of-bounds buffer access、29=RTL_BALANCED_NODE RBTree entry破損、37=out-of-range switch jumptable entry、38=invalid targetへのlongjmp、39=export-suppressed call targetを有効化できない。",
+            "LIST_ENTRY破損は検出時点と破損発生時点が異なる場合がある。KEVENT/KTIMERなど同期オブジェクト、二重削除/挿入、リストから外さず構造体解放、同期なしの並行更新などが原因例。",
+            "Microsoftは複数dump比較、WinDbg、イベントログ調査を案内。LIST_ENTRYではdl/dlbで前後走査し不整合箇所と隣接要素を調べる。"
+          ],
+          "cause": "P1の破損種別に依存する。LIST_ENTRYのケースはドライバー等による同期オブジェクト・タイマー・双方向リストの破損が代表例だが、0x139全体をLIST_ENTRYや単一ドライバー原因に限定しない。",
+          "resolution": [
+            "P1～P4を記録し、P1を公式表と照合する。",
+            "WinDbgの!analyze -vでtrap frame/exception recordとstackを確認する。",
+            "P1=3ではdl/dlbでLIST_ENTRYを前後走査し、隣接要素も調べる。",
+            "複数dumpと同時刻のSystemイベントを比較し、共通するdriver/componentを探す。",
+            "ハードウェア・driver/serviceの直近変更やDevice Managerの異常を確認する。Driver Verifierは原因候補を絞った上で慎重に扱う。"
+          ],
+          "auditStateByOriginalRecord": {
+            "DRAFT-MS-STOP-00000139": "正式側: reviewStatus=確認済み, verificationStatus=verified, 手動監査済み・合格。下書き側: reviewStatus=未確認, verificationStatus=unverified, 手動監査未完。正式側の合格を下書きへ転記しない。"
+          },
+          "decision": "既存親STOP:0x139を維持し、前回バッチの部分一致・枝保持判定を継承。Microsoft記事の現行詳細表を再照合し、P1の値18～29および37～39、原因/Resolutionを補足する。正式/下書きは読み取り専用。",
+          "evidenceAndCitations": [
+            "turn811726view1",
+            "turn953215search4"
+          ]
+        },
+        {
+          "code": "0x13A",
+          "parentKey": "STOP:0x13A",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000013A"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000013A"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x13a--kernel-mode-heap-corruption"
+          ],
+          "officialFindings": [
+            "KERNEL_MODE_HEAP_CORRUPTION。kernel-mode heap managerがheap corruptionを検出。",
+            "P1=破損種別、P2=破損を報告したheap address、P3=破損検出address、P4=Reserved。",
+            "P1=0x3 corrupt entry header、0x4 multiple corrupt entry headers、0x5 large allocationのheader破損、0x6 buffer overrun相当、0x7 buffer underrun相当、0x8 free blockをbusy block用operationに渡した、0x9 invalid argument、0xA allocation type関連internal heap error、0xB use-after-free相当。",
+            "P1=0xC wrong heap、0xD corrupt free list（use-after-freeまたは隣接block overflowの可能性）、0xE free list以外のlist corruption、0xF free blockへの不正operation、0x10 invalid internal state（buffer overflowの可能性）、0x11 invalid internal state（double-free/heap corruptionの可能性）、0x12 invalid internal state（use-after-free/隣接block overflowの可能性）、0x13 NULL heap handle、0x14 allocationがcurrent limit超過、0x15 commit limit超過、0x16 internal heap error（bad address/memory corruptionの可能性）、0x17 delay free listのblock corruption（use-after-free/隣接block overflowの可能性）。",
+            "MicrosoftのResolutionは!analyzeでroot causeを調べ、!heapでheap usage、breakpoint、leak、block検索、page heap情報を調査するよう案内。"
+          ],
+          "cause": "kernel-mode heapの破損。P1でheader、overrun/underrun、use-after-free、free-list/list corruption、double-free、NULL heap handle、commit limit超過などの枝に分かれる。P1の値を見ずに単一原因へ集約しない。",
+          "resolution": [
+            "P1～P4を保存し、P1を公式の全サブタイプ表と照合する。",
+            "WinDbgの!analyzeでbug checkの解析を行う。",
+            "!heapでheap usage、対象block、page heap情報を確認する。",
+            "P1=0x13はcall stackからNULL heap handleが渡された理由を調べる。",
+            "P1=0x14/0x15はallocation limit/commit limitの意味を区別する。"
+          ],
+          "auditStateByOriginalRecord": {
+            "DRAFT-MS-STOP-0000013A": "正式側: reviewStatus=確認済み, verificationStatus=verified, 手動監査済み・合格。下書き側: reviewStatus=未確認, verificationStatus=unverified, 手動監査未完。正式側の合格を下書きへ転記しない。"
+          },
+          "decision": "既存親STOP:0x13Aを維持し、前回バッチの部分一致・枝保持判定を継承。P1の全サブタイプと公式Resolution(!analyze/!heap)を再照合して枝を補足。下書きの!pool記述は公式個別記事の!heapと異なるため、同一手順として統合せず手動監査時の確認事項に残す。",
+          "evidenceAndCitations": [
+            "turn811726view2",
+            "turn953215search1",
+            "turn953215search5"
+          ]
+        },
+        {
+          "code": "0x13B",
+          "parentKey": "STOP:0x13B",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-0000013B",
+            "SC-0234"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000013B"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/Windows-hardware/drivers/debugger/bug-check-0x13b--passive-interrupt-error"
+          ],
+          "officialFindings": [
+            "PASSIVE_INTERRUPT_ERROR。kernelがpassive-level interruptに関する問題を検出。",
+            "P1=error type。P1=0x1はdriverがpassive-level interrupt objectを渡してinterrupt spinlockを取得しようとしたことを示す。",
+            "P2=passive-level interruptのKINTERRUPT object address。P3/P4=Reserved。",
+            "個別記事はprogrammer向けで、一般利用者向け修復手順は記載していない。"
+          ],
+          "cause": "driverによるinterrupt spinlock取得時のobject種別の誤り。passive-level interrupt objectを渡したことが公式に示された原因。コードだけで特定メーカーやデバイス故障とは断定しない。",
+          "resolution": [
+            "P1～P4を保存し、P1=0x1を確認する。",
+            "P2のKINTERRUPT objectとdump/stackを用いて呼び出し元driverを特定する。",
+            "関連driverのinterrupt handling実装・更新履歴を調べる。",
+            "P3/P4はReservedとして扱い、追加parameterを創作しない。"
+          ],
+          "auditStateByOriginalRecord": {
+            "SC-INDEX-0000013B": "正式データ: reviewStatus=確認済み, verificationStatus=verified。内容はコード名のみの索引。",
+            "SC-0234": "正式データ: reviewStatus=保留, verificationStatus=unverified。個別原因未確認として登録された原本。",
+            "DRAFT-MS-STOP-0000013B": "下書き: reviewStatus=未確認, verificationStatus=unverified。手動監査未完の状態を維持。"
+          },
+          "decision": "既存親キーSTOP:0x13Bを維持。Microsoft個別記事でP1/P2/P3/P4を補い、SC-INDEX-0000013BとSC-0234の同一コード親重複は仮統合候補として記録する。原本ID・監査状態・差異は保持し、正式/下書きの変更や削除はしない。",
+          "evidenceAndCitations": [
+            "turn811726view3",
+            "turn953215search0"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "existingParentsSupplemented": 4,
+        "newParentCandidates": 0,
+        "duplicateFormalParentGroups": [
+          "0x138",
+          "0x13B"
+        ],
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x138: GPIO/PoFx/SoC実装の原因分岐は開発者向け資料。一般利用者向けの機種別修復手順は未確認。SC-INDEX-00000138とSC-0233の同一親候補を後続の仮統合で整理するが、原本は保持。",
+        "0x139: P1=3のLIST_ENTRY以外にも多くの破損種別がある。発生ダンプのP1に応じた枝選択が必要。下書きの手動監査は未完。",
+        "0x13A: 公式記事の推奨拡張は!heap。下書きの!poolは同じ手順とみなさず、個別の適用根拠を手動監査で確認。下書きの手動監査は未完。",
+        "0x13B: 公式個別記事はpassive-level interrupt objectとinterrupt spinlockの不整合を示す。具体的なdriver特定はdump/stackが必要。SC-INDEX-0000013BとSC-0234の同一親候補を後続整理するが、原本は保持。",
+        "正式側で確認済みの原本と、下書き側の未確認原本は別々の監査状態を維持する。"
       ]
     }
   ]
