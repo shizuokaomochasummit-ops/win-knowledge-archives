@@ -5553,7 +5553,7 @@ jobs:
               "eventProviders", "eventProvider", "eventProviderTemplate",
               "eventLog", "eventLevels", "description", "cause", "solution",
               "steps", "windows", "server", "manufacturer", "sourceType",
-              "sourceLabel", "sourceUrl", "sourceTitle", "sourceUrls",
+              "sourceLabel", "sourceUrl", "sourceTitle", "sourceUrls", "sourceUpdatedAt", "discoveryReason", "collectionScope", "matchedKeywords", "occurrenceCodes",
               "causeEvidenceStatus", "causeFollowupStatus", "causeHistory",
               "causeLastCheckedAt", "candidateCategory", "updateReason",
               "matchedSignals", "collectionMethod", "manualAuditStatus",
@@ -5655,6 +5655,40 @@ jobs:
                   queued_ids.add(supplemental_id)
                   supplemental_added += 1
           print("監査キュー補完ファイルから追加した候補:", supplemental_added)
+
+          # Microsoft公式App Control Event IDの手動監査待ち候補を小さな補完ファイルから追加する。
+          appcontrol_supplement_path = Path("data/windows/chatgpt-audit-queue-appcontrol-supplemental.json")
+          appcontrol_supplement_added = 0
+          if appcontrol_supplement_path.exists():
+              appcontrol_data = json.loads(appcontrol_supplement_path.read_text(encoding="utf-8"))
+              appcontrol_items = appcontrol_data.get("knowledge", [])
+              if not isinstance(appcontrol_items, list):
+                  raise SystemExit("App Control監査キュー補完ファイルのknowledgeが配列ではありません")
+              for supplemental in appcontrol_items:
+                  if not isinstance(supplemental, dict):
+                      raise SystemExit("App Control監査キュー補完ファイルに不正な項目があります")
+                  supplemental_id = str(supplemental.get("id", ""))
+                  if (
+                      not supplemental_id
+                      or supplemental.get("type") != "eventid"
+                      or supplemental.get("candidateCategory") != "new_candidate"
+                      or supplemental.get("sourceType") != "microsoft_official"
+                      or supplemental.get("manualAuditStatus") != "手動監査未完"
+                      or supplemental.get("verificationStatus") != "unverified"
+                  ):
+                      raise SystemExit("App Control監査キュー補完ファイルに許可されない候補があります")
+                  if supplemental_id in queued_ids:
+                      continue
+                  supplemental_item = {
+                      key: supplemental[key]
+                      for key in queue_fields
+                      if key in supplemental
+                  }
+                  supplemental_item["autoAuditStatus"] = supplemental.get("autoAuditStatus", "未判定")
+                  manual_audit_queue.append(preserve_manual_audit(supplemental_item))
+                  queued_ids.add(supplemental_id)
+                  appcontrol_supplement_added += 1
+          print("App Control監査キュー補完ファイルから追加した候補:", appcontrol_supplement_added)
 
           # 現在の監査キューにある原因根拠・再確認状態を、同じIDの正式データにも同期する。
           # cause本文そのものは自動上書きせず、ChatGPTの手動監査で確認する。
