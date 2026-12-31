@@ -124,11 +124,11 @@
     }
   ],
   "nextBatch": [
-    "0xE4",
-    "0xE6",
-    "0xE7",
-    "0xE8",
-    "0xE9"
+    "0xEA",
+    "0xEB",
+    "0xEC",
+    "0xED",
+    "0xEF"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -660,7 +660,22 @@
             "Driver Verifierの設定状態は実機で確認し、コードだけでVerifier有効を断定しない。",
             "Windows 10の特定無線ドライバー/DMA remapping事例は一般原因と分離したOS・ドライバー限定枝。"
           ],
-          "decisionReason": "同一親キーの下にINDEXと詳細の2正式レコードが存在。削除せず役割を区別し、下書きは詳細枝に紐付ける。Verifierが無効な環境での発生可能性も残す。"
+          "decisionReason": "同一親キーの下にINDEXと詳細の2正式レコードが存在。削除せず役割を区別し、下書きは詳細枝に紐付ける。Verifierが無効な環境での発生可能性も残す。",
+          "supplementalAuditNotes": [
+            "2027-01-01追補：Microsoft Learn個別記事の詳細を再照合。Parameter 1は0x00～0x26の多様なDMA違反種別を示し、二重解放、DMAリソース未解放、DMA buffer overrun、IRQL不正、IOMMU違反等を含む。P1とdebugger追加メッセージに基づきP2～P4を解釈する。",
+            "Driver Verifierが有効でない場合にもE6 major bugcheckが観測され得る。コードだけでVerifierの有効状態を断定しない。",
+            "Windows 10 1903/1909/2004の無線driver・DMAr有効時のdisable/enable反復に関する既知問題を独立枝として保持。MicrosoftのDMA remapping無効化workaroundはtest environment限定。通常ユーザー向け修復手順に転用しない。",
+            "knowledge.json内の正式詳細レコードとknowledge-drafts.json内の下書きは同じDRAFT-MS-STOP-000000E6というID文字列だが別原本。正式側の手動監査済み・合格を下書きへ移送しない。"
+          ],
+          "supplementalOfficialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/dma-verification",
+            "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-0xe6-wireless-device-driver-dmar"
+          ],
+          "supplementalEvidenceAndCitations": [
+            "turn719617search2",
+            "turn719617search10",
+            "turn719617search6"
+          ]
         }
       ],
       "outcome": {
@@ -10851,6 +10866,223 @@
         "0xE2は意図的クラッシュで、通常の自然発生障害と混同しない。キーボード強制クラッシュ手順はデータ損失リスクがあるため一般対処に転用しない。",
         "0xE3はresource所有権違反。resource実体・所有スレッド・release経路は個別ダンプで確認。",
         "0xE0～0xE3の下書き4件はすべて手動監査未完のまま。正式側の手動監査済み・保留状態を下書きへ転記しない。",
+        "正式データ・下書きは変更していない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0xE4-0xE7-0xE8-0xE9-SUPPLEMENT",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "925259626a55521cd9288fdcaf2389b8cafe27e6"
+      },
+      "method": "GitHub mainから正式データ・下書き・台帳を同時取得。原本ID・本文・監査状態を照合し、Microsoft Learn個別Bug Check記事を確認。0xE6は既存親キーに追補し、新規親レコードを作らない。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとして一意。既存親キーは再利用し、INDEX/DETAIL/DRAFTを役割別枝として保持。ファイル間の同一ID文字列でも別原本として監査状態を分離。",
+      "records": [
+        {
+          "code": "0xE4",
+          "parentKey": "STOP:0xE4",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000000E4",
+            "SC-0176"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000E4"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe4--worker-invalid"
+          ],
+          "fieldDifferences": [
+            "INDEXは名称のみ。DETAIL/下書きはコード一覧由来の原因未確認。個別記事はParameter 1の違反位置と複数のwork item状態違反を具体化。"
+          ],
+          "childBranches": [
+            "INDEX SC-INDEX-000000E4：WORKER_INVALIDの検索用索引。",
+            "DETAIL SC-0176：work itemを格納すべきでないメモリにexecutive work itemが存在する、またはactive work itemをqueueした状態。Parameter 1が違反位置。0x0=active worker itemをfree、0x1=active worker itemをqueue、0x2=queued I/O worker itemをfree、0x3=invalid objectでI/O worker itemを初期化、0x5=Worker Queued初期化前にqueue、0x6=invalid queue type、0x7=invalid worker routine addressでqueue。一般原因としてwork itemを含むメモリをdriverが早期解放するケース。",
+            "DRAFT DRAFT-MS-STOP-000000E4：一覧由来の最小情報。手動監査未完を維持。"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-000000E4: reviewStatus=確認済み",
+            "SC-0176: manualAuditStatus=手動監査済み・保留 / reviewStatus=保留",
+            "DRAFT-MS-STOP-000000E4: manualAuditStatus=手動監査未完 / reviewStatus=未確認"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0xE4: https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe4--worker-invalid",
+            "Web evidence: turn719617search1"
+          ],
+          "unresolvedQuestions": [
+            "Parameter 1の値ごとに意味が変わるため、値を確認せず原因を決めない。実際のdriver/work itemの所有権と寿命はダンプ・スタックで確認。"
+          ],
+          "decisionReason": "同一親キーにINDEX・DETAIL・DRAFTを関連付け、パラメーター別違反を子枝として保持。正式側保留と下書き未監査を分離。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0xE7",
+          "parentKey": "STOP:0xE7",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000000E7",
+            "SC-0177"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000E7"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe7--invalid-floating-point-state"
+          ],
+          "fieldDifferences": [
+            "INDEXは名称のみ。DETAIL/下書きは一覧由来で原因未確認。個別記事は保存されたfloating-point contextの無効状態とParameter 1別の判定を説明。"
+          ],
+          "childBranches": [
+            "INDEX SC-INDEX-000000E7：検索用索引。",
+            "DETAIL SC-0177：threadの保存済みfloating-point stateが無効。Parameter 1=失敗した検証種別。0x0=保存context flagsが無効（FLOAT_SAVE_VALID未設定または予約bit不正）、0x1=保存時IRQLと現在IRQLが不一致、0x2=保存contextの所有threadと現在threadが不一致。Parameter 4は未使用。Parameter 2/3の意味はParameter 1に依存。",
+            "DRAFT DRAFT-MS-STOP-000000E7：一覧由来情報。手動監査未完を維持。"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-000000E7: reviewStatus=確認済み",
+            "SC-0177: manualAuditStatus=手動監査済み・保留 / reviewStatus=保留",
+            "DRAFT-MS-STOP-000000E7: manualAuditStatus=手動監査未完 / reviewStatus=未確認"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0xE7: https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe7--invalid-floating-point-state",
+            "Web evidence: turn719617search3"
+          ],
+          "unresolvedQuestions": [
+            "Parameter 1に応じてParameter 2/3の意味が変わる。CPU故障と即断せず、保存・復元処理を行うdriver、thread、IRQLの整合性をダンプで確認。"
+          ],
+          "decisionReason": "INDEX・DETAIL・DRAFTを同一親キー配下で関連付け、Parameter 1別の検証結果を枝として保持。正式保留と下書き未監査を分離。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0xE8",
+          "parentKey": "STOP:0xE8",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000000E8",
+            "SC-0178"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000E8"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe8--invalid-cancel-of-file-open"
+          ],
+          "fieldDifferences": [
+            "INDEXは名称のみ。DETAIL/下書きは一覧由来の原因未確認。個別記事はIoCancelFileOpenへ渡されたFILE_OBJECTとDEVICE_OBJECTの意味および呼び出しdriver側の責任を説明。"
+          ],
+          "childBranches": [
+            "INDEX SC-INDEX-000000E8：検索用索引。",
+            "DETAIL SC-0178：IoCancelFileOpenに無効なfile objectが渡された状態。Parameter 1=file object、2=device object、3/4=reserved。file objectのreference countは1であるべきで、Microsoft記事はIoCancelFileOpenを呼び出したdriverが原因と説明。",
+            "DRAFT DRAFT-MS-STOP-000000E8：一覧由来情報。手動監査未完を維持。"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-000000E8: reviewStatus=確認済み",
+            "SC-0178: manualAuditStatus=手動監査済み・保留 / reviewStatus=保留",
+            "DRAFT-MS-STOP-000000E8: manualAuditStatus=手動監査未完 / reviewStatus=未確認"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0xE8: https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe8--invalid-cancel-of-file-open",
+            "Web evidence: turn719617search4"
+          ],
+          "unresolvedQuestions": [
+            "実際のIoCancelFileOpen呼び出し元driver、file objectの参照カウントとライフサイクル、device objectとの対応はダンプ・スタックで確認。"
+          ],
+          "decisionReason": "同一親キー配下にINDEX・DETAIL・DRAFTを保持し、IoCancelFileOpen引数の意味とdriver責任を枝として追加。正式保留と下書き未監査を分離。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0xE9",
+          "parentKey": "STOP:0xE9",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000000E9",
+            "SC-0179"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000E9"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe9--active-ex-worker-thread-termination"
+          ],
+          "fieldDifferences": [
+            "INDEXは名称のみ。DETAIL/下書きは一覧由来の原因未確認。個別記事はactive executive worker threadの終了条件とETHREADパラメーターを定義。"
+          ],
+          "childBranches": [
+            "INDEX SC-INDEX-000000E9：検索用索引。",
+            "DETAIL SC-0179：active executive worker threadがworker thread rundown codeを通らず終了した状態。ExWorkerQueueへqueueされたwork itemはthreadを終了させてはならない。Parameter 1=終了するETHREAD、2～4=reserved。Microsoftはstack traceが原因を示すとしている。",
+            "DRAFT DRAFT-MS-STOP-000000E9：一覧由来情報。手動監査未完を維持。"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-000000E9: reviewStatus=確認済み",
+            "SC-0179: manualAuditStatus=手動監査済み・保留 / reviewStatus=保留",
+            "DRAFT-MS-STOP-000000E9: manualAuditStatus=手動監査未完 / reviewStatus=未確認"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0xE9: https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe9--active-ex-worker-thread-termination",
+            "Web evidence: turn719617search0"
+          ],
+          "unresolvedQuestions": [
+            "Parameter 1のETHREADとstack traceから、rundown前にthreadを終了させたdriver/work item経路を特定する。"
+          ],
+          "decisionReason": "同一親キー配下にINDEX・DETAIL・DRAFTを保持し、worker rundown違反とparameterを枝として追加。正式保留と下書き未監査を分離。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "supplementalUpdates": [
+        {
+          "parentKey": "STOP:0xE6",
+          "note": "既存バッチSTOP-0x76-0x77-0x80-0x8E-0xE6へ公式DMA Verification詳細と旧Windows 10 DMAr既知事例を追補。親キーの再作成なし。",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-000000E6",
+            "SC-INDEX-000000E6"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000E6"
+          ],
+          "formalKnowledgeModified": false,
+          "draftsModified": false
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "newParentKeysCreated": 4,
+        "existingParentKeysSupplemented": 1,
+        "formalParentKeys": 5,
+        "draftParentKeys": 5,
+        "formalRecords": 8,
+        "draftRecords": 5,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "duplicateParentKeysCreated": 0
+      },
+      "pending": [
+        "0xE4はParameter 1の値別に違反が異なる。実際のwork itemの所有権・寿命とdriverはダンプで確認。",
+        "0xE6はParameter 1と追加デバッガーメッセージが重要。正式側と下書き側に同じID文字列があるが別原本であり、監査状態を転記しない。旧Windows 10のDMAr workaroundはテスト環境限定。",
+        "0xE7はParameter 1別に保存floating-point contextの検証条件が異なる。CPU故障と断定しない。",
+        "0xE8はIoCancelFileOpenを呼んだdriver、FILE_OBJECT参照カウントとライフサイクルを確認。",
+        "0xE9はworker rundown codeを通らないthread終了。ETHREADとstack traceで原因経路を調査。",
+        "今回の下書き5件はすべて手動監査未完のまま。正式側の監査状態を下書きへ転記しない。",
         "正式データ・下書きは変更していない。"
       ]
     }
