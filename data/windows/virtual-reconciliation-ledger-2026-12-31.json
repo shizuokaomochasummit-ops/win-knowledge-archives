@@ -124,11 +124,11 @@
     }
   ],
   "nextBatch": [
-    "0xEA",
-    "0xEB",
-    "0xEC",
-    "0xED",
-    "0xEF"
+    "0xF0",
+    "0xF1",
+    "0xF2",
+    "0xF3",
+    "0xF4"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -11084,6 +11084,250 @@
         "0xE9はworker rundown codeを通らないthread終了。ETHREADとstack traceで原因経路を調査。",
         "今回の下書き5件はすべて手動監査未完のまま。正式側の監査状態を下書きへ転記しない。",
         "正式データ・下書きは変更していない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0xEA-0xEB-0xEC-0xED-0xEF-SUPPLEMENT",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "0dcd7e6f6bb28e29e482f0b35b031a1f12f03d6d"
+      },
+      "method": "mainの正式knowledge.json、knowledge-drafts.json、仮統合台帳を再取得。Stop Codeコードを正規化して全件照合し、各親キーに属するINDEX/DETAIL/下書き原本を再確認。Microsoft Learn個別Bug Check記事を照合。既存親キー5件の補足であり新規親レコードは作成しない。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとする。同一コードのINDEX/DETAIL/下書きは一つの親に関連付ける。原本ID・URL・監査状態は別々に保持する。",
+      "records": [
+        {
+          "code": "0xEA",
+          "parentKey": "STOP:0xEA",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-000000EA"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000EA"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xea--thread-stuck-in-device-driver"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xea--thread-stuck-in-device-driver"
+          ],
+          "fieldDifferences": [
+            "正式側はパラメーターと.thread/kbの具体的な解析手順を含む。下書きはGPUドライバー更新・クリーン再インストール・ロールバック、温度/電源/接続/オーバークロックの切り分けを補足。"
+          ],
+          "childBranches": [
+            "Microsoft公式の原因はデバイスドライバー内スレッドの無限ループ。ハードウェアがアイドルになるのを待ち続けるケースが代表例。",
+            "P1=停止スレッドオブジェクト、P2=DEFERRED_WATCHDOG、P3=問題ドライバー名、P4=検出回数（ブルースクリーン上は1）。",
+            "WinDbgで.thread P1、kbにより停止スレッドとスタックを確認。ビデオカード/ディスプレイドライバーは頻出例だがGPU故障をコードだけで断定しない。"
+          ],
+          "auditStatesByOriginalRecord": [
+            "DRAFT-MS-STOP-000000EA: manualAuditStatus=手動監査済み・合格 / reviewStatus=確認済み",
+            "DRAFT-MS-STOP-000000EA: manualAuditStatus=手動監査未完 / reviewStatus=未確認"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn: https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xea--thread-stuck-in-device-driver",
+            "Web evidence: turn403182search0"
+          ],
+          "unresolvedQuestions": [
+            "実際の停止ドライバー・ハードウェア原因はダンプとスタックで個別確認が必要。"
+          ],
+          "decisionReason": "同一Stop Codeを一つの親キーに集約し、INDEX/DETAIL/下書きの原本IDと監査状態を保持。重複親は作らず、差分は子情報として併存させる。正式データ・下書きは変更しない。"
+        },
+        {
+          "code": "0xEB",
+          "parentKey": "STOP:0xEB",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000000EB",
+            "SC-0180"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000EB"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xeb--dirty-mapped-pages-congestion"
+          ],
+          "fieldDifferences": [
+            "正式INDEXは名称中心。SC-0180と下書きは個別原因未確認として保留/未確認。Microsoft Learn個別記事は原因・4パラメーター・原因切り分けを具体化。"
+          ],
+          "childBranches": [
+            "Microsoft公式の個別記事では、ファイルシステムドライバースタックがデッドロックし、変更済みページの大半がファイルシステム向けで、ファイルシステムが動作不能となりページを再利用できない状態を示す。",
+            "P1=dirty pages総数、P2=page file向けdirty pages数、P3=Windows Server 2003のみnonpaged poolサイズ（Vista以降予約）、P4=Server 2003のみ孤立transition pages数（Vista以降は最新のmodified-write error status）。",
+            "原因候補はmodified/mapped page writerを停止させるドライバーのデッドロック、ストレージドライバーが要求を処理しないこと。Windows Server 2003固有のpool不足は現行OSへ一般化しない。",
+            "正式SC-0180は保留・原因情報更新待ち、INDEX SC-INDEX-000000EBは索引。個別Microsoft資料の根拠が得られたため、仮統合では原因・パラメーターを補足できるが正式レコードの監査状態は変更しない。"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-000000EB: manualAuditStatus=未設定 / reviewStatus=確認済み",
+            "SC-0180: manualAuditStatus=手動監査済み・保留 / reviewStatus=保留",
+            "DRAFT-MS-STOP-000000EB: manualAuditStatus=手動監査未完 / reviewStatus=未確認"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn: https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xeb--dirty-mapped-pages-congestion",
+            "Web evidence: turn403182search3"
+          ],
+          "unresolvedQuestions": [
+            "現場のダンプでP1/P2/P4とファイルシステム/ストレージドライバーを確認する必要がある。Server 2003専用P3/P4の意味をVista以降に適用しない。"
+          ],
+          "decisionReason": "同一Stop Codeを一つの親キーに集約し、INDEX/DETAIL/下書きの原本IDと監査状態を保持。重複親は作らず、差分は子情報として併存させる。正式データ・下書きは変更しない。"
+        },
+        {
+          "code": "0xEC",
+          "parentKey": "STOP:0xEC",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000000EC",
+            "SC-0181"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000EC"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0xec--session-has-valid-special-pool-on-exit"
+          ],
+          "fieldDifferences": [
+            "正式INDEXは名称中心。SC-0181と下書きは個別原因未確認として保留/未確認。個別記事はセッションアンロード時のSpecial Poolリークとパラメーターを明示。"
+          ],
+          "childBranches": [
+            "Microsoft公式の個別記事では、セッションドライバーがセッションのアンロード前にSpecial Pool割り当てを解放しなかった状態。",
+            "P1=Session ID、P2=リークしているSpecial Poolページ数、P3/P4=予約。",
+            "Microsoft資料はwin32k.sys、atmfd.dll、rdpdd.dllまたはビデオドライバーの不具合を原因候補として挙げる。これらのモジュール名だけで原因確定しない。",
+            "正式SC-0181は保留・原因情報更新待ち、INDEX SC-INDEX-000000ECは索引。個別記事で原因が具体化したが、既存正式データの保留状態を自動解除しない。"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-000000EC: manualAuditStatus=未設定 / reviewStatus=確認済み",
+            "SC-0181: manualAuditStatus=手動監査済み・保留 / reviewStatus=保留",
+            "DRAFT-MS-STOP-000000EC: manualAuditStatus=手動監査未完 / reviewStatus=未確認"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn: https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0xec--session-has-valid-special-pool-on-exit",
+            "Web evidence: turn403182search4"
+          ],
+          "unresolvedQuestions": [
+            "対象OS/セッション構成と実際のリーク元ドライバーはダンプ・ドライバースタックで確認。atmfd.dll等の旧来コンポーネントを現行Windows全般の原因と扱わない。"
+          ],
+          "decisionReason": "同一Stop Codeを一つの親キーに集約し、INDEX/DETAIL/下書きの原本IDと監査状態を保持。重複親は作らず、差分は子情報として併存させる。正式データ・下書きは変更しない。"
+        },
+        {
+          "code": "0xED",
+          "parentKey": "STOP:0xED",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-000000ED"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000ED"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xed--unmountable-boot-volume"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xed--unmountable-boot-volume"
+          ],
+          "fieldDifferences": [
+            "正式と下書きは同一ID文字列だが別々の原本レコード。正式側は手動監査合格、下書きは手動監査未完。正式側の監査状態を下書きへ移さない。"
+          ],
+          "childBranches": [
+            "I/O subsystemがboot volumeをマウントできなかった状態。P1=boot volume device object、P2=マウント失敗理由を示すfilesystem status code、P3/P4=予約。",
+            "Microsoft公式資料はWinREのStartup Repair、回復環境からのCHKDSK /r、bootrecによるMBR/boot record修復を案内。対象ボリュームとドライブ文字を確認し、ディスク障害疑い時はデータ保全を優先する。",
+            "正式側はMicrosoft個別記事のパラメーターと修復手順を記載。下書きはUEFI上のディスク認識確認、対象ボリューム確認、メーカー診断を補足。"
+          ],
+          "auditStatesByOriginalRecord": [
+            "DRAFT-MS-STOP-000000ED: manualAuditStatus=手動監査済み・合格 / reviewStatus=確認済み",
+            "DRAFT-MS-STOP-000000ED: manualAuditStatus=手動監査未完 / reviewStatus=未確認"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn: https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xed--unmountable-boot-volume",
+            "Web evidence: turn403182search1"
+          ],
+          "unresolvedQuestions": [
+            "P2の具体的なNTSTATUSと対象ディスクの健全性は個別環境で確認。CHKDSK/bootrec実行前に対象ボリュームとバックアップ状況を確認する。"
+          ],
+          "decisionReason": "同一Stop Codeを一つの親キーに集約し、INDEX/DETAIL/下書きの原本IDと監査状態を保持。重複親は作らず、差分は子情報として併存させる。正式データ・下書きは変更しない。"
+        },
+        {
+          "code": "0xEF",
+          "parentKey": "STOP:0xEF",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-0010",
+            "DRAFT-MS-STOP-000000EF"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000EF"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died"
+          ],
+          "fieldDifferences": [
+            "正式SC-0010は重要プロセス例と原因候補（システムファイル/ストレージ/ドライバー/サービス等）を幅広く記載。正式詳細レコードと下書きはパラメーター2のプロセス/スレッド区別とダンプ解析を具体化。下書きの手動監査は未完。"
+          ],
+          "childBranches": [
+            "Windowsの重要プロセスが終了した状態。P1=process object、P2=0ならprocess終了、1ならthread終了、P3/P4=予約。",
+            "Microsoft資料に挙がる組み込み重要プロセス例はcsrss.exe、wininit.exe、logonui.exe、smss.exe、services.exe、conhost.exe、winlogon.exe。対象プロセス/スレッドをダンプで特定する。",
+            "WinDbgで!analyze -v、P2に応じて!processまたは!threadを確認。イベントログ、直前のドライバー/サービス/ハードウェア変更、SFCなどを切り分ける。",
+            "SC-0010は既存正式親レコード。別の正式詳細レコードDRAFT-MS-STOP-000000EFも存在し、同じID文字列の下書きは別原本として独立状態を維持する。"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-0010: manualAuditStatus=未設定 / reviewStatus=確認済み",
+            "DRAFT-MS-STOP-000000EF: manualAuditStatus=手動監査済み・合格 / reviewStatus=確認済み",
+            "DRAFT-MS-STOP-000000EF: manualAuditStatus=手動監査未完 / reviewStatus=未確認"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn: https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died",
+            "Web evidence: turn403182search2"
+          ],
+          "unresolvedQuestions": [
+            "P1の対象オブジェクトとP2をダンプで確認しない限り、終了したプロセスや根本原因を断定しない。SFCだけで原因が解消すると保証しない。"
+          ],
+          "decisionReason": "同一Stop Codeを一つの親キーに集約し、INDEX/DETAIL/下書きの原本IDと監査状態を保持。重複親は作らず、差分は子情報として併存させる。正式データ・下書きは変更しない。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": [
+          "STOP:0xEA",
+          "STOP:0xEB",
+          "STOP:0xEC",
+          "STOP:0xED",
+          "STOP:0xEF"
+        ],
+        "formalParentKeys": 5,
+        "draftParentKeys": 5,
+        "formalRecords": 8,
+        "draftRecords": 5,
+        "newParentKeys": 0,
+        "existingParentKeysSupplemented": 5,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "notes": [
+          "0xEA/0xEDは正式側と下書き側に同じID文字列が存在するが別々の原本として扱う。",
+          "0xEFは正式SC-0010、正式詳細DRAFT-MS-STOP-000000EF、下書きDRAFT-MS-STOP-000000EFの3原本を同一親キーに保持。",
+          "0xEB/0xECは正式INDEXと正式詳細レコードを重複親にせず関連付け、個別Microsoft記事の根拠を子枝として追加。",
+          "正式側の監査合格/保留は下書きの手動監査未完に転送しない。"
+        ]
+      },
+      "pending": [
+        "0xEB/0xECの正式詳細レコードは手動監査済み・保留のまま。個別公式記事が見つかったため、正式レコードの保留解除は別途明示的な再監査が必要。",
+        "0xEA/0xED/0xEFの下書きは手動監査未完・未確認を維持。",
+        "0xEB/0xECの下書きも手動監査未完・未確認を維持。",
+        "0xEDのCHKDSK /r・bootrecは回復環境で対象ボリュームを確認して実施する。ストレージ故障時はデータ保全を優先。",
+        "0xEFはP2でプロセス終了/スレッド終了を区別し、P1の対象をダンプで確認する。"
       ]
     }
   ]
