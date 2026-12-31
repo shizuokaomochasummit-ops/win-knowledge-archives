@@ -8,7 +8,7 @@
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
     "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "ledgerSha": "57a9759b12506a5d46eb8461730d5a97adfcfb52"
+    "ledgerSha": "91327d4418dc2440e032fec68bd669fa4e5a49ad"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -125,12 +125,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x12C-0x12D-0x12E-0x12F-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x130-0x131-0x132-0x133-OFFICIAL-DETAIL",
     "codes": [
-      "0x12C",
-      "0x12D",
-      "0x12E",
-      "0x12F"
+      "0x130",
+      "0x131",
+      "0x132",
+      "0x133"
     ],
     "status": "pending"
   },
@@ -13919,6 +13919,157 @@
         "0x128～0x12A: 正式側のINDEXはverifiedだが、追加詳細原本SC-0219～SC-0221は保留/unverified。詳細内容の再監査が必要。",
         "0x128～0x12A: 下書き原本は各々手動監査未完。正式側の監査状態を転記しない。",
         "0x12B: 正式側の原本IDがDRAFT-MS-STOP-0000012Bという形式。IDは変更せず、正式データ内の原本として保持。下書き側の同ID原本とは別管理。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x12C-0x12D-0x12E-0x12F-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "91327d4418dc2440e032fec68bd669fa4e5a49ad"
+      },
+      "method": "mainから正式データ・下書き・仮統合台帳をfresh fetch。正規化Stop Code親キーで既存原本を照合し、Microsoft Learn個別Bug Check記事の名称・parameter・原因・debug/resolutionを確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとする。同一コードの既存親があれば枝として補足し、存在しなければ新規親候補として台帳に記録する。仮統合段階では正式データ・下書きへ自動登録しない。",
+      "records": [
+        {
+          "code": "0x12C",
+          "parentKey": "STOP:0x12C",
+          "classification": "3_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12c---exfat-file-system"
+          ],
+          "officialFindings": [
+            "EXFAT_FILE_SYSTEM。Extended File Allocation Table (exFAT) file systemで問題が発生。",
+            "P1の上位16bitがsource file identifier、下位16bitがsource line number。",
+            "P2/P3はFppExceptionFilterがstack上にある場合のexception record/context record address。P4 reserved。",
+            "公式説明では、ファイルシステム内部accountingが継続不能な状態となり、続行するとdata loss riskが大きいため最終手段としてbug checkを発行する。disk上のstructure corruption、bad sector、memory allocation failure自体をこのbug checkの原因とはしていない。"
+          ],
+          "cause": "exFAT内部accountingがサポート不能な状態。bad sectorやディスク上構造破損を直接原因と決めつけない。",
+          "resolution": [
+            "P1からsource file identifierとline numberを分離して確認する。",
+            "FppExceptionFilterがstackにある場合はP2/P3のexception/context recordを確認する。",
+            "公式手順に従い .cxr <Arg3> を実行後 kb でstack backtraceを調べる。",
+            "disk/volumeの一般的な障害と本Bug Checkの原因を混同しない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "正式データに0x12C一致原本なし。",
+            "下書きに0x12C一致原本なし。"
+          ],
+          "decision": "Microsoft公式個別記事でBug Check名・parameter・原因・debug手順を確認。既存親がないため新規親候補として台帳に記録するが、正式データ・下書きへの登録は行わない。",
+          "evidenceAndCitations": [
+            "turn943395search0"
+          ]
+        },
+        {
+          "code": "0x12D",
+          "parentKey": "STOP:0x12D",
+          "classification": "3_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12d--volsnap-overlapped-table-access"
+          ],
+          "officialFindings": [
+            "VOLSNAP_OVERLAPPED_TABLE_ACCESS。volsnapが同じcommon tableを2つの異なるthreadからaccessしようとしたことを示す。",
+            "同時accessによりtable corruptionが発生し、最終的にtable自体を破損させる可能性がある。",
+            "Microsoft公式ページのParameters欄はNone。パラメーター値によるsubtype分類は行わない。"
+          ],
+          "cause": "volsnap内のcommon tableに対する複数threadからの重複アクセス。",
+          "resolution": [
+            "公式ページには個別parameterや詳細な顧客向け修復手順は示されていない。",
+            "dumpがある場合は!analyze -vとstackを確認し、volsnap関連処理とthread contextを調査する。",
+            "原因をshadow copy利用アプリや特定driverと決めつけず、dumpと再現条件で確認する。"
+          ],
+          "auditStateByOriginalRecord": [
+            "正式データに0x12D一致原本なし。",
+            "下書きに0x12D一致原本なし。"
+          ],
+          "decision": "Microsoft公式個別記事でBug Check名・説明・Parameters=Noneを確認。parameterなしを保持し、新規親候補として台帳に記録。正式データ・下書きには未登録。",
+          "evidenceAndCitations": [
+            "turn943395search1"
+          ]
+        },
+        {
+          "code": "0x12E",
+          "parentKey": "STOP:0x12E",
+          "classification": "3_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12e--invalid-mdl-range"
+          ],
+          "officialFindings": [
+            "INVALID_MDL_RANGE。driverがIoBuildPartialMdl()を呼び出し、source MDL内の範囲外となるvirtual address rangeを指定した。通常driver bug。",
+            "P1=SourceMdl、P2=TargetMdl、P3=VirtualAddress、P4=Length。",
+            "Source/target MDLとmapするaddress range lengthはIoBuildPartialMdl()の引数に対応。"
+          ],
+          "cause": "IoBuildPartialMdl()に渡されたvirtual address rangeがsource MDLの範囲外。",
+          "resolution": [
+            "dumpとstackからIoBuildPartialMdl()を呼び出したdriverを特定する。",
+            "P1/P2のsource/target MDL、P3 virtual address、P4 lengthを照合する。",
+            "source MDLの範囲と指定address/lengthの境界条件を確認し、driver実装を修正する。"
+          ],
+          "auditStateByOriginalRecord": [
+            "正式データに0x12E一致原本なし。",
+            "下書きに0x12E一致原本なし。"
+          ],
+          "decision": "Microsoft公式個別記事でBug Check名・原因・4 parameterを確認。driver実装に関する情報として新規親候補に記録。正式データ・下書きへの登録は行わない。",
+          "evidenceAndCitations": [
+            "turn943395search3"
+          ]
+        },
+        {
+          "code": "0x12F",
+          "parentKey": "STOP:0x12F",
+          "classification": "3_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12f--vhd-boot-initialization-failed"
+          ],
+          "officialFindings": [
+            "VHD_BOOT_INITIALIZATION_FAILED。VHDからbootを試みた際のinitialization failure。",
+            "P1 failed action: 1=boot deviceからVHD情報抽出失敗、2=VHD parent device出現待ちtimeout、3=VHD path string memory allocation error、4=VHD path construction failed、5=VHD boot device mount failed、6=disable sleep states failed、7=VHD information memory allocation error、8=VHD information construction failed。",
+            "P2=NTSTATUS、P3/P4=Reserved。"
+          ],
+          "cause": "VHD boot initializationの失敗。失敗段階はP1、具体的なstatusはP2で区別する。",
+          "resolution": [
+            "P1のfailed actionを特定し、該当段階を調べる。",
+            "P2のNTSTATUSを解析して具体的な失敗理由を確認する。",
+            "VHD path、parent deviceの認識、mount、boot device、関連ストレージ構成を照合する。",
+            "P3/P4はreservedとして扱う。"
+          ],
+          "auditStateByOriginalRecord": [
+            "正式データに0x12F一致原本なし。",
+            "下書きに0x12F一致原本なし。"
+          ],
+          "decision": "Microsoft公式個別記事でBug Check名・8種類のP1・P2 NTSTATUS・P3/P4 reservedを確認。新規親候補として台帳に記録。正式データ・下書きには未登録。",
+          "evidenceAndCitations": [
+            "turn943395search2"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "existingParentsSupplemented": 0,
+        "newParentCandidates": 4,
+        "unresolvedCodeCandidates": 0,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x12C～0x12Fは公式記事でBug Checkとして確認したが、今回fresh fetchした正式データ・下書きには一致原本がない。正式登録前に全件の適用範囲・実機向け説明・重複を別途監査する。",
+        "0x12C: exFAT内部accountingの問題。bad sectorやdisk構造破損が直接原因という誤解を避ける。",
+        "0x12D: Microsoft公式Parameter=None。詳細parameterを推測で補わない。",
+        "0x12E: driver bugが典型。IoBuildPartialMdlのMDL範囲確認が必要。",
+        "0x12F: VHD boot専用の失敗分類。通常の物理ディスク起動障害と混同しない。"
       ]
     }
   ]
