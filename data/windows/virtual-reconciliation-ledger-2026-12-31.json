@@ -12,7 +12,8 @@
     "draftsPath": "data/windows/knowledge-drafts.json",
     "draftsSha": "c44b935f9644d13f17df2367647da544b17fb375",
     "existingDedupReport": "data/windows/deduplication-report-2026-12-31.json",
-    "existingDedupReportSha": "000022b05edd1afb7d6a16e3318459ca94c49a81"
+    "existingDedupReportSha": "000022b05edd1afb7d6a16e3318459ca94c49a81",
+    "draftCount": 547
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -129,11 +130,7 @@
     }
   ],
   "nextBatch": [
-    "0x19",
-    "0x24",
-    "0x2E",
-    "0x4E",
-    "0x51"
+    "次の未記録Stop Codeグループ"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -683,6 +680,230 @@
         "同ID下書き5件はいずれも手動監査未完。正式側の合格状態を引き継がない。",
         "0xE6のINDEXと詳細の両レコードを保持し、仮統合段階で削除・統合しない。",
         "今回の判定は仮統合のみ。正式データ・下書きの削除、上書き、昇格は行っていない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x19-0x24-0x2E-0x4E-0x51",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainから正式データと下書きを再取得し、該当するMicrosoft Bug Check正式レコード・同ID下書きを全文比較。正式・下書きの原本は変更せず、仮統合台帳のみ更新。",
+      "parentKeyRule": "Stop Codeの正規化コードを親キーとし、同一コードの親を重複作成しない。原因・パラメーター・診断・対処差異は子枝で保持。",
+      "records": [
+        {
+          "code": "0x19",
+          "parentKey": "STOP:0x19",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000019"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000019"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x19--bad-pool-header"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はParameter 1の違反種別と多数のサブタイプ（フリーリスト破損、ヘッダー不整合、オーバーラン、解放済み／未割当ブロックの不正解放）を具体的に列挙。下書き側は一般化した説明で、サブタイプ表がない。",
+            "両者とも破損させた主体が直近の呼び出し元とは限らない点とSpecial Pool／Driver Verifierの利用を扱う。"
+          ],
+          "branches": [
+            "Parameter 1の違反種別別の診断",
+            "プールタグまたは疑わしいドライバーを限定したSpecial Pool",
+            "不定期発生時のメモリ診断"
+          ],
+          "decision": "同一親キー。正式側の詳細サブタイプ表を保持し、下書きの実務手順を枝として照合。下書きの手動監査は未完のまま。",
+          "evidence": "Microsoft Bug Check 0x19公式説明。既存調査参照 turn697532search3。"
+        },
+        {
+          "code": "0x24",
+          "parentKey": "STOP:0x24",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000024"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000024"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x24--ntfs-file-system"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はP1=ソースファイル／行番号、P2=例外レコード、P3=コンテキストレコード、P4予約を明示。",
+            "正式側はNTFS／ディスク破損、不良ブロック、ストレージドライバーに加え、非ページプール枯渇を歴史的候補として記載。現在の公式説明では非ページプール枯渇を確認できず、未検証の歴史的候補として扱う。",
+            "下書き側はSystemログ、メーカー診断、chkdsk、SFC、常時監視ソフトの切り分けを実務手順として具体化。"
+          ],
+          "branches": [
+            "P1～P4のダンプ解析",
+            "NTFS／ディスク／ストレージドライバーの診断",
+            "非ページプール枯渇は歴史的・未検証候補として保留",
+            "バックアップ後のファイルシステム検査とメーカー診断"
+          ],
+          "decision": "同一親キー。パラメーター仕様と診断手順を統合可能な枝として保持。非ページプール枯渇は現行公式根拠未確認と明示し、確定原因にしない。",
+          "evidence": "Microsoft Bug Check 0x24公式説明。既存調査参照 turn697532search1。"
+        },
+        {
+          "code": "0x2E",
+          "parentKey": "STOP:0x2E",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000002E"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000002E"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x2e--data-bus-error"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はP1=仮想アドレス、P2=物理アドレス、P3=PSR、P4=FIRを明示。",
+            "原因候補（RAM、L2キャッシュ、ビデオRAM、ディスク破損、物理アドレスマッピングのないドライバーアクセス）は両者で概ね一致。",
+            "正式側は新規ハードウェア切り分け、メーカー診断、ドライバー切り戻し、chkdskを詳述。下書きはログ確認とバックアップ後のディスク検査を強調。"
+          ],
+          "branches": [
+            "パラメーター1～4の解析",
+            "メモリ／キャッシュ／ビデオRAM等のハードウェア診断",
+            "ドライバーの不正な物理アドレスアクセス",
+            "ディスク破損が疑われる場合のバックアップ後検査"
+          ],
+          "decision": "同一親キー。ハードウェア・ストレージ・ドライバーの複数原因枝を保持し、コードだけでRAM故障と断定しない。",
+          "evidence": "Microsoft Bug Check 0x2E公式説明。既存調査参照 turn697532search2。"
+        },
+        {
+          "code": "0x4E",
+          "parentKey": "STOP:0x4E",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000004E"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000004E"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x4e--pfn-list-corrupt"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はP1の具体値01/02/06/07/8D/8F/99/9Aと各破損内容を記載。概要説明では0x8Fが省略されるが詳細表には存在する。",
+            "正式側はMDLの不正使用、MmUnlockPagesの二重呼び出し、PTE/PFN構造の単一ビットエラーやDMA不良を区別。下書き側は一般的なドライバー／メモリ破損に要約。",
+            "下書きの!poolコマンドは汎用の決定的解析手順として扱わず、WinDbg出力・対象構造に応じて使用可否を確認する。"
+          ],
+          "branches": [
+            "P1サブタイプ別のPFN／PTE破損",
+            "MDLとMmUnlockPagesの誤用",
+            "DMA転送・ハードウェアメモリ破損",
+            "スタックと関連ドライバーの解析"
+          ],
+          "decision": "同一親キー。正式側のP1サブタイプ表を基準として枝を保持。0x8Fは詳細表にあるため概要欄の省略を誤り扱いしない。",
+          "evidence": "Microsoft Bug Check 0x4E公式説明。既存調査参照 turn697532search0。"
+        },
+        {
+          "code": "0x51",
+          "parentKey": "STOP:0x51",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000051"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000051"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x51--registry-error"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はP1/P2予約、P3=可能な場合のハイブポインター、P4=HvCheckHive戻りコードを明示。",
+            "正式側はレジストリI/O、ハードウェア／ファイルシステム、セキュリティシステムのリソース制限によるrefresh失敗を原因候補として記載。",
+            "下書き側はWinREのスタートアップ修復／システム復元を対処候補に含めるが、Microsoft公式0x51資料で直接指定された修復策ではない。一般的な回復オプションとして分離する。"
+          ],
+          "branches": [
+            "P3/P4を用いたハイブ／戻りコード解析",
+            "レジストリ読み込み時のI/Oとストレージ／ファイルシステム調査",
+            "セキュリティシステムのリソース制限・refresh失敗",
+            "WinRE修復は一般回復策として条件付き保持"
+          ],
+          "decision": "同一親キー。公式の原因分析とパラメーター仕様を中心に保持。WinREの修復策は公式がコード固有に保証した処置と誤認させない。",
+          "evidence": "Microsoft Bug Check 0x51公式説明。既存調査参照 turn620732search0。"
+        }
+      ],
+      "additionalDraftCandidates": [
+        {
+          "draftId": "DRAFT-E60B58EF833B",
+          "title": "Blue Screen (BSOD) Errors and Stop Code Issues in Windows",
+          "sourceUrl": "https://www.dell.com/support/contents/en-us/article/product-support/self-support-knowledgebase/fix-common-issues/blue-screen",
+          "codesMentioned": [
+            "0x19"
+          ],
+          "stage": "3_meaningful_difference_preserve_as_branch",
+          "reason": "複数Stop Codeを列挙するDell一般BSOD案内であり、0x19個別親レコードの重複ではない。一般案内の役割として保持。"
+        },
+        {
+          "draftId": "DRAFT-514D420171D2",
+          "title": "What is Blue Screen of Death (BSOD)?",
+          "sourceUrl": "https://www.dell.com/support/contents/en-us/article/product-support/self-support-knowledgebase/fix-common-issues/blue-screen",
+          "codesMentioned": [
+            "0x19"
+          ],
+          "stage": "3_meaningful_difference_preserve_as_branch",
+          "reason": "BSODの一般説明。個別コードの原因・対処の代替ではない。"
+        },
+        {
+          "draftId": "DRAFT-04FA805577B7",
+          "title": "Common BSOD Errors in Windows 11 and Windows 10",
+          "sourceUrl": "https://www.dell.com/support/contents/en-us/article/product-support/self-support-knowledgebase/fix-common-issues/blue-screen",
+          "codesMentioned": [
+            "0x19"
+          ],
+          "stage": "3_meaningful_difference_preserve_as_branch",
+          "reason": "複数コードの一覧と一般トラブルシューティング。個別コード親キーとは役割が異なる。"
+        },
+        {
+          "draftId": "DRAFT-79092EB3C95C",
+          "title": "Fixing Blue Screen (BSOD) Errors in Windows",
+          "sourceUrl": "https://www.dell.com/support/contents/en-us/article/product-support/self-support-knowledgebase/fix-common-issues/blue-screen",
+          "codesMentioned": [
+            "0x19"
+          ],
+          "stage": "3_meaningful_difference_preserve_as_branch",
+          "reason": "Dell一般BSODトラブルシューティング。個別コード情報の重複とは扱わない。"
+        },
+        {
+          "draftId": "DRAFT-317A713DFA9C",
+          "title": "Step 5: Running SupportAssist Blue Screen Troubleshooter",
+          "sourceUrl": "https://www.dell.com/support/contents/en-us/article/product-support/self-support-knowledgebase/fix-common-issues/blue-screen",
+          "codesMentioned": [
+            "0x19"
+          ],
+          "stage": "3_meaningful_difference_preserve_as_branch",
+          "reason": "SupportAssistの一般診断手順。個別コード親ではなくメーカー診断ツールの枝として保持。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalParents": 5,
+        "exactCodeDraftParents": 5,
+        "formalDuplicateParentFound": false,
+        "additionalGeneralManufacturerDrafts": 5,
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "同ID下書き5件はいずれも手動監査未完。正式側の合格状態を引き継がない。",
+        "Dell一般BSOD／SupportAssistの5件は個別コードの重複とせず、一般案内・メーカー診断枝として保持。",
+        "今回の分類は仮統合のみ。正式データ・下書きの削除、上書き、昇格は行っていない。"
       ]
     }
   ]
