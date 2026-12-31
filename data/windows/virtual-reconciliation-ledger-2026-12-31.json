@@ -8,7 +8,7 @@
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
     "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "ledgerSha": "d33a60aab1c9addaa679c5b2dc22e721717a2672"
+    "ledgerSha": "42f5f34f98129a9b657286ae1aca691c64f70646"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -125,10 +125,10 @@
     }
   ],
   "nextBatch": [
-    "0x10F",
-    "0x111",
-    "0x112",
-    "0x113"
+    "0x114",
+    "0x115",
+    "0x116",
+    "0x117"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -12697,6 +12697,210 @@
         "0x10Dの正式側は監査合格、下書きは手動監査未完。WDF Verifierの開発者向け機能を一般利用者向けの一律手順にしない。",
         "0x10EのParameter 1公式分類は0x01～0x44。表にない値は個別調査し、video driverが通常原因という説明をGPU hardware faultの排除と誤認しない。",
         "正式データと下書きの原本・件数・監査状態は一切変更していない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x10F-0x111-0x112-0x113-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "42f5f34f98129a9b657286ae1aca691c64f70646"
+      },
+      "method": "正式データ・下書き・台帳を再取得し、既存親キーと過去バッチを照合。Microsoft Learn個別Bug Check資料およびMicrosoftサポート資料を確認。4コードすべて既存親キーへの補足のみ。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Code正規化コードを一意の親キーとし、INDEX・DETAIL・下書きの原本IDおよび監査状態は独立保持。",
+      "records": [],
+      "supplementalUpdates": [
+        {
+          "code": "0x10F",
+          "parentKey": "STOP:0x10F",
+          "existingFormalIds": [
+            "SC-INDEX-0000010F",
+            "SC-0202"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-0000010F"
+          ],
+          "officialSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x10f---resource-manager-exception-not-handled",
+          "supplementalBranches": [
+            "RESOURCE_MANAGER_EXCEPTION_NOT_HANDLED。Kernel Transaction Managerが、kernel-mode resource managerによるdirect callback応答中のexceptionを検出し、resource managerが予期しない回復不能状態になったことを示す。",
+            "Parameter 1=exception record address、Parameter 2=context record address、Parameter 3=exception code address、Parameter 4=resource manager address。",
+            "公式個別記事の本文はこの定義とParameter説明が中心で、一般向けの一律修復手順や具体的な原因driver名は示していない。"
+          ],
+          "causes": [
+            "kernel-mode resource managerがdirect callbackへの応答中にexceptionを発生させ、回復不能状態になったこと。",
+            "どのresource manager・driverが原因かは、Parameter 1～4およびdump/stack解析がないと特定できない。"
+          ],
+          "resolution": [
+            "Bug CheckのParameter 1～4を記録する。",
+            "WinDbgでexception record/context record/exception code/resource managerのaddressを確認し、callback時のstackと関連driverを特定する。",
+            "原因driverを裏付けるdump evidenceなしに特定製品の更新・削除を断定しない。"
+          ],
+          "evidenceAndCitations": [
+            "turn660847view0",
+            "turn937176search2"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-0000010F: role=INDEX / reviewStatus=確認済み / verificationStatus=verified",
+            "SC-0202: manualAuditStatus=手動監査済み・保留 / manualAuditDecision=hold / reviewStatus=保留 / verificationStatus=unverified",
+            "DRAFT-MS-STOP-0000010F: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "unresolvedQuestions": [
+            "dump/stackがないためresource managerの実体と原因driverは未確定。",
+            "Microsoft個別記事に一般ユーザー向けの具体的な修復手順はない。"
+          ],
+          "decision": "既存STOP:0x10F親に公式定義とParameter addressの意味を追加。原因driverと対処はdump解析まで保留。"
+        },
+        {
+          "code": "0x111",
+          "parentKey": "STOP:0x111",
+          "existingFormalIds": [
+            "SC-INDEX-00000111",
+            "SC-0203"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-00000111"
+          ],
+          "officialSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x111---recursive-nmi",
+          "supplementalBranches": [
+            "RECURSIVE_NMI。前のNMI処理中に新しいNMIが発生したことを示す。",
+            "MicrosoftのRemarksでは、SMI codeのエラーによりSystem Management Interruptが進行中のNMIを割り込み、interruptを有効にした結果、NMIs enabledの状態で別のNMIが進行中NMIへ割り込む状況を説明。",
+            "公式個別記事はParameter表や一般利用者向け修復手順を提示していない。"
+          ],
+          "causes": [
+            "Microsoftが説明する典型シナリオはsystem management interrupt (SMI) codeの誤り。",
+            "コードだけから特定のRAM・CPU・マザーボード故障と断定しない。"
+          ],
+          "resolution": [
+            "dumpとシステム/ファームウェア構成を保全し、kernel debuggerでNMI/SMI発生時の状況を調査する。",
+            "SMI handler/firmwareの問題が疑われる場合は、PCまたはマザーボードメーカーの対象機種向けBIOS/UEFI情報と既知問題を確認する。",
+            "具体的なBIOS更新を一律推奨せず、機種・適用条件を確認する。"
+          ],
+          "evidenceAndCitations": [
+            "turn660847view1",
+            "turn937176search0"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-00000111: role=INDEX / reviewStatus=確認済み / verificationStatus=verified",
+            "SC-0203: manualAuditStatus=手動監査済み・保留 / manualAuditDecision=hold / reviewStatus=保留 / verificationStatus=unverified",
+            "DRAFT-MS-STOP-00000111: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "unresolvedQuestions": [
+            "個別端末のSMI handler/firmware原因はdumpやメーカー資料がないため未確定。",
+            "個別記事にparameter definitions・一般向けresolutionはない。"
+          ],
+          "decision": "既存STOP:0x111親にNMI/SMIの公式シナリオを補足。hardware故障を推測で確定しない。"
+        },
+        {
+          "code": "0x112",
+          "parentKey": "STOP:0x112",
+          "existingFormalIds": [
+            "SC-INDEX-00000112",
+            "SC-0204"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-00000112"
+          ],
+          "officialSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x112---msrpc-state-violation",
+          "supplementalBranches": [
+            "MSRPC_STATE_VIOLATION。Msrpc.sys driverがBug Checkを開始した状態。Parameter 1がstate violation typeを示し、Parameter 2の意味はParameter 1に依存。関心のあるparameterは1と2。",
+            "P1=0x01: non-continuable exceptionをcallerがcontinue。0x02: ALPC invalid error。0x03: MSRPC driverを使用中にcallerがunload（open binding handles残存の可能性）。0x04/0x05: ALPC invalid close command。",
+            "P1=0x06～0x09: RPC binding handleの二重bind、未bind handle操作、既にbind済みhandleのsecurity/options再設定。0x0A: invalid async RPC cancel。0x0B: unexpected async pipe push。0x0C/0x0E: notification waitなしのasync pipe push。0x0F: pipe二重sync termination。",
+            "P1=0x15: RPC internal error。0x16: causal orderをRPCがenforceできないcall。0x17: server manager routineがcompletion前にnotification unsubscribeしない。0x18: async handleのinvalid operation。0x16のP2はReserved。",
+            "Microsoftが示す最も一般的な原因は、Msrpc.sys driverのcallerがcall state semanticsに違反すること。"
+          ],
+          "parameterMap": {
+            "0x01": "P2=exception code",
+            "0x02": "P2=error",
+            "0x03": "P2=session to server",
+            "0x04-0x05": "P2=session to server",
+            "0x06-0x09": "P2=binding handle",
+            "0x0A": "P2=call object",
+            "0x0B": "P2=call object",
+            "0x0C/0x0E": "P2=pipe object",
+            "0x0F": "P2=pipe object",
+            "0x15": "P2=object closest to error",
+            "0x16": "P2=reserved",
+            "0x17": "P2=call object",
+            "0x18": "P2=async handle"
+          },
+          "causes": [
+            "Msrpc.sys callerによるRPC call state semantics違反が最も一般的。",
+            "個別のstate subtypeとP2値によって違反内容が異なる。"
+          ],
+          "resolution": [
+            "Parameter 1を公式表と照合し、対応するParameter 2の型・値を確認する。",
+            "WinDbgでMsrpc.sysを含むcall stack、RPC/ALPC caller、binding/async pipe/call objectの状態を調査する。",
+            "RPCを利用するサービス・アプリを一律停止するのではなく、dump上のcallerを特定してから対処する。"
+          ],
+          "evidenceAndCitations": [
+            "turn660847view2",
+            "turn937176search3"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-00000112: role=INDEX / reviewStatus=確認済み / verificationStatus=verified",
+            "SC-0204: manualAuditStatus=手動監査済み・保留 / manualAuditDecision=hold / reviewStatus=保留 / verificationStatus=unverified",
+            "DRAFT-MS-STOP-00000112: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "unresolvedQuestions": [
+            "Parameter 1の実値とParameter 2の実値がないため、具体的なRPC state violation subtypeは特定できない。",
+            "どのcaller/serviceがstate semanticsに違反したかはdump/stackが必要。"
+          ],
+          "decision": "既存STOP:0x112親にParameter 1/2の公式分類を補足。callerの特定はdump解析まで保留。"
+        },
+        {
+          "code": "0x113",
+          "parentKey": "STOP:0x113",
+          "existingBatchId": "STOP-0x117-0x144-0x10D-0xF0-0x113",
+          "existingFormalIds": [
+            "DRAFT-MS-STOP-00000113"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-00000113"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x113---video-dxgkrnl-fatal-error",
+            "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/error-0x113-intel-amd-graphics-adapters"
+          ],
+          "supplementalBranches": [
+            "基本定義を再確認：Microsoft DirectX graphics kernel subsystemがviolationを検出した状態。個別Bug Check記事はParameterや一般的原因の詳細分類を掲載していない。",
+            "Windows 8.1限定のMicrosoft確認済み旧事例：Intel+AMD hybrid graphics構成でstandbyからresumeする際、AMD driverがRuntime Power Management (RTPM)をサポートしない一方Intel driverがサポートすることで0x113が発生。KB 2990029のworkaroundはIntel driverのRTPMを無効化。",
+            "上記workaroundはWindows 8.1の特定hybrid GPU構成に限定。Windows 10/11や単一GPU構成へ一般化しない。現行機でのdriver設定変更を推奨する根拠にはしない。"
+          ],
+          "evidenceAndCitations": [
+            "turn660847view3",
+            "turn660847view4",
+            "turn937176search5"
+          ],
+          "auditStatesByOriginalRecord": [
+            "正式側 DRAFT-MS-STOP-00000113: manualAuditStatus=手動監査済み・合格 / manualAuditDecision=pass / reviewStatus=確認済み / verificationStatus=verified",
+            "下書き側 DRAFT-MS-STOP-00000113: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "unresolvedQuestions": [
+            "0x113個別Bug Check記事にはParameter tableや一般的な根本原因分類がない。",
+            "Windows 8.1以外の個別環境に旧KB workaroundを適用できる根拠はない。",
+            "現在のGPU/driver/fimware構成における原因はdump/stackと機種固有情報で調査する必要がある。"
+          ],
+          "decision": "既存STOP:0x113親にMicrosoft DirectX kernel violationの限定定義とWindows 8.1/Intel+AMD/RTPMの旧OS限定KB事例を枝として追加。正式合格・draft未監査を分離保持。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "newParentKeys": 0,
+        "existingParentSupplemented": 4,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x10F: dump/stackなしではresource managerと原因driverを特定できない。",
+        "0x111: SMI codeの問題が公式説明だが、個別端末のfirmware原因は未確定。",
+        "0x112: Parameter 1/2の実値がなければstate violation subtype・callerを特定できない。",
+        "0x113: 個別記事は一般原因を分類しない。Windows 8.1の旧RTPM workaroundは該当構成限定。",
+        "正式側0x113の合格とdraft側の手動監査未完を混同しない。"
       ]
     }
   ]
