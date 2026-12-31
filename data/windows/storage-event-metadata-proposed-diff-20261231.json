@@ -1,0 +1,128 @@
+{
+  "proposalDate": "2026-12-31",
+  "status": "proposed_not_applied",
+  "purpose": "Audited metadata-only comparison for formal storage Event ID records. No formal knowledge record is modified by this proposal.",
+  "sourceEvidence": [
+    {
+      "eventId": 11,
+      "url": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+      "finding": "System log context and variable Event Source %HBA_DRIVER_NAME%; no Level specified."
+    },
+    {
+      "eventId": 129,
+      "url": "https://jpwinsup.github.io/blog/2022/09/15/Storage/Management/Miniport%20Driver129/",
+      "finding": "System log, Event Source is the actual Miniport Driver name, Warning."
+    },
+    {
+      "eventId": 153,
+      "url": "https://jpwinsup.github.io/blog/2022/08/05/Storage/Management/Disk153/",
+      "finding": "System log, Disk source, Warning."
+    },
+    {
+      "eventId": 157,
+      "url": "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157",
+      "finding": "Azure Windows VM example: System / disk / Warning; not sufficient alone to apply this metadata universally."
+    },
+    {
+      "eventId": 157,
+      "url": "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+      "finding": "General Windows Server article confirms Event ID 157 and its meaning, but the event list does not specify log/source/level."
+    },
+    {
+      "eventId": 157,
+      "url": "https://www.58support.nec.co.jp/global/download/starterpack/810/010/09/ws2019_ig_en.pdf",
+      "finding": "NEC Windows Server 2019 installation guide lists System Log, Event ID 157, Source Disk, Warning, specifically during RAID creation; corroborating vendor evidence but context-limited."
+    }
+  ],
+  "changes": [
+    {
+      "formalId": "EV-0010",
+      "code": "Event ID 11 / Disk",
+      "candidateId": "DRAFT-EVENT-11-METADATA-UPDATE-20261231",
+      "decision": "propose_metadata_addition",
+      "before": {
+        "eventLog": null,
+        "eventProviders": [],
+        "eventProviderTemplate": null,
+        "eventLevels": null
+      },
+      "after": {
+        "eventLog": "System",
+        "eventProviders": [],
+        "eventProviderTemplate": "%HBA_DRIVER_NAME%",
+        "eventLevels": []
+      },
+      "reason": "Microsoft SAN article explicitly gives System and a variable HBA driver Event Source; it does not give a Level. Do not convert the / Disk suffix in the formal code into a fixed Event Source."
+    },
+    {
+      "formalId": "EV-0013",
+      "code": "Event ID 129",
+      "candidateId": "DRAFT-EVENT-129-METADATA-UPDATE-20261231",
+      "decision": "propose_metadata_correction",
+      "before": {
+        "eventLog": null,
+        "eventProviders": [
+          "storport"
+        ],
+        "eventProviderTemplate": null,
+        "eventLevels": null
+      },
+      "after": {
+        "eventLog": "System",
+        "eventProviders": [],
+        "eventProviderTemplate": "Miniport Driver Name",
+        "eventLevels": [
+          "warning"
+        ]
+      },
+      "reason": "Microsoft Japan Windows Support Team event example identifies the actual Miniport Driver name as Event Source. `storport` describes the Storport driver that times out the request, not the Event Source in that example. Preserve this as a metadata-only correction; do not change the 129 cause/solution or merge it with 153."
+    },
+    {
+      "formalId": "EV-0014",
+      "code": "Event ID 153",
+      "candidateId": "DRAFT-EVENT-153-METADATA-UPDATE-20261231",
+      "decision": "propose_metadata_addition",
+      "before": {
+        "eventLog": null,
+        "eventProviders": [
+          "Disk"
+        ],
+        "eventProviderTemplate": null,
+        "eventLevels": null
+      },
+      "after": {
+        "eventLog": "System",
+        "eventProviders": [
+          "Disk"
+        ],
+        "eventLevels": [
+          "warning"
+        ]
+      },
+      "reason": "Microsoft Japan Windows Support Team event example explicitly gives System / Disk / Warning. Keep Event ID 153 separate from 129."
+    },
+    {
+      "formalId": "EV-0015",
+      "code": "Event ID 157 / Disk",
+      "candidateId": "DRAFT-EVENT-157-METADATA-UPDATE-20261231",
+      "decision": "hold_scope_confirmation",
+      "before": {
+        "eventLog": null,
+        "eventProviders": [
+          "Disk"
+        ],
+        "eventProviderTemplate": null,
+        "eventLevels": null
+      },
+      "after": null,
+      "reason": "Microsoft's Azure VM article explicitly gives System / disk / Warning but is scoped to Azure Windows VMs. The general Windows Server Microsoft article confirms Event ID 157 without log/source/level; NEC's Windows Server 2019 guide corroborates System / Disk / Warning only for a RAID-creation context. Keep the formal record unchanged until broader scope is confirmed or the record is explicitly narrowed to the supported contexts."
+    }
+  ],
+  "protection": {
+    "formalKnowledgeModified": false,
+    "draftsModifiedOnlyForManualAuditStatus": true,
+    "auditQueueSync": "not completed; the audit-queue file remains unchanged because the large-file update request failed. The individual audit results are preserved in the separate audit ledger and synced into the draft records.",
+    "automaticPromotion": false,
+    "mergeAuthorized": false
+  }
+}

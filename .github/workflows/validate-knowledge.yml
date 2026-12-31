@@ -45,6 +45,354 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test exact-source storage Event ID metadata
+        run: |
+          python - <<'PY'
+          import re
+          import textwrap
+          from pathlib import Path
+          from urllib.parse import urlparse
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          match = re.search(
+              r"(?ms)^ {10}def exact_microsoft_storage_event_metadata\(.*?(?=^ {10}def event_platform\(item\):)",
+              workflow
+          )
+          if not match:
+              raise SystemExit("Exact-source storage metadata helper not found")
+
+          def clean(value):
+              return str(value or "").strip()
+
+          namespace = {"clean": clean, "urlparse": urlparse}
+          exec(textwrap.dedent(match.group(0)), namespace)
+          lookup = namespace["exact_microsoft_storage_event_metadata"]
+
+          expected = [
+              (
+                  "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+                  11,
+                  {"eventLog": "System", "eventProviderTemplate": "%HBA_DRIVER_NAME%", "eventProviders": [], "eventLevels": []}
+              ),
+              (
+                  "https://jpwinsup.github.io/blog/2022/09/15/Storage/Management/Miniport%20Driver129/",
+                  129,
+                  {"eventLog": "System", "eventProviderTemplate": "Miniport Driver Name (actual miniport driver name)", "eventProviders": [], "eventLevels": ["warning"]}
+              )
+          ]
+          for url, event_id, metadata in expected:
+              if lookup(url, event_id, "microsoft_official") != metadata:
+                  raise SystemExit(f"Exact metadata mismatch for Event ID {event_id}")
+          if lookup(expected[0][0], 129, "microsoft_official") is not None:
+              raise SystemExit("Event ID 11 mapping leaked to Event ID 129")
+          if lookup("https://example.com/" + expected[1][0].split("/", 3)[-1], 129, "microsoft_official") is not None:
+              raise SystemExit("Storage mapping accepted a non-Microsoft source host")
+          if lookup(expected[1][0], 129, "web_unclassified") is not None:
+              raise SystemExit("Storage mapping accepted an unclassified source")
+          print("Exact-source storage Event ID metadata checks passed")
+          PY
+
+      - name: Check storage metadata update candidates and formal-data protection
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          formal = json.loads(Path("data/windows/knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+          drafts = json.loads(Path("data/windows/knowledge-drafts.json").read_text(encoding="utf-8"))["knowledge"]
+          formal_by_id = {x.get("id"): x for x in formal}
+          draft_by_id = {x.get("id"): x for x in drafts}
+
+          expected_formal = {
+              "EV-0010": ("Event ID 11 / Disk", []),
+              "EV-0013": ("Event ID 129", ["storport"]),
+              "EV-0014": ("Event ID 153", ["Disk"]),
+              "EV-0015": ("Event ID 157 / Disk", ["Disk"])
+          }
+          for item_id, (code, providers) in expected_formal.items():
+              item = formal_by_id.get(item_id)
+              if not item or item.get("code") != code or item.get("eventProviders", []) != providers:
+                  raise SystemExit(f"Formal storage record was unexpectedly changed: {item_id}")
+
+          expected_candidates = {
+              "DRAFT-EVENT-11-METADATA-UPDATE-20261231": ("Event ID 11", "%HBA_DRIVER_NAME%", "System", []),
+              "DRAFT-EVENT-129-METADATA-UPDATE-20261231": ("Event ID 129", "Miniport Driver Name (actual miniport driver name)", "System", ["warning"]),
+              "DRAFT-EVENT-153-METADATA-UPDATE-20261231": ("Event ID 153", None, "System", ["warning"]),
+              "DRAFT-EVENT-157-METADATA-UPDATE-20261231": ("Event ID 157", None, "System", ["warning"])
+          }
+          for item_id, (code, provider_template, event_log, levels) in expected_candidates.items():
+              item = draft_by_id.get(item_id)
+              if not item:
+                  raise SystemExit(f"Storage metadata update candidate missing: {item_id}")
+              if item.get("candidateCategory") != "update_candidate":
+                  raise SystemExit(f"Candidate type missing: {item_id}")
+              if item.get("code") != code:
+                  raise SystemExit(f"Event code mismatch: {item_id}")
+              if provider_template is not None and item.get("eventProviderTemplate") != provider_template:
+                  raise SystemExit(f"Provider template mismatch: {item_id}")
+              if provider_template is None and item.get("eventProviders") != ["Disk"]:
+                  raise SystemExit(f"Fixed Event Source mismatch: {item_id}")
+              if item.get("eventLog") != event_log or item.get("eventLevels") != levels:
+                  raise SystemExit(f"Log/level metadata mismatch: {item_id}")
+              if item.get("manualAuditStatus") != "手動監査済み・合格" or item.get("manualAuditDecision") != "pass":
+                  raise SystemExit(f"Manual audit result missing: {item_id}")
+              if not item.get("manualAuditNote") or not item.get("manualAuditAt"):
+                  raise SystemExit(f"Manual audit evidence missing: {item_id}")
+              if item.get("reviewStatus") != "未確認" or item.get("verificationStatus") != "unverified":
+                  raise SystemExit(f"Manual audit must not imply full verification: {item_id}")
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          if 'or item.get("candidateCategory") == "update_candidate"' not in workflow:
+              raise SystemExit("Manually identified Event ID update candidates would be discarded on the next draft run")
+          if "queue_fields = (" not in workflow:
+              raise SystemExit("Manual audit queue field schema not found")
+          queue_fields = workflow.split("queue_fields = (", 1)[1].split(")", 1)[0]
+          for required_field in (
+              "eventProviders", "eventProvider", "eventProviderTemplate",
+              "eventLog", "eventLevels", "candidateCategory", "updateReason",
+              "manualAuditDecision", "manualAuditAt", "manualAuditNote"
+          ):
+              if f'"{required_field}"' not in queue_fields:
+                  raise SystemExit(f"Manual audit queue would drop required field: {required_field}")
+          if 'and draft.get("candidateCategory") != "update_candidate"' not in workflow:
+              raise SystemExit("Update candidates are still subject to prior-source duplicate suppression")
+          supplemental_path = Path("data/windows/chatgpt-audit-queue-supplemental.json")
+          if not supplemental_path.exists():
+              raise SystemExit("Supplemental audit queue file is missing")
+          supplemental = json.loads(supplemental_path.read_text(encoding="utf-8"))
+          supplemental_items = supplemental.get("knowledge", [])
+          if len(supplemental_items) != 4:
+              raise SystemExit("Expected exactly four supplemental storage Event ID candidates")
+          for item in supplemental_items:
+              if item.get("type") != "eventid" or item.get("candidateCategory") != "update_candidate":
+                  raise SystemExit("Supplemental queue contains an out-of-scope item")
+              if item.get("manualAuditStatus") != "手動監査済み・合格" or item.get("manualAuditDecision") != "pass":
+                  raise SystemExit(f"Supplemental manual audit result missing: {item.get('id')}")
+              if item.get("autoAuditStatus") != "未判定":
+                  raise SystemExit(f"Supplemental auto-audit status must remain unassessed: {item.get('id')}")
+          if {item.get("id") for item in supplemental_items} != set(expected_candidates):
+              raise SystemExit("Supplemental queue IDs do not match the four audited storage candidates")
+          if "supplemental_queue_path = Path(" not in workflow or "supplemental_added" not in workflow:
+              raise SystemExit("Draft workflow does not merge the supplemental audit queue")
+          for required_guard in (
+              'supplemental.get("type") != "eventid"',
+              'supplemental.get("candidateCategory") != "update_candidate"',
+              'supplemental.get("manualAuditDecision") != "pass"',
+              'supplemental.get("manualAuditStatus") != "手動監査済み・合格"',
+              'if supplemental_id in queued_ids:'
+          ):
+              if required_guard not in workflow:
+                  raise SystemExit(f"Supplemental queue safety/deduplication guard missing: {required_guard}")
+          print("Storage update candidates, supplemental queue merge, deduplication, audit-state separation, and formal-data protection checks passed")
+          PY
+
+      - name: Test legacy draft archive and active collection scope
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          drafts = json.loads(Path("data/windows/knowledge-drafts.json").read_text(encoding="utf-8"))["knowledge"]
+          archive = json.loads(Path("data/windows/legacy-out-of-scope-drafts-archive-20261231.json").read_text(encoding="utf-8"))
+          baseline = json.loads(Path("data/windows/legacy-out-of-scope-draft-ids.json").read_text(encoding="utf-8"))
+          audit = json.loads(Path("data/windows/legacy-out-of-scope-draft-audit-20261231.json").read_text(encoding="utf-8"))
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+
+          archived = archive.get("records", [])
+          archived_ids = {item.get("id") for item in archived}
+          active_by_id = {item.get("id"): item for item in drafts}
+          if len(archived) != 40 or archive.get("count") != 40:
+              raise SystemExit("Expected 40 full legacy draft snapshots in the out-of-scope archive")
+          if any(not item.get("sourceUrl") and not item.get("description") for item in archived):
+              raise SystemExit("Archived legacy record is missing both source URL and source description")
+          if archived_ids.intersection(active_by_id):
+              raise SystemExit("Archived out-of-scope draft is still active")
+          if archived_ids.intersection(set(baseline.get("ids", []))):
+              raise SystemExit("Archived out-of-scope IDs remain in the legacy keep baseline")
+
+          reference_statuses = {item.get("archiveStatus") for item in archived}
+          expected_reference_statuses = {
+              "reference_reconciled_existing_stopcodes",
+              "reference_reviewed_no_individual_windows_error_candidates",
+              "reference_reconciled_existing_eventids",
+              "reference_reconciled_existing_eventid",
+              "reference_only_no_numeric_error_code",
+              "reference_extracted_candidates_created"
+          }
+          if not expected_reference_statuses.issubset(reference_statuses):
+              raise SystemExit(f"Archived source reference disposition missing: {expected_reference_statuses - reference_statuses}")
+          references = [item for item in archived if str(item.get("archiveStatus", "")).startswith("reference_")]
+          if len(references) != 13 or any("reconciliationNote" not in item and "extractionNote" not in item for item in references):
+              raise SystemExit("All 13 preserved source references must have a recorded extraction/reconciliation decision")
+          reference_audit = json.loads(Path("data/windows/legacy-reference-reconciliation-audit-20261231.json").read_text(encoding="utf-8"))
+          if reference_audit.get("stopCodeReferences", {}).get("uniqueCodeCount") != 16:
+              raise SystemExit("Expected 16 reconciled Dell STOP codes")
+          app_audit = json.loads(Path("data/windows/app-control-eventid-extraction-audit-20261231.json").read_text(encoding="utf-8"))
+          app_candidates = [item for item in drafts if str(item.get("id", "")).startswith("DRAFT-EVENT-APPCONTROL-")]
+          if len(app_candidates) != 53 or app_audit.get("extractedCount") != 53:
+              raise SystemExit("Expected 53 App Control Event ID candidates and matching extraction audit")
+          if set(app_audit.get("createdCandidateIds", [])) != {item.get("id") for item in app_candidates}:
+              raise SystemExit("App Control extraction audit IDs do not match active candidates")
+          for item in app_candidates:
+              if item.get("type") != "eventid" or item.get("candidateCategory") != "new_candidate":
+                  raise SystemExit(f"App Control candidate scope mismatch: {item.get('id')}")
+              if item.get("manualAuditStatus") != "手動監査未完" or item.get("verificationStatus") != "unverified":
+                  raise SystemExit(f"App Control candidate must remain pending manual audit: {item.get('id')}")
+              if item.get("sourceType") != "microsoft_official" or not item.get("eventLog") or not item.get("sourceUrl"):
+                  raise SystemExit(f"App Control candidate source/log metadata missing: {item.get('id')}")
+              if item.get("eventLevels"):
+                  raise SystemExit(f"App Control candidate must not invent an event level: {item.get('id')}")
+          restored = active_by_id.get("DRAFT-2A13F641073C")
+          if not restored or restored.get("candidateCategory") != "error_code" or restored.get("collectionScope") != "Windows Error Code":
+              raise SystemExit("Microsoft error code 0x80004005 candidate was not restored to active scope")
+
+          reclassified_ids = {
+              item.get("id") for item in audit.get("keepOrReclassify", [])
+              if item.get("action") == "reclassify_as_windows_error_code"
+          }
+          if len(reclassified_ids) != 23:
+              raise SystemExit("Expected 23 Windows error-code reclassification candidates")
+          for item_id in reclassified_ids:
+              item = active_by_id.get(item_id)
+              if not item or item.get("candidateCategory") != "error_code" or item.get("collectionScope") != "Windows Error Code":
+                  raise SystemExit(f"Windows error-code scope classification missing: {item_id}")
+              if item.get("manualAuditStatus") != "手動監査未完":
+                  raise SystemExit(f"Reclassified candidate must remain pending manual audit: {item_id}")
+
+          for item in drafts:
+              if item.get("type") == "windows_issue":
+                  if item.get("candidateCategory") != "error_code" or item.get("collectionScope") != "Windows Error Code":
+                      raise SystemExit(f"Out-of-scope windows_issue remains active: {item.get('id')}")
+              elif item.get("type") not in ("stopcode", "eventid"):
+                  raise SystemExit(f"Unexpected active draft type: {item.get('type')} / {item.get('id')}")
+
+          for required in (
+              'legacy_archive_path = Path("data/windows/legacy-out-of-scope-drafts-archive-20261231.json")',
+              'clean(item.get("id", "")) not in archived_draft_ids',
+              'item.get("candidateCategory") == "error_code"',
+              'item.get("collectionScope") == "Windows Error Code"'
+          ):
+              if required not in workflow:
+                  raise SystemExit(f"Draft workflow scope/archive guard missing: {required}")
+
+          print("Legacy draft archive, all 13 source references, 23 error-code reclassifications, 53 App Control Event IDs, and active scope checks passed")
+          PY
+
+      - name: Test NTLM Event ID source and log normalization
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          import textwrap
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
+          match = re.search(
+              r"(?ms)^ {10}def event_provider\(item\):\n.*?(?=^ {10}def identity\(item\):)",
+              workflow
+          )
+          if not match:
+              raise SystemExit("NTLM Event Provider normalization helper not found")
+
+          def norm(value):
+              if isinstance(value, list):
+                  return ",".join(sorted(str(v).strip().casefold() for v in value if str(v).strip()))
+              return str(value or "").strip().casefold()
+
+          def as_text(value):
+              if isinstance(value, list):
+                  return " ".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
+          namespace = {"re": re, "norm": norm, "as_text": as_text}
+          exec(textwrap.dedent(match.group(0)), namespace)
+
+          formal = json.loads(Path("data/windows/knowledge.json").read_text(encoding="utf-8"))["knowledge"]
+          drafts = json.loads(Path("data/windows/knowledge-drafts.json").read_text(encoding="utf-8"))["knowledge"]
+          archive = json.loads(Path("data/windows/promoted-drafts-archive.json").read_text(encoding="utf-8"))
+          expected = {
+              "DRAFT-EVENT-859316EC2A6D": ("Event ID 4020", "ntlm"),
+              "DRAFT-EVENT-9CEFA3673965": ("Event ID 4021", "ntlm"),
+              "DRAFT-EVENT-FFC250180487": ("Event ID 4022", "ntlm"),
+              "DRAFT-EVENT-EF2A714983DE": ("Event ID 4023", "ntlm"),
+              "DRAFT-EVENT-617212075A07": ("Event ID 4030", "security-netlogon"),
+              "DRAFT-EVENT-05FB3BDA284C": ("Event ID 4031", "security-netlogon"),
+              "DRAFT-EVENT-3A273D0F09B5": ("Event ID 4032", "security-netlogon"),
+              "DRAFT-EVENT-07B1FB194E2E": ("Event ID 4033", "security-netlogon")
+          }
+          official_url = "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025"
+          formal_by_id = {x.get("id"): x for x in formal}
+          active_ids = {x.get("id") for x in drafts}
+          archived = {x.get("id"): x for x in archive.get("records", [])}
+          if len(archived) != 8:
+              raise SystemExit("NTLM promoted-drafts archive must contain exactly 8 records")
+          for item_id, (code, provider) in expected.items():
+              item = formal_by_id.get(item_id)
+              if not item or item.get("code") != code:
+                  raise SystemExit(f"Formal NTLM record missing or code mismatch: {item_id}")
+              if namespace["event_provider"](item) != provider:
+                  raise SystemExit(f"Legacy formal Event Source normalization failed: {item_id}")
+              if item_id in active_ids:
+                  raise SystemExit(f"Promoted NTLM copy still active in drafts: {item_id}")
+              record = archived.get(item_id)
+              if not record or record.get("formalRecordSnapshot", {}).get("id") != item_id:
+                  raise SystemExit(f"Promoted NTLM snapshot missing from archive: {item_id}")
+              draft_snapshot = record.get("draftSnapshot", {})
+              if draft_snapshot.get("manualAuditStatus") != "手動監査未完":
+                  raise SystemExit(f"Original draft audit state not preserved: {item_id}")
+              audit = record.get("manualAuditResult", {})
+              if audit.get("decision") != "pass" or not audit.get("sourceChecked"):
+                  raise SystemExit(f"Manual audit pass evidence missing: {item_id}")
+
+          wrong_source = dict(formal_by_id["DRAFT-EVENT-859316EC2A6D"])
+          wrong_source["sourceUrl"] = "https://example.com/ntlm"
+          if namespace["event_provider"](wrong_source) != "ntlm operational":
+              raise SystemExit("NTLM provider normalization was applied to an unverified source URL")
+
+          workflow_text = workflow
+          if 'item["eventProvider"] = provider' not in workflow_text or 'item["eventLog"] = "Microsoft-Windows-NTLM/Operational"' not in workflow_text:
+              raise SystemExit("New NTLM drafts must store Event Source and Event Log in separate fields")
+
+          platform_match = re.search(
+              r"(?ms)^ {10}def event_platform\(item\):\n.*?(?=^ {10}existing_event_keys =)",
+              workflow
+          )
+          if not platform_match:
+              raise SystemExit("Event platform helper not found")
+
+          def clean(value):
+              if isinstance(value, list):
+                  return " ".join(str(v).strip() for v in value if str(v).strip())
+              return str(value or "").strip()
+
+          def as_values(value):
+              if isinstance(value, list):
+                  return value
+              return [value] if value else []
+
+          platform_ns = {"clean": clean, "as_values": as_values}
+          exec(textwrap.dedent(platform_match.group(0)), platform_ns)
+          server_scope = [
+              "Windows Server 2025",
+              "Windows Server 2022 (updates released on or after 2026-10-13)",
+              "Windows Server 2019 (updates released on or after 2026-10-13)"
+          ]
+          for item_id in expected:
+              formal_item = formal_by_id[item_id]
+              probe = {
+                  "windows": ["Windows 11 version 24H2 and later"] if item_id in {
+                      "DRAFT-EVENT-859316EC2A6D", "DRAFT-EVENT-9CEFA3673965",
+                      "DRAFT-EVENT-FFC250180487", "DRAFT-EVENT-EF2A714983DE"
+                  } else [],
+                  "server": server_scope
+              }
+              if platform_ns["event_platform"](formal_item) != platform_ns["event_platform"](probe):
+                  raise SystemExit(f"NTLM existing-event platform key would not match new extraction: {item_id}")
+          if 'platform_probe["server"] = [' not in workflow_text:
+              raise SystemExit("NTLM extraction must use the same formal Server scope for duplicate suppression")
+          print("NTLM Event ID provider normalization, field separation, platform deduplication, archive, and formal-data protection checks passed")
+          PY
+
       - name: Validate all data JSON files
         run: |
           python - <<'PY'

@@ -1863,9 +1863,20 @@ jobs:
               str(item_id) for item_id in scope_baseline.get("ids", [])
               if str(item_id).strip()
           }
+          # 監査済みの対象外レガシー下書きは、元データをアーカイブに保持したうえで
+          # 再収集・再投入を防ぐ。アーカイブ欠落時は安全のため処理を停止する。
+          legacy_archive_path = Path("data/windows/legacy-out-of-scope-drafts-archive-20261231.json")
+          if not legacy_archive_path.exists():
+              raise SystemExit("対象外レガシー下書きのアーカイブがありません。安全のため下書き更新を中止します。")
+          legacy_archive = json.loads(legacy_archive_path.read_text(encoding="utf-8"))
+          archived_draft_ids = {
+              clean(item.get("id", "")) for item in legacy_archive.get("records", [])
+              if isinstance(item, dict) and clean(item.get("id", ""))
+          }
           drafts = [
               item for item in drafts
               if isinstance(item, dict)
+              and clean(item.get("id", "")) not in archived_draft_ids
               and not is_non_issue_support_draft(item)
               and not is_generic_faq_draft(item)
           ]
@@ -1892,9 +1903,23 @@ jobs:
               merged_by_id[item_id] = item
               new_added += 1
 
+          # アクティブ下書きはStop Code / Windows Error Code / Event IDだけに限定。
+          # windows_issue形式の旧データはWindows Error Codeとして明示分類されたものだけ残す。
           drafts = [
               item for item in merged_by_id.values()
-              if item.get("type") != "eventid"
+              if clean(item.get("id", "")) not in archived_draft_ids
+              and (
+                  item.get("type") in ("stopcode", "eventid")
+                  or (
+                      item.get("type") == "windows_issue"
+                      and item.get("candidateCategory") == "error_code"
+                      and item.get("collectionScope") == "Windows Error Code"
+                  )
+              )
+              and (
+                  item.get("type") != "eventid"
+                  or item.get("candidateCategory") == "update_candidate"
+              )
           ]
 
           # Event IDは独立した検索レコードとして生成する。
@@ -1921,6 +1946,119 @@ jobs:
               if value:
                   return [value]
               return []
+
+          def exact_microsoft_storage_event_metadata(source_url, event_id, source_type):
+              # 出典URL・Event ID・公式出典区分がすべて一致した場合だけ適用。
+              # 一般的なストレージ解説ページからログ名・ソース・重要度を推測しない。
+              if clean(source_type).lower() != "microsoft_official":
+                  return None
+              parsed = urlparse(clean(source_url))
+              host = (parsed.hostname or "").lower()
+              path = (parsed.path or "").rstrip("/").lower()
+              key = (host, path, int(event_id))
+              exact = {
+                  (
+                      "learn.microsoft.com",
+                      "/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+                      51
+                  ): {
+                      "eventLog": "System",
+                      "eventProvider": "Disk",
+                      "eventLevels": ["warning"]
+                  },
+                  (
+                      "jpwinsup.github.io",
+                      "/blog/2022/08/05/storage/management/disk153",
+                      153
+                  ): {
+                      "eventLog": "System",
+                      "eventProvider": "Disk",
+                      "eventLevels": ["warning"]
+                  },
+                  (
+                      "learn.microsoft.com",
+                      "/ja-jp/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157",
+                      157
+                  ): {
+                      "eventLog": "System",
+                      "eventProvider": "Disk",
+                      "eventLevels": ["warning"]
+                  },
+                  (
+                      "learn.microsoft.com",
+                      "/en-us/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157",
+                      157
+                  ): {
+                      "eventLog": "System",
+                      "eventProvider": "Disk",
+                      "eventLevels": ["warning"]
+                  },
+                  (
+                      "learn.microsoft.com",
+                      "/ja-jp/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+                      11
+                  ): {
+                      "eventLog": "System",
+                      "eventProviderTemplate": "%HBA_DRIVER_NAME%",
+                      "eventProviders": [],
+                      "eventLevels": []
+                  },
+                  (
+                      "learn.microsoft.com",
+                      "/en-us/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+                      11
+                  ): {
+                      "eventLog": "System",
+                      "eventProviderTemplate": "%HBA_DRIVER_NAME%",
+                      "eventProviders": [],
+                      "eventLevels": []
+                  },
+                  (
+                      "jpwinsup.github.io",
+                      "/blog/2022/09/15/storage/management/miniport%20driver129",
+                      129
+                  ): {
+                      "eventLog": "System",
+                      "eventProviderTemplate": "Miniport Driver Name (actual miniport driver name)",
+                      "eventProviders": [],
+                      "eventLevels": ["warning"]
+                  }
+              }
+              return exact.get(key)
+
+          # 完全一致以外・異なるID・非公式区分ではメタデータを付与しない。
+          assert exact_microsoft_storage_event_metadata(
+              "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+              51, "microsoft_official"
+          ) == {"eventLog": "System", "eventProvider": "Disk", "eventLevels": ["warning"]}
+          assert exact_microsoft_storage_event_metadata(
+              "https://jpwinsup.github.io/blog/2022/08/05/Storage/Management/Disk153/",
+              153, "microsoft_official"
+          ) == {"eventLog": "System", "eventProvider": "Disk", "eventLevels": ["warning"]}
+          assert exact_microsoft_storage_event_metadata(
+              "https://learn.microsoft.com/ja-jp/troubleshoot/azure/virtual-machines/windows/disk-has-been-surprise-removed-event-id-157",
+              157, "microsoft_official"
+          ) == {"eventLog": "System", "eventProvider": "Disk", "eventLevels": ["warning"]}
+          assert exact_microsoft_storage_event_metadata(
+              "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/performance/support-for-booting-from-storage-area-network",
+              11, "microsoft_official"
+          ) == {"eventLog": "System", "eventProviderTemplate": "%HBA_DRIVER_NAME%", "eventProviders": [], "eventLevels": []}
+          assert exact_microsoft_storage_event_metadata(
+              "https://jpwinsup.github.io/blog/2022/09/15/Storage/Management/Miniport%20Driver129/",
+              129, "microsoft_official"
+          ) == {"eventLog": "System", "eventProviderTemplate": "Miniport Driver Name (actual miniport driver name)", "eventProviders": [], "eventLevels": ["warning"]}
+          assert exact_microsoft_storage_event_metadata(
+              "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+              153, "microsoft_official"
+          ) is None
+          assert exact_microsoft_storage_event_metadata(
+              "https://example.com/event-id-51-information",
+              51, "microsoft_official"
+          ) is None
+          assert exact_microsoft_storage_event_metadata(
+              "https://learn.microsoft.com/ja-jp/troubleshoot/windows-server/backup-and-storage/event-id-51-information",
+              51, "web_unclassified"
+          ) is None
 
           def event_platform(item):
               windows = " ".join(clean(x) for x in as_values(item.get("windows")))
@@ -2086,6 +2224,14 @@ jobs:
                           ] or page_level_values
                       ))
                       event_code = f"Event ID {int(event_id)}"
+                      exact_metadata = exact_microsoft_storage_event_metadata(
+                          source_url, int(event_id), source_type
+                      )
+                      if exact_metadata:
+                          provider_values = exact_metadata.get("eventProviders", provider_values)
+                          if "eventProvider" in exact_metadata:
+                              provider_values = [exact_metadata["eventProvider"]]
+                          level_values = exact_metadata["eventLevels"]
                       platform_probe = {
                           "windows": (
                               ["Windows 10 / Windows 11"]
@@ -2098,6 +2244,18 @@ jobs:
                               else []
                           )
                       }
+                      if (
+                          "overview-of-ntlm-auditing-enhancements" in source_url.lower()
+                          and int(event_id) in {4020, 4021, 4022, 4023, 4030, 4031, 4032, 4033}
+                      ):
+                          # 既存正式NTLMレコードと同じServer適用範囲で照合し、毎回新規下書きを再生成しない。
+                          platform_probe["server"] = [
+                              "Windows Server 2025",
+                              "Windows Server 2022 (updates released on or after 2026-10-13)",
+                              "Windows Server 2019 (updates released on or after 2026-10-13)"
+                          ]
+                          if int(event_id) in {4020, 4021, 4022, 4023}:
+                              platform_probe["windows"] = ["Windows 11 version 24H2 and later"]
                       key = (event_code, event_platform(platform_probe))
                       if key in existing_event_keys:
                           continue
@@ -2112,6 +2270,14 @@ jobs:
                           "eventIds": [str(int(event_id))],
                           "eventProviders": provider_values,
                           "eventLevels": level_values,
+                          **({
+                              "eventProvider": exact_metadata["eventProvider"],
+                              "eventLog": exact_metadata["eventLog"]
+                          } if exact_metadata and "eventProvider" in exact_metadata else {}),
+                          **({
+                              "eventProviderTemplate": exact_metadata["eventProviderTemplate"],
+                              "eventLog": exact_metadata["eventLog"]
+                          } if exact_metadata and "eventProviderTemplate" in exact_metadata else {}),
                           "description": event_description[:3000],
                           "cause": "",
                           "solution": "",
@@ -4760,6 +4926,18 @@ jobs:
               if " - " in title:
                   prefix = title.split(" - ", 1)[0].strip()
                   if prefix and not prefix.casefold().startswith("event id"):
+                      if prefix.casefold() == "ntlm operational":
+                          code_ids = re.findall(r"\bevent\s*id\s*(\d+)\b", as_text(item.get("code")), flags=re.I)
+                          source_url = as_text(item.get("sourceUrl")).rstrip("/").casefold()
+                          if (
+                              norm(item.get("type")) == "eventid"
+                              and norm(item.get("sourceType")) == "microsoft_official"
+                              and source_url == "https://support.microsoft.com/en-us/servicing/os/windows/2025/07/overview-of-ntlm-auditing-enhancements-in-windows-11-version-24h2-and-windows-server-2025"
+                              and len(code_ids) == 1
+                          ):
+                              return "ntlm" if code_ids[0] in {"4020", "4021", "4022", "4023"} else (
+                                  "security-netlogon" if code_ids[0] in {"4030", "4031", "4032", "4033"} else ""
+                              )
                       return norm(prefix)
               code = as_text(item.get("code"))
               if " / " in code:
@@ -4861,7 +5039,9 @@ jobs:
                           else "domain controller log"
                       )
                       provider = "NTLM" if event_no in {4020, 4021, 4022, 4023} else "Security-Netlogon"
+                      item["eventProvider"] = provider
                       item["eventProviders"] = [provider]
+                      item["eventLog"] = "Microsoft-Windows-NTLM/Operational"
                       item["eventLevels"] = ["Warning" if event_no in {4021, 4023, 4031, 4033} else "Information"]
                       item["eventLogRole"] = role
                       item["scopeNote"] = "Microsoft公式資料の適用対象・展開情報に基づく。Windows Server 2019/2022は2026-10-13以降の対象更新適用が条件。Server 2016は同日の変更履歴に適用対象との記載がある一方、冒頭の適用先一覧と展開情報の列挙には含まれていないため、対象可否を断定せず公式情報の不一致として要確認にする。イベントの役割: " + role
@@ -5369,13 +5549,16 @@ jobs:
           # 自動監査の判定と手動監査の状態は別々に保持する。
           manual_audit_queue = []
           queue_fields = (
-              "id", "type", "title", "code", "description", "cause",
-              "solution", "steps", "windows", "server", "manufacturer",
-              "sourceType", "sourceLabel", "sourceUrl", "sourceTitle",
+              "id", "type", "knowledgeLevel", "title", "code", "eventIds",
+              "eventProviders", "eventProvider", "eventProviderTemplate",
+              "eventLog", "eventLevels", "description", "cause", "solution",
+              "steps", "windows", "server", "manufacturer", "sourceType",
+              "sourceLabel", "sourceUrl", "sourceTitle", "sourceUrls",
               "causeEvidenceStatus", "causeFollowupStatus", "causeHistory",
-              "causeLastCheckedAt",
-              "collectionMethod", "manualAuditStatus", "verificationStatus",
-              "reliability", "reviewStatus"
+              "causeLastCheckedAt", "candidateCategory", "updateReason",
+              "matchedSignals", "collectionMethod", "manualAuditStatus",
+              "manualAuditDecision", "manualAuditAt", "manualAuditNote",
+              "verificationStatus", "reliability", "reviewStatus"
           )
           queued_ids = set()
           queued_source_keys = set()
@@ -5384,7 +5567,13 @@ jobs:
               if not isinstance(draft, dict):
                   continue
               source_key = source_content_key(draft)
-              if source_key and source_key in previous_source_keys:
+              # 更新候補は、同一出典の既存項目がキューにあっても別の監査対象として残す。
+              # 同じIDの重複だけはqueued_idsで防ぎ、更新候補の監査結果・差分情報を保持する。
+              if (
+                  source_key
+                  and source_key in previous_source_keys
+                  and draft.get("candidateCategory") != "update_candidate"
+              ):
                   duplicate_reviewed_draft_count += 1
                   continue
               if source_key and source_key in queued_source_keys:
@@ -5426,6 +5615,46 @@ jobs:
               )
               manual_audit_queue.append(preserve_manual_audit(queue_item))
               queued_ids.add(record_id)
+
+          # 大容量の監査キューをContents APIで直接書き換えずに済むよう、
+          # 小さな補完ファイルを読み込み、ID単位で不足分だけを追加する。
+          # 補完対象はEvent IDの更新候補に限定し、手動監査結果と自動監査状態を混同しない。
+          supplemental_queue_path = Path("data/windows/chatgpt-audit-queue-supplemental.json")
+          supplemental_added = 0
+          if supplemental_queue_path.exists():
+              supplemental_data = json.loads(
+                  supplemental_queue_path.read_text(encoding="utf-8")
+              )
+              supplemental_items = supplemental_data.get("knowledge", [])
+              if not isinstance(supplemental_items, list):
+                  raise SystemExit("監査キュー補完ファイルのknowledgeが配列ではありません")
+              for supplemental in supplemental_items:
+                  if not isinstance(supplemental, dict):
+                      raise SystemExit("監査キュー補完ファイルに不正な項目があります")
+                  supplemental_id = str(supplemental.get("id", ""))
+                  if (
+                      not supplemental_id
+                      or supplemental.get("type") != "eventid"
+                      or supplemental.get("candidateCategory") != "update_candidate"
+                      or supplemental.get("manualAuditDecision") != "pass"
+                      or supplemental.get("manualAuditStatus") != "手動監査済み・合格"
+                  ):
+                      raise SystemExit("監査キュー補完ファイルに許可されない候補があります")
+                  if supplemental_id in queued_ids:
+                      continue
+                  supplemental_item = {
+                      key: supplemental[key]
+                      for key in queue_fields
+                      if key in supplemental
+                  }
+                  # 手動監査合格は保持するが、自動監査は未判定のままとする。
+                  supplemental_item["autoAuditStatus"] = supplemental.get(
+                      "autoAuditStatus", "未判定"
+                  )
+                  manual_audit_queue.append(preserve_manual_audit(supplemental_item))
+                  queued_ids.add(supplemental_id)
+                  supplemental_added += 1
+          print("監査キュー補完ファイルから追加した候補:", supplemental_added)
 
           # 現在の監査キューにある原因根拠・再確認状態を、同じIDの正式データにも同期する。
           # cause本文そのものは自動上書きせず、ChatGPTの手動監査で確認する。
