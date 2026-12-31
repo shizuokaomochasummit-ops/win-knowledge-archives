@@ -7,8 +7,7 @@
     "formalCount": 1400,
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
-    "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "ledgerSha": "91327d4418dc2440e032fec68bd669fa4e5a49ad"
+    "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -125,12 +124,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x130-0x131-0x132-0x133-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x134-0x135-0x136-0x137-OFFICIAL-DETAIL",
     "codes": [
-      "0x130",
-      "0x131",
-      "0x132",
-      "0x133"
+      "0x134",
+      "0x135",
+      "0x136",
+      "0x137"
     ],
     "status": "pending"
   },
@@ -14070,6 +14069,163 @@
         "0x12D: Microsoft公式Parameter=None。詳細parameterを推測で補わない。",
         "0x12E: driver bugが典型。IoBuildPartialMdlのMDL範囲確認が必要。",
         "0x12F: VHD boot専用の失敗分類。通常の物理ディスク起動障害と混同しない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x130-0x131-0x132-0x133-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "5f0c1a09a4d1d12a319c90162171d0e92e937772"
+      },
+      "method": "mainから正式データ・下書き・仮統合台帳をfresh fetch。正規化Stop Code親キーで既存原本と過去台帳を照合し、Microsoft Learn個別Bug Check記事の名称・parameter・原因・debug/resolutionを確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとする。同一コードの既存親があれば枝として補足し、存在しなければ新規親候補として台帳に記録する。仮統合段階では正式データ・下書きへ自動登録しない。",
+      "records": [
+        {
+          "code": "0x130",
+          "parentKey": "STOP:0x130",
+          "classification": "3_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x130--dynamic-add-processor-mismatch"
+          ],
+          "officialFindings": [
+            "DYNAMIC_ADD_PROCESSOR_MISMATCH。新たに追加されたprocessorが現在のconfigurationと互換性がないことを示す。",
+            "Microsoft公式Parameters欄はNone。parameterやsubtypeを推測で追加しない。",
+            "記事はkernel/processor hot-addとconfiguration mismatchの説明に限定され、一般ユーザー向けの個別復旧手順は示していない。"
+          ],
+          "cause": "追加されたprocessorと現在のsystem configurationの非互換。具体的な不整合要因は構成・dump・platform情報なしに断定しない。",
+          "resolution": [
+            "processor hot-add/仮想化・動的CPU構成を含む直前の構成変更を確認する。",
+            "platform/firmware/OSがprocessor構成をサポートするかメーカー資料で確認する。",
+            "dumpやkernel構成情報を調査し、Microsoft記事にないparameterを作らない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "正式データに0x130一致原本なし。",
+            "下書きに0x130一致原本なし。"
+          ],
+          "decision": "Microsoft Learn個別記事でBug Check名・概要・Parameters=Noneを確認。既存親なしの新規候補として台帳に記録。正式データ・下書きには未登録。",
+          "evidenceAndCitations": [
+            "turn694205view0"
+          ]
+        },
+        {
+          "code": "0x131",
+          "parentKey": "STOP:0x131",
+          "classification": "3_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x131--invalid-extended-processor-state"
+          ],
+          "officialFindings": [
+            "INVALID_EXTENDED_PROCESSOR_STATE。extended processor stateのsave/restore時に無効なparameter combinationを検出。",
+            "P1=0: invalid feature mask、またはextended processor stateが有効でない。P2=extended state enabledならnonzero、P3/P4=feature maskのlow/high 32 bits。",
+            "P1=1: DISPATCH_LEVELより高いIRQLでsave/restoreを試行。P2=IRQL、P3/P4=Reserved。",
+            "P1=2: previously saved stateのlevelがequal/higher。P2=saved level、P3=current level、P4=Reserved。",
+            "P1=3: previously saved stateが別threadのもの。P2=saved thread、P3=current thread、P4=Reserved。",
+            "P1=4: previously saved stateが別levelのもの。P2=saved level、P3=current level、P4=Reserved。"
+          ],
+          "cause": "extended processor stateの保存・復元処理でfeature mask、IRQL、state level、thread ownershipのいずれかの整合性違反。kernel-mode code/driverの実装・呼出条件の調査が必要。",
+          "resolution": [
+            "P1を0～4の該当分岐として読み、P2～P4をその分岐の定義だけで解釈する。",
+            "P1=1ではIRQL、P1=3ではsaved/current thread、P1=2/4ではsaved/current levelを比較する。",
+            "P1=0ではfeature maskとextended state enable状態を確認する。",
+            "WinDbgのdump/stackからstate save/restoreを呼び出したkernel componentを調査する。"
+          ],
+          "auditStateByOriginalRecord": [
+            "正式データに0x131一致原本なし。",
+            "下書きに0x131一致原本なし。"
+          ],
+          "decision": "Microsoft公式parameter表の5つのP1分岐を個別に保持し、新規親候補として記録。異なるP1分岐を一つのparameter解釈にまとめない。正式データ・下書きには未登録。",
+          "evidenceAndCitations": [
+            "turn694205view1"
+          ]
+        },
+        {
+          "code": "0x132",
+          "parentKey": "STOP:0x132",
+          "classification": "3_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x132--resource-owner-pointer-invalid"
+          ],
+          "officialFindings": [
+            "RESOURCE_OWNER_POINTER_INVALID。invalid resource owner pointerが渡されたことを示す。",
+            "P1=Resource、P2=Resource->OwnerTable、P3=CurrentThread、P4=OwnerPointer。",
+            "公式個別記事は概要とparameter addressの定義を示すが、一般ユーザー向けの復旧手順や具体的な障害driver名は示していない。"
+          ],
+          "cause": "resource ownership管理におけるowner pointerの不正。具体的なdriver/componentはdumpとthread/resource状態を調べるまで断定しない。",
+          "resolution": [
+            "P1～P4のresource・owner table・current thread・owner pointerをdump上で照合する。",
+            "!analyze -vとstackを確認し、resource操作を行ったcomponentを特定する。",
+            "原因componentの特定前に特定driverやハードウェア故障と決めつけない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "正式データに0x132一致原本なし。",
+            "下書きに0x132一致原本なし。"
+          ],
+          "decision": "Microsoft公式個別記事でBug Check名・概要・4 parameterを確認。新規親候補として台帳に記録。正式データ・下書きには未登録。",
+          "evidenceAndCitations": [
+            "turn694205view2"
+          ]
+        },
+        {
+          "code": "0x133",
+          "parentKey": "STOP:0x133",
+          "classification": "3_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133--dpc-watchdog-violation"
+          ],
+          "officialFindings": [
+            "DPC_WATCHDOG_VIOLATION。DPC watchdogがsingle long-running DPC、またはDISPATCH_LEVEL以上での累積的な長時間滞在を検出。",
+            "P1=0: single DPC/ISR timeout。P2=DPC time count ticks、P3=time allotment ticks、P4=DPC_WATCHDOG_GLOBAL_TRIAGE_BLOCKへのcast address。",
+            "P1=1: cumulative IRQL DISPATCH_LEVEL-or-higher duration。P2=watchdog period、P3=triage block address、P4=Reserved。",
+            "P1=0はstack traceでoffending componentを調べ、k/stack、必要に応じて!pcr、dt等を使用。P1=1はoffending code上で停止しない場合があり、ETW tracing等でdriver実行時間を追跡する方法が示される。",
+            "一般には割当時間内に処理を完了しないdriver codeが原因候補。driver名が示された場合は切り分けのため無効化し、メーカー更新を確認。System logと新規hardware互換性も確認する。"
+          ],
+          "cause": "DPCまたはISRの単発timeout（P1=0）、またはDISPATCH_LEVEL以上での累積滞在（P1=1）。faulty driver codeが一般的原因だが、parameterだけで特定driverを断定しない。",
+          "resolution": [
+            "P1=0/1を最初に判別し、P2～P4は該当する分岐だけで解釈する。",
+            "P1=0ではdumpの!analyze -vとstack（k）から実行中componentを確認する。",
+            "P1=1ではETW等を使って長時間実行されるdriverを追跡する。",
+            "driver名が判明した場合は対象driverを切り分け、メーカー提供の更新を確認する。",
+            "Event ViewerのSystem logと直近に追加したhardwareの互換性も確認する。"
+          ],
+          "auditStateByOriginalRecord": [
+            "正式データに0x133一致原本なし。",
+            "下書きに0x133一致原本なし。"
+          ],
+          "decision": "Microsoft公式記事のP1=0/1の異なるtimeout形態、P2～P4、debug手順、一般原因と対処を枝として保持し、新規親候補に記録。正式データ・下書きには未登録。",
+          "evidenceAndCitations": [
+            "turn694205view3",
+            "turn528058search5"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "existingParentsSupplemented": 0,
+        "newParentCandidates": 4,
+        "unresolvedCodeCandidates": 0,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x130: Parameters=None。CPU/processorの動的追加・構成互換性の文脈で扱い、通常のCPU故障と短絡しない。",
+        "0x131: P1=0～4でP2～P4の意味が変わるため、P1分岐を必ず確認する。",
+        "0x132: Resource/owner pointerの不整合。dumpなしに原因driverを断定しない。",
+        "0x133: P1=0の単発DPC/ISR timeoutとP1=1の累積IRQL timeoutを区別する。",
+        "今回の4コードは公式個別記事で確認できたが、正式登録前に利用者向け説明・適用範囲・重複を別途監査する。"
       ]
     }
   ]
