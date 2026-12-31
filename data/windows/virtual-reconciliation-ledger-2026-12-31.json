@@ -11,7 +11,6 @@
     "formalCount": 1400,
     "draftsPath": "data/windows/knowledge-drafts.json",
     "draftsSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "draftCount": 547,
     "existingDedupReport": "data/windows/deduplication-report-2026-12-31.json",
     "existingDedupReportSha": "000022b05edd1afb7d6a16e3318459ca94c49a81"
   },
@@ -130,11 +129,11 @@
     }
   ],
   "nextBatch": [
-    "0x7A",
-    "0x7E",
-    "0x7F",
-    "0x9C",
-    "0xA5"
+    "0x19",
+    "0x24",
+    "0x2E",
+    "0x4E",
+    "0x51"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -513,6 +512,177 @@
         "0xA1のPCIe機器/チップセット/BIOS等は調査候補でありMicrosoft公式に確定原因として記載されていない。",
         "0xA4の物理メモリ追加は正式側の公式案内として保持しつつ、下書きのプール消費元特定も診断枝として保持。",
         "今回も仮統合のみ。正式データ・下書きの削除、上書き、昇格なし。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x76-0x77-0x80-0x8E-0xE6",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainのknowledge.jsonとknowledge-drafts.jsonを再取得し、正規化Stop Codeで照合。ID、主要説明、原因、対処、出典URL、監査状態を比較。正式データと下書きの原本は変更せず、仮統合台帳だけを更新。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとする。同じコードのINDEXと詳細は親キーを共有しても役割を別枝として保持。正式側の監査状態は同ID下書きへ継承しない。",
+      "records": [
+        {
+          "code": "0x76",
+          "parentKey": "STOP:0x76",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000076"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000076"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x76--process-has-locked-pages",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x76--process-has-locked-pages"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はP1=0とP1=1の具体的なパラメーター構造（process pointer/MDL、locked page数、driver stack pointer）と!search、TrackLockedPages=1を記載。下書き側は!analyze -v、!lockedpages、Verifier情報、一般利用者向けのドライバー更新・切り戻しを記載。",
+            "英語版と日本語版のロケール差で、参照しているMicrosoft個別記事は同一。"
+          ],
+          "childBranches": [
+            "P1=0：プロセス終了時にドライバーがロック済みページをunlockしない。process pointer/MDLからIRPとドライバーを追跡。",
+            "P1=1：未lockまたは既にunlock済みページの再unlock。TrackLockedPagesを有効化して再現時のstack traceを採取。",
+            "一般利用者向け：ダンプで特定したドライバーを更新・切り戻し。コードだけで原因ドライバーを断定しない。"
+          ],
+          "decisionReason": "同一親キー・同一ID。公式パラメーター別の詳細と、下書きの診断補助・利用者向け手順を枝として保持。"
+        },
+        {
+          "code": "0x77",
+          "parentKey": "STOP:0x77",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000077"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000077"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x77--kernel-stack-inpage-error",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x77--kernel-stack-inpage-error"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はP1=0/1/2のstack signature形式と、それ以外のP1をNTSTATUS・I/O status・pagefile number・offsetとして読む形式を詳細化。下書き側はパラメーター形式の切替とログ・媒体状態・接続・メーカー診断を強調。",
+            "正式側にはNTSTATUS例（0xC000009A/009C/009D/016A/0185）とCHKDSK /f /r、WinRE /rの記載がある。下書きはバックアップ・ログ・媒体状態を先に確認する慎重な手順。"
+          ],
+          "childBranches": [
+            "P1=0/1/2：kernel stack signature形式。P1=2はstorage driver stackが不完全な読み込みを成功扱いするケース。",
+            "その他のP1：NTSTATUSとP2 I/O statusを組み合わせ、ページファイル番号・オフセットも確認。",
+            "0xC000009C等のbad sector候補、デバイス未接続・ケーブル・I/O失敗、nonpaged pool不足候補を個別に区別。",
+            "CHKDSK等の修復前にデータ保全・媒体状態・バックアップを確認。"
+          ],
+          "decisionReason": "同一親キー。P1形式の公式詳細と実務診断順序を併存。NTSTATUS例をすべての発生原因へ一般化しない。"
+        },
+        {
+          "code": "0x80",
+          "parentKey": "STOP:0x80",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000080"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000080"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x80--nmi-hardware-failure"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はMicrosoftが個別パラメーターを定義していない点と、原因特定の難しさを明記。下書き側は最近追加したハードウェア/ドライバー、メモリ構成、メーカー診断を利用者向けに整理。"
+          ],
+          "childBranches": [
+            "NMIによるハードウェア異常の通知。コード単独でCPU/RAM/マザーボード等の特定部品を断定しない。",
+            "最近追加したハードウェア・ドライバーの切り分け。",
+            "メモリモジュール構成とメーカー診断。"
+          ],
+          "decisionReason": "同一親キー。Microsoftの限定的な公式説明を維持し、下書きの診断項目は候補枝として保持。"
+        },
+        {
+          "code": "0x8E",
+          "parentKey": "STOP:0x8E",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000008E"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000008E"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x8e--kernel-mode-exception-not-handled",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x8e--kernel-mode-exception-not-handled"
+          ],
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はP1例外コード、P2例外アドレス、P3トラップフレーム、P4予約と、例外コード例を明記。下書き側はP1～P3の意味を簡潔に記載し、例外種類の特定が先決と強調。",
+            "正式側はドライバー/システムサービス、BIOS、メモリ、IRQ、新規ハードウェア等の候補を広く列挙。下書きは例外コード・アドレス・スタックから対象を絞る手順。"
+          ],
+          "childBranches": [
+            "P1例外コード別（STATUS_DATATYPE_MISALIGNMENT、STATUS_BREAKPOINT、STATUS_ACCESS_VIOLATION等）。",
+            "P2例外発生アドレスからドライバー/関数を特定し、P3トラップフレームを解析。",
+            "ドライバー、システムサービス、BIOS/ハードウェア互換性の切り分け。"
+          ],
+          "decisionReason": "同一親キー。例外コードとパラメーター仕様を主軸に、原因候補と実務的なダンプ解析を枝として保持。"
+        },
+        {
+          "code": "0xE6",
+          "parentKey": "STOP:0xE6",
+          "formalIds": [
+            "DRAFT-MS-STOP-000000E6",
+            "SC-INDEX-000000E6"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-000000E6"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xe6--driver-verifier-dma-violation",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "formalAuditById": {
+            "DRAFT-MS-STOP-000000E6": "手動監査済み・合格",
+            "SC-INDEX-000000E6": "索引レコード・個別手動監査状態なし"
+          },
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側に詳細レコードDRAFT-MS-STOP-000000E6とINDEXレコードSC-INDEX-000000E6の2件がある。INDEXはコード名・検索用役割で、詳細レコードの代替ではない。",
+            "詳細正式レコードはVerifierが無効でも当該Bug Checkが観測され得る点、P1別の違反、IOMMU関連等を説明。下書きは追加メッセージ・ダンプから対象ドライバーを特定し、Verifier状態を確認する慎重な手順を記載。",
+            "正式側の詳細レコードと下書きは同IDだが、下書きの手動監査は未完。"
+          ],
+          "childBranches": [
+            "INDEX：コード名検索用の索引役割を保持。",
+            "詳細：P1でDMA違反サブタイプを識別し、P2～P4と追加デバッガーメッセージを確認。",
+            "DMAバッファー範囲外アクセス、二重解放、不正マッピング、IOMMUによる違反等。",
+            "Driver Verifierの設定状態は実機で確認し、コードだけでVerifier有効を断定しない。",
+            "Windows 10の特定無線ドライバー/DMA remapping事例は一般原因と分離したOS・ドライバー限定枝。"
+          ],
+          "decisionReason": "同一親キーの下にINDEXと詳細の2正式レコードが存在。削除せず役割を区別し、下書きは詳細枝に紐付ける。Verifierが無効な環境での発生可能性も残す。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalRecordCount": 6,
+        "formalDetailParents": 5,
+        "draftParentMatches": 5,
+        "duplicateFormalParentFound": true,
+        "duplicateFormalParentDetails": "0xE6に詳細レコードとINDEXレコードの2件。親キーは一つにまとめ、INDEX/詳細の役割は別枝で保持。",
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "同ID下書き5件はいずれも手動監査未完。正式側の合格状態を引き継がない。",
+        "0xE6のINDEXと詳細の両レコードを保持し、仮統合段階で削除・統合しない。",
+        "今回の判定は仮統合のみ。正式データ・下書きの削除、上書き、昇格は行っていない。"
       ]
     }
   ]
