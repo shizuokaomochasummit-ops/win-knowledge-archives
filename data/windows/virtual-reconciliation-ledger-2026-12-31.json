@@ -124,10 +124,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x13C-0x13D-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x13E-0x13F-OFFICIAL-DETAIL",
     "codes": [
-      "0x13C",
-      "0x13D"
+      "0x13E",
+      "0x13F"
     ],
     "status": "pending"
   },
@@ -14569,6 +14569,94 @@
         "0x13A: 公式記事の推奨拡張は!heap。下書きの!poolは同じ手順とみなさず、個別の適用根拠を手動監査で確認。下書きの手動監査は未完。",
         "0x13B: 公式個別記事はpassive-level interrupt objectとinterrupt spinlockの不整合を示す。具体的なdriver特定はdump/stackが必要。SC-INDEX-0000013BとSC-0234の同一親候補を後続整理するが、原本は保持。",
         "正式側で確認済みの原本と、下書き側の未確認原本は別々の監査状態を維持する。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x13C-0x13D-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "ae1c95e3d44d333511741d500dcdb091fdc6f1c1"
+      },
+      "method": "mainから正式データ・下書き・仮統合台帳を再取得。正規化Stop Code親キーで正式/下書きの原本および既存バッチを照合。Microsoft Learn個別Bug Check記事を確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとする。同一コードの既存親があれば新規親を作らず枝として補足する。原本ID・監査状態は保持し、正式/下書き間で監査状態を転記しない。",
+      "records": [
+        {
+          "code": "0x13C",
+          "parentKey": "STOP:0x13C",
+          "classification": "4_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x13c--invalid-io-boost-state"
+          ],
+          "officialFindings": [
+            "INVALID_IO_BOOST_STATE。threadがinvalid I/O boost stateのまま終了したことを示す。thread終了時のboost stateはzeroであるべき。",
+            "P1=invalid boost stateを持つthreadへのpointer。",
+            "P2=current boost stateまたはthrottle count。",
+            "P3/P4=Reserved。Microsoft記事の表ではP3/P4ともReserved。",
+            "記事はprogrammer向けで、顧客向けの一般的な修復手順は案内先のBlue Screen troubleshootingに委ねている。"
+          ],
+          "cause": "thread終了時にI/O boost stateがzeroではない不整合。公開Bug Check記事は、どのドライバー/コンポーネントが状態を残したかまでは特定していない。",
+          "resolution": [
+            "dumpのP1/P2を保存し、P1のthread pointerとP2のboost stateまたはthrottle countを確認する。",
+            "WinDbgでthreadと終了経路のstackを調査し、I/O boost stateの設定・解除を行うdriver/componentを追跡する。",
+            "再現条件、直前のdriver更新、I/O関連コンポーネントの変更を照合する。",
+            "公式記事には一般ユーザー向けの特定修復手順がないため、原因driverを特定せずに特定メーカーや機器の故障と断定しない。"
+          ],
+          "auditStateByOriginalRecord": {},
+          "decision": "正式データ・下書きに同一コードの原本がなく、既存台帳にも記録なし。STOP:0x13Cの新規親候補として仮台帳にのみ登録。正式/下書きへの追加は行わない。",
+          "evidenceAndCitations": [
+            "turn353953view0",
+            "turn496849search2"
+          ]
+        },
+        {
+          "code": "0x13D",
+          "parentKey": "STOP:0x13D",
+          "classification": "4_new_parent_candidate",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x13d--critical-initialization-failure"
+          ],
+          "officialFindings": [
+            "CRITICAL_INITIALIZATION_FAILURE。early kernel initializationが失敗したことを示す。",
+            "P1/P2/P3/P4はすべてReserved。",
+            "個別記事はprogrammer向けで、顧客向けの一般的な修復手順はBlue Screen troubleshootingへの案内のみ。",
+            "公開個別記事からは、失敗した初期化サブシステムや具体的な根本原因・修復手順は特定できない。"
+          ],
+          "cause": "初期kernel initializationの失敗までがMicrosoft個別記事で確認できる範囲。失敗箇所・原因は公開ページ上では未特定。Reserved parameterから詳細を推測しない。",
+          "resolution": [
+            "Bug Check発生時の完全なdump、起動段階、直前の構成変更・driver/firmware更新履歴を保存する。",
+            "P1～P4はReservedとして扱い、追加のparameter解釈を作らない。",
+            "起動時ログ・関連する初期化失敗の前後関係を調べ、機種/OS/driver構成を絞って追加の公式資料を探す。",
+            "公開個別記事に一律の修復策はないため、根本原因が確認できるまでは未解決として保持する。"
+          ],
+          "auditStateByOriginalRecord": {},
+          "decision": "正式データ・下書きに同一コードの原本がなく、既存台帳にも記録なし。STOP:0x13Dの新規親候補として仮台帳にのみ登録。原因・修復は未解決のまま保持し、Reserved parameterから推測で補完しない。正式/下書きへの追加は行わない。",
+          "evidenceAndCitations": [
+            "turn353953view1",
+            "turn496849search0"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 0,
+        "newParentCandidates": 2,
+        "unresolvedCodeCandidates": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x13C: Microsoft公式記事はthread pointerとboost state/throttle countを示すが、状態を残した具体的なdriver/componentや一般ユーザー向け修復策は示していない。stack解析が必要。",
+        "0x13D: Microsoft公式記事はearly kernel initialization failureとReserved parameterのみ。具体的な初期化箇所・根本原因・修復手順は未解決。追加の公式根拠が得られるまで推測で確定しない。"
       ]
     }
   ]
