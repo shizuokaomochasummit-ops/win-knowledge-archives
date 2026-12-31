@@ -124,12 +124,13 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x13E-0x13F-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x143-0x144-OFFICIAL-DETAIL",
     "codes": [
-      "0x13E",
-      "0x13F"
+      "0x143",
+      "0x144"
     ],
-    "status": "pending"
+    "status": "pending",
+    "note": "0x141/0x142はMicrosoft公式資料で実際のBug Checkではなくlive dump用コードと確認。0x143/0x144を次の独立Bug Checkとして調査。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -14657,6 +14658,137 @@
       "pending": [
         "0x13C: Microsoft公式記事はthread pointerとboost state/throttle countを示すが、状態を残した具体的なdriver/componentや一般ユーザー向け修復策は示していない。stack解析が必要。",
         "0x13D: Microsoft公式記事はearly kernel initialization failureとReserved parameterのみ。具体的な初期化箇所・根本原因・修復手順は未解決。追加の公式根拠が得られるまで推測で確定しない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x13E-0x13F-NAMESPACE-CORRECTION",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "dd3c2d3aa600f93291024761ea8b608fefb6d622"
+      },
+      "method": "mainから正式データ・下書き・仮統合台帳を再取得し、予定されていた0x13E/0x13FをMicrosoft Learn公式Bug Check 0xC4のParameter 1表と照合。正式/下書き原本および既存STOP:0xC4バッチを確認。コード値の名前空間を区別し、正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Code親キーは実際のBug Check番号。0xC4のParameter 1に現れる0x13E/0x13Fは独立Stop CodeではなくSTOP:0xC4の子枝。Win32 System Error Codeとしての同じ16進値は別名前空間であり混同しない。",
+      "records": [
+        {
+          "code": "0x13E",
+          "parentKey": "STOP:0xC4",
+          "classification": "3_meaningful_difference_preserve_as_branch",
+          "formalIds": [
+            "DRAFT-MS-STOP-000000C4"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-000000C4"
+          ],
+          "additionalNamespaceDraftIds": [
+            "DRAFT-B680F7DB9A96"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
+            "https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--0-499-"
+          ],
+          "officialFindings": [
+            "Microsoft Learn Bug Check 0xC4のParameter 1=0x13Eは、ExFreePool呼び出し元が指定したpool block addressがDriver Verifierの追跡アドレスと異なる違反。",
+            "Parameter 2=Driver Verifierが追跡したpool block address。Parameter 3=追跡されたpool block addressへのpointer。公式表ではこの行のParameter 4は示されていないため、Reservedとは補完しない。",
+            "同じ数値0x13EはWin32 System Error Code名前空間ではERROR_SCOPE_NOT_FOUND（318）としても存在する。Stop Codeとは別物。"
+          ],
+          "cause": "ExFreePoolに渡された解放対象アドレスが、Driver Verifierの追跡するpool block addressと一致しない。これはBug Check 0xC4のParameter 1サブコードであり、単独のStop Codeではない。",
+          "resolution": [
+            "完全なBug Check 0xC4のparameterを保存し、Parameter 1=0x13Eであることを確認する。",
+            "Parameter 2/3のアドレスをdump上で調査し、ExFreePool呼び出し元とpool blockの割り当て・所有権・解放経路を追跡する。",
+            "Microsoftの0xC4一般解決方針に従い、!analyze -v等で違反ドライバーを特定する。意図せずDriver Verifierを有効にした場合は無効化を検討し、ドライバー作成者は不正な解放処理を修正する。",
+            "Parameter 4は公式表に明示されていないため、値や意味を推測しない。"
+          ],
+          "auditStateByOriginalRecord": {
+            "DRAFT-MS-STOP-000000C4": {
+              "formal": "手動監査済み・合格",
+              "draft": "手動監査未完・未確認"
+            },
+            "DRAFT-B680F7DB9A96": {
+              "namespace": "Win32 System Error Codes",
+              "reviewStatus": "未確認",
+              "verificationStatus": "unverified",
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "decision": "STOP:0x13E親は作成しない。STOP:0xC4のParameter 1=0x13E枝として記録する。同じ0x13EのWin32 ERROR_SCOPE_NOT_FOUND候補は別名前空間の下書きとして保持し、混同・監査状態転記を行わない。",
+          "evidenceAndCitations": [
+            "turn760708search0",
+            "turn760708search1"
+          ],
+          "unresolvedQuestions": [
+            "正式/下書きの0xC4原本にはサブコード全件の枝がまだ網羅されていない可能性がある。下書きの手動監査は未完のまま。"
+          ]
+        },
+        {
+          "code": "0x13F",
+          "parentKey": "STOP:0xC4",
+          "classification": "3_meaningful_difference_preserve_as_branch",
+          "formalIds": [
+            "DRAFT-MS-STOP-000000C4"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-000000C4"
+          ],
+          "additionalNamespaceDraftIds": [
+            "DRAFT-B680F7DB9A96"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation",
+            "https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--0-499-"
+          ],
+          "officialFindings": [
+            "Microsoft Learn Bug Check 0xC4のParameter 1=0x13Fは、ExFreePoolで解放しようとするメモリbyte数がDriver Verifierの追跡するbyte数と異なる違反。",
+            "Parameter 2=解放しようとしたbyte数。Parameter 3=Driver Verifierが追跡するbyte数へのpointer。Parameter 1の行ではParameter 4は示されていないため、Reservedとは補完しない。",
+            "同じ数値0x13FはWin32 System Error Code名前空間ではERROR_UNDEFINED_SCOPE（319）としても存在する。Stop Codeとは別物。"
+          ],
+          "cause": "ExFreePool呼び出し時に指定された解放byte数が、Driver Verifierの追跡するbyte数と一致しない。Bug Check 0xC4のParameter 1サブコードであり、単独Stop Codeではない。",
+          "resolution": [
+            "完全なBug Check 0xC4のparameterを保存し、Parameter 1=0x13Fであることを確認する。",
+            "Parameter 2の解放byte数とParameter 3が指す追跡byte数をdump上で確認し、pool割り当てサイズと解放処理の対応を追跡する。",
+            "Microsoftの0xC4一般解決方針に従い、!analyze -v等で違反ドライバーを特定する。意図せずDriver Verifierを有効にした場合は無効化を検討し、ドライバー作成者は不正な解放サイズ処理を修正する。",
+            "Parameter 4は公式表に明示されていないため、値や意味を推測しない。"
+          ],
+          "auditStateByOriginalRecord": {
+            "DRAFT-MS-STOP-000000C4": {
+              "formal": "手動監査済み・合格",
+              "draft": "手動監査未完・未確認"
+            },
+            "DRAFT-B680F7DB9A96": {
+              "namespace": "Win32 System Error Codes",
+              "reviewStatus": "未確認",
+              "verificationStatus": "unverified",
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "decision": "STOP:0x13F親は作成しない。STOP:0xC4のParameter 1=0x13F枝として記録する。同じ0x13FのWin32 ERROR_UNDEFINED_SCOPE候補は別名前空間の下書きとして保持し、混同・監査状態転記を行わない。",
+          "evidenceAndCitations": [
+            "turn760708search0",
+            "turn760708search1"
+          ],
+          "unresolvedQuestions": [
+            "正式/下書きの0xC4原本にはサブコード全件の枝がまだ網羅されていない可能性がある。下書きの手動監査は未完のまま。"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "subcodeBranchesAdded": 2,
+        "namespaceCollisionsRecorded": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x13E/0x13FはStop Code親キーとして数えず、STOP:0xC4のサブコード枝として保持する。",
+        "Win32 ERROR_SCOPE_NOT_FOUND (318/0x13E) と ERROR_UNDEFINED_SCOPE (319/0x13F) は別名前空間の下書き候補として保持し、別途監査する。",
+        "STOP:0xC4下書きの手動監査未完状態を維持し、正式側の合格状態を転記しない。"
       ]
     }
   ]
