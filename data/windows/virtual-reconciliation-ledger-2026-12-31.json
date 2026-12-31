@@ -8,7 +8,7 @@
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
     "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "ledgerSha": "42f5f34f98129a9b657286ae1aca691c64f70646"
+    "ledgerSha": "ead1d4ee8d79f7923091b92d6a279b011b425b16"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -125,10 +125,10 @@
     }
   ],
   "nextBatch": [
-    "0x11C",
-    "0x11D",
-    "0x11E",
-    "0x11F"
+    "0x120",
+    "0x121",
+    "0x122",
+    "0x123"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -13227,6 +13227,177 @@
         "0x11A: 公式記事で名称と稀少性のみ確認。Parameter/原因/解決は未確認で追加調査が必要。",
         "0x11B: 公式定義とP1/P2は確認。個別端末のdriver特定はdump待ち。",
         "0x119: 公式subtype表を既存親へ補足。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x11C-0x11D-0x11E-0x11F-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "ead1d4ee8d79f7923091b92d6a279b011b425b16"
+      },
+      "method": "mainから正式データ・下書き・仮統合台帳をfresh fetch。4コードの親キー、INDEX原本、保留中の追加INDEX原本、Microsoft個別Bug Check下書きを照合。Microsoft Learn個別記事を公式根拠として詳細を枝情報に整理。正式データ・下書きは読み取り専用で、状態変更・削除・昇格は行わない。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとして一意に管理。同一コードのINDEX・詳細・追加INDEXは親レコードを増やさず、原本ID・出典・監査状態を保持した子情報／枝として関連付ける。",
+      "records": [
+        {
+          "code": "0x11C",
+          "parentKey": "STOP:0x11C",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-0000011C",
+            "SC-0209"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000011C"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x11c--attempted-write-to-cm-protected-storage"
+          ],
+          "officialFindings": [
+            "ATTEMPTED_WRITE_TO_CM_PROTECTED_STORAGE。Configuration Managerの読み取り専用保護ストレージに書き込もうとした。",
+            "P1=書き込み対象仮想アドレス、P2=PTE contents、P3/P4=予約。",
+            "可能な場合、書き込みを試みたdriver名がBug Check画面にUnicode文字列で表示され、KiBugCheckDriverに保存される。"
+          ],
+          "cause": "driver等による構成マネージャー保護領域への不正な書き込み試行。個別のdriver特定はダンプ等で確認する。",
+          "resolution": [
+            "!analyze -vでP1/P2と関連driverを調査する。",
+            "KiBugCheckDriverおよびBug Check画面にdriver名が記録されているか確認する。",
+            "公式記事は一般ユーザー向けの固有修復手順を示していないため、特定driverを推測して更新・削除しない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-0000011C: 確認済み / verified（正式側）。",
+            "SC-0209: 保留 / unverified、手動監査済み・保留（正式側の追加INDEX原本）。",
+            "DRAFT-MS-STOP-0000011C: 未確認 / unverified、手動監査未完（下書き）。"
+          ],
+          "decision": "既存STOP:0x11C親に公式パラメーター・KiBugCheckDriver情報を枝として補足。SC-0209は既存INDEXの重複候補として原本保持。下書きの手動監査未完は維持。",
+          "evidenceAndCitations": [
+            "turn628258search2",
+            "turn628258search5"
+          ]
+        },
+        {
+          "code": "0x11D",
+          "parentKey": "STOP:0x11D",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-0000011D",
+            "SC-0210"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000011D"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-ca/windows-hardware/drivers/debugger/bug-check-0x11d---event-tracing-fatal-error"
+          ],
+          "officialFindings": [
+            "EVENT_TRACING_FATAL_ERROR。Event Tracingサブシステムで予期しない致命的エラーが発生。",
+            "P1がBug Check subtypeを示す。公式記事で確認できるsubtype: 0x01 security初期化失敗、0x02 processor初期化失敗、0x03 kernel-mode登録破損、0x04 unregister時の無効handle、0x05 EventWriteのdata overrun、0x06 event loss、0x07 trace buffer破損、0x08 LoggerContext用cache-aware rundown protection割当失敗（P2=Logger ID）、0x09 ETW GuidEntry参照カウント不整合（P2=ETW_GUID_ENTRY pointer）。"
+          ],
+          "cause": "ETW初期化・登録解除・イベント書き込み・trace buffer・内部参照管理など複数の異なるsubtypeがある。P1の値を確認せず単一原因に決めない。",
+          "resolution": [
+            "kernel debuggerで!analyze -vを実行し、P1 subtypeと必要に応じP2を確認する。",
+            "該当subtypeに応じてETW登録・EventWrite・trace buffer・LoggerContext/GuidEntryを調査する。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-0000011D: 確認済み / verified（正式側）。",
+            "SC-0210: 保留 / unverified、手動監査済み・保留（正式側の追加INDEX原本）。",
+            "DRAFT-MS-STOP-0000011D: 未確認 / unverified、手動監査未完（下書き）。"
+          ],
+          "decision": "既存STOP:0x11D親にP1 subtype別の公式説明を枝として補足。全subtypeを一括した単一原因にしない。下書きの手動監査未完は維持。",
+          "evidenceAndCitations": [
+            "turn628258search3",
+            "turn628258search4"
+          ]
+        },
+        {
+          "code": "0x11E",
+          "parentKey": "STOP:0x11E",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-0000011E",
+            "SC-0211"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000011E"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x11e--too-many-recursive-faults"
+          ],
+          "officialFindings": [
+            "TOO_MANY_RECURSIVE_FAULTS。ファイルシステムが低リソース状態で処理すべき再帰的faultを過剰に発生させた。",
+            "公式個別記事のParameters欄はNone。パラメーターを推測で付けない。"
+          ],
+          "cause": "低リソース状態におけるファイルシステムの過剰な再帰fault。個別のファイルシステム要因や資源不足の詳細は記事から特定できない。",
+          "resolution": [
+            "memory dumpと!analyze -vを使い、faulting module、ファイルシステム、直前の資源状態を調査する。",
+            "公式個別記事に具体的な修復手順は記載されていないため、特定のストレージ装置やdriverを原因と断定しない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-0000011E: 確認済み / verified（正式側）。",
+            "SC-0211: 保留 / unverified、手動監査済み・保留（正式側の追加INDEX原本）。",
+            "DRAFT-MS-STOP-0000011E: 未確認 / unverified、手動監査未完（下書き）。"
+          ],
+          "decision": "既存STOP:0x11E親に公式原因概要とParameters=Noneを補足。個別パラメーターなしを明記。下書きの手動監査未完は維持。",
+          "evidenceAndCitations": [
+            "turn628258search1"
+          ]
+        },
+        {
+          "code": "0x11F",
+          "parentKey": "STOP:0x11F",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-0000011F",
+            "SC-0212"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000011F"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x11f--invalid-driver-handle"
+          ],
+          "officialFindings": [
+            "INVALID_DRIVER_HANDLE。driver objectの挿入からhandle参照までの間に、そのdriverの初期handleが閉じられた。",
+            "P1=driver objectのhandle値、P2=object参照時に返されたstatus、P3=PDRIVER_OBJECT address、P4=予約。"
+          ],
+          "cause": "driver objectの初期handleのライフサイクル／参照処理に関するdriver側の違反。特定のdriver名はdump解析なしに断定できない。",
+          "resolution": [
+            "kernel dumpでP1～P3を確認し、!analyze -vとcall stackでdriver objectの作成・handle参照・close経路を調査する。",
+            "driver開発者は初期handleのcloseとobject referenceの順序・所有権を確認する。一般利用者向けの個別修復手順は公式記事に記載なし。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-0000011F: 確認済み / verified（正式側）。",
+            "SC-0212: 保留 / unverified、手動監査済み・保留（正式側の追加INDEX原本）。",
+            "DRAFT-MS-STOP-0000011F: 未確認 / unverified、手動監査未完（下書き）。"
+          ],
+          "decision": "既存STOP:0x11F親に公式原因とP1～P3を枝として補足。下書きの手動監査未完は維持。",
+          "evidenceAndCitations": [
+            "turn628258search0",
+            "turn628258search6"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "existingParentsSupplemented": 4,
+        "newParentCandidates": 0,
+        "formalIndexRecordsConfirmed": 4,
+        "formalDuplicateIndexCandidatesPreserved": 4,
+        "draftDetailRecordsManualAuditPending": 4,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "4件とも正式側にINDEX原本と追加INDEX保留原本が存在し、下書きに個別Microsoft記事由来の詳細原本が存在する。親キーは各コード1つに統一し、INDEX/詳細/重複候補は原本IDを保って枝管理する。",
+        "SC-0209～SC-0212は正式側の保留原本。重複候補として保持し、削除・監査状態変更はしない。",
+        "DRAFT-MS-STOP-0000011C～0000011Fは個別詳細の下書き。全件手動監査未完のまま。正式側のverified状態を転記しない。",
+        "0x11DはP1 subtypeごとに原因が異なるため、subtype未確認のまま一括原因化しない。",
+        "0x11EはMicrosoft個別記事でParameters=None。パラメーターを創作しない。"
       ]
     }
   ]
