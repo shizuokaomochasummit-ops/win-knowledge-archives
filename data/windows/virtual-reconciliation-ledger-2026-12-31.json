@@ -130,11 +130,7 @@
     }
   ],
   "nextBatch": [
-    "0x1B",
-    "0x101",
-    "0x109",
-    "0x119",
-    "0x12B"
+    "0xC4"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -1959,6 +1955,256 @@
         "今回の5件の下書きはいずれも手動監査未完のまま。正式側の監査状態を転記しない。",
         "0x133/0x9F/0xEFは正式側に同一親キーの複数候補がある。原本IDを維持した仮リンクのみで、正式統合は未実施。",
         "0xEDのCHKDSK /r・bootrecは対象ボリュームとデータ保全を確認してから扱う。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x1B-0x101-0x109-0x119-0x12B",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainのknowledge.jsonとknowledge-drafts.jsonを取得し、正規化Stop Codeで同一親キーの正式レコード・下書きを全件照合。Microsoft Learn個別Bug Check記事のパラメーター・原因・解決手順と突合。元レコードは変更せず、差分と枝を台帳に保存。",
+      "parentKeyRule": "Stop Codeは先頭ゼロを正規化したコードを親キーとする。同一IDでも正式側と下書き側の監査状態は別管理。",
+      "records": [
+        {
+          "code": "0x1B",
+          "parentKey": "STOP:0x1B",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000001B"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000001B"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1b--pfn-share-count"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1b--pfn-share-count"
+          ],
+          "formalAuditStates": [
+            "手動監査済み・保留"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "正式・下書きともPFN_SHARE_COUNTが0x0000001Bである点と、現行Windowsでは使用されない廃止コードである点は一致。",
+            "正式側は現行Windowsの障害原因を補わず、旧コード索引として扱う方針を明記。下書きは表示値・OSバージョン・ダンプの再確認を加える。",
+            "正式側は手動監査済み・保留、下書きは手動監査未完。状態を移さない。"
+          ],
+          "branches": [
+            "旧OS・過去ログ向けのアーカイブ情報として保持。現行Windowsの一般的なStop Codeとして案内しない。",
+            "現行環境で見つかった場合は、画面・イベントログ・ダンプの実コードとOSバージョンを再確認。"
+          ],
+          "evidence": [
+            "Microsoft公式個別記事は0x0000001Bと定義し、Windows OS内でこのBug Checkコードはもはや使用されていないと明記。"
+          ],
+          "citations": [
+            "turn738513view2"
+          ],
+          "unresolved": [
+            "現行Windowsで表示されたという報告があれば、実際のBug Check値・OSバージョン・ログの確認が必要。"
+          ],
+          "decision": "同一親キーSTOP:0x1Bに正式1件・下書き1件を仮リンク。廃止コードとして歴史的索引に限定し、現行障害データとして扱わない。正式側の保留・下書きの手動監査未完を維持。"
+        },
+        {
+          "code": "0x101",
+          "parentKey": "STOP:0x101",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000101"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000101"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x101---clock-watchdog-timeout",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x101---clock-watchdog-timeout"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x101---clock-watchdog-timeout"
+          ],
+          "formalAuditStates": [
+            "手動監査済み・合格"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "正式側はP1=タイムアウト間隔、P2=0、P3=応答しないプロセッサのPRCB、P4=ハングしたプロセッサ番号を明記。下書きは同じ意味を持つが、CPU温度・電源・オーバークロック・BIOS等の一般的切り分けを追加。",
+            "Microsoft公式の原因は対象CPUが割り込みを処理しない／応答しない／デッドロック。オーバークロック・冷却・電源をMicrosoft公式の確定原因と扱わない。",
+            "正式と下書きは同一IDだが、正式監査合格を下書きへ継承しない。"
+          ],
+          "branches": [
+            "P1：クロック割り込みタイムアウト間隔（nominal clock ticks）。P2：0。P3：応答しないCPUのPRCBアドレス。P4：ハングCPUのindex。",
+            "WinDbg：!analyze、k/kb/kc/kd/kp/kP/kv、!pcr、!prcb、!irqlでCPU状態・IRQL・実行コードを調査。",
+            "CPU温度・電源・BIOS/UEFI・チップセット・オーバークロックは個別環境での切り分け候補。公式定義と混同しない。"
+          ],
+          "evidence": [
+            "Microsoft公式はマルチプロセッサ環境でセカンダリCPUへの期待クロック割り込みが期限内に届かない状態と定義し、4パラメーターとデバッガーコマンドを列挙。"
+          ],
+          "citations": [
+            "turn648682search0",
+            "turn648682search2"
+          ],
+          "unresolved": [
+            "個別機器のCPU、BIOS、電源、冷却のどれが原因かはダンプと環境情報なしでは決定できない。"
+          ],
+          "decision": "正式1件と同ID下書きを同一親キーに仮リンク。公式パラメーター・WinDbg調査を共通の中核とし、オーバークロック等は追加の切り分け候補として別枝で保持。"
+        },
+        {
+          "code": "0x109",
+          "parentKey": "STOP:0x109",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000109"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000109"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x109---critical-structure-corruption",
+            "https://learn.microsoft.com/en-us/Windows-hardware/drivers/debugger/bug-check-0x109---critical-structure-corruption"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/Windows-hardware/drivers/debugger/bug-check-0x109---critical-structure-corruption"
+          ],
+          "formalAuditStates": [
+            "手動監査済み・合格"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "正式側はP1～P3予約、P4が破損領域種別であることと、IDT/GDT、プロセスリスト、driver object、import table、pool等の代表例を掲載。下書きはP4中心の要約で、詳細な種別一覧は持たない。",
+            "正式側はドライバーによる誤/意図的変更、デバッガー未接続時の通常ブレークポイント、ハードウェア破損を原因候補としている。下書きも同様の候補を簡潔に保持。",
+            "同一IDでも正式の監査合格は下書きへ継承しない。"
+          ],
+          "branches": [
+            "P1～P3：予約。P4：破損領域・破損種別。",
+            "代表P4：0x2 IDT、0x3 GDT、0x4/0x5/0x1A/0x1B process list、0x1C driver object、0xD/0xE import table、0x27～0x29 pool。ほかにも0x0～0x29、0x101、0x102等の定義があり、代表値だけで網羅としない。",
+            "WinDbg !analyze -v と k/kvでスタック・破損種別を調べ、Systemログ、ドライバー、メモリ/ハードウェア診断と照合。"
+          ],
+          "evidence": [
+            "Microsoft公式はkernel critical code/data corruptionと定義し、P1～P3予約、P4が破損領域の種類であることを表で示す。"
+          ],
+          "citations": [
+            "turn648682search1"
+          ],
+          "unresolved": [
+            "個別P4値の全一覧を正式データにどこまで掲載するかは、次回の詳細監査で現行公式表と突合する。",
+            "破損原因の確定には個別ダンプ・環境情報が必要。"
+          ],
+          "decision": "正式1件と同ID下書きをSTOP:0x109に仮リンク。P4の破損種別を枝として保持し、下書きの手動監査は未完のまま。"
+        },
+        {
+          "code": "0x119",
+          "parentKey": "STOP:0x119",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000119"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000119"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x119---video-scheduler-internal-error"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x119---video-scheduler-internal-error"
+          ],
+          "formalAuditStates": [
+            "手動監査済み・合格"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "正式側はParameter 1のサブタイプ表を一部列挙し、0xFは未使用と記載。現行Microsoft公式ページには0x5～0xE、0x10～0x13、0x400、0xE00、0x1000、0xA000、0x10000等も掲載されており、正式・下書き双方の抜粋は網羅的ではない。",
+            "正式側は!analyzeとfaulting moduleがvideo driverの場合にベンダー更新を確認する公式解決を記載。下書きはGPU温度・電源・ファームウェア・オーバークロックも追加するが、公式の必須解決策ではない。"
+          ],
+          "branches": [
+            "P1は違反種別。0x1 invalid fence ID、0x2 command submission failure、0x3 command buffer patch failure、0x4 invalid flip capability、0x5 system/paging command failure、0x6 invalid adapter mask、0x7～0xE各種VSync/node/cancel/fence/page fault、0xF未使用、0x10～0x13追加native fence/interrupt関連。",
+            "0x400、0x1000、0xA000、0x10000は内部OS状態エラー（memory corruptionまたはbad hardwareが典型）。0xE00はpassive flip request用packet不足。",
+            "!analyzeでfaulting moduleを確認。video driverならGPUベンダー公式の更新版を確認。",
+            "GPU温度・電源・ファームウェア等は個別切り分け候補で、P1の公式意味とは分離。"
+          ],
+          "evidence": [
+            "Microsoft公式はvideo schedulerがfatal violationを検出したと定義し、P1サブタイプ表、0xF未使用、!analyze、faulting video driverのベンダー更新を掲載。"
+          ],
+          "citations": [
+            "turn738513view0"
+          ],
+          "unresolved": [
+            "P1サブタイプ一覧の完全性・今後の追加値は公式ページを再照合して維持する。",
+            "GPUドライバーがfaulting moduleでも、根本原因を即断せずダンプ・再現条件を調べる。"
+          ],
+          "decision": "正式1件と同ID下書きを仮リンク。公式サブタイプ表の抜粋不足を差分として記録し、網羅的リストと誤認しない。下書きの追加ハードウェア切り分けは非公式補助枝として保持。"
+        },
+        {
+          "code": "0x12B",
+          "parentKey": "STOP:0x12B",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000012B"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000012B"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12b---faulty-hardware-corrupted-page"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12b---faulty-hardware-corrupted-page"
+          ],
+          "formalAuditStates": [
+            "手動監査済み・合格"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "正式側は物理アドレスでメモリへアクセスするコンポーネントによる破損とし、RAMだけでなく誤ったDMA/MDL、ハードウェア/ファームウェアによる物理ページ変更を含める。下書きの原因説明はRAMなどメモリ経路中心で、DMA/MDL・ファームウェア枝を欠く。",
+            "正式側はParameter 3/4が両方0の場合と両方非0の場合の2形式を記載。下書きはパラメーターによる2シナリオの違いを説明欄に保持していない。",
+            "正式側はWindows Memory DiagnosticsとSystemログのMemoryDiagnostics-Resultsを公式解決として明記。下書きはXMP/メモリ構成の切り分けを追加するが、Microsoft公式記事の明示的手順ではない。"
+          ],
+          "branches": [
+            "P3=0かつP4=0：ゼロ化予定ページのsingle-bit error。P1=virtual address、P2=physical page number。",
+            "P3/P4が両方non-zero：Compressed Store Managerのdecompression failure。P1=FailStatus、P2=CompressedSize、P3=Source Buffer、P4=Target Buffer。",
+            "原因候補：defective RAM、誤ったDMA/関連MDLによる物理ページ変更、電源遷移中などのhardware/firmwareによる物理ページ破損。RAMだけに限定しない。",
+            "Windows Memory Diagnosticsを実行し、SystemログのMemoryDiagnostics-Resultsを確認。"
+          ],
+          "evidence": [
+            "Microsoft公式は2つのParameter形式と原因3分類（RAM、DMA/MDL、hardware/firmware）を明記し、Windows Memory Diagnosticsの実行とイベントログ確認を案内。"
+          ],
+          "citations": [
+            "turn738513view1"
+          ],
+          "unresolved": [
+            "個別機器でRAM、DMA/MDL、firmwareのどれが原因かは診断・ダンプなしでは確定できない。",
+            "XMP等の設定変更は公式資料の指定手順ではなく、必要性を確認した場合の補助的な切り分けに留める。"
+          ],
+          "decision": "正式1件と同ID下書きを仮リンク。2つのParameter形式とRAM以外の物理メモリ破損経路を親の枝に保持。下書きは手動監査未完のまま。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalRecordCount": 5,
+        "draftRecordCount": 5,
+        "duplicateFormalParentKeys": [],
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "5件の下書きはすべて手動監査未完。正式側の合格・保留状態は転記しない。",
+        "0x119のParameter 1サブタイプ一覧は正式・下書き双方で抜粋的。公式表の全項目を次回以降も照合する。",
+        "0x12Bの下書きはRAM中心の簡略表現。DMA/MDLとhardware/firmware枝の欠落を手動監査で確認する。",
+        "0x1Bは廃止コード。現行Windowsの新規障害として扱わず旧コード索引に限定する。"
       ]
     }
   ]
