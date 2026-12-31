@@ -202,7 +202,7 @@ jobs:
           archived_ids = {item.get("id") for item in archived}
           active_by_id = {item.get("id"): item for item in drafts}
           if len(archived) != 40 or archive.get("count") != 40:
-              raise SystemExit("Expected 41 full legacy draft snapshots in the out-of-scope archive")
+              raise SystemExit("Expected 40 full legacy draft snapshots in the out-of-scope archive")
           if any(not item.get("sourceUrl") and not item.get("description") for item in archived):
               raise SystemExit("Archived legacy record is missing both source URL and source description")
           if archived_ids.intersection(active_by_id):
@@ -211,13 +211,37 @@ jobs:
               raise SystemExit("Archived out-of-scope IDs remain in the legacy keep baseline")
 
           reference_statuses = {item.get("archiveStatus") for item in archived}
-          for expected_status in (
-              "reference_pending_stopcode_extraction",
-              "reference_pending_windows_error_code_extraction",
-              "reference_pending_microsoft_eventid_extraction"
-          ):
-              if expected_status not in reference_statuses:
-                  raise SystemExit(f"Archived source reference disposition missing: {expected_status}")
+          expected_reference_statuses = {
+              "reference_reconciled_existing_stopcodes",
+              "reference_reviewed_no_individual_windows_error_candidates",
+              "reference_reconciled_existing_eventids",
+              "reference_reconciled_existing_eventid",
+              "reference_only_no_numeric_error_code",
+              "reference_extracted_candidates_created"
+          }
+          if not expected_reference_statuses.issubset(reference_statuses):
+              raise SystemExit(f"Archived source reference disposition missing: {expected_reference_statuses - reference_statuses}")
+          references = [item for item in archived if str(item.get("archiveStatus", "")).startswith("reference_")]
+          if len(references) != 13 or any("reconciliationNote" not in item and "extractionNote" not in item for item in references):
+              raise SystemExit("All 13 preserved source references must have a recorded extraction/reconciliation decision")
+          reference_audit = json.loads(Path("data/windows/legacy-reference-reconciliation-audit-20261231.json").read_text(encoding="utf-8"))
+          if reference_audit.get("stopCodeReferences", {}).get("uniqueCodeCount") != 16:
+              raise SystemExit("Expected 16 reconciled Dell STOP codes")
+          app_audit = json.loads(Path("data/windows/app-control-eventid-extraction-audit-20261231.json").read_text(encoding="utf-8"))
+          app_candidates = [item for item in drafts if str(item.get("id", "")).startswith("DRAFT-EVENT-APPCONTROL-")]
+          if len(app_candidates) != 53 or app_audit.get("extractedCount") != 53:
+              raise SystemExit("Expected 53 App Control Event ID candidates and matching extraction audit")
+          if set(app_audit.get("createdCandidateIds", [])) != {item.get("id") for item in app_candidates}:
+              raise SystemExit("App Control extraction audit IDs do not match active candidates")
+          for item in app_candidates:
+              if item.get("type") != "eventid" or item.get("candidateCategory") != "new_candidate":
+                  raise SystemExit(f"App Control candidate scope mismatch: {item.get('id')}")
+              if item.get("manualAuditStatus") != "手動監査未完" or item.get("verificationStatus") != "unverified":
+                  raise SystemExit(f"App Control candidate must remain pending manual audit: {item.get('id')}")
+              if item.get("sourceType") != "microsoft_official" or not item.get("eventLog") or not item.get("sourceUrl"):
+                  raise SystemExit(f"App Control candidate source/log metadata missing: {item.get('id')}")
+              if item.get("eventLevels"):
+                  raise SystemExit(f"App Control candidate must not invent an event level: {item.get('id')}")
           restored = active_by_id.get("DRAFT-2A13F641073C")
           if not restored or restored.get("candidateCategory") != "error_code" or restored.get("collectionScope") != "Windows Error Code":
               raise SystemExit("Microsoft error code 0x80004005 candidate was not restored to active scope")
@@ -251,7 +275,7 @@ jobs:
               if required not in workflow:
                   raise SystemExit(f"Draft workflow scope/archive guard missing: {required}")
 
-          print("Legacy draft archive, baseline exclusion, 22 error-code reclassifications, and active scope checks passed")
+          print("Legacy draft archive, all 13 source references, 23 error-code reclassifications, 53 App Control Event IDs, and active scope checks passed")
           PY
 
       - name: Test NTLM Event ID source and log normalization
