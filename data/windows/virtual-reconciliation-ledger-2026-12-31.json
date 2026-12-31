@@ -8,7 +8,7 @@
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
     "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "ledgerSha": "ead1d4ee8d79f7923091b92d6a279b011b425b16"
+    "ledgerSha": "7132103fe31381bf4f70bc94f7bf8eecb517d157"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -125,10 +125,10 @@
     }
   ],
   "nextBatch": [
-    "0x120",
-    "0x121",
-    "0x122",
-    "0x123"
+    "0x124",
+    "0x125",
+    "0x126",
+    "0x127"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -13398,6 +13398,183 @@
         "DRAFT-MS-STOP-0000011C～0000011Fは個別詳細の下書き。全件手動監査未完のまま。正式側のverified状態を転記しない。",
         "0x11DはP1 subtypeごとに原因が異なるため、subtype未確認のまま一括原因化しない。",
         "0x11EはMicrosoft個別記事でParameters=None。パラメーターを創作しない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x120-0x121-0x122-0x123-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "7132103fe31381bf4f70bc94f7bf8eecb517d157"
+      },
+      "method": "mainから正式データ・下書き・仮統合台帳をfresh fetch。Stop Code正規化親キーで照合し、Microsoft Learn個別Bug Check記事のparameter表・remarksを確認。既存INDEX、保留追加INDEX、個別記事由来下書きを原本ID・監査状態を保って枝として整理。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化コードで一意の親キー。同一コードのINDEX・詳細・追加INDEXは親レコードを増やさず、原本ID・出典・監査状態を保持して枝管理する。",
+      "records": [
+        {
+          "code": "0x120",
+          "parentKey": "STOP:0x120",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000120",
+            "SC-0213"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000120"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x120--bitlocker-fatal-error-"
+          ],
+          "officialFindings": [
+            "BITLOCKER_FATAL_ERROR。BitLocker drive encryptionで回復不能な問題が発生したことを示す。",
+            "P1=問題の種類。P2/P3/P4=Reserved。Microsoft個別記事はP1の具体的な値別説明を掲載していない。"
+          ],
+          "cause": "BitLockerドライブ暗号化が回復不能な問題に遭遇したことまでが公式確認範囲。P1の具体的な意味や個別原因は記事だけでは特定できない。",
+          "resolution": [
+            "Bug Check時のP1値、BitLocker状態、直前の暗号化・起動・回復操作を記録する。",
+            "dumpと!analyze -vで追加情報を確認する。",
+            "P1の値別原因や一般利用者向けの具体的修復は公式個別記事で未提示のため、回復キー消去や暗号化解除などを推測で実施しない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-00000120: 確認済み / verified（正式側）。",
+            "SC-0213: 保留 / unverified、手動監査済み・保留（正式側の追加INDEX原本）。",
+            "DRAFT-MS-STOP-00000120: 未確認 / unverified、手動監査未完（下書き）。"
+          ],
+          "decision": "既存STOP:0x120親へBitLocker回復不能という意味とP1のみ定義、他parameter reservedを枝として補足。詳細なP1値解釈は保留。",
+          "evidenceAndCitations": [
+            "turn643784search3",
+            "turn643784search7"
+          ]
+        },
+        {
+          "code": "0x121",
+          "parentKey": "STOP:0x121",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000121",
+            "SC-0214"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000121"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x121---driver-violation"
+          ],
+          "officialFindings": [
+            "DRIVER_VIOLATION。driverが違反を起こした。P1は違反タイプ。",
+            "P1=0x1: driverが特定IRQLでのみ呼び出し可能な関数を呼び出した。P2=current IRQL、P3=required IRQL。",
+            "P1=0x2: driverが関数の最大許容IRQLより高いIRQLで関数を呼び出した。P2=current IRQL、P3=maximum allowable IRQL。P4 reserved。",
+            "Microsoftはkernel debuggerの!analyzeとcall stack確認で原因driver名を特定するよう案内。"
+          ],
+          "cause": "IRQL要件に違反するdriver呼び出し。実際の違反タイプはP1=0x1または0x2をdumpで確認する。",
+          "resolution": [
+            "kernel dumpで!analyze -vを実行し、P1～P3とcall stackを確認する。",
+            "kernel debuggerのk系stack backtrace commandで原因driverを特定する。",
+            "driver名が判明するまでは特定製品・メーカーのdriverを原因と断定しない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-00000121: 確認済み / verified（正式側）。",
+            "SC-0214: 保留 / unverified、手動監査済み・保留（正式側の追加INDEX原本）。",
+            "DRAFT-MS-STOP-00000121: 未確認 / unverified、手動監査未完（下書き）。"
+          ],
+          "decision": "既存STOP:0x121親にP1 subtype 0x1/0x2、P2/P3の意味、stack解析手順を枝として補足。",
+          "evidenceAndCitations": [
+            "turn643784search0",
+            "turn643784search1"
+          ]
+        },
+        {
+          "code": "0x122",
+          "parentKey": "STOP:0x122",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000122",
+            "SC-0215"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000122"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x122---whea-internal-error"
+          ],
+          "officialFindings": [
+            "WHEA_INTERNAL_ERROR。Windows Hardware Error Architectureの内部エラー。PSHED plugin、firmware error records、firmware error injectionの実装不具合等が関係し得る。",
+            "P1 subtype: 0x1 memory不足でhardware error source tableの全source用memory割当失敗。0x2 processorごとのWHEA information block割当失敗。0x5 memory割当またはsource enumeration失敗。0x6 指定phaseでP4のerror source type初期化失敗。0x7 memory割当失敗。0x8 error source descriptors用memory割当失敗。0x9 invalid sourceからuncorrected error source受信。0xA uncorrected error用record割当失敗。0xB uncorrected error recordのpopulate失敗。",
+            "P1が0x6/0x9/0xA/0xBの場合、別parameterにerror source typeが含まれる。typeにはmachine check、corrected machine check、PCIe error、NMI、generic等がある。"
+          ],
+          "cause": "WHEA初期化・メモリ割当・error source enumeration/validation/record処理など、P1 subtypeで原因が分岐。platform-specific PSHED pluginやfirmware実装の問題もあり得る。P1未確認で一律にCPU故障やRAM故障と断定しない。",
+          "resolution": [
+            "!analyze -vでP1 subtypeと全parameterを取得する。",
+            "P1=0x6/0x9/0xA/0xBではerror source typeとsource IDも確認する。",
+            "platform-specific PSHED plugin、firmware error record/injection、WHEA error source初期化、memory allocation状態をsubtypeに応じて調査する。",
+            "実機固有のfirmware/driverの特定はdumpと機種情報が必要。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-00000122: 確認済み / verified（正式側）。",
+            "SC-0215: 保留 / unverified、手動監査済み・保留（正式側の追加INDEX原本）。",
+            "DRAFT-MS-STOP-00000122: 未確認 / unverified、手動監査未完（下書き）。"
+          ],
+          "decision": "既存STOP:0x122親にP1 subtype 0x1/0x2/0x5～0xBとerror source typeを枝として補足。ハードウェア故障の単純断定を避ける。",
+          "evidenceAndCitations": [
+            "turn643784search2"
+          ]
+        },
+        {
+          "code": "0x123",
+          "parentKey": "STOP:0x123",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000123",
+            "SC-0216"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000123"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/windows-hardware/drivers/debugger/bug-check-0x123--crypto-self-test-failure-"
+          ],
+          "officialFindings": [
+            "CRYPTO_SELF_TEST_FAILURE。cryptographic subsystemがbootstrap中に必須algorithm self-testに失敗した。",
+            "Microsoft個別記事のParameters欄はNone。parameter値を付与しない。"
+          ],
+          "cause": "起動時の暗号サブシステム必須アルゴリズム自己テスト失敗。どのアルゴリズム・コンポーネントが失敗したかは個別記事では説明されていない。",
+          "resolution": [
+            "dumpと!analyze -vで関連module・起動段階の情報を確認する。",
+            "暗号関連のsystem componentや起動環境の調査が必要だが、公式個別記事は具体的修復手順を提示していない。",
+            "暗号機能の無効化やセキュリティ設定の変更を推測で勧めない。"
+          ],
+          "auditStateByOriginalRecord": [
+            "SC-INDEX-00000123: 確認済み / verified（正式側）。",
+            "SC-0216: 保留 / unverified、手動監査済み・保留（正式側の追加INDEX原本）。",
+            "DRAFT-MS-STOP-00000123: 未確認 / unverified、手動監査未完（下書き）。"
+          ],
+          "decision": "既存STOP:0x123親にbootstrap時の必須暗号自己テスト失敗とParameters=Noneを補足。具体的なアルゴリズムや修復方法は未確認として保持。",
+          "evidenceAndCitations": [
+            "turn643784search4",
+            "turn643784search5"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "existingParentsSupplemented": 4,
+        "newParentCandidates": 0,
+        "formalIndexRecordsConfirmed": 4,
+        "formalDuplicateIndexCandidatesPreserved": 4,
+        "draftDetailRecordsManualAuditPending": 4,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x120: P1の問題タイプ値別の意味・個別原因は公式記事に説明なし。",
+        "0x121: 公式記事はP1=0x1/0x2を説明。dumpなしでは原因driver名を確定できない。",
+        "0x122: P1 subtypeとerror source typeにより原因が分岐。PSHED plugin/firmwareの個別特定にはplatform情報が必要。",
+        "0x123: Parameters=None。失敗したalgorithm/componentと具体的な修復手順は公式個別記事に記載なし。",
+        "4件の正式側追加INDEX原本SC-0213～SC-0216は保留状態のまま保持。下書きDRAFT-MS-STOP-00000120～00000123は手動監査未完のまま保持。"
       ]
     }
   ]
