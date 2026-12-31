@@ -125,10 +125,10 @@
     }
   ],
   "nextBatch": [
-    "0x118",
-    "0x119",
-    "0x11A",
-    "0x11B"
+    "0x11C",
+    "0x11D",
+    "0x11E",
+    "0x11F"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -13086,6 +13086,147 @@
         "個別端末の原因はdump/Parameter/stack待ち。",
         "live dump発生端末のdriver/GPU原因は実データがないため未確定。",
         "4コードすべて下書き原本の手動監査は未完了のまま。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x118-0x119-0x11A-0x11B-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "a8dcbe5ea497d5f94e1bbf236ebe369fb4eab8ec"
+      },
+      "method": "正式データ・下書き・仮統合台帳をmainからfresh fetch。Stop Code正規化親キーで照合し、Microsoft Learn公式Bug Check個別記事と公式コードリファレンスを優先。0x119は既存親キーへ補足。0x11A/0x11Bは公式定義を新規親候補として台帳化。0x118はNTSTATUSとの数値衝突と非公式Bug Check名の未確認を理由に保留。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化コードで一意の親キー。NTSTATUS等、同じ数値でも別namespaceのコードはStop Codeへ混在させない。原本IDと監査状態は保持。",
+      "records": [
+        {
+          "code": "0x11A",
+          "parentKey": "STOP:0x11A",
+          "classification": "4_unresolved_research",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-ca/windows-hardware/drivers/debugger/bug-check-0x11a---em-initialization-failure"
+          ],
+          "officialFindings": [
+            "EM_INITIALIZATION_FAILURE、Bug Check 0x0000011A。Microsoft Learnは非常にまれに発生すると記載。",
+            "記事はprogrammers向けと明記。現時点でアクセス可能な公式本文ではParameter表・原因・resolutionが確認できない。"
+          ],
+          "causes": [
+            "原因を公式根拠で特定できていない。hardware/device driverという一般推測を確定原因にしない。"
+          ],
+          "resolution": [
+            "dump/WinDbg !analyze -vでbugcheck parametersとfaulting moduleを取得し、追加の公式情報が見つかるまで原因・対処は保留。"
+          ],
+          "evidenceAndCitations": [
+            "turn359791view0",
+            "turn802582search1"
+          ],
+          "auditState": "新規親候補・公式コード名確認済み・詳細未確認",
+          "unresolved": [
+            "公式個別記事のparameter表、具体的原因、resolutionを取得できていない。",
+            "正式登録候補として使うには追加のMicrosoft公式情報または検証可能なdump情報が必要。"
+          ],
+          "decision": "公式コード名と稀少性のみ記録。詳細不足のため合格扱いにせず、未解決親候補として保留。"
+        },
+        {
+          "code": "0x11B",
+          "parentKey": "STOP:0x11B",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [],
+          "draftIds": [],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x11b---driver-returned-holding-cancel-lock"
+          ],
+          "officialFindings": [
+            "DRIVER_RETURNED_HOLDING_CANCEL_LOCK。driverがglobal cancel lockを保持したままcancel routineから戻った状態。後続cancel callが失敗しdeadlockまたは別Bug Checkにつながる。",
+            "P1=cancelされたIRP address（無効な可能性あり）、P2=cancel routine address。",
+            "cancel routineはcancel spin lockをreleaseする必要がある。IoCancelIrpがcancel spin lockを取得し、IRP cancel flagを設定後、cancel routineを呼ぶ。"
+          ],
+          "causes": [
+            "driverのcancel routineがcancel spin lockをreleaseせずにreturnした。"
+          ],
+          "resolution": [
+            "kernel dumpでP1/P2を確認し、WinDbgでIRPとcancel routine、関連driver stackを調査。",
+            "faulting third-party driverが特定できた場合、機器/ソフトウェア提供元の互換driver更新を確認。driver開発者はcancel routineの全exit pathでcancel spin lockをreleaseする実装を確認。"
+          ],
+          "evidenceAndCitations": [
+            "turn359791view1",
+            "turn802582search0"
+          ],
+          "auditState": "公式定義・parameter確認済み。端末個別の原因driverは未特定。",
+          "unresolved": [
+            "実際のP1/P2とdumpがないため、原因driver名は特定不可。",
+            "一般利用者向けの固有修復手順は公式記事にない。"
+          ],
+          "decision": "新規親候補として定義・parameter・driver実装上の原因を記録。特定driverを推測せず、dump解析待ち。"
+        }
+      ],
+      "supplementalUpdates": [
+        {
+          "code": "0x119",
+          "parentKey": "STOP:0x119",
+          "existingBatchId": "STOP-0x1B-0x101-0x109-0x119-0x12B",
+          "existingFormalIds": [
+            "DRAFT-MS-STOP-00000119"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-00000119"
+          ],
+          "officialSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x119---video-scheduler-internal-error",
+          "supplementalBranches": [
+            "Microsoft公式のP1サブタイプ表を再確認。P1のみが重要で、0x1～0x13の複数driver/video scheduler違反、0x400/0x1000/0xA000/0x10000のinternal OS state error（典型的にはmemory corruptionまたはbad hardware）、0xE00のpassive flip request用preallocated packet不足を含む。0xFは未使用。",
+            "P1=0xCはdriver PageFaultFlagsがfatal hardware faultを示す。0x400等のinternal OS state errorを一般的なGPU故障と同義にしない。",
+            "Resolutionは!analyzeで根本原因を調べ、faulting moduleがvideo driverならそのvendorのdriver updateを確認。"
+          ],
+          "evidenceAndCitations": [
+            "turn802582search2",
+            "turn802582search5",
+            "turn802582search3"
+          ],
+          "auditStatesByOriginalRecord": [
+            "DRAFT-MS-STOP-00000119: formal側記録として仮統合済み・手動監査済み合格 / draft原本は手動監査未完。正式側の合格状態をdraftへ転記しない。"
+          ],
+          "unresolvedQuestions": [
+            "P1の実値がないため個別違反subtypeは不明。",
+            "既存正式/下書きのサブタイプ一覧は抜粋であり、全項目を含むと誤認させない。"
+          ],
+          "decision": "既存STOP:0x119親へMicrosoft公式の全サブタイプ範囲とResolutionを補足。新規親を作らない。"
+        }
+      ],
+      "additionalDraftCandidates": [
+        {
+          "code": "0x11A",
+          "title": "EM_INITIALIZATION_FAILURE",
+          "candidateStatus": "official_name_confirmed_detail_incomplete",
+          "sourceUrl": "https://learn.microsoft.com/en-ca/windows-hardware/drivers/debugger/bug-check-0x11a---em-initialization-failure",
+          "manualAuditStatus": "手動監査未完"
+        },
+        {
+          "code": "0x11B",
+          "title": "DRIVER_RETURNED_HOLDING_CANCEL_LOCK",
+          "candidateStatus": "official_detail_collected_manual_review_pending",
+          "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x11b---driver-returned-holding-cancel-lock",
+          "manualAuditStatus": "手動監査未完"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "newParentCandidates": 2,
+        "existingParentSupplemented": 1,
+        "unresolvedCodeCandidates": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x118: STATUS_REPARSE_OBJECTはMicrosoft MS-ERREFのNTSTATUS。Stop Codeとは別namespace。非公式一覧のNTHV_GUEST_ERRORというStop Code名はMicrosoft公式根拠を確認できず、新規親として採用しない。",
+        "0x11A: 公式記事で名称と稀少性のみ確認。Parameter/原因/解決は未確認で追加調査が必要。",
+        "0x11B: 公式定義とP1/P2は確認。個別端末のdriver特定はdump待ち。",
+        "0x119: 公式subtype表を既存親へ補足。"
       ]
     }
   ]
