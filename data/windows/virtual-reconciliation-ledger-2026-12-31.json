@@ -124,11 +124,11 @@
     }
   ],
   "nextBatch": [
-    "0xC0",
-    "0xC1",
-    "0xC2",
-    "0xC3",
-    "0xC4"
+    "0xC5",
+    "0xC6",
+    "0xC7",
+    "0xC8",
+    "0xC9"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -933,15 +933,17 @@
           "draftAudit": "手動監査未完",
           "differences": [
             "正式側はParameter 4の違反種別0x20/0x21/0x22/0x23/0x24/0x30/0x31/0x32を具体的に列挙。下書きは境界越え書き込み・解放後参照を中心に要約。",
-            "正式側は現在スレッドのバックトレース取得を強調。下書きはダンプ・!analyze -v・!pool/!verifierを含む。"
+            "正式側は現在スレッドのバックトレース取得を強調。下書きはダンプ・!analyze -v・!pool/!verifierを含む。",
+            "Microsoft公式0xC4表にParameter 1=0xC1が存在するが、独立Stop Code 0xC1とは名前空間を分離する。"
           ],
           "branches": [
             "Parameter 4の違反種別別（不正解放・範囲外書き込み・IRQL違反・単一ビットエラー）",
             "現在スレッドのバックトレースと障害ドライバー",
-            "対象を限定したDriver Verifier Special Pool"
+            "対象を限定したDriver Verifier Special Pool",
+            "名前空間区別：独立Stop Code 0xC1はSPECIAL_POOL_DETECTED_MEMORY_CORRUPTION。0xC4 Parameter 1=0xC1はdriver dispatch routineが割り込み無効状態で戻ったVerifierサブコードであり別物。"
           ],
           "decision": "同一親キー。公式サブタイプ表を基準にし、下書きのダンプ・Verifier診断手順を枝として保持。Verifierは対象を限定し回復手段を確保して使う。",
-          "evidence": "Microsoft Bug Check 0xC1公式説明。既存調査参照 turn953840search1。"
+          "evidence": "Microsoft Bug Check 0xC1公式説明。既存調査参照 turn953840search1。 追加確認：Microsoft Learn 0xC4表 turn833504search1。"
         },
         {
           "code": "0xC2",
@@ -960,15 +962,17 @@
           "draftAudit": "手動監査未完",
           "differences": [
             "正式側はParameter 1の多数の違反種別（0x00/01/02/04/06/07/08/09/0A等）とタグ・クォータ関連を詳細化。下書きは二重解放・IRQL・タグ・無効アドレスに要約。",
-            "両者とも!analyzeとDriver Verifierを案内。正式側はVerifierのメモリプールオプション、下書きは対象限定とメモリ診断を強調。"
+            "両者とも!analyzeとDriver Verifierを案内。正式側はVerifierのメモリプールオプション、下書きは対象限定とメモリ診断を強調。",
+            "Microsoft公式0xC4表にParameter 1=0xC2が存在するが、独立Stop Code 0xC2とは名前空間を分離する。"
           ],
           "branches": [
             "Parameter 1の違反種別別（割り当て／解放・二重解放・IRQL・タグ・クォータ）",
             "WinDbgでのプールヘッダー・アドレス・タグ調査",
-            "対象を限定したDriver Verifierとメモリ診断"
+            "対象を限定したDriver Verifierとメモリ診断",
+            "名前空間区別：独立Stop Code 0xC2はBAD_POOL_CALLER。0xC4 Parameter 1=0xC2は割り込み無効状態でFast I/O dispatchを呼び出したVerifierサブコードであり別物。"
           ],
           "decision": "同一親キー。正式側の詳細なParameter 1表を保持し、下書きの安全な実務手順を枝として併存。サブタイプ一覧は代表値と網羅表を区別する。",
-          "evidence": "Microsoft Bug Check 0xC2公式説明。既存調査参照 turn953840search2。"
+          "evidence": "Microsoft Bug Check 0xC2公式説明。既存調査参照 turn953840search2。 追加確認：Microsoft Learn 0xC4表 turn833504search1。"
         },
         {
           "code": "0xBB",
@@ -2645,7 +2649,11 @@
             "Parameter 2～4のサブコード依存パラメーター",
             "プール割り当て/解放・IRQL・ロック・オブジェクト参照・メモリ範囲外書き込み・Pool Tracking等の違反カテゴリ",
             "WinDbg !analyze -v / !verifierによる違反ドライバーと規則の特定",
-            "Driver Verifierの有効化・解除と起動不能時の回復手段"
+            "Driver Verifierの有効化・解除と起動不能時の回復手段",
+            "Parameter 1=0xC0: IoCallDriverで割り込み無効状態のまま呼び出したVerifier違反。独立Stop Code 0xC0として扱わない。",
+            "Parameter 1=0xC1: driver dispatch routineが割り込み無効状態で戻ったVerifier違反。独立Stop Code 0xC1とは別名前空間。",
+            "Parameter 1=0xC2: 割り込み無効状態でFast I/O dispatchを呼び出したVerifier違反。独立Stop Code 0xC2とは別名前空間。",
+            "Parameter 1=0xC3: driver Fast I/O dispatch routineが割り込み無効状態で戻ったVerifier違反。独立Stop Code 0xC3として扱わない。"
           ],
           "auditStatesByOriginalRecord": {
             "DRAFT-MS-STOP-000000C4": {
@@ -2654,11 +2662,13 @@
             }
           },
           "evidenceAndCitations": [
-            "Microsoft Learn Bug Check 0xC4: DRIVER_VERIFIER_DETECTED_VIOLATION"
+            "Microsoft Learn Bug Check 0xC4: DRIVER_VERIFIER_DETECTED_VIOLATION",
+            "Microsoft Learnの0xC4 Parameter 1表は0xC0-0xC3をVerifier違反サブコードとして定義。Web sources: turn833504search1, turn833504search6, turn833504search10。"
           ],
           "unresolvedQuestions": [
             "公式サブコード表の全項目を下書きが網羅しているかは未確認。下書きは代表カテゴリの説明にとどまる。",
-            "Driver Verifierは意図せず有効化したり、通常運用PCで無差別に有効化したりしない。起動不能時の解除手順を含む詳細運用は別途監査可能。"
+            "Driver Verifierは意図せず有効化したり、通常運用PCで無差別に有効化したりしない。起動不能時の解除手順を含む詳細運用は別途監査可能。",
+            "Parameter 1=0xC0-0xC3は0xC4配下のサブコードとして記録。0xC0/0xC3の独立Stop Code原本は今回確認できず、別親レコードを作成しない。"
           ],
           "decisionReason": "同一親キー・同一ID・同一Microsoft公式個別記事に基づく部分一致。パラメーター定義と対処方針は整合するが、下書きは独立した手動監査未完のまま保持する。",
           "auditedAt": "2026-12-31"
@@ -9262,6 +9272,73 @@
         "0xBD: P1がCPU数以外のハードウェア種別を示す場合の詳細は、実際のP1値に対応した公式定義で判断する。",
         "0xBF: 個別のmutex取得経路とドライバーはダンプ/スタックがなければ特定できない。",
         "対象5件の下書きはすべて手動監査未完のまま。正式側の監査状態を転記しない。",
+        "正式データ・下書きは変更していない。"
+      ]
+    },
+    {
+      "batchId": "SUPPLEMENT-STOP-0xC0-0xC4-NAMESPACE",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "043a3757bed14b433908c35089b7d62885cff79b"
+      },
+      "method": "前回のnextBatchを確認したところ0xC1/0xC2/0xC4は過去バッチですでに親キー化済みだったため、重複親レコードを作らず既存枝へ名前空間の区別を追記。Microsoft Learnの0xC4 Parameter 1表を再確認し、0xC0-0xC3を0xC4配下のサブコードとして分類。",
+      "parentKeyRule": "独立Stop Codeは正規化コードを親キーとする。別Stop CodeのParameter 1値はその親Stop Code配下の子枝であり、独立親キーを新設しない。",
+      "records": [],
+      "supplementalUpdates": [
+        {
+          "parentKey": "STOP:0xC1",
+          "targetBatch": "STOP-0xC1-0xC2-0xBB-0xBC-0xCA",
+          "addedBranches": [
+            "0xC4 Parameter 1=0xC1は独立Stop Code 0xC1と別名前空間"
+          ],
+          "webSources": [
+            "turn833504search1"
+          ]
+        },
+        {
+          "parentKey": "STOP:0xC2",
+          "targetBatch": "STOP-0xC1-0xC2-0xBB-0xBC-0xCA",
+          "addedBranches": [
+            "0xC4 Parameter 1=0xC2は独立Stop Code 0xC2と別名前空間"
+          ],
+          "webSources": [
+            "turn833504search0",
+            "turn833504search1"
+          ]
+        },
+        {
+          "parentKey": "STOP:0xC4",
+          "targetBatch": "STOP-0xC4",
+          "addedBranches": [
+            "Parameter 1=0xC0/0xC1/0xC2/0xC3は0xC4配下のVerifierサブコード"
+          ],
+          "webSources": [
+            "turn833504search1",
+            "turn833504search6",
+            "turn833504search10"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCreated": 0,
+        "parentKeysUpdated": 3,
+        "nonStandaloneSubcodes": [
+          "0xC0",
+          "0xC3"
+        ],
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0xC0と0xC3は独立Stop Codeとしての原本レコードを確認できず、0xC4 Parameter 1サブコードとしてのみ保持。",
+        "0xC1と0xC2は独立Stop Codeと0xC4サブコードの両方に現れるため、親キー名前空間を混同しない。",
+        "0xC4は200超の違反規則があり、全サブコード網羅監査は未完。",
         "正式データ・下書きは変更していない。"
       ]
     }
