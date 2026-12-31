@@ -2679,6 +2679,308 @@
         "Driver Verifierの解除・セーフモード復旧手順は、通常のドライバー更新手順と区別して監査する。",
         "下書きの手動監査は未完のまま。"
       ]
+    },
+    {
+      "batchId": "STOP-0x1-0x10-0x100-0x102-0x10A",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "正式データ・下書きを再取得し、各コードのINDEXレコード、詳細正式レコード、同ID下書きを比較。Microsoft Learn個別Bug Check資料と照合。原本ファイルは変更していない。",
+      "records": [
+        {
+          "code": "0x1",
+          "parentKey": "STOP:0x1",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000001",
+            "SC-0011"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000001"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1--apc-index-mismatch",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x1--apc-index-mismatch"
+          ],
+          "officialFindings": {
+            "name": "APC_INDEX_MISMATCH",
+            "parameters": {
+              "P1": "システム関数（system call）またはworker routineのアドレス",
+              "P2": "現在のスレッドのApcStateIndex",
+              "P3": "現在のスレッドのCombinedApcDisable（SpecialApcDisableとKernelApcDisableを含む）",
+              "P4": "呼び出し種別。0=system call、1=worker routine"
+            },
+            "cause": "Microsoft公式は、最も一般的な原因として、ファイルシステムまたはドライバーによるAPCのdisable/enable呼び出し順序の不一致を説明。CombinedApcDisableの負値は再有効化されていないAPC disable、正値は過剰なenableを示す。",
+            "resolution": "WinDbg !analyze、!apc、システムログ確認。原因ドライバーが特定できれば無効化またはメーカー更新版を確認。KeEnterCriticalRegionとKeLeaveCriticalRegion等の対応関係も開発者向け調査対象。"
+          },
+          "fieldDifferences": [
+            "SC-INDEX-00000001は公式一覧に基づく検索用INDEX。",
+            "SC-0011と下書きは公式一覧のみを根拠に原因未確認としていたが、Microsoft個別記事にParameter 1～4、APC disable/enable不一致という原因説明が存在する。",
+            "SC-0011は手動監査済み・保留、下書きは手動監査未完。今回の追加調査で情報差分が明確になったが、原本監査状態は自動変更しない。"
+          ],
+          "childBranches": [
+            "APC状態インデックスの不一致",
+            "CombinedApcDisable/SpecialApcDisable/KernelApcDisableの値解析",
+            "ファイルシステム・ドライバーのAPC disable/enable対応関係",
+            "WinDbg !analyze / !apc"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000001": {
+              "role": "INDEX"
+            },
+            "SC-0011": {
+              "manualAuditStatus": "手動監査済み・保留",
+              "manualAuditDecision": "hold"
+            },
+            "DRAFT-MS-STOP-00000001": {
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0x1 APC_INDEX_MISMATCH (turn862048search0, turn862048search6)"
+          ],
+          "unresolvedQuestions": [
+            "既存の保留理由が本件の公式パラメーター情報で解消できるか、後続の個別手動監査で判定する。"
+          ],
+          "decisionReason": "INDEX・詳細正式・下書きを同じ親キーへ仮リンク。個別公式資料で既存の未確認記述を補えるが、正式側の保留と下書きの手動監査未完は保持。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x10",
+          "parentKey": "STOP:0x10",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000010",
+            "SC-0032"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000010"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x10--spin-lock-not-owned"
+          ],
+          "officialFindings": {
+            "name": "SPIN_LOCK_NOT_OWNED",
+            "details": "Microsoft個別記事は発生頻度が非常に低いと説明するが、取得した本文では詳細なパラメーター表・原因・解決手順は示していない。コード名だけからドライバーの具体的な誤操作を断定しない。"
+          },
+          "fieldDifferences": [
+            "SC-INDEX-00000010はコード名の索引。",
+            "SC-0032は個別公式記事の低頻度情報と、詳細仕様が示されない点を記録。",
+            "下書きは索引ベースで原因未確認とし、WinDbg !analyze -v等の一般調査を案内。"
+          ],
+          "childBranches": [
+            "低頻度Bug Check",
+            "原因・パラメーターの公式詳細不足",
+            "ダンプ/スタックに基づく個別調査"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000010": {
+              "role": "INDEX"
+            },
+            "SC-0032": {
+              "manualAuditStatus": "手動監査済み・合格",
+              "manualAuditDecision": "pass"
+            },
+            "DRAFT-MS-STOP-00000010": {
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0x10 SPIN_LOCK_NOT_OWNED (turn862048search4, turn862048search8)"
+          ],
+          "unresolvedQuestions": [
+            "Microsoft個別記事に追加のパラメーター・解決情報がないか、将来再調査。現状は推測で原因を補完しない。"
+          ],
+          "decisionReason": "同じ親キーにINDEX・詳細正式・下書きをリンク。個別記事に説明が乏しいため未確認情報を保持し、推測追加しない。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x100",
+          "parentKey": "STOP:0x100",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000100",
+            "SC-0193"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000100"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x100---loader-block-mismatch"
+          ],
+          "officialFindings": {
+            "name": "LOADER_BLOCK_MISMATCH",
+            "meaning": "Loader blockが無効、またはロード対象システムと一致しないことを示す。",
+            "parameters": {
+              "P1": "3",
+              "P2": "loader block extensionのサイズ",
+              "P3": "loader blockのmajor version",
+              "P4": "loader blockのminor version"
+            }
+          },
+          "fieldDifferences": [
+            "INDEXはコード名・番号のみ。",
+            "SC-0193と下書きは個別原因・パラメーターを未確認としていたが、Microsoft個別記事で意味とパラメーター表が確認できる。",
+            "Microsoft個別記事の取得部分ではユーザー向けの具体的修復手順までは確認できない。"
+          ],
+          "childBranches": [
+            "Loader block無効/ロード対象OSとの不一致",
+            "P1=3のパラメーター解釈",
+            "loader block extensionサイズ・major/minor version"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000100": {
+              "role": "INDEX"
+            },
+            "SC-0193": {
+              "manualAuditStatus": "手動監査済み・保留",
+              "manualAuditDecision": "hold"
+            },
+            "DRAFT-MS-STOP-00000100": {
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0x100 LOADER_BLOCK_MISMATCH (turn862048search5, turn862048search17)"
+          ],
+          "unresolvedQuestions": [
+            "Loader blockの不一致が発生した環境別の具体的な対処は、Microsoft公式資料の追加確認が必要。"
+          ],
+          "decisionReason": "同一親キーのINDEXと詳細記事をリンク。公式個別記事でパラメーター仕様を補完できたが、対処は推測せず未解決に残す。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x102",
+          "parentKey": "STOP:0x102",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000102",
+            "SC-0194"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000102"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x102--dpc-watchdog-timeout",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x102--dpc-watchdog-timeout"
+          ],
+          "officialFindings": {
+            "name": "DPC_WATCHDOG_TIMEOUT",
+            "meaning": "割り当てられた時間内にDPC watchdog routineが実行されなかった。",
+            "parameters": {
+              "P1": "DPC watchdog timeout interval（nominal clock ticks）",
+              "P2": "ハングしたprocessorのPRCB address",
+              "P3": "reserved",
+              "P4": "reserved"
+            },
+            "cause": "ISRがclock level未満かつDISPATCH_LEVEL超のIRQLで停止、または指定processor上のDPC routineが停止する典型例。StorPort miniportのI/O completion routineが過剰に時間を要する例も公式説明にある。",
+            "resolution": "ストレージスタックのkernel driverはI/O completion routineを効率化。必要処理が時間内に終わらない場合はwork itemをqueueし、completion routineを短く保つ設計が説明されている。"
+          },
+          "fieldDifferences": [
+            "INDEXとSC-0194/下書きは個別仕様を未確認としていたが、個別公式記事にP1～P4とISR/DPC/StorPortの説明がある。",
+            "SC-0194は手動監査済み・保留、下書きは手動監査未完。新しい公式根拠で保留を自動解除しない。"
+          ],
+          "childBranches": [
+            "ISRが高IRQLで停止するケース",
+            "指定processor上のDPC routine停止",
+            "StorPort miniportのI/O completion routine長時間実行",
+            "P1 timeout interval/P2 PRCB/P3-P4 reserved"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000102": {
+              "role": "INDEX"
+            },
+            "SC-0194": {
+              "manualAuditStatus": "手動監査済み・保留",
+              "manualAuditDecision": "hold"
+            },
+            "DRAFT-MS-STOP-00000102": {
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0x102 DPC_WATCHDOG_TIMEOUT (turn862048search1, turn862048search7)"
+          ],
+          "unresolvedQuestions": [
+            "StorPortの例を一般ユーザーの全0x102原因と誤認させない説明・表示範囲を最終監査で調整する。"
+          ],
+          "decisionReason": "同一親キー。公式個別記事のパラメーター・ISR/DPC/StorPort情報を枝として追加し、一般原因へ過度に一般化しない。",
+          "auditedAt": "2026-12-31"
+        },
+        {
+          "code": "0x10A",
+          "parentKey": "STOP:0x10A",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-0000010A",
+            "SC-0200"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000010A"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x10a---app-tagging-initialization-failed"
+          ],
+          "officialFindings": {
+            "name": "APP_TAGGING_INITIALIZATION_FAILED",
+            "details": "Microsoft個別記事は発生頻度が非常に低いと説明するが、取得した本文では具体的なパラメーター・原因・修復手順を示していない。"
+          },
+          "fieldDifferences": [
+            "INDEXはコード名・番号のみ。",
+            "SC-0200と下書きは個別原因未確認とし、一般的なダンプ調査を案内。",
+            "Microsoft個別記事で低頻度という情報は確認できるが、具体的原因は補完できない。"
+          ],
+          "childBranches": [
+            "低頻度Bug Check",
+            "個別パラメーター・原因・対処は未確認"
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-0000010A": {
+              "role": "INDEX"
+            },
+            "SC-0200": {
+              "manualAuditStatus": "手動監査済み・保留",
+              "manualAuditDecision": "hold"
+            },
+            "DRAFT-MS-STOP-0000010A": {
+              "manualAuditStatus": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0x10A APP_TAGGING_INITIALIZATION_FAILED (turn862048search2, turn862048search3)"
+          ],
+          "unresolvedQuestions": [
+            "個別記事に示されていない原因・修復方法は、根拠が得られるまで未確認のまま。"
+          ],
+          "decisionReason": "同一親キーのINDEX・詳細正式・下書きをリンク。公式記事の低頻度情報のみ確定し、その他は推測しない。",
+          "auditedAt": "2026-12-31"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalRecords": 10,
+        "draftRecords": 5,
+        "allFiveHaveIndexAndDetailFormalParents": true,
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "0x1・0x102は個別公式記事で詳細なパラメーターと原因が確認できた。既存正式レコードの保留理由が解消するかは別途手動再監査。",
+        "0x100はパラメーター仕様は確認できたが、具体的な修復方法は未確認。",
+        "0x10・0x10AはMicrosoft個別記事も低頻度という情報が中心。原因やパラメーターを推測で補完しない。",
+        "5コードすべての下書きは手動監査未完のまま保持。"
+      ]
     }
   ]
 }
