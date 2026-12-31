@@ -130,7 +130,7 @@
     }
   ],
   "nextBatch": [
-    "0xC4"
+    "remaining-target-inventory-check"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -2610,6 +2610,74 @@
         "WI-0015～WI-0247の25件は主要本文フィールド一致を確認。仮想重複クラスタとして記録しただけで原本削除・ID統合はしていない。",
         "WI-0010はDell固有のストレージモード変更事例として保持し、全0x7Bに一般化しない。",
         "WI-0013は汎用Windows起動ガイド。Stop Code 0x7Bだけの詳細記事として扱わない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0xC4",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainの正式データ・下書きを再取得し、Stop Code 0xC4の親キー、同ID、本文、Microsoft公式URL、監査状態を照合。原本ファイルは変更していない。",
+      "records": [
+        {
+          "code": "0xC4",
+          "parentKey": "STOP:0xC4",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-000000C4"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000000C4"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc4--driver-verifier-detected-violation"
+          ],
+          "fieldDifferences": [
+            "正式側はDriver Verifierが検出した致命的なドライバー違反という総論に加え、Parameter 1が違反種別、Parameter 2～4はサブコード依存と説明。",
+            "下書き側も同じParameter 1中心の構造だが、メモリ確保/解放、IRQL、ロック、I/O処理などの違反カテゴリを整理している。",
+            "正式側の解決手順は!analyze -v、!verifier、公式サブコード表を照合し、原因ドライバーを更新/切り戻す。下書き側も同じ方針で内容は概ね一致。",
+            "正式側の同IDレコードは手動監査済み・合格。下書き側は手動監査未完・未確認。正式側の監査状態を下書きに継承しない。"
+          ],
+          "childBranches": [
+            "Parameter 1の違反サブコードごとの解釈",
+            "Parameter 2～4のサブコード依存パラメーター",
+            "プール割り当て/解放・IRQL・ロック・オブジェクト参照・メモリ範囲外書き込み・Pool Tracking等の違反カテゴリ",
+            "WinDbg !analyze -v / !verifierによる違反ドライバーと規則の特定",
+            "Driver Verifierの有効化・解除と起動不能時の回復手段"
+          ],
+          "auditStatesByOriginalRecord": {
+            "DRAFT-MS-STOP-000000C4": {
+              "formal": "手動監査済み・合格",
+              "draft": "手動監査未完"
+            }
+          },
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0xC4: DRIVER_VERIFIER_DETECTED_VIOLATION"
+          ],
+          "unresolvedQuestions": [
+            "公式サブコード表の全項目を下書きが網羅しているかは未確認。下書きは代表カテゴリの説明にとどまる。",
+            "Driver Verifierは意図せず有効化したり、通常運用PCで無差別に有効化したりしない。起動不能時の解除手順を含む詳細運用は別途監査可能。"
+          ],
+          "decisionReason": "同一親キー・同一ID・同一Microsoft公式個別記事に基づく部分一致。パラメーター定義と対処方針は整合するが、下書きは独立した手動監査未完のまま保持する。",
+          "auditedAt": "2026-12-31"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "formalParentRecords": 1,
+        "draftParentRecords": 1,
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "下書きのDriver Verifierサブコード網羅性を追加確認する。",
+        "Driver Verifierの解除・セーフモード復旧手順は、通常のドライバー更新手順と区別して監査する。",
+        "下書きの手動監査は未完のまま。"
       ]
     }
   ]
