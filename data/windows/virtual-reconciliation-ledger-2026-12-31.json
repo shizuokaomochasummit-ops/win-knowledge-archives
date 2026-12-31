@@ -130,11 +130,11 @@
     }
   ],
   "nextBatch": [
-    "0x19",
-    "0x24",
-    "0x2E",
-    "0x4E",
-    "0x51"
+    "0x1B",
+    "0x101",
+    "0x109",
+    "0x119",
+    "0x12B"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -1695,6 +1695,270 @@
         "0x22はMicrosoft公式記事の情報が限定的。個別原因・パラメーターを推測で補わない。",
         "0x23のchkdsk /f /rはバックアップと対象ボリューム確認を前提とする。",
         "Dell一般BSOD案内は個別コード記事と別役割で保持。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x126-0x133-0x9F-0xED-0xEF",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainのknowledge.jsonとknowledge-drafts.jsonを再取得し、正規化Stop Codeごとに全正式レコード・下書きを抽出。Microsoft公式Bug Check記事と照合し、ID・出典URL・監査状態・内容差分を仮統合台帳へ保存。原本は変更していない。",
+      "parentKeyRule": "Stop Codeは先頭ゼロを正規化したコードを親キーとする。同一コードの正式親候補が複数ある場合も削除せず、IDを保持して仮リンクする。",
+      "records": [
+        {
+          "code": "0x126",
+          "parentKey": "STOP:0x126",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000126"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000126"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x126--netio-invalid-pool-caller",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x126---netio-invalid-pool-caller"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x126--netio-invalid-pool-caller"
+          ],
+          "formalAuditStates": [
+            "手動監査済み・合格"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "正式側はParameter 1=0x1（invalid pool）と0x2（invalid MDL）を明示し、それぞれParameter 2～4が指す構造体を説明。下書きはネットワーク関連ドライバー／フィルターの切り分けを実務向けに補足。",
+            "正式側のURLはja-jp、下書き側はen-us表記・ハイフン差があるが、同一Microsoft公式Bug Check記事。"
+          ],
+          "branches": [
+            "P1=0x1：無効なNETIO管理pool。P2=memory blockまたはMDL、P3=page、P4=CPU pool。",
+            "P1=0x2：無効なMDL。P2=MDL、P3=CPU pool、P4=pool header。",
+            "ネットワーク関連カーネルドライバー／フィルターのスタック調査。NIC/VPN/Firewall製品名だけで原因確定しない。"
+          ],
+          "evidence": [
+            "Microsoft公式はNETIO管理pool（FSB/MDL等）への無効なpool requestと定義。!analyzeで根本原因調査を案内。"
+          ],
+          "citations": [
+            "turn881774search0",
+            "turn881774search8"
+          ],
+          "unresolved": [
+            "実際の原因ドライバーは個別ダンプがなければ特定できない。"
+          ],
+          "decision": "正式親1件と同ID下書き1件を同じ親キーに仮リンク。サブタイプ別パラメーター定義を親の枝として保持し、ネットワーク製品一般の原因断定は避ける。"
+        },
+        {
+          "code": "0x133",
+          "parentKey": "STOP:0x133",
+          "formalIds": [
+            "SC-0009",
+            "DRAFT-MS-STOP-00000133"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000133"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation"
+          ],
+          "formalAuditStates": [
+            "SC-0009:確認済み",
+            "DRAFT-MS-STOP-00000133:手動監査済み・合格"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "正式側に同一親キーの親候補が2件（SC-0009とDRAFT-MS-STOP-00000133）。両者ともP1=0単一DPC/ISR超過、P1=1累積IRQL時間超過を記載。",
+            "SC-0009はP1=0のArg2/Arg3時間値・Arg4トリアージ情報、P1=1のArg2 watchdog period・Arg3トリアージ情報を詳述。複数ダンプ比較・イベントログ相関・Driver Verifier注意点も補足。",
+            "同ID下書きは概要中心で、P1依存のパラメーター解釈を保持するが正式側の詳細WinDbg分岐より簡潔。"
+          ],
+          "branches": [
+            "P1=0：単一DPC/ISRが割当時間超過。P2=DPC time count、P3=allotment、P4=DPC_WATCHDOG_GLOBAL_TRIAGE_BLOCK。stack trace/kで実行コード確認。",
+            "P1=1：DISPATCH_LEVEL以上での累積時間超過。P2=watchdog period、P3=triage block、P4 reserved。ETW等で長時間実行するドライバーを追跡。",
+            "ストレージ/NVMe、ネットワーク、GPU、USB等は調査候補であり、IMAGE_NAMEだけで根本原因と断定しない。"
+          ],
+          "evidence": [
+            "Microsoft公式はP1=0とP1=1でP2～P4の意味が異なると明記。"
+          ],
+          "citations": [
+            "turn881774search2",
+            "turn881774search11"
+          ],
+          "unresolved": [
+            "SC-0009とDRAFT-MS-STOP-00000133を将来1親に整理する際の正式ID採番・参照先変更は未実施。"
+          ],
+          "decision": "親キーSTOP:0x133の正式側2親候補を重複親として仮リンクし、両IDを保持。P1別の詳細パラメーターと調査手順は枝として統合候補。下書きの手動監査状態は未完のまま。"
+        },
+        {
+          "code": "0x9F",
+          "parentKey": "STOP:0x9F",
+          "formalIds": [
+            "SC-0006",
+            "DRAFT-MS-STOP-0000009F"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000009F"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure"
+          ],
+          "formalAuditStates": [
+            "SC-0006:手動監査済み・合格",
+            "DRAFT-MS-STOP-0000009F:手動監査済み・保留"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "正式側に同一親キーの親候補が2件。SC-0006はP1=0x1～0x6の主な違反とWinDbg調査を詳細化し、DRAFT-MS-STOP-0000009Fは0x500も補足。",
+            "下書きはWi-Fi/Bluetooth/USB/ストレージ/GPU等の関係可能性を挙げるが、原因デバイスはParameter 1とダンプで特定すると注意。",
+            "ja-jp/en-usの公式記事URL差。"
+          ],
+          "branches": [
+            "P1=0x1：未完了power requestを持つdevice objectの解放。",
+            "P1=0x2/0x500：system power IRP完了後のPoStartNextPowerIrp未呼び出し。",
+            "P1=0x3：IRPを長時間ブロック。Arg3 TRIAGE_9F_POWER、Arg4 blocked IRP。!irp/!devstack/!poaction/!stacks。",
+            "P1=0x4：PnP subsystemとの同期タイムアウト。Arg3 lock保持thread、Arg4 TRIAGE_9F_PNP。",
+            "P1=0x5/0x6：Directed Power Transition未完了／callback失敗。"
+          ],
+          "evidence": [
+            "Microsoft公式のパラメーター表はP1=0x1～0x6と0x500の意味を区別し、P1=0x3/0x4のデバッグ手順を掲載。"
+          ],
+          "citations": [
+            "turn881774search3",
+            "turn881774search6",
+            "turn881774search9"
+          ],
+          "unresolved": [
+            "正式側の2親候補の採用親ID・統合時の参照修正は未実施。",
+            "個別の原因デバイスはダンプ・イベントログなしでは決定できない。"
+          ],
+          "decision": "STOP:0x9Fの正式2親候補を同一親キーに仮リンクし、P1別の違反・WinDbg構造体・0x500の枝を保持。正式側の監査済み保留はそのまま、下書きは独立して手動監査未完。"
+        },
+        {
+          "code": "0xED",
+          "parentKey": "STOP:0xED",
+          "formalIds": [
+            "DRAFT-MS-STOP-000000ED"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-000000ED"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xed--unmountable-boot-volume"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xed--unmountable-boot-volume"
+          ],
+          "formalAuditStates": [
+            "手動監査済み・合格"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "Parameter 1=boot volume device object、Parameter 2=file system status code、P3/P4 reservedは一致。",
+            "正式側はWinRE Startup Repair、CHKDSK /r、bootrecによるboot record修復、失敗時のvendor diagnosticsを列挙。下書き側は対象volumeの確認とデータ保全を強調し、CHKDSK実行を条件付きにしている。"
+          ],
+          "branches": [
+            "起動ボリュームのマウント失敗とParameter 2のstatus codeによる理由特定。",
+            "WinRE Startup Repairを先に試す。",
+            "CHKDSK /rやbootrecは対象ディスク・ボリューム・データ保全を確認してから実行。物理障害疑い時はメーカー診断とバックアップ優先。"
+          ],
+          "evidence": [
+            "Microsoft公式はOS boot storage device障害との関連、WinRE Startup Repair、CHKDSK /r、bootrec、vendor diagnosticsを案内。"
+          ],
+          "citations": [
+            "turn881774search4"
+          ],
+          "unresolved": [
+            "対象環境でのファイルシステム状態コードとディスク健全性は個別調査が必要。"
+          ],
+          "decision": "正式親1件と同ID下書き1件を仮リンク。公式修復候補と下書きのデータ保全・条件付き実行の注意を併存し、修復コマンドを無条件実行にしない。"
+        },
+        {
+          "code": "0xEF",
+          "parentKey": "STOP:0xEF",
+          "formalIds": [
+            "SC-0010",
+            "DRAFT-MS-STOP-000000EF"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-000000EF"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died"
+          ],
+          "formalAuditStates": [
+            "SC-0010:確認済み",
+            "DRAFT-MS-STOP-000000EF:手動監査済み・合格"
+          ],
+          "draftAuditStates": [
+            "手動監査未完"
+          ],
+          "differences": [
+            "正式側に同一親キーの親候補が2件。SC-0010はストレージ・システムファイル・ドライバー・セキュリティ/バックアップソフト等の原因候補を幅広く列挙。DRAFT-MS-STOP-000000EFは重要プロセス名とParameter 2のprocess/thread区別を具体化。",
+            "Microsoft公式はParameter 1=process object、Parameter 2=0 process terminated / 1 thread terminated、P3/P4 reservedと定義。複数dump・user-mode dump・event logの調査を推奨。",
+            "SC-0010の原因列挙は候補であり、0xEFだけでSSD/HDD故障や特定ソフト競合を確定できない。"
+          ],
+          "branches": [
+            "Parameter 2=0：process terminated。",
+            "Parameter 2=1：thread terminated。",
+            "重要な組み込みサービス例（csrss.exe、wininit.exe、logonui.exe、smss.exe、services.exe、conhost.exe、winlogon.exe）。",
+            "複数dumpを比較し、利用可能ならbug check前のuser-mode dumpを優先して確認。イベントログで直前のエラーを相関。"
+          ],
+          "evidence": [
+            "Microsoft公式は重要プロセス終了または状態破損で発生すると説明し、P1～P4と複数dump/user-mode dump/event logの調査を案内。"
+          ],
+          "citations": [
+            "turn881774search5",
+            "turn881774search10"
+          ],
+          "unresolved": [
+            "正式側の2親候補の採用親ID・統合時の参照修正は未実施。",
+            "個別に終了したプロセス／スレッドと根本原因はダンプ等なしでは特定できない。"
+          ],
+          "decision": "STOP:0xEFの正式2親候補を同一親キーに仮リンクし、process/threadと重要プロセス・複数dump調査を枝として保持。ストレージ等は原因候補のまま断定せず、下書き監査状態は未完。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalRecordCount": 7,
+        "draftRecordCount": 5,
+        "duplicateFormalParentKeys": [
+          "STOP:0x133",
+          "STOP:0x9F",
+          "STOP:0xEF"
+        ],
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "今回の5件の下書きはいずれも手動監査未完のまま。正式側の監査状態を転記しない。",
+        "0x133/0x9F/0xEFは正式側に同一親キーの複数候補がある。原本IDを維持した仮リンクのみで、正式統合は未実施。",
+        "0xEDのCHKDSK /r・bootrecは対象ボリュームとデータ保全を確認してから扱う。"
       ]
     }
   ]
