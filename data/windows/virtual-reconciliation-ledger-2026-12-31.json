@@ -130,11 +130,11 @@
     }
   ],
   "nextBatch": [
-    "0x33",
-    "0x34",
-    "0x35",
-    "0x36",
-    "0x37"
+    "0x38",
+    "0x39",
+    "0x3A",
+    "0x3B",
+    "0x3C"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -4994,6 +4994,218 @@
         "0x30はP1～P4の仕様と無効なスタックポインターの条件を保持する。",
         "0x31はパラメーターなし。0x32はP1=NTSTATUS、P2～P4予約であり、両者の仕様を混同しない。",
         "0x2Eは第4バッチに存在するため今回の新規バッチから除外。",
+        "正式データ・下書きの削除、上書き、昇格は行っていない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x33-0x34-0x35-0x36-0x37",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "mainの正式データ・下書きを再取得し、正規化Stop CodeごとにINDEX・詳細記事・下書きのID、役割、説明、原因、対処、手順、出典、監査状態を照合。Microsoft LearnのBug Check Code Referenceと各コード別個別記事を確認。正式データ・下書きは変更せず仮統合台帳のみ更新。",
+      "parentKeyRule": "正規化Stop Codeを親キーとする。INDEX・詳細記事・下書きは同一親配下に関連付けるが、元ID・役割・出典・監査状態を保持する。正式側の手動監査合格を下書きへ転記しない。",
+      "records": [
+        {
+          "code": "0x33",
+          "parentKey": "STOP:0x33",
+          "formalIds": [
+            "SC-INDEX-00000033",
+            "SC-0058"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000033"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x33--unexpected-initialization-call"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x33--unexpected-initialization-call",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "formalAudit": "SC-0058: 手動監査済み・合格。INDEX: 索引",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "Microsoft公式個別記事はUNEXPECTED_INITIALIZATION_CALL（0x00000033）を非常にまれなBug Checkと説明する。",
+            "個別記事の検索・取得内容にはパラメーター表や具体的な根本原因、修復手順が示されていない。",
+            "正式側SC-0058は原因未確認としてダンプ解析を案内。下書きは公式コード一覧の索引情報にとどまる。"
+          ],
+          "branches": [
+            "非常にまれな発生頻度。",
+            "WinDbg !analyze -vでダンプ、スタック、関連モジュールを確認する。",
+            "個別記事にない原因・パラメーターは推測で補わず、追加ダンプ根拠待ちとする。"
+          ],
+          "decision": "同一親キー。INDEXとSC-0058を索引／個別記事として保持し、下書きを関連付ける。公式個別記事で明示されない原因・パラメーターは未確認とする。",
+          "evidence": "Microsoft Learn個別記事は0x33が非常にまれと説明。パラメーター・原因の詳細は確認できない。"
+        },
+        {
+          "code": "0x34",
+          "parentKey": "STOP:0x34",
+          "formalIds": [
+            "SC-INDEX-00000034",
+            "SC-0059"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000034"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x34--cache-manager"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x34--cache-manager",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "formalAudit": "SC-0059: 手動監査済み・合格。INDEX: 索引",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "Microsoft公式個別記事はファイルシステムのCache Managerで問題が発生した状態と定義する。",
+            "P1はソースファイル識別子と行番号情報。上位16ビットがソースファイル識別番号、下位16ビットが行番号。P2～P4は予約。",
+            "原因候補の一つは非ページプールメモリの枯渇。インデックス処理中に利用可能な非ページプールが非常に少ない場合、別のカーネルモードドライバーによる割り当ても停止を引き起こし得る。",
+            "MicrosoftのResolutionは非ページプール枯渇に対する物理メモリ追加を提示。実際の対処判断はダンプ・メモリ状況を確認して行う。下書きはコード一覧の索引のみ。"
+          ],
+          "branches": [
+            "P1の上位16ビット（ソースファイル識別子）と下位16ビット（行番号）をWinDbgで解析する。",
+            "非ページプール枯渇の有無・発生時の使用量を調査する。",
+            "インデックス処理中のメモリ需要と、同時に非ページプールを要求した他のカーネルモードドライバーを分けて調査する。",
+            "物理メモリ増設はMicrosoft記載の解決案だが、原因確定前に全例へ一律適用しない。"
+          ],
+          "decision": "同一親キー。SC-0059のP1定義、P2～P4予約、非ページプール枯渇の原因枝を保持。キャッシュマネージャーの問題をストレージ破損だけに限定しない。",
+          "evidence": "Microsoft Learn Bug Check 0x34の定義・パラメーター表・Cause・Resolution。"
+        },
+        {
+          "code": "0x35",
+          "parentKey": "STOP:0x35",
+          "formalIds": [
+            "SC-INDEX-00000035",
+            "SC-0060"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000035"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x35--no-more-irp-stack-locations"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x35--no-more-irp-stack-locations",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "formalAudit": "SC-0060: 手動監査済み・合格。INDEX: 索引",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "Microsoft公式個別記事はIoCallDriverパケットに残りのスタック位置がない状態と定義する。",
+            "P1はIRPアドレス、P2～P4は予約。",
+            "上位ドライバーがIoCallDriverで下位ドライバーを呼ぶ際、IRPに下位ドライバー用のスタック位置が残っていない。上位ドライバーがIRP末尾を越えて書き込み、他のメモリも破損する可能性がある。",
+            "下書きはコード一覧由来の索引情報で、IRPスタック枯渇・メモリ破損の説明を持たない。"
+          ],
+          "branches": [
+            "P1のIRPアドレスをダンプで確認する。",
+            "IoCallDriver呼び出し元とIRPスタック位置の確保・割り当てを調べる。",
+            "上位ドライバーのIRPスタック領域越境書き込みと、隣接メモリ破損の可能性を保持する。",
+            "P2～P4は予約。"
+          ],
+          "decision": "同一親キー。SC-0060のIRPアドレス、IRP stack location不足、越境書き込みによるメモリ破損リスクを詳細枝として保持。",
+          "evidence": "Microsoft Learn Bug Check 0x35の定義、パラメーター表、Cause。"
+        },
+        {
+          "code": "0x36",
+          "parentKey": "STOP:0x36",
+          "formalIds": [
+            "SC-INDEX-00000036",
+            "SC-0061"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000036"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x36--device-reference-count-not-zero"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x36--device-reference-count-not-zero",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "formalAudit": "SC-0061: 手動監査済み・合格。INDEX: 索引",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "Microsoft公式個別記事は参照カウントが正の値のままデバイスオブジェクトを削除しようとした状態と定義する。",
+            "P1はデバイスオブジェクトのアドレス、P2～P4は予約。",
+            "未処理の参照が残っているためデバイスオブジェクトを削除できない。Microsoftは呼び出し元デバイスドライバーのバグと明記する。",
+            "下書きはコード一覧由来の索引であり、参照カウント不整合の詳細を持たない。"
+          ],
+          "branches": [
+            "P1のデバイスオブジェクトアドレスをWinDbgで調べる。",
+            "参照を取得した経路と解放されなかった経路を追跡する。",
+            "デバイスオブジェクトの削除タイミングと未処理参照のライフサイクルを調べる。",
+            "P2～P4は予約。"
+          ],
+          "decision": "同一親キー。SC-0061のP1デバイスオブジェクトアドレス、参照カウント非ゼロでの削除、呼び出し元ドライバーの不具合という枝を保持。",
+          "evidence": "Microsoft Learn Bug Check 0x36の定義、パラメーター表、Cause。"
+        },
+        {
+          "code": "0x37",
+          "parentKey": "STOP:0x37",
+          "formalIds": [
+            "SC-INDEX-00000037",
+            "SC-0062"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000037"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x37--floppy-internal-error"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x37--floppy-internal-error",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "formalAudit": "SC-0062: 手動監査済み・合格。INDEX: 索引",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "Microsoft公式個別記事はFLOPPY_INTERNAL_ERROR（0x00000037）を非常にまれなBug Checkと説明する。",
+            "確認できた個別記事にはパラメーター表・具体的な根本原因・修復手順が示されていない。",
+            "正式側SC-0062も原因未確認としてダンプ解析を案内する。下書きはコード一覧の索引情報。",
+            "名称にFloppyとあることだけで、現在の環境にフロッピードライブが存在する、または物理フロッピードライブ故障が原因だと断定しない。"
+          ],
+          "branches": [
+            "非常にまれな発生頻度。",
+            "WinDbg !analyze -vでダンプ、スタック、関連モジュールを確認する。",
+            "具体的なパラメーター・根本原因・修復手順は未確認として保持する。",
+            "コード名だけから現行ハードウェア構成や故障部品を推定しない。"
+          ],
+          "decision": "同一親キー。SC-0062の非常にまれな発生・原因未確認を保持し、索引と詳細記事を区別して下書きを関連付ける。",
+          "evidence": "Microsoft Learn Bug Check 0x37は非常にまれな発生と明記。パラメーターや原因の説明は確認できない。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalParentKeys": 5,
+        "draftParentKeys": 5,
+        "formalRecords": 10,
+        "draftRecords": 5,
+        "duplicateFormalParentFound": false,
+        "formalIndexAndDetailRolesPreserved": true,
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "今回の下書き5件はいずれも手動監査未完のまま。正式側の監査合格を流用しない。",
+        "0x33と0x37は個別記事で非常にまれとされ、原因・パラメーターの詳細は確認できない。",
+        "0x34は非ページプール枯渇が原因候補の一つ。物理メモリ不足と即断せず、P1・プール使用状況・ドライバーの割り当てを調べる。",
+        "0x35はIRP stack location不足と越境書き込みによるメモリ破損の可能性を保持する。",
+        "0x36は参照カウント非ゼロのデバイスオブジェクト削除で、呼び出し元ドライバーの不具合とMicrosoftが説明。",
         "正式データ・下書きの削除、上書き、昇格は行っていない。"
       ]
     }
