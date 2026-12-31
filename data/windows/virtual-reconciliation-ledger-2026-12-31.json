@@ -7,7 +7,8 @@
     "formalCount": 1400,
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
-    "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+    "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+    "ledgerSha": "d33a60aab1c9addaa679c5b2dc22e721717a2672"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -124,10 +125,10 @@
     }
   ],
   "nextBatch": [
-    "0x10A",
-    "0x10C",
-    "0x10D",
-    "0x10E"
+    "0x10F",
+    "0x111",
+    "0x112",
+    "0x113"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -12489,6 +12490,213 @@
         "0x109のP4一覧を公式記事に沿って補強したが、個別dumpのP4実値がないため、具体的な破損対象や原因driverは確定しない。",
         "今回の新規親3件のDETAIL原本は手動監査済み・保留、下書きは手動監査未完・未確認を維持。正式登録・保留解除は行わない。",
         "0x109は既存親への補足のみ。正式側の合格状態を下書きへ転記しない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x10A-0x10C-0x10D-0x10E-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "d33a60aab1c9addaa679c5b2dc22e721717a2672"
+      },
+      "method": "正式データ・下書き・仮統合台帳を再取得し、Stop Code正規化親キー、INDEX/DETAIL/下書き原本ID、過去バッチを照合。Microsoft Learn個別Bug Check記事と関連するWDF Verification公式資料を確認。既存親0x10A/0x10D/0x10Eは補足のみ、未登録の0x10Cは新規親として追加。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化コードを一意の親キーとし、INDEX/DETAIL/下書きの原本ID・役割・監査状態を独立した枝として保持。",
+      "records": [
+        {
+          "code": "0x10C",
+          "parentKey": "STOP:0x10C",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-0000010C",
+            "SC-0201"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000010C"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x10c---fsrtl-extra-create-parameter-violation"
+          ],
+          "fieldDifferences": [
+            "INDEX原本はコード名・番号を示す索引。SC-0201と下書きは原因・対処を未確認として保留していた。",
+            "Microsoft個別記事でFsRtl Extra Create Parameter (ECP) packageの違反、Parameter 1～4の役割、Parameter 1の違反分類を確認。",
+            "公式個別記事はParameterの意味と違反タイプを説明するが、一般利用者向けの単一修復手順や特定製品・ドライバー名は示していない。"
+          ],
+          "officialFindings": {
+            "name": "FSRTL_EXTRA_CREATE_PARAMETER_VIOLATION",
+            "meaning": "File System Run-Time Library (FsRtl) の Extra Create Parameter (ECP) packageで違反が検出された。",
+            "parameters": {
+              "P1": "違反タイプ",
+              "P2": "0",
+              "P3": "ECP address",
+              "P4": "ECP listのstarting address"
+            },
+            "parameter1Types": {
+              "0x1": "ECP signature invalid（bad pointerまたはmemory corruption）",
+              "0x2": "ECPに未定義flags",
+              "0x3": "ECPがFsRtlによってallocateされていない",
+              "0x4": "create caller parameterとして不正なECP flags",
+              "0x5": "ECP corruption。sizeがheader sizeより小さい",
+              "0x6": "free対象ECPのlist pointersが空でなく、ECP listに残存している可能性",
+              "0x11": "ECP list signature invalid（bad pointerまたはmemory corruption）",
+              "0x12": "ECP listに未定義flags",
+              "0x13": "ECP listがFsRtlによってallocateされていない",
+              "0x14": "create callerのparameter listとして不正なflags",
+              "0x15": "create callerから渡されたECP listがempty"
+            }
+          },
+          "causes": [
+            "ECP/ECP listのsignature・flags・allocation・size・list pointerに関する契約違反。",
+            "bad pointerまたはmemory corruptionが関係する分類があるが、全サブコード共通原因とは断定しない。"
+          ],
+          "resolution": [
+            "Bug CheckのParameter 1～4を記録し、Parameter 1を公式分類表と照合する。",
+            "メモリダンプをWinDbgで解析し、Parameter 3/4のECPおよびECP list addressと障害driverのstackを調査する。",
+            "特定driverや製品名はdump・stack・driver情報で裏付けられるまで推定しない。"
+          ],
+          "evidenceAndCitations": [
+            "turn538271view1",
+            "turn606294search3"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-0000010C: role=INDEX / reviewStatus=確認済み / verificationStatus=verified",
+            "SC-0201: manualAuditStatus=手動監査済み・保留 / manualAuditDecision=hold / reviewStatus=保留 / verificationStatus=unverified",
+            "DRAFT-MS-STOP-0000010C: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "unresolvedQuestions": [
+            "Parameter 1の実値が不明なため、どのECP/ECP list違反が発生したか特定できない。",
+            "Parameter 3/4のaddressとdump/stackがないため、実際に違反したdriverや呼び出し元は特定できない。",
+            "Microsoft個別記事に一般利用者向けの具体的修復手順はない。driver更新だけを一律の修復策として断定しない。"
+          ],
+          "decisionReason": "STOP:0x10Cの親キーは既存にないため新規親として記録。INDEX・保留DETAIL・未監査draftを子枝として関連付け、公式Parameter定義と違反タイプを補足。原因driver・修復手順はdumpがないため保留。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "supplementalUpdates": [
+        {
+          "code": "0x10A",
+          "parentKey": "STOP:0x10A",
+          "existingBatchId": "STOP-0x1-0x10-0x100-0x102-0x10A",
+          "existingFormalIds": [
+            "SC-INDEX-0000010A",
+            "SC-0200"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-0000010A"
+          ],
+          "officialSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x10a---app-tagging-initialization-failed",
+          "supplementalBranches": [
+            "Microsoft個別記事はAPP_TAGGING_INITIALIZATION_FAILED（0x0000010A）は非常にまれに発生すると説明。",
+            "取得できた公式記事本文にはParameter定義、具体的原因、Resolutionが掲載されていない。既存の未確認扱いを維持。"
+          ],
+          "evidenceAndCitations": [
+            "turn538271view0",
+            "turn606294search0"
+          ],
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-0000010A: role=INDEX / reviewStatus=確認済み / verificationStatus=verified",
+            "SC-0200: manualAuditStatus=手動監査済み・保留 / manualAuditDecision=hold / reviewStatus=保留 / verificationStatus=unverified",
+            "DRAFT-MS-STOP-0000010A: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "unresolvedQuestions": [
+            "公式個別記事に具体的parameter・cause・resolutionがないため、原因と修復策は引き続き未確認。"
+          ],
+          "decision": "既存STOP:0x10A親へ低頻度情報のみ補足。原因・対処を推測せず、保留状態を維持。"
+        },
+        {
+          "code": "0x10D",
+          "parentKey": "STOP:0x10D",
+          "existingBatchId": "STOP-0x117-0x144-0x10D-0xF0-0x113",
+          "existingFormalIds": [
+            "DRAFT-MS-STOP-0000010D"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-0000010D"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x10d---wdf-violation",
+            "https://learn.microsoft.com/windows-hardware/drivers/devtest/wdf-verification"
+          ],
+          "supplementalBranches": [
+            "Microsoft公式表でParameter 1=0x1～0xFの主要分岐を確認。Parameter 1=0x6ではParameter 2がWDF_REQUEST_FATAL_ERROR subtypeを示し、0xBではParameter 3がlock違反の詳細を示す。Parameter 4はreserved。",
+            "Resolutionとして!analyze、WDF dumpの!wdfkd.wdflogdump <WDF_Driver_Name>、Parameter値に応じたstack・framework error log・handle typeの調査を確認。",
+            "WDF VerificationはKMDF driverがWDF要件に従うか検証し、検証失敗が0x10Dを発生させ得る。検証機能を有効化する手順は開発者向けであり、一般利用者へ安易にDriver Verifierを実行させない。"
+          ],
+          "evidenceAndCitations": [
+            "turn538271view2",
+            "turn606294search4",
+            "turn606294search5"
+          ],
+          "auditStatesByOriginalRecord": [
+            "正式側 DRAFT-MS-STOP-0000010D: manualAuditStatus=手動監査済み・合格 / manualAuditDecision=pass / reviewStatus=確認済み / verificationStatus=verified",
+            "下書き側 DRAFT-MS-STOP-0000010D: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "unresolvedQuestions": [
+            "dump/stackがないため個別端末の障害driver・Parameter subtypeは特定できない。",
+            "KMDFとUMDFのどちらのdriver stackかは個別環境の情報で確認する。"
+          ],
+          "decision": "既存STOP:0x10D親のWDF parameter/diagnostic枝を公式資料で補強。正式側の合格とdraft側の未監査を混同しない。"
+        },
+        {
+          "code": "0x10E",
+          "parentKey": "STOP:0x10E",
+          "existingBatchId": "STOP-0xBE-0xEA-0xFE-0x10E-0x116",
+          "existingFormalIds": [
+            "DRAFT-MS-STOP-0000010E"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-0000010E"
+          ],
+          "officialSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x10e---video-memory-management-internal",
+          "supplementalBranches": [
+            "Microsoft公式Parameter 1表を再確認。0x01～0x44にVideo Memory Manager (VidMm)、allocation/segment、paging queue、DMA、GPU virtual address、aperture mapping、TDR、D3 transition、cross-adapter allocation等の内部状態違反が定義される。",
+            "代表例：0x08 split DMA buffer invalid reference、0x12 driver DMA buffer overflow、0x16 guaranteed DMA buffer model contract違反、0x25 GPUがapertureの未定義領域へwrite、0x30 GPU virtual address operation error、0x37 TDR中のallocation page lock失敗、0x44 memory budget bookkeeping underflow。",
+            "Causeは通常video driverの不適切動作。ResolutionはWindows Updateでvideo driver更新を確認。Parameter 1表にない値は個別調査。"
+          ],
+          "evidenceAndCitations": [
+            "turn538271view3",
+            "turn606294search1"
+          ],
+          "auditStatesByOriginalRecord": [
+            "正式側 DRAFT-MS-STOP-0000010E: manualAuditStatus=手動監査済み・合格 / manualAuditDecision=pass / reviewStatus=確認済み / verificationStatus=verified",
+            "下書き側 DRAFT-MS-STOP-0000010E: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "unresolvedQuestions": [
+            "0x45以降または公式表に掲載されないParameter 1値は個別調査が必要。",
+            "dump/stackなしではGPU driverの具体的な原因箇所、GPU hardware faultとの切り分けは未確定。",
+            "GPUメーカー独自driver版の適合性は個別機種・Windows buildで確認する。"
+          ],
+          "decision": "既存STOP:0x10E親へ公式Parameter 1分類の網羅性と原因・Resolutionを補足。正式合格状態は保持し、draftの手動監査未完は維持。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 4,
+        "formalParentKeys": 4,
+        "draftParentKeys": 4,
+        "formalRecords": 6,
+        "draftRecords": 4,
+        "newParentKeys": 1,
+        "existingParentSupplemented": 3,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "classificationCounts": {
+          "2_partial_overlap_mergeable": 1
+        }
+      },
+      "pending": [
+        "0x10Aは非常にまれなコード。個別Microsoft記事にparameter/cause/resolutionがないため保留。",
+        "0x10CはECP package違反。Parameter 1実値とP3/P4のdump解析がないため違反driver・修復手順は未確定。",
+        "0x10Dの正式側は監査合格、下書きは手動監査未完。WDF Verifierの開発者向け機能を一般利用者向けの一律手順にしない。",
+        "0x10EのParameter 1公式分類は0x01～0x44。表にない値は個別調査し、video driverが通常原因という説明をGPU hardware faultの排除と誤認しない。",
+        "正式データと下書きの原本・件数・監査状態は一切変更していない。"
       ]
     }
   ]
