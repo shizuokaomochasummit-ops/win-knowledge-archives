@@ -156,7 +156,34 @@ jobs:
                   raise SystemExit(f"Manual audit queue would drop required field: {required_field}")
           if 'and draft.get("candidateCategory") != "update_candidate"' not in workflow:
               raise SystemExit("Update candidates are still subject to prior-source duplicate suppression")
-          print("Storage update candidates and their audit metadata are preserved in the manual audit queue; formal records unchanged")
+          supplemental_path = Path("data/windows/chatgpt-audit-queue-supplemental.json")
+          if not supplemental_path.exists():
+              raise SystemExit("Supplemental audit queue file is missing")
+          supplemental = json.loads(supplemental_path.read_text(encoding="utf-8"))
+          supplemental_items = supplemental.get("knowledge", [])
+          if len(supplemental_items) != 4:
+              raise SystemExit("Expected exactly four supplemental storage Event ID candidates")
+          for item in supplemental_items:
+              if item.get("type") != "eventid" or item.get("candidateCategory") != "update_candidate":
+                  raise SystemExit("Supplemental queue contains an out-of-scope item")
+              if item.get("manualAuditStatus") != "手動監査済み・合格" or item.get("manualAuditDecision") != "pass":
+                  raise SystemExit(f"Supplemental manual audit result missing: {item.get('id')}")
+              if item.get("autoAuditStatus") != "未判定":
+                  raise SystemExit(f"Supplemental auto-audit status must remain unassessed: {item.get('id')}")
+          if {item.get("id") for item in supplemental_items} != set(expected_candidates):
+              raise SystemExit("Supplemental queue IDs do not match the four audited storage candidates")
+          if "supplemental_queue_path = Path(" not in workflow or "supplemental_added" not in workflow:
+              raise SystemExit("Draft workflow does not merge the supplemental audit queue")
+          for required_guard in (
+              'supplemental.get("type") != "eventid"',
+              'supplemental.get("candidateCategory") != "update_candidate"',
+              'supplemental.get("manualAuditDecision") != "pass"',
+              'supplemental.get("manualAuditStatus") != "手動監査済み・合格"',
+              'if supplemental_id in queued_ids:'
+          ):
+              if required_guard not in workflow:
+                  raise SystemExit(f"Supplemental queue safety/deduplication guard missing: {required_guard}")
+          print("Storage update candidates, supplemental queue merge, deduplication, audit-state separation, and formal-data protection checks passed")
           PY
 
       - name: Test NTLM Event ID source and log normalization
