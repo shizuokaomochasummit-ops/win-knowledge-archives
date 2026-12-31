@@ -53,6 +53,15 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlparse
 
+          audit_ledger_path = Path("data/windows/reboot-event-metadata-audit-20261231.json")
+          if not audit_ledger_path.exists():
+              raise SystemExit("Reboot Event ID metadata audit ledger is missing")
+          audit_ledger = json.loads(audit_ledger_path.read_text(encoding="utf-8"))
+          if audit_ledger.get("formalKnowledgeChanged") is not False or audit_ledger.get("overallDecision") != "pass_for_event_id_description_and_supported_metadata_only":
+              raise SystemExit("Reboot Event ID audit ledger must preserve formal data and scope limits")
+          if {item.get("candidateId") for item in audit_ledger.get("items", [])} != set(expected_reboot_candidates):
+              raise SystemExit("Reboot Event ID audit ledger IDs do not match audited candidates")
+
           workflow = Path(".github/workflows/create-knowledge-drafts.yml").read_text(encoding="utf-8")
           match = re.search(
               r"(?ms)^ {10}def exact_microsoft_storage_event_metadata\(.*?(?=^ {10}def event_platform\(item\):)",
