@@ -201,7 +201,7 @@ jobs:
           archived = archive.get("records", [])
           archived_ids = {item.get("id") for item in archived}
           active_by_id = {item.get("id"): item for item in drafts}
-          if len(archived) != 41 or archive.get("count") != 41:
+          if len(archived) != 40 or archive.get("count") != 40:
               raise SystemExit("Expected 41 full legacy draft snapshots in the out-of-scope archive")
           if any(not item.get("sourceUrl") and not item.get("description") for item in archived):
               raise SystemExit("Archived legacy record is missing both source URL and source description")
@@ -210,12 +210,24 @@ jobs:
           if archived_ids.intersection(set(baseline.get("ids", []))):
               raise SystemExit("Archived out-of-scope IDs remain in the legacy keep baseline")
 
+          reference_statuses = {item.get("archiveStatus") for item in archived}
+          for expected_status in (
+              "reference_pending_stopcode_extraction",
+              "reference_pending_windows_error_code_extraction",
+              "reference_pending_microsoft_eventid_extraction"
+          ):
+              if expected_status not in reference_statuses:
+                  raise SystemExit(f"Archived source reference disposition missing: {expected_status}")
+          restored = active_by_id.get("DRAFT-2A13F641073C")
+          if not restored or restored.get("candidateCategory") != "error_code" or restored.get("collectionScope") != "Windows Error Code":
+              raise SystemExit("Microsoft error code 0x80004005 candidate was not restored to active scope")
+
           reclassified_ids = {
               item.get("id") for item in audit.get("keepOrReclassify", [])
               if item.get("action") == "reclassify_as_windows_error_code"
           }
-          if len(reclassified_ids) != 22:
-              raise SystemExit("Expected 22 Windows error-code reclassification candidates")
+          if len(reclassified_ids) != 23:
+              raise SystemExit("Expected 23 Windows error-code reclassification candidates")
           for item_id in reclassified_ids:
               item = active_by_id.get(item_id)
               if not item or item.get("candidateCategory") != "error_code" or item.get("collectionScope") != "Windows Error Code":
