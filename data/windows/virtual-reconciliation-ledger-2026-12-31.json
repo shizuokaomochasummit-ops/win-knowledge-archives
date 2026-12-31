@@ -124,11 +124,10 @@
     }
   ],
   "nextBatch": [
-    "0x100",
-    "0x101",
-    "0x102",
-    "0x103",
-    "0x104"
+    "0x105",
+    "0x106",
+    "0x108",
+    "0x109"
   ],
   "perRecordRequiredFields": [
     "parentKey",
@@ -12052,6 +12051,216 @@
         "今回の4件の下書きは手動監査未完・未確認を維持。",
         "0xFBは独立したStop Codeとして正式データに存在せず、Microsoft Driver Verifier 0xC4のParameter 1サブコード0xFBとして掲載されている。独立親キーには追加しない。",
         "実際のparameter値・dumpがないため、具体的なdriverやハードウェア原因を断定しない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x100-0x101-0x102-0x103-0x104-OFFICIAL-DETAIL-SUPPLEMENT",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "487d46671c9b0f34753bb917e9f40293790e889d"
+      },
+      "method": "正式データ・下書き・仮統合台帳を再取得して原本IDと親キーを照合。Microsoft Learnの個別Bug Check記事を再確認し、既存0x100/0x101/0x102は既存親へ補足、未記録の0x103/0x104のみ新規親として仮統合。正式データと下書きは変更しない。",
+      "parentKeyRule": "Stop Codeは正規化コードを一意の親キーとし、INDEX/DETAIL/下書きは原本ID・役割・監査状態を分けた枝として保持する。",
+      "records": [
+        {
+          "code": "0x103",
+          "parentKey": "STOP:0x103",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000103",
+            "SC-0195"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000103"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x103---mup-file-system"
+          ],
+          "fieldDifferences": [
+            "INDEX原本はコード名・検索用情報が中心で、Parameter 1別の違反内容を持たない。",
+            "DETAIL原本は個別原因・Parameterの監査保留。Microsoft個別記事でMUPの役割とP1=0x1～0x4の違反定義を確認できたため、枝情報として追加。",
+            "下書きは未確認原本として保持。正式側の保留状態・公式根拠を下書きの監査完了へ転用しない。"
+          ],
+          "officialFindings": {
+            "name": "MUP_FILE_SYSTEM",
+            "meaning": "Multiple UNC Provider (MUP) が不正または予期しないデータを検出し、リモートファイルシステム要求をネットワークリダイレクター/UNC providerへ振り分けられない。",
+            "parameter1Branches": [
+              "P1=0x1: P2=pending IRP address、P3=file contextを取得できなかったfile object address、P4=device object address。対応するIRP_MJ_CREATEをMUPが見ていないfile objectへのI/O request。Microsoftはfilter driver errorを可能性として示す。",
+              "P1=0x2: P2=expected file context、P3=file objectから実際に取得したaddress、P4=reserved。既知のfile contextが期待値と異なる（NULL等）。",
+              "P1=0x3: P2=IRP context address、P3=IRP completion status、P4=UNC provider driver object（NULLの場合あり）。Checked Buildでのみ発生し、Windows 10 version 1803以前のlegacy redirector/filter driverに関係する説明。IRP_MJ_CLEANUP/CLOSEでSTATUS_SUCCESS以外を返す場合を検出。",
+              "P1=0x4: P2=IRP address、P3=file object address、P4=file context。create request完了前にfile objectへのI/Oが開始された。"
+            ],
+            "remarks": "MUPは扱うfile objectごとにcontext情報を保持する。"
+          },
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-00000103: role=INDEX / reviewStatus=確認済み / verificationStatus=verified",
+            "SC-0195: manualAuditStatus=手動監査済み・保留 / manualAuditDecision=hold / reviewStatus=保留 / verificationStatus=unverified",
+            "DRAFT-MS-STOP-00000103: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0x103 MUP_FILE_SYSTEM",
+            "turn982111view3"
+          ],
+          "unresolvedQuestions": [
+            "P1の実値がないため、filter driver、legacy redirector、file context異常のどの枝に該当するかは特定できない。",
+            "P1=0x3の説明はChecked Build/旧legacy redirectorに限定される。現行Windows一般の原因として表示しない。",
+            "Microsoft個別記事はdriver開発・debugging向けであり、一般ユーザー向けの修復手順を直接示していない。"
+          ],
+          "decisionReason": "既存のINDEX/DETAIL/下書きを同じSTOP:0x103親キーに関連付け、公式のP1別仕様を枝として追加。旧Checked Build限定条件を明記し、原本・監査状態は変更しない。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x104",
+          "parentKey": "STOP:0x104",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000104",
+            "SC-0196"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000104"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x104---agp-invalid-access"
+          ],
+          "fieldDifferences": [
+            "INDEX原本はコード名・検索用情報が中心で、個別原因・Parameter詳細を持たない。",
+            "DETAIL原本は原因とParameterの確認保留。Microsoft個別記事でAGP未commit memoryへのGPU write、Parameter 1の意味、原因候補、Resolutionを確認。",
+            "下書きは手動監査未完・未確認として保持。正式側の根拠を下書き監査済みとして扱わない。"
+          ],
+          "officialFindings": {
+            "name": "AGP_INVALID_ACCESS",
+            "meaning": "GPUが、事前にcommitされていないAccelerated Graphics Port (AGP) memory範囲へ書き込んだ。",
+            "parameters": {
+              "P1": "AGP verifier page内で破損した最初のULONG dataまでのoffset（ULONG単位）",
+              "P2": "0",
+              "P3": "0",
+              "P4": "0"
+            },
+            "cause": "通常はunsignedまたは十分にテストされていないvideo driver。古いBIOSも原因となり得る。",
+            "resolution": "display driverとcomputer BIOSの更新を確認する。"
+          },
+          "auditStatesByOriginalRecord": [
+            "SC-INDEX-00000104: role=INDEX / reviewStatus=確認済み / verificationStatus=verified",
+            "SC-0196: manualAuditStatus=手動監査済み・保留 / manualAuditDecision=hold / reviewStatus=保留 / verificationStatus=unverified",
+            "DRAFT-MS-STOP-00000104: manualAuditStatus=手動監査未完 / reviewStatus=未確認 / verificationStatus=unverified"
+          ],
+          "evidenceAndCitations": [
+            "Microsoft Learn Bug Check 0x104 AGP_INVALID_ACCESS",
+            "turn982111view4"
+          ],
+          "unresolvedQuestions": [
+            "個別環境でvideo driverとBIOSのどちらが関与したかは、dump・driver version・BIOS versionなしでは特定できない。",
+            "AGPという旧来の技術名を含むコードであり、現行機器一般のGPU障害と誤解させない説明が必要。",
+            "公式記事はdriver debugging向け。利用者向けには、該当機器メーカーが提供する互換性のあるdriver/BIOSのみを確認する範囲に留める。"
+          ],
+          "decisionReason": "同一Stop Code親キーにINDEX/DETAIL/下書き原本を保持し、公式の意味・parameter・原因候補・Resolutionを子枝として補足。GPU故障や特定メーカーを推測で断定しない。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "supplementalUpdates": [
+        {
+          "code": "0x100",
+          "parentKey": "STOP:0x100",
+          "existingBatchId": "STOP-0x1-0x10-0x100-0x102-0x10A",
+          "existingFormalIds": [
+            "SC-INDEX-00000100",
+            "SC-0193"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-00000100"
+          ],
+          "officialSourceUrl": "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x100---loader-block-mismatch",
+          "supplementalBranches": [
+            "Microsoft個別記事を再確認。P1=3、P2=loader block extensionのsize、P3=loader block major version、P4=minor version。",
+            "意味はloader blockがinvalid、またはロード対象systemと一致しない状態。個別記事本文で具体的な利用者向け修復手順は確認できない。"
+          ],
+          "evidenceAndCitations": [
+            "turn982111view0"
+          ],
+          "decision": "既存STOP:0x100親へ追加根拠を補足。新規親を作らず、SC-0193の手動監査保留・下書きの手動監査未完を維持。"
+        },
+        {
+          "code": "0x101",
+          "parentKey": "STOP:0x101",
+          "existingBatchId": "STOP-0x1B-0x101-0x109-0x119-0x12B",
+          "existingFormalIds": [
+            "DRAFT-MS-STOP-00000101"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-00000101"
+          ],
+          "officialSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x101---clock-watchdog-timeout",
+          "supplementalBranches": [
+            "Microsoft個別記事を再確認。マルチプロセッサ環境でsecondary processorへの期待clock interruptが割当時間内に届かない。",
+            "P1=clock interrupt timeout interval（nominal clock ticks）、P2=0、P3=応答しないprocessorのPRCB address、P4=停止したprocessor index。",
+            "原因は対象processorがinterruptを処理せず、通常はnonresponsiveまたはdeadlocked。WinDbgは!analyze、k/kb/kc/kd/kp/kP/kv、!pcr、!prcb、!irql。",
+            "温度・電源・BIOS・overclockは個別環境の切り分け候補であり、Microsoft公式がこのBug Checkの確定原因として列挙したものではない。"
+          ],
+          "evidenceAndCitations": [
+            "turn982111view1"
+          ],
+          "decision": "既存STOP:0x101親に公式仕様を再確認補足。同一IDをformal/draft双方で参照する構成を維持し、正式の手動監査合格を下書きへ移さない。"
+        },
+        {
+          "code": "0x102",
+          "parentKey": "STOP:0x102",
+          "existingBatchId": "STOP-0x1-0x10-0x100-0x102-0x10A",
+          "existingFormalIds": [
+            "SC-INDEX-00000102",
+            "SC-0194"
+          ],
+          "existingDraftIds": [
+            "DRAFT-MS-STOP-00000102"
+          ],
+          "officialSourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x102--dpc-watchdog-timeout",
+          "supplementalBranches": [
+            "Microsoft個別記事を再確認。割当時間内にDPC watchdog routineが実行されない。",
+            "P1=DPC watchdog timeout interval（nominal clock ticks）、P2=hangしたprocessorのPRCB address、P3/P4=reserved。",
+            "典型例はclock level未満かつDISPATCH_LEVEL超のIRQLでISRが停止、または指定processor上のDPC routineが停止。StorPort miniportのI/O completion routinesが過度に長い具体例もある。",
+            "kernel storage driverのI/O completion routineを短時間で完了させ、必要ならwork itemをqueueしてworker threadへ処理を移す設計が公式Resolutionに記載。StorPort例を全0x102の一般原因と誤認させない。"
+          ],
+          "evidenceAndCitations": [
+            "turn982111view2"
+          ],
+          "decision": "既存STOP:0x102親に公式詳細を補足。SC-0194の手動監査保留と下書きの手動監査未完は維持。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalParentKeys": 5,
+        "draftParentKeys": 5,
+        "formalRecords": 9,
+        "draftRecords": 5,
+        "newParentKeys": 2,
+        "existingParentSupplemented": 3,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "classificationCounts": {
+          "2_partial_overlap_mergeable": 5
+        }
+      },
+      "pending": [
+        "0x100はparameter仕様を確認できたが、具体的な修復手順はMicrosoft個別記事から確認できず、SC-0193の保留は解除しない。",
+        "0x101の正式原本は手動監査済み・合格だが、同IDの下書きは手動監査未完。監査状態は別管理。",
+        "0x102のStorPort例は具体例であり、すべての0x102に共通する原因として一般化しない。SC-0194の保留は解除しない。",
+        "0x103はP1値により違反内容が分岐する。P1=0x3はChecked Build/legacy redirectorに限定された説明であり、現行Windows全般へ一般化しない。",
+        "0x104はAGP verifierに関するコード。現行のGPU障害全般やGPU物理故障と断定しない。",
+        "今回の新規親2件のDETAIL原本は手動監査済み・保留、下書きは手動監査未完・未確認を維持。正式登録や保留解除は行わない。"
       ]
     }
   ]
