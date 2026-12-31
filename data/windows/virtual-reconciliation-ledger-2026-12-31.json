@@ -152,5 +152,208 @@
     "decisionReason",
     "auditedAt"
   ],
-  "safety": "本台帳の初版作成は監査結果の保存のみ。正式データ・下書きデータは変更していない。会話内にしか存在しない詳細調査結果は『台帳への詳細転記未完』と明記し、転記確認前に保存済みと扱わない。"
+  "safety": "本台帳の初版作成は監査結果の保存のみ。正式データ・下書きデータは変更していない。会話内にしか存在しない詳細調査結果は『台帳への詳細転記未完』と明記し、転記確認前に保存済みと扱わない。",
+  "reconciliationBatches": [
+    {
+      "batchId": "STOP-0x7A-0x7E-0x7F-0x9C-0xA5",
+      "date": "2026-12-31",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375"
+      },
+      "method": "現行mainのknowledge.jsonとknowledge-drafts.jsonを再取得し、コード一致の正式レコード・下書きを全文比較。正式データは1,400件、下書き547件。原本は変更していない。",
+      "parentKeyRule": "Stop Codeは正規化コードを親キーとする。各コードにつき正式レコード1件を確認。既存IDが一致しても下書きの手動監査状態は独立して扱う。",
+      "records": [
+        {
+          "code": "0x7A",
+          "parentKey": "STOP:0x7A",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000007A"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000007A"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7a--kernel-data-inpage-error",
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はNTSTATUS例（0xC000009A/009C/016A/009D/000E/0185）とchkdsk /f /r・回復環境でのchkdsk /rを含む。下書き側はSystemログ（Disk/storahci/stornvme）とバックアップ・メーカー診断を強調し、chkdsk実行を一般化していない。",
+            "4パラメーターの3形式の詳細は両者で一致。"
+          ],
+          "branches": [
+            "P2 NTSTATUS別のI/O・資源不足・デバイス接続異常",
+            "ディスク不良ブロックが疑われる場合のバックアップ後のファイルシステム検査",
+            "ストレージ接続/コントローラー、RAM、イベントログ・メーカー診断"
+          ],
+          "decision": "同一親キー。正式側の具体的NTSTATUS分岐と下書き側の保守的な診断順序を子情報として併存。chkdskはバックアップ・媒体状態確認を前提とする注意付き枝。"
+        },
+        {
+          "code": "0x7E",
+          "parentKey": "STOP:0x7E",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000007E"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000007E"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrl": "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7e--system-thread-exception-not-handled",
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側は例外コードの代表例（STATUS_DATATYPE_MISALIGNMENT、STATUS_BREAKPOINT、STATUS_ACCESS_VIOLATION）とWinDbgの.exr/.cxr/kb、!thread等の調査手順を記載。下書き側は!analyze -v、ドライバー/ACPI/ファームウェア互換性の切り分けを簡潔に記載。",
+            "パラメーター1～4の基本定義は一致。"
+          ],
+          "branches": [
+            "例外コード別（不整列・ブレークポイント/ASSERT・アクセス違反）",
+            "例外レコードArg3とコンテキストレコードArg4の解析",
+            "特定ドライバー・関数・ファームウェア互換性の調査"
+          ],
+          "decision": "同一親キー。正式側の例外コード例・詳細デバッグ手順を詳細枝、下書き側の実務的な更新/無効化手順を対処枝として保持。"
+        },
+        {
+          "code": "0x7F",
+          "parentKey": "STOP:0x7F",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000007F"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000007F"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7f--unexpected-kernel-mode-trap",
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はトラップ番号の例として0x0/0x4/0x5/0x6/0x8を列挙し、kv、.tss/.trapを案内。下書き側は0x8のDouble Fault、ハードウェア/メモリ/オーバークロック/ドライバーの切り分けを説明。",
+            "P2～P4は一律定義できないという注意は正式側に明記。"
+          ],
+          "branches": [
+            "トラップ番号別の例外（ゼロ除算・オーバーフロー・境界・無効命令・Double Fault）",
+            "Double Faultとカーネルスタック枯渇/フィルタードライバー構成",
+            "ハードウェア/メモリ診断と標準クロックへの切り分け"
+          ],
+          "decision": "同一親キー。トラップ番号の定義とWinDbg手順、ハードウェア/スタック構成の診断を枝として併存。0x8だけで故障部品を断定しない。"
+        },
+        {
+          "code": "0x9C",
+          "parentKey": "STOP:0x9C",
+          "formalIds": [
+            "DRAFT-MS-STOP-0000009C"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-0000009C"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9c--machine-check-exception",
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はMCEのみの旧x86とMCA/MCE対応x86・x64のパラメーター1～4の違いを具体化。下書き側はパラメーター構造と0x124/WHEAへの移行を要約。",
+            "両者ともVista以降は通常0x124 WHEA_UNCORRECTABLE_ERRORが使われる点を保持。"
+          ],
+          "branches": [
+            "旧式x86（MCEのみ）のP5_MC_TYPE/P5_MC_ADDR形式",
+            "MCA対応x86/x64のバンク番号・MCA_EXCEPTION・MCi_STATUS形式",
+            "Vista以降の0x124およびWHEA_ERROR_RECORD優先調査"
+          ],
+          "decision": "同一親キー。旧CPUアーキテクチャ別パラメーター仕様を正式側の詳細枝として保持。CPU/メモリ/電源/冷却のいずれかをコード単独で故障断定しない。"
+        },
+        {
+          "code": "0xA5",
+          "parentKey": "STOP:0xA5",
+          "formalIds": [
+            "DRAFT-MS-STOP-000000A5"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-000000A5"
+          ],
+          "stage": "2_partial_overlap_mergeable",
+          "sourceUrl": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa5--acpi-bios-error",
+          "formalAudit": "手動監査済み・合格",
+          "draftAudit": "手動監査未完",
+          "differences": [
+            "正式側はParameter 1の多数の具体的サブタイプ（SCI/ACPIメソッド/リソース記述子/割り込みルーティング/ACPIテーブル/電源状態/メモリマッピング）とP2～P4の例を詳細に保持。下書き側はParameter 1依存を強調し、BIOS/UEFI更新を中心とした実務手順を簡潔に記載。",
+            "F7によるACPI無効化は正式側に旧来のテキストモードセットアップ時の回避策として限定記載。稼働中Windowsの一般修復手順ではない。"
+          ],
+          "branches": [
+            "Parameter 1別のACPI BIOS/AML/namespace不整合",
+            "SCI/IRQ/PCI _PRT/APIC/ACPIテーブル関連",
+            "リソース記述子・電源状態マッピング・メモリマッピング",
+            "機種専用BIOS/UEFI更新とメーカー確認",
+            "F7はテキストモードセットアップ時の限定的回避策"
+          ],
+          "decision": "同一親キー。正式側の詳細サブタイプ表と下書き側の機種別BIOS更新手順を子枝として保持。F7を一般的な稼働中Windows修復策に拡張しない。"
+        }
+      ],
+      "additionalDraftCandidates": [
+        {
+          "draftId": "DRAFT-E60B58EF833B",
+          "title": "Blue Screen (BSOD) Errors and Stop Code Issues in Windows",
+          "sourceUrl": "https://www.dell.com/support/contents/en-us/article/product-support/self-support-knowledgebase/fix-common-issues/blue-screen",
+          "codesMentioned": [
+            "0x7E",
+            "0x9C",
+            "other Stop Codes"
+          ],
+          "stage": "3_meaningful_difference_preserve_as_branch",
+          "reason": "複数Stop Codeを列挙するDell一般BSOD案内。個別Stop Code親レコードの重複とは扱わず、メーカー横断の一般案内として役割を区別。"
+        },
+        {
+          "draftId": "DRAFT-514D420171D2",
+          "title": "What is Blue Screen of Death (BSOD)?",
+          "sourceUrl": "https://www.dell.com/support/contents/en-us/article/product-support/self-support-knowledgebase/fix-common-issues/blue-screen",
+          "codesMentioned": [
+            "0x7E",
+            "0x9C",
+            "other Stop Codes"
+          ],
+          "stage": "3_meaningful_difference_preserve_as_branch",
+          "reason": "BSODの一般説明・複数コード一覧。個別コードの原因/対処の代替ではない。"
+        },
+        {
+          "draftId": "DRAFT-79092EB3C95C",
+          "title": "Fixing Blue Screen (BSOD) Errors in Windows",
+          "sourceUrl": "https://www.dell.com/support/contents/en-us/article/product-support/self-support-knowledgebase/fix-common-issues/blue-screen",
+          "codesMentioned": [
+            "0x7E",
+            "0x9C",
+            "other Stop Codes"
+          ],
+          "stage": "3_meaningful_difference_preserve_as_branch",
+          "reason": "Dell一般トラブルシューティング案内。個別コード親キーへ統合せず、一般対処の参照枝。"
+        },
+        {
+          "draftId": "DRAFT-317A713DFA9C",
+          "title": "Step 5: Running SupportAssist Blue Screen Troubleshooter",
+          "sourceUrl": "https://www.dell.com/support/contents/en-us/article/product-support/self-support-knowledgebase/fix-common-issues/blue-screen",
+          "codesMentioned": [
+            "0x7E",
+            "0x9C",
+            "other Stop Codes"
+          ],
+          "stage": "3_meaningful_difference_preserve_as_branch",
+          "reason": "Dell SupportAssistの一般診断手順。Stop Code固有の原因情報ではないため、メーカー診断ツール枝として役割を分離。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 5,
+        "formalParents": 5,
+        "exactCodeDraftParents": 5,
+        "duplicateFormalParentFound": false,
+        "exactParentDuplicateDecision": "今回の5コードは正式親が各1件。各コードの正式IDと同IDのMicrosoft下書きは存在するが、これは原本IDの一致であり、下書きの監査完了を意味しない。",
+        "manualAuditStatusTransferred": false,
+        "formalKnowledgeModified": false,
+        "draftsModified": false
+      },
+      "pending": [
+        "同一IDの下書き5件はすべて手動監査未完のまま。正式側の監査合格を流用しない。",
+        "Dellの複数コード一般案内4件は個別コード重複とせず、一般BSOD/SupportAssist枝として保持。",
+        "今回の分類は仮統合のみ。正式データ・下書きの削除、上書き、昇格は行っていない。"
+      ]
+    }
+  ]
 }
