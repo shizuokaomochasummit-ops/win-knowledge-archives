@@ -125,12 +125,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x153-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x154-OFFICIAL-DETAIL",
     "codes": [
-      "0x153"
+      "0x154"
     ],
     "status": "pending",
-    "note": "次回はMicrosoft公式Bug Check Code Referenceで0x153の名称・個別記事の有無を確認し、正式・下書き・台帳を照合してから監査する。"
+    "note": "次回はMicrosoft公式Bug Check Code Referenceで0x154の名称・個別記事の内容を確認し、正式・下書き・台帳を照合してから監査する。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -16396,6 +16396,132 @@
         "STOP:0x152は正式側にINDEX SC-INDEX-00000152と詳細保留SC-0249がある。親キーを増やさず、原本IDと監査状態を最終統合まで保持する。",
         "DRAFT-MS-STOP-00000152は手動監査未完・unverified・未確認のまま。今回の仮統合調査を下書き監査完了・昇格と扱わない。",
         "無効なflagsを渡した具体的な呼び出し元・モジュール・flags実値は未特定。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x153-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "1701740c8f39b0f7c74e71c08e0ce04458632e34"
+      },
+      "method": "GitHub mainから正式データ・下書き・仮統合台帳をfresh fetchし、正規化Stop Code親キーSTOP:0x153を全文照合。Microsoft Learn英語/日本語の個別Bug Check 0x153記事および公式Bug Check Code Referenceを確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キーのINDEX・詳細・保留・下書き原本はIDと役割を維持して関連付け、監査状態は原本ごとに独立保持。数値が同じでもWin32 Error Code等の別namespaceとは統合しない。",
+      "records": [
+        {
+          "code": "0x153",
+          "parentKey": "STOP:0x153",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000153",
+            "SC-0250"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000153"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x153--kernel-lock-entry-leaked-on-thread-termination",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x153--kernel-lock-entry-leaked-on-thread-termination",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-00000153はコード番号・名称の検索用INDEX。verificationStatus=verified、reviewStatus=確認済み。個別原因・対処の監査完了を意味しない。",
+            "SC-0250は正式側の詳細保留原本。manualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified、reviewStatus=保留を維持。今回の個別公式記事との照合でholdを解除しない。",
+            "DRAFT-MS-STOP-00000153は下書き原本。manualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認を維持。今回の仮統合調査を下書き監査完了や昇格と扱わない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "概要",
+              "finding": "KERNEL_LOCK_ENTRY_LEAKED_ON_THREAD_TERMINATION。スレッドがすべてのAutoBoost lock entryを解放する前に終了したことを示す。"
+            },
+            {
+              "branch": "Parameter 1",
+              "finding": "スレッドのアドレス。"
+            },
+            {
+              "branch": "Parameter 2",
+              "finding": "解放されなかったentryのアドレス。"
+            },
+            {
+              "branch": "Parameter 3",
+              "finding": "entryの状態を示すstatus code。0x1=Lock pointerがNULLではない、0x2=Thread pointerのreserved bitsが設定、0x3=Thread pointerが破損、0x4=entryに残存IOまたはCPU boostがある。これらはMicrosoft記事に列挙された状態値。"
+            },
+            {
+              "branch": "Parameter 4",
+              "finding": "Reserved。意味を補作しない。"
+            },
+            {
+              "branch": "原因",
+              "finding": "Microsoftは典型例として、スレッドが以前取得したlockを解放しない（別スレッドが解放すると想定する場合を含む）、またはlock package APIsに一貫したflags setを渡していない場合を挙げる。"
+            },
+            {
+              "branch": "原因の限界",
+              "finding": "記事は一般的な典型原因を示すが、実機でどのドライバー/モジュール/lock APIが該当したか、具体的なコード経路はダンプ等なしでは特定できない。特定メーカー・ハードウェア故障とは断定しない。"
+            },
+            {
+              "branch": "適用範囲",
+              "finding": "Microsoftは記事をprogrammer向けと明記。一般利用者向けの専用修復手順は掲載されていない。"
+            },
+            {
+              "branch": "調査上の注意",
+              "finding": "ダンプ解析ではParameter 1のthread、Parameter 2の未解放entry、Parameter 3の状態コード、呼び出しスタックを照合する。これは引数定義に沿った解析観点であり、ユーザー環境の特定原因や修復策を断定するものではない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000153": {
+              "formal": "確認済み・verified（INDEX）",
+              "note": "コード番号と名称の索引確認。個別原因・対処の監査完了を意味しない。"
+            },
+            "SC-0250": {
+              "formal": "手動監査済み・保留／verificationStatus=unverified／reviewStatus=保留／manualAuditDecision=hold",
+              "note": "Microsoft個別記事で概要・4引数・原因説明を照合したが、実機固有のモジュールや原因経路は未特定のため保留を維持。"
+            },
+            "DRAFT-MS-STOP-00000153": {
+              "draft": "手動監査未完／verificationStatus=unverified／reviewStatus=未確認",
+              "note": "仮統合調査を下書き監査完了・昇格と扱わない。"
+            }
+          },
+          "evidenceAndCitations": [
+            "turn565818search0",
+            "turn565818search2",
+            "turn565818search6"
+          ],
+          "unresolvedQuestions": [
+            "実機で未解放entryを保持した具体的なthread/driver/module/APIはダンプ解析情報がなく未特定。",
+            "Parameter 3の実値がないため、4つの状態のうちどれが該当したか不明。",
+            "発生環境のWindowsビルド、ドライバー構成、再現条件がなく根本原因の個別特定は未完了。",
+            "一般利用者向けの0x153専用修復手順はMicrosoft個別記事にない。"
+          ],
+          "decisionReason": "既存STOP:0x153親にMicrosoft公式個別記事の概要、引数定義、典型原因を子枝として補足する。正式INDEX SC-INDEX-00000153、詳細保留SC-0250、下書きDRAFT-MS-STOP-00000153を同一親キーに保持し、新規親は作成しない。監査状態を移転せず、正式/下書き原本は変更しない。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "excludedNamespaceCandidates": [],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "duplicateFormalParentGroups": [
+          "0x153"
+        ],
+        "formalRecordsCompared": 2,
+        "draftStopCodeRecordsCompared": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "STOP:0x153は正式側にINDEX SC-INDEX-00000153と詳細保留SC-0250がある。親キーを増やさず、原本IDと監査状態を最終統合まで保持する。",
+        "DRAFT-MS-STOP-00000153は手動監査未完・unverified・未確認のまま。今回の仮統合調査を下書き監査完了・昇格と扱わない。",
+        "実機で未解放entryを保持した具体的なthread/driver/module/APIおよびParameter 3の該当値は未特定。"
       ]
     }
   ]
