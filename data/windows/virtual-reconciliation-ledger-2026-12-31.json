@@ -8,7 +8,7 @@
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
     "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "ledgerSha": "791fbd9f8e57dcae869dc71092873ea966852aa2"
+    "ledgerSha": "c74860d2e74066028919ac4b8f7948e9fcdf6450"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -125,10 +125,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X1D8-0X1D9-OFFICIAL-DETAIL",
+    "batchId": "STOP-0X1DA-0X1DB-OFFICIAL-DETAIL",
     "codes": [
-      "0X1D8",
-      "0X1D9"
+      "0X1DA",
+      "0X1DB"
     ],
     "status": "pending",
     "note": "下書きの未照合Stop Code親キーを原本順に選定。次回も2件ずつMicrosoft公式個別記事を照合する。"
@@ -23784,6 +23784,173 @@
         "0x1D7：P1のsubclassは参照した個別記事で01のみ説明され、他の値の定義は示されていない。",
         "0x1D7：P2の具体的なNTSTATUS値、P3のIRP内容、P4の暗号化contextは実機dumpなしでは特定できない。",
         "0x1D7：EFSのデータ破損・損失リスクに対する具体的復旧策は個別記事に示されておらず、推測で追記しない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X1D8-0X1D9-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "c74860d2e74066028919ac4b8f7948e9fcdf6450"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。同一親キーのINDEX・正式詳細・下書きの原本IDと監査状態を照合し、Microsoft Learn公式Bug Check個別記事の概要・Parameter・Cause・Resolutionを確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x1D8",
+          "parentKey": "STOP:0X1D8",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001D8",
+            "SC-0302"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001D8"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1d8--ucmucsi-failure"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001D8はMicrosoft公式一覧のコード名索引。verificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0302は同一Stop Codeの正式詳細候補。原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。既存の重複保留理由を維持し、今回の照合で変更しない。",
+            "DRAFT-MS-STOP-000001D8は手動監査未完／unverified／unassessed／未確認。正式側の監査状態は転記しない。",
+            "UCMUCSI_FAILURE。UCSI class extensionでエラーが検出された。UcmUcsi driverがエラーに遭遇し、livedumpではなくsystem crashを起こす設定を検出したと説明される。",
+            "P1=failure type。0x0はfirmwareが時間内に応答せずUCSI commandがtimeout。0x1はclient driverがfailureを返した、またはfirmwareがerror codeを返し、command executionが失敗。",
+            "P2=UCSI command value。P3=0以外なら追加情報へのpointer（dt UcmUcsiCx!UCMUCSICX_TRIAGE）。P4=Reserved。",
+            "典型的な原因はUCSI firmwareが応答しないためUcmUcsiCxがtimeoutする、またはcritical UCSI commandへの応答としてfirmwareがerrorを返すこと。Resolutionは!rcdrkd.rcdrlogdump UcmUcsiCxで追加情報を取得するよう案内。"
+          ],
+          "childBranches": [
+            {
+              "branch": "P1=0x0",
+              "finding": "UCSI command timeout。firmwareがcommandに時間内に応答しなかった。"
+            },
+            {
+              "branch": "P1=0x1",
+              "finding": "command execution failure。client driverのfailure returnまたはfirmwareのerror code。"
+            },
+            {
+              "branch": "P2・P3",
+              "finding": "P2はUCSI command value。P3がnonzeroなら追加情報pointer。dt UcmUcsiCx!UCMUCSICX_TRIAGEで確認。"
+            },
+            {
+              "branch": "P4",
+              "finding": "Reserved。"
+            },
+            {
+              "branch": "解析",
+              "finding": "!rcdrkd.rcdrlogdump UcmUcsiCxで原因の追加情報を確認。UCSI firmware応答性・critical command responseが主要調査対象。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001D8": "manualAuditStatus=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0302": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001D8": "manualAuditStatus=手動監査未完; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn452237search0",
+            "turn452237search1"
+          ],
+          "unresolvedQuestions": [
+            "実際にtimeoutしたUCSI command value、firmware応答内容、client driverの関与は個別ダンプ・UcmUcsiCxログなしでは特定できない。",
+            "P1=0x1の場合、client driverとfirmwareのどちらが失敗を返したかはログ・追加情報の確認が必要。",
+            "Microsoft記事は特定PCメーカーのBIOS/UEFI更新手順や利用者向け修復を指定していない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1D8個別記事の概要・P1～P4・Cause・Resolutionを照合。P1の2 subtypeを区別し、P4 Reservedを保持。UCSI firmwareやclient driverのどちらが実際に失敗したかを推測しない。原本ID・監査状態を独立保持し、正式データ・下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x1D9",
+          "parentKey": "STOP:0X1D9",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001D9",
+            "SC-0303"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001D9"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1d9--hal-iommu-internal-error"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001D9はMicrosoft公式一覧のコード名索引。verificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0303は同一Stop Codeの正式詳細候補。原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。既存の重複保留理由を維持し、今回の照合で変更しない。",
+            "DRAFT-MS-STOP-000001D9は手動監査未完／unverified／unassessed／未確認。正式側の監査状態は転記しない。",
+            "HAL_IOMMU_INTERNAL_ERROR。HAL IOMMU library内でinternal errorが検出された。",
+            "P1=failed operation。0x00=IOMMU domainのdelete失敗。P2=status、P3=IOMMU domain objectへのpointer。0x01=IOMMU domainからpagesのunmap失敗。P2=status、P3=domain object pointer、P4=logical address。0x02=IOMMU domainからleave失敗。P2=status、P3=domain object pointer。",
+            "公式記事のoperation表は上記3値を列挙。各operationで記載されていないparameterの意味・Reserved扱いは明示されていないため補わない。個別記事に具体的Resolution手順は記載なし。"
+          ],
+          "childBranches": [
+            {
+              "branch": "P1=0x00",
+              "finding": "IOMMU domain削除失敗。P2=status、P3=IOMMU domain object pointer。"
+            },
+            {
+              "branch": "P1=0x01",
+              "finding": "IOMMU domainからpage unmap失敗。P2=status、P3=IOMMU domain object pointer、P4=logical address。"
+            },
+            {
+              "branch": "P1=0x02",
+              "finding": "IOMMU domain leave失敗。P2=status、P3=IOMMU domain object pointer。"
+            },
+            {
+              "branch": "Cause",
+              "finding": "HAL IOMMU library内のinternal error。"
+            },
+            {
+              "branch": "未記載事項",
+              "finding": "個別記事にoperationごとの具体的復旧策はなく、表に出ないparameterをReservedと断定しない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001D9": "manualAuditStatus=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0303": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001D9": "manualAuditStatus=手動監査未完; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn452237search2"
+          ],
+          "unresolvedQuestions": [
+            "P1=0x00/0x01/0x02以外の値の定義は参照したMicrosoft個別記事に記載されていない。",
+            "各operationで明記されないparameterの意味は記事から確定できない。Reservedと推測しない。",
+            "HAL IOMMU internal errorを発生させた具体的なデバイス・driver・domain操作の原因はdump・IOMMU診断情報なしでは特定できない。",
+            "個別記事には一般利用者向けの修復手順が記載されていない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1D9個別記事の概要・failed operation一覧・P2～P4の分岐定義を照合。P1=0x00/0x01/0x02を区別し、未記載parameterやoperation値を推測しない。原本ID・監査状態を独立保持し、正式データ・下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "0x1D8：実際にtimeoutしたUCSI command value、firmware応答内容、client driverの関与は個別ダンプ・UcmUcsiCxログなしでは特定できない。",
+        "0x1D8：P1=0x1の場合、client driverとfirmwareのどちらが失敗を返したかはログ・追加情報の確認が必要。",
+        "0x1D8：Microsoft記事は特定PCメーカーのBIOS/UEFI更新手順や利用者向け修復を指定していない。",
+        "0x1D9：P1=0x00/0x01/0x02以外の値の定義は参照したMicrosoft個別記事に記載されていない。",
+        "0x1D9：各operationで明記されないparameterの意味は記事から確定できない。Reservedと推測しない。",
+        "0x1D9：HAL IOMMU internal errorを発生させた具体的なデバイス・driver・domain操作の原因はdump・IOMMU診断情報なしでは特定できない。",
+        "0x1D9：個別記事には一般利用者向けの修復手順が記載されていない。"
       ]
     }
   ]
