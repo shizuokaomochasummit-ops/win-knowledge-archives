@@ -124,10 +124,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X1DC-0X1DD-OFFICIAL-DETAIL",
+    "batchId": "STOP-0X1DE-0X1DF-OFFICIAL-DETAIL",
     "codes": [
-      "0X1DC",
-      "0X1DD"
+      "0X1DE",
+      "0X1DF"
     ],
     "status": "pending",
     "note": "下書きの未照合Stop Code親キーを原本順に選定。次回も2件ずつMicrosoft公式個別記事を照合する。"
@@ -24127,6 +24127,198 @@
         "0x1DB：実際にIPI loopにstuckしたprocessor、発生したIPI処理、関与driverはdump・debugger解析なしでは特定できない。",
         "0x1DB：QPC frequency/current QPC/baseline QPCの実値と時間差の評価は対象dumpの値が必要。",
         "0x1DB：Microsoft個別記事は具体的なdriver更新・BIOS設定変更などの一律修復策を示していないため、原因を推測して対処を確定しない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X1DC-0X1DD-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "094e4b5eeea991eb6a6426647ec7bf4451ff100f"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。同一親キーのINDEX・正式詳細・下書きの原本IDと監査状態を照合し、Microsoft Learn公式Bug Check個別記事の概要・Parameter・Cause・Resolutionを確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x1DC",
+          "parentKey": "STOP:0X1DC",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001DC",
+            "SC-0306"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001DC"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1dc--dma-common-buffer-vector-error"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001DCはMicrosoft公式一覧のコード名索引。verificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0306は同一Stop Codeの正式詳細候補。原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。既存の保留状態を維持。",
+            "DRAFT-MS-STOP-000001DCは手動監査未完／unverified／unassessed／未確認。正式側の監査状態を転記しない。",
+            "DMA_COMMON_BUFFER_VECTOR_ERROR。DMA vectored common buffer APIをdriverが誤用したことを示す。",
+            "P1=failure type。0x01=Wrong IRQL、P2=current IRQL。0x02=Vector not empty、P2=index of remaining buffer、P3=virtual address of remaining buffer、P4=logical address of remaining buffer。0x03=Index out of bounds、P2=number of available entries、P3=index requested。0x04=Index freed、P2=index requested。0x05=Common buffer leaked。記事ではP1～P4全体の一般表は各parameterについてvalues belowと案内し、分岐別に値を記載。",
+            "Microsoft Learnの本文抽出では0x02の表記が「x02」と表示される。列挙順と他のfailure code形式から0x02分岐を指すと読めるが、原文表記の欠落を監査メモに残した。P1=0x05でP2～P4は記事に意味の記載なし。Reservedとは明記されていない。",
+            "CauseはdriverによるDMA vectored common buffer APIsの誤用。!analyzeでroot cause特定に役立つと記載。個別の一般利用者向け修復手順は示されていない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "P1=0x01",
+              "finding": "Wrong IRQL。P2=current IRQL。"
+            },
+            {
+              "branch": "P1=0x02（記事抽出表示=x02）",
+              "finding": "Vector not empty。P2=残存buffer index、P3=残存buffer virtual address、P4=残存buffer logical address。"
+            },
+            {
+              "branch": "P1=0x03",
+              "finding": "Index out of bounds。P2=利用可能entry数、P3=要求index。"
+            },
+            {
+              "branch": "P1=0x04",
+              "finding": "Index freed。P2=要求index。"
+            },
+            {
+              "branch": "P1=0x05",
+              "finding": "Common buffer leaked。P2～P4の個別定義は記事に記載なし。Reservedと推定しない。"
+            },
+            {
+              "branch": "Cause / Debugging",
+              "finding": "DriverがDMA vectored common buffer APIを誤用。!analyzeを利用してroot causeを調査。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001DC": "SC-INDEX-000001DC: manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0306": "SC-0306: manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001DC": "DRAFT-MS-STOP-000001DC: manualAuditStatus=手動監査未完; manualAuditDecision=未設定; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn643830search2",
+            "turn643830search3"
+          ],
+          "unresolvedQuestions": [
+            "0x02 failure codeが本文抽出上「x02」となっているため、Microsoftページの原表記における先頭文字の欠落を記録。コードの意味は同項目の文脈上Vector not empty。",
+            "P1=0x05のP2～P4は個別記事に定義がない。Reservedとは確認できない。",
+            "実際に誤用したdriverやAPI呼び出し箇所は対象dump・call stackなしでは特定できない。",
+            "Microsoft記事は具体的な利用者向け修復手順を示していない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1DC個別記事のCauseとfailure type 0x01～0x05、分岐別Parameterを照合。表記上のx02を監査メモに明示し、P1=0x05の未記載parameterをReservedと推測しない。正式INDEX・詳細・下書きの原本IDと監査状態を独立保持し、正式データと下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x1DD",
+          "parentKey": "STOP:0X1DD",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001DD",
+            "SC-0307"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001DD"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1dd--bugcode-mbbadapter-driver"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001DDはMicrosoft公式一覧のコード名索引。verificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0307は同一Stop Codeの正式詳細候補。原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。既存の保留状態を維持。",
+            "DRAFT-MS-STOP-000001DDは手動監査未完／unverified／unassessed／未確認。正式側の監査状態を転記しない。",
+            "BUGCODE_MBBADAPTER_DRIVER。MBBCxにより管理されるnetworking driverに起因するエラー。MBBCxはMobile Broadbandデバイス向けKMDFベースのMBB client driverへmedia-specific functionalityを提供する。",
+            "P1=failure code：0=FailureCode_CorruptedPrivateGlobals、1=FailureCode_IrqlIsNotPassive、2=FailureCode_IrqlNotLessOrEqualDispatch、3=FailureCode_InvalidStructTypeSize、4=FailureCode_InvalidPowerCapabilities、5=FailureCode_InvalidWakeReason、6=FailureCode_DisarmNotInProgress、7=FailureCode_WdfObjectCreateFailed。P2～P4=Reserved。",
+            "Resolutionでは!analyzeでbugcheck情報を確認し、P1で違反種別を把握したうえでcall stackから問題を起こしたdriverを特定するよう案内。特定のMBB adapter製品や修復策は一律指定されていない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "P1=0",
+              "finding": "FailureCode_CorruptedPrivateGlobals。"
+            },
+            {
+              "branch": "P1=1",
+              "finding": "FailureCode_IrqlIsNotPassive。"
+            },
+            {
+              "branch": "P1=2",
+              "finding": "FailureCode_IrqlNotLessOrEqualDispatch。"
+            },
+            {
+              "branch": "P1=3",
+              "finding": "FailureCode_InvalidStructTypeSize。"
+            },
+            {
+              "branch": "P1=4",
+              "finding": "FailureCode_InvalidPowerCapabilities。"
+            },
+            {
+              "branch": "P1=5",
+              "finding": "FailureCode_InvalidWakeReason。"
+            },
+            {
+              "branch": "P1=6",
+              "finding": "FailureCode_DisarmNotInProgress。"
+            },
+            {
+              "branch": "P1=7",
+              "finding": "FailureCode_WdfObjectCreateFailed。"
+            },
+            {
+              "branch": "P2～P4",
+              "finding": "Reserved。"
+            },
+            {
+              "branch": "Resolution",
+              "finding": "!analyzeでbugcheck情報とP1を確認し、call stackで問題のdriverを特定。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001DD": "SC-INDEX-000001DD: manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0307": "SC-0307: manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001DD": "DRAFT-MS-STOP-000001DD: manualAuditStatus=手動監査未完; manualAuditDecision=未設定; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn643830search0",
+            "turn643830search1"
+          ],
+          "unresolvedQuestions": [
+            "P1のfailure codeは違反カテゴリを示すが、実際の問題driver・発生処理・再現条件は対象dumpのcall stack等が必要。",
+            "記事はMBBCx管理下のnetworking driverに原因範囲を限定するが、個別製品名・firmware・driver versionを特定しない。",
+            "一般利用者向けの一律修復手順は示されていないため、driver更新やadapter交換を確定対処として登録しない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1DD個別記事の説明、P1のfailure code 0～7、P2～P4 Reserved、Resolutionの!analyze/call stack手順を照合。MBBCx管理下のnetworking driverという原因範囲を保持し、具体的製品や修復策は推測しない。正式INDEX・詳細・下書きの原本IDと監査状態を独立保持し、正式データと下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "0x1DC：0x02 failure codeが本文抽出上「x02」となっているため、Microsoftページの原表記における先頭文字の欠落を記録。コードの意味は同項目の文脈上Vector not empty。",
+        "0x1DC：P1=0x05のP2～P4は個別記事に定義がない。Reservedとは確認できない。",
+        "0x1DC：実際に誤用したdriverやAPI呼び出し箇所は対象dump・call stackなしでは特定できない。",
+        "0x1DC：Microsoft記事は具体的な利用者向け修復手順を示していない。",
+        "0x1DD：P1のfailure codeは違反カテゴリを示すが、実際の問題driver・発生処理・再現条件は対象dumpのcall stack等が必要。",
+        "0x1DD：記事はMBBCx管理下のnetworking driverに原因範囲を限定するが、個別製品名・firmware・driver versionを特定しない。",
+        "0x1DD：一般利用者向けの一律修復手順は示されていないため、driver更新やadapter交換を確定対処として登録しない。"
       ]
     }
   ]
