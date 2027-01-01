@@ -125,12 +125,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x15B-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x160-OFFICIAL-DETAIL",
     "codes": [
-      "0x15B"
+      "0x160"
     ],
     "status": "pending",
-    "note": "次回はMicrosoft公式Bug Check Code Referenceで0x15B WORKER_THREAD_RETURNED_WITH_SYSTEM_PAGE_PRIORITY_ACTIVEの個別記事の有無・内容を確認し、既存正式・下書き・台帳を照合する。"
+    "note": "次回はMicrosoft公式Bug Check Code Referenceで0x160 WIN32K_ATOMIC_CHECK_FAILUREの個別記事の有無・内容を確認し、既存正式・下書き・台帳を照合する。0x15C–0x15Fは公式一覧で掲載が見当たらないため、未掲載コードを推測で補わず0x160へ進む。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -17243,6 +17243,127 @@
         "SC-0255の過去監査済みメモとDRAFT-MS-STOP-0000015Aの未監査状態の不整合について根拠記録を確認するまで保留を解除しない。",
         "DRAFT-MS-STOP-0000015Aは手動監査未完・unverified・未確認のまま。",
         "実機のSD接続デバイス・controller・request・driver/firmware・物理故障箇所は未特定。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x15B-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "05f217c7db81110ce69ea8252f93ef73b6af782d"
+      },
+      "method": "GitHub mainから正式データ・下書き・仮統合台帳をfresh fetchし、正規化Stop Code親キーSTOP:0x15Bを全文照合。Microsoft Learn個別Bug Check 0x15B記事（英語・日本語・複数言語版）と公式Bug Check Code Referenceを確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キーのINDEX・詳細・保留・下書き原本はIDと役割を維持し、監査状態は原本ごとに独立保持。別Stop Codeや別namespaceとは統合しない。",
+      "records": [
+        {
+          "code": "0x15B",
+          "parentKey": "STOP:0x15B",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-0000015B",
+            "SC-0256"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000015B"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x15b--worker-thread-returned-with-system-page-priority-active",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x15b--worker-thread-returned-with-system-page-priority-active",
+            "https://learn.microsoft.com/cs-cz/windows-hardware/drivers/debugger/bug-check-0x15b--worker-thread-returned-with-system-page-priority-active",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-0000015Bは正式側のコード名検索用INDEX。knowledgeLevel=index、reliability=official_code_name_only、verificationStatus=verified、reviewStatus=確認済み。コード番号・名称の確認であり、個別原因・パラメーターの詳細監査完了を意味しない。",
+            "SC-0256は同一STOP:0x15Bの別正式原本。manualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified、reviewStatus=保留を維持。manualAuditNoteにはDRAFT-MS-STOP-0000015Bで個別記事に基づく詳細監査済みとあるが、現存する下書き本体はmanualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認。監査履歴の不整合として記録しholdを解除しない。",
+            "DRAFT-MS-STOP-0000015Bは下書き原本。manualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認を維持。今回の台帳監査結果を下書き本体へ転記・昇格しない。",
+            "正式側には同一Stop Code親キーのINDEXとSC-0256が存在する。新規正式親レコードは作成せず、原本IDを保持する。SC-0256はINDEXとの重複候補だが削除・統合操作は行わない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "概要・公式原因説明",
+              "finding": "Microsoftは0x15B WORKER_THREAD_RETURNED_WITH_SYSTEM_PAGE_PRIORITY_ACTIVEを、呼び出されたworker routineがworker threadのsystem page priorityをリークした状態と説明する。つまりワーカールーチン終了時にシステムページ優先度の状態が残ったことを示す。"
+            },
+            {
+              "branch": "Parameter 1",
+              "finding": "Worker routineのアドレス。Microsoftはこのアドレスに対してWinDbgのlnコマンドを実行し、問題を起こしたdriverを見つけるよう案内している。"
+            },
+            {
+              "branch": "Parameter 2",
+              "finding": "現在のsystem page priority値。"
+            },
+            {
+              "branch": "Parameter 3",
+              "finding": "WorkItem parameter。"
+            },
+            {
+              "branch": "Parameter 4",
+              "finding": "WorkItem address。"
+            },
+            {
+              "branch": "原因特定の範囲",
+              "finding": "P1は問題のdriverを特定するための解析手掛かりとして公式に説明されているが、実機のP1アドレスやダンプがないためdriver名は未特定。特定メーカー・デバイス・ドライバーの故障と断定しない。"
+            },
+            {
+              "branch": "記事の対象読者・対処",
+              "finding": "Microsoftは個別記事をプログラマー向けと明記し、一般利用者にはWindowsのブルースクリーンエラーのトラブルシューティングを参照するよう案内する。個別記事には一般利用者向けの専用修復手順は記載されていない。ダンプ解析では4引数を記録し、P1に対するlnの結果を確認する。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-0000015B": {
+              "formal": "INDEX確認済み／verified／確認済み",
+              "note": "公式一覧でコード番号・名称を確認。個別原因・引数の監査完了を意味しない。"
+            },
+            "SC-0256": {
+              "formal": "手動監査済み・保留／hold／unverified／保留",
+              "note": "正式側メモの下書き監査済み記載と下書き本体の未監査状態が不整合。hold維持。"
+            },
+            "DRAFT-MS-STOP-0000015B": {
+              "draft": "手動監査未完／unverified／未確認",
+              "note": "今回の結果は台帳のみ。下書き本体は変更しない。"
+            }
+          },
+          "evidenceAndCitations": [
+            "turn266258search0",
+            "turn266258search1",
+            "turn266258search2",
+            "turn266258search9",
+            "turn266258search7",
+            "turn266258search8"
+          ],
+          "unresolvedQuestions": [
+            "SC-0256のmanualAuditNoteにあるDRAFT-MS-STOP-0000015Bの過去詳細監査について、下書き本体の状態は未監査を示している。過去の監査バッチ・会話記録との照合が必要。",
+            "実機のP1 worker routine address、P2 system page priority、P3 WorkItem parameter、P4 WorkItem addressおよび該当driverはダンプがなく未特定。",
+            "個別記事に一般利用者向けの専用修復手順はない。"
+          ],
+          "decisionReason": "Microsoft公式個別記事に基づき、0x15Bの概要と4パラメーターを既存STOP:0x15B親の子枝として記録する。SC-INDEX-0000015B、SC-0256、DRAFT-MS-STOP-0000015Bの原本IDと監査状態を独立維持し、新規親作成・正式/下書き編集・状態移転・削除・昇格は行わない。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 2,
+        "draftStopCodeRecordsCompared": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "duplicateFormalParentGroups": [
+          "0x15B"
+        ],
+        "draftPromoted": false
+      },
+      "pending": [
+        "SC-0256の過去監査済みメモとDRAFT-MS-STOP-0000015Bの未監査状態の不整合について根拠記録を確認するまで保留を解除しない。",
+        "DRAFT-MS-STOP-0000015Bは手動監査未完・unverified・未確認のまま。",
+        "実機のP1～P4と該当driverは未特定。"
       ]
     }
   ]
