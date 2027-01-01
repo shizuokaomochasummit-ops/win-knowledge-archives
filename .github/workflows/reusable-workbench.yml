@@ -1,0 +1,81 @@
+name: Reusable Workbench
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Workbench operation
+        required: true
+        type: choice
+        options:
+          - append-reconciliation-batch
+      batch_file:
+        description: Existing standalone reconciliation batch JSON path
+        required: true
+        default: data/windows/virtual-reconciliation-batch-131-140.json
+        type: string
+      expected_batch_id:
+        description: Expected batch ID (duplicate protection)
+        required: true
+        default: STOP-CONSOLIDATION-BATCH-131-140
+        type: string
+      expected_ledger_batches:
+        description: Expected current integrated-ledger batch count
+        required: true
+        default: "166"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wtn-reusable-workbench
+  cancel-in-progress: false
+
+jobs:
+  workbench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Process in isolated temporary workspace
+        env:
+          WTN_WORKSPACE: ${{ runner.temp }}/wtn-workbench-${{ github.run_id }}-${{ github.run_attempt }}
+          OPERATION: ${{ inputs.operation }}
+          BATCH_FILE: ${{ inputs.batch_file }}
+          EXPECTED_BATCH_ID: ${{ inputs.expected_batch_id }}
+          EXPECTED_LEDGER_BATCHES: ${{ inputs.expected_ledger_batches }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cleanup() {
+            rm -rf "$WTN_WORKSPACE"
+          }
+          trap cleanup EXIT
+          python scripts/workbench/append_reconciliation_batch.py \
+            --operation "$OPERATION" \
+            --batch-file "$BATCH_FILE" \
+            --expected-batch-id "$EXPECTED_BATCH_ID" \
+            --expected-ledger-batches "$EXPECTED_LEDGER_BATCHES"
+          git diff --exit-code -- data/windows/knowledge.json data/windows/knowledge-drafts.json
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/windows/virtual-reconciliation-ledger-2026-12-31.json
+          git diff --cached --quiet && { echo "No ledger changes to commit"; exit 1; }
+          git commit -m "Integrate reconciliation batch 131-140 via workbench"
+          git push origin HEAD:main
+
+      - name: Confirm cleanup
+        if: always()
+        run: echo "Temporary workbench cleanup is handled by the EXIT trap."
