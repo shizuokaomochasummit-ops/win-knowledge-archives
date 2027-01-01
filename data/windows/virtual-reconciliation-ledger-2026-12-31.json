@@ -125,10 +125,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X1A0-0X1A2-OFFICIAL-DETAIL",
+    "batchId": "STOP-0X1AA-0X1AB-OFFICIAL-DETAIL",
     "codes": [
-      "0X1A0",
-      "0X1A2"
+      "0X1AA",
+      "0X1AB"
     ],
     "status": "pending",
     "note": "下書きの未照合Stop Code親キーを原本順で選定。次回も2件ずつMicrosoft公式個別記事を照合する。"
@@ -22443,6 +22443,149 @@
         "0x19C: 各P1分岐の実際の発生原因と故障コンポーネントはダンプなしでは未特定。",
         "0x19C: モニタードライバーや電源管理経路のどの段階で停滞したかは実機情報が必要。",
         "0x19C: Microsoft公式個別記事は!analyze以外の具体的修復手順を示していない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X1A0-0X1A2-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "3dfa6780628cad3b5463e203eb1cb1e2b3c8edc1"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。同一親キーのINDEX・詳細・下書きの元IDと原本別監査状態を照合し、Microsoft Learn公式個別記事の概要・Parameter表・Cause説明を確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x1A0",
+          "parentKey": "STOP:0X1A0",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001A0",
+            "SC-0284"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001A0"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a0--ttm-watchdog-timeout"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001A0はMicrosoft公式一覧由来でverificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0284は正式詳細で手動監査済み・保留／hold／unverified／unassessed／保留。今回の照合結果は台帳へ記録するが正式原本の状態は変更しない。",
+            "DRAFT-MS-STOP-000001A0は下書き原本で手動監査未完／unverified／unassessed／未確認。正式側の状態を転記しない。",
+            "Microsoft Learn個別記事はTTM_WATCHDOG_TIMEOUTを0x000001A0とし、Terminal Topology Managerが設定タイムアウト内にデバイス固有操作の完了を検出できなかった状態と説明。Parameter 1=Failure type、P2=デバイスへのポインター、P3=ワーカースレッドへのポインター、P4=コールバックルーチンへのポインター。",
+            "P1=0x1: terminalへのデバイス割り当てが進行しない。0x2: device close callbackが進行しない。0x3: set-input-mode callbackが進行しない。0x4: set-display-state callbackが進行しない。0x5: built-in panel state設定が進行しない。0x6: primary display visible state更新が進行しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "TTM_WATCHDOG_TIMEOUT。Terminal Topology Managerが、設定されたタイムアウト内にデバイス固有操作が完了しないことを検出した状態。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "P1=Failure type。P2=デバイスへのポインター。P3=ワーカースレッドへのポインター。P4=コールバックルーチンへのポインター。P1=0x1: terminalへのデバイス割り当て停滞。0x2: close callback停滞。0x3: set-input-mode callback停滞。0x4: set-display-state callback停滞。0x5: built-in panel state設定停滞。0x6: primary display visible state更新停滞。"
+            },
+            {
+              "branch": "原因・解析",
+              "finding": "公式記事が示す直接の原因は、設定タイムアウト内にデバイス固有操作が完了しないこと。P1で停滞した処理を分類し、P2～P4のポインターが示すデバイス／ワーカースレッド／コールバックルーチンをダンプで追跡する。記事は個別の故障機器、ドライバー名、コード固有の修復手順までは示していない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001A0": "manualAuditStatus=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0284": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001A0": "manualAuditStatus=手動監査未完; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn975338view0",
+            "turn818912search0"
+          ],
+          "unresolvedQuestions": [
+            "P1の各処理が実際に停滞した原因デバイス／ドライバーはダンプなしでは未特定。",
+            "公式記事にコード固有の修復手順は記載されていない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1A0個別記事でコード名、タイムアウトの意味、Parameter 1～4、P1=0x1～0x6の各処理分岐を確認。推測で故障機器や修復策を追加せず、実機原因は未特定として保持。原本ごとのIDと監査状態を独立保持し、正式データ・下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x1A2",
+          "parentKey": "STOP:0X1A2",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001A2",
+            "SC-0285"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001A2"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a2--win32k-callout-watchdog-bugcheck"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001A2はMicrosoft公式一覧由来でverificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0285は正式詳細で手動監査済み・保留／hold／unverified／unassessed／保留。今回の照合結果は台帳へ記録するが正式原本の状態は変更しない。",
+            "DRAFT-MS-STOP-000001A2は下書き原本で手動監査未完／unverified／unassessed／未確認。正式側の状態を転記しない。",
+            "Microsoft Learn個別記事は0x000001A2のWIN32K_CALLOUT_WATCHDOG_BUGCHECKをlive dumpとして説明し、Win32kへのcalloutが速やかに戻らなかったことを示す。Parameter 1=Win32k calloutからのprompt returnを妨げているスレッド。Parameter 2～4=Reserved。",
+            "個別記事に具体的な原因分類、解析コマンド、修復手順の説明はない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "WIN32K_CALLOUT_WATCHDOG_BUGCHECK。Microsoft記事は0x1A2をlive dumpとして説明し、Win32kへのcalloutが速やかに戻らなかった状態とする。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "Parameter 1=Win32k calloutからのprompt returnを妨げているスレッド。Parameter 2=Reserved。Parameter 3=Reserved。Parameter 4=Reserved。"
+            },
+            {
+              "branch": "原因・解析",
+              "finding": "公式記事はcalloutの戻りが遅延したことと妨げているスレッドを示すが、個別の原因分類、解析コマンド、修復手順は記載していない。ダンプからParameter 1のスレッドと呼び出し経路を調査する必要がある。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001A2": "manualAuditStatus=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0285": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001A2": "manualAuditStatus=手動監査未完; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn975338view1",
+            "turn818912search1"
+          ],
+          "unresolvedQuestions": [
+            "calloutの戻りを妨げた具体的スレッド／コンポーネントと原因は実機ダンプなしでは未特定。",
+            "公式個別記事にコード固有の解析コマンド・修復手順は記載されていない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1A2個別記事でlive dumpであること、Win32k calloutの遅延、Parameter 1のスレッド、Parameter 2～4 Reservedを確認。記事にない原因や復旧方法は推測で補わず保留。原本ごとのIDと監査状態を独立保持し、正式データ・下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "0x1A0: P1=0x1～0x6の各処理が停滞した原因デバイス／ドライバーはダンプなしでは未特定。",
+        "0x1A0: 公式記事にコード固有の修復手順は記載されていない。",
+        "0x1A2: calloutの戻りを妨げた具体的スレッド／コンポーネントと原因は実機ダンプなしでは未特定。",
+        "0x1A2: 公式個別記事にコード固有の解析コマンド・修復手順は記載されていない。"
       ]
     }
   ]
