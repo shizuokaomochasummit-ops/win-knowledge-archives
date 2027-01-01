@@ -8,7 +8,7 @@
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
     "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "ledgerSha": "b81baacf8f032f54ce9a39b209e8bca8503727d4"
+    "ledgerSha": "c3c410330bcdc1b0b475541cc6a46c054205063b"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -125,12 +125,13 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X197-OFFICIAL-DETAIL",
+    "batchId": "STOP-NEXT-UNRESOLVED-PARENT-OFFICIAL-DETAIL",
     "codes": [
-      "0X197"
+      "0X48",
+      "0X49"
     ],
     "status": "pending",
-    "note": "0xDEADDEADと0x196の2親キーを公式監査し台帳追記完了。次回は未監査Stop Code親キーの順序に従い次の2親キーを照合する。"
+    "note": "0x197と0x5Aの公式個別記事照合を台帳へ追記。次回は既存の監査済み範囲と重複しない未監査Stop Code親キーを下書き・正式データ・台帳から再抽出する。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -21394,6 +21395,167 @@
         "Parameter 1と2の実値が未提示のため、セキュリティバージョンの具体的な差分は未確認。",
         "どの更新・ロールバック・ブート構成変更が不一致を生じさせたかは未確認。",
         "特定KB、UEFI/セキュアブート設定、ブートマネージャー、ストレージ等への原因帰属は公式個別記事だけでは確認できない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X197-0X5A-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "c3c410330bcdc1b0b475541cc6a46c054205063b"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。次回処理指定の0x197と、未監査一覧・前回監査範囲を照合して次候補となった0x5Aを確認。Microsoft Learn英語・日本語個別記事を照合。原本は読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x197",
+          "parentKey": "STOP:0X197",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000197",
+            "SC-0279"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000197"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x197--win32k-security-failure",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x197--win32k-security-failure"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-00000197は公式一覧由来のINDEXでverified／確認済み。番号・名称の確認と個別詳細監査を区別する。",
+            "SC-0279は正式詳細で手動監査済み・保留／hold／unverified／保留。今回の個別記事でパラメーターを確認したが、原因・利用環境の特定はできないため保留を維持。",
+            "DRAFT-MS-STOP-00000197は手動監査未完／unverified／未確認。今回の台帳監査結果を下書き原本へ転記しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "WIN32K_SECURITY_FAILURE。win32k内でセキュリティ障害が検出されたことを示す。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "Parameter 1はFailure type。公式記事に示される0x1は、オブジェクトのハンドルエントリがオブジェクトを指し戻していない状態。Parameter 2はオブジェクト型へのポインター、Parameter 3はオブジェクトハンドルエントリへのポインター、Parameter 4は期待されるオブジェクト。"
+            },
+            {
+              "branch": "原因の範囲",
+              "finding": "確認できるのはwin32k内部でのセキュリティ整合性エラーまで。特定アプリ、ドライバー、メモリ破損、Windows更新などを個別環境の確定原因として帰属させる根拠は個別記事にない。"
+            },
+            {
+              "branch": "診断",
+              "finding": "実際のダンプでParameter 1～4を確認し、WinDbgの!analyze -vと関連スタックを用いて調査する。ポインター値だけから特定のプロセスやドライバーを断定しない。"
+            },
+            {
+              "branch": "利用者向け注意",
+              "finding": "Microsoft個別記事はプログラマー向けであり、一般利用者には一般的なブルースクリーンエラーのトラブルシューティングを案内する。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000197": "INDEX確認済み／verified／確認済み",
+            "SC-0279": "手動監査済み・保留／hold／unverified／保留",
+            "DRAFT-MS-STOP-00000197": "手動監査未完／unverified／未確認"
+          },
+          "evidenceAndCitations": [
+            "turn887105search0",
+            "turn887105search1"
+          ],
+          "unresolvedQuestions": [
+            "実際のParameter 1～4の値とダンプがないため、発生時に検出された具体的なオブジェクトやハンドルエントリは未特定。",
+            "どのアプリケーション・ドライバー・操作が不整合を生じさせたかは個別証拠がなく未確認。",
+            "Microsoft個別記事は一般利用者向けの原因別修復手順を提示していない。"
+          ],
+          "decisionReason": "Microsoft Learn英語・日本語のBug Check 0x197個別記事を照合。win32kでのセキュリティ障害、Parameter 1のFailure type 0x1、およびParameter 2～4のポインター／期待オブジェクトの意味を確認。原因の個別帰属は行わず、正式詳細の保留と下書き未完了を維持。原本は変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x5A",
+          "parentKey": "STOP:0X5A",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-0000005A"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000005A"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x5a--critical-service-failed",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x5a--critical-service-failed"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x5a--critical-service-failed",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x5a--critical-service-failed"
+          ],
+          "fieldDifferences": [
+            "正式ナレッジ側のDRAFT-MS-STOP-0000005Aコピーは手動監査済み・保留／hold／unverified／保留。",
+            "下書き側の同IDコピーは手動監査未完／unverified／未確認。ファイル間で監査状態が異なるため独立して保持する。",
+            "今回の監査はMicrosoft個別記事に記載された概要と診断案内の確認であり、保留状態の解除や下書きへの監査状態転記を意味しない。",
+            "この親キーの正式INDEXレコードは今回の一致検索では確認できず、同一コードのINDEX有無は別途照合対象として残す。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "CRITICAL_SERVICE_FAILED。Bug Check 0x0000005A。Microsoftは発生頻度が非常に低いと説明する。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "個別記事にはパラメーター定義表が掲載されていない。Parameter 1～4の意味を推測で補わない。"
+            },
+            {
+              "branch": "原因の範囲",
+              "finding": "個別記事は名称と発生頻度を示すが、失敗したサービス名、サービス起動段階、具体的な原因は説明していない。特定のサービス・ドライバー・更新・レジストリ障害への原因帰属は未確認。"
+            },
+            {
+              "branch": "診断",
+              "finding": "Microsoftは!analyzeデバッグ拡張機能がBug Check情報を表示し、根本原因の特定に役立つと案内する。ダンプを取得し!analyze -v等で実際の停止情報を確認する。"
+            },
+            {
+              "branch": "利用者向け注意",
+              "finding": "Microsoft個別記事はプログラマー向けで、一般利用者には一般的なブルースクリーンエラーのトラブルシューティングを案内する。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "formal:DRAFT-MS-STOP-0000005A": "正式ナレッジ側コピー：手動監査済み・保留／hold／unverified／保留",
+            "draft:DRAFT-MS-STOP-0000005A": "下書き側コピー：手動監査未完／unverified／未確認"
+          },
+          "evidenceAndCitations": [
+            "turn258183search0",
+            "turn258183search1"
+          ],
+          "unresolvedQuestions": [
+            "どの重要サービスが失敗したかはダンプ・起動ログ等がなく未確認。",
+            "失敗原因がサービス本体、依存関係、ドライバー、更新、構成のいずれにあるかは未特定。",
+            "個別記事にParameters欄の定義がないため、各パラメーターの意味は未確認。",
+            "正式INDEXの同一親キー有無について追加照合が必要。"
+          ],
+          "decisionReason": "Microsoft Learn英語・日本語のBug Check 0x5A個別記事を照合。CRITICAL_SERVICE_FAILED、発生頻度が非常に低いこと、!analyzeデバッグ拡張機能による調査案内を確認。個別記事にパラメーター定義や原因別手順がないため推測で補わず、正式側コピーの保留と下書き側未完了を独立維持。原本は変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 3,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "0x197：ダンプのParameter 1～4の実値がなく、具体的なオブジェクト／ハンドル不整合と発生元は未特定。",
+        "0x197：アプリケーション・ドライバー等への原因帰属は未確認。",
+        "0x5A：失敗した重要サービス名と起動段階は未確認。",
+        "0x5A：原因別の詳細・Parameters定義はMicrosoft個別記事に記載なし。",
+        "0x5A：正式INDEXの同一親キー有無を追加照合する。"
       ]
     }
   ]
