@@ -125,13 +125,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X1CB-0X1CD-OFFICIAL-DETAIL",
-    "codes": [
-      "0X1CB",
-      "0X1CD"
-    ],
+    "batchId": "STOP-NEXT-PENDING-CALCULATION",
+    "codes": [],
     "status": "pending",
-    "note": "下書きの未照合Stop Code親キーを原本順で選定。次回も2件ずつMicrosoft公式個別記事を照合する。"
+    "note": "次回は未照合Stop Code親キーを下書き原本順に再計算して2件選定する。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -23013,6 +23010,149 @@
       "pending": [
         "0x1C8: 発生が意図した電源ボタン長押しか、端末側の問題かは実機状況・ダンプなしでは確定できない。",
         "0x1CA: watchdogを停止させた実際の原因はダンプ解析と環境情報なしでは確定できない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X1CB-0X1CD-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "750c901875c46615bfccd4c4e872c6b88e7a6681"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。同一親キーのINDEX・正式詳細・下書きの原本IDと監査状態を照合し、Microsoft Learn公式Bug Check個別記事の概要・Parameter・Cause・Resolutionの記載有無を確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x1CB",
+          "parentKey": "STOP:0X1CB",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001CB",
+            "SC-0292"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001CB"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1cb--invalid-silo-detach"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001CBはMicrosoft公式一覧由来でverificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0292は同一コード・名称の正式詳細候補。原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。今回の公式照合結果で原本状態は変更しない。",
+            "DRAFT-MS-STOP-000001CBは手動監査未完／unverified／unassessed／未確認。正式側の状態を転記しない。",
+            "INVALID_SILO_DETACH。スレッドが終了する前にsiloからdetachされなかったことを示す。",
+            "Parameters: P1=attachされているthreadへのポインター。P2=以前attachされていたsilo。P3=threadのprocessへのポインター。P4=Reserved。",
+            "Microsoft個別記事はCauseとして、threadが終了前にsiloからdetachしなかったことを示す。個別記事には具体的なResolution手順や、特定のドライバー名・一般ユーザー向け修復手順の記載はない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要・Cause",
+              "finding": "INVALID_SILO_DETACH。スレッドが終了する前にsiloからdetachされなかった。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "P1=attach threadへのポインター。P2=以前attachされていたsilo。P3=threadのprocessへのポインター。P4=Reserved。"
+            },
+            {
+              "branch": "原因・解析上の限界",
+              "finding": "Microsoft記事が明示する違反はthreadのdetach漏れ。記事に個別のResolutionや原因ドライバー特定手順はない。実際のthread、silo、process、関与コードはダンプ解析等がなければ特定できない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001CB": "manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0292": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001CB": "manualAuditStatus=手動監査未完; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn884376view0",
+            "turn682042search1"
+          ],
+          "unresolvedQuestions": [
+            "detach漏れを発生させた具体的なthread／driver／コード箇所は実機ダンプなしでは特定できない。",
+            "Microsoft個別記事に具体的な復旧手順はなく、一般的なドライバー更新等をこのコード固有の対処として断定しない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1CB個別記事の概要・Parameter表・Causeを照合。P1～P4を公式記載どおり転記し、記事にないResolutionや原因ドライバーを推測しない。INDEX・正式詳細・下書きの元IDと監査状態を独立保持し、正式データ・下書きは変更せず仮統合台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x1CD",
+          "parentKey": "STOP:0X1CD",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001CD",
+            "SC-0293"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001CD"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1cd--invalid-callback-stack-address"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001CDはMicrosoft公式一覧由来でverificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0293は同一コード・名称の正式詳細候補。原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。今回の公式照合結果で原本状態は変更しない。",
+            "DRAFT-MS-STOP-000001CDは手動監査未完／unverified／unassessed／未確認。正式側の状態を転記しない。",
+            "INVALID_CALLBACK_STACK_ADDRESS。callback stackが不正なuser-mode addressであることを示す。",
+            "Parameters: None。Microsoft個別記事にパラメーター定義はない。Parameters Noneを明記し、P1～P4を推測して追加しない。",
+            "Microsoft個別記事にはCauseの詳細節やResolution手順がない。callback stack addressが不正という説明以上に、具体的な呼び出し元・ドライバー・原因や対処を確定できない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "INVALID_CALLBACK_STACK_ADDRESS。callback stackは不正なuser-mode addressである。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "None。Microsoft Learn個別記事にパラメーター定義は掲載されていない。P1～P4の意味を推測しない。"
+            },
+            {
+              "branch": "原因・対処の限界",
+              "finding": "個別記事は不正なcallback stack addressという概要のみで、詳細なCauseやResolutionを掲載していない。実際のcallback、driver、呼び出し元、発生条件は追加のダンプ・コード解析が必要。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001CD": "manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0293": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001CD": "manualAuditStatus=手動監査未完; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn884376view1",
+            "turn682042search0"
+          ],
+          "unresolvedQuestions": [
+            "具体的に不正なcallback stack addressを渡した処理・driverは個別記事から特定できない。",
+            "Microsoft記事にパラメーター、Cause詳細、Resolutionがないため、実機ダンプ・コード解析なしで原因や修復を確定できない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1CD個別記事の概要とParameters Noneを確認。パラメーターを創作せず、個別記事にないCause詳細・Resolutionも未記載として保持。INDEX・正式詳細・下書きの元IDと監査状態を独立保持し、正式データ・下書きは変更せず仮統合台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "0x1CB: detach漏れを発生させた具体的なthread／driver／コード箇所は実機ダンプなしでは特定できない。",
+        "0x1CD: Microsoft個別記事にParameters None以外のCause詳細・Resolutionがなく、具体的な発生元は追加のダンプ・コード解析が必要。"
       ]
     }
   ]
