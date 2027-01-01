@@ -125,12 +125,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x18E-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x191-OFFICIAL-DETAIL",
     "codes": [
-      "0x18E"
+      "0x191"
     ],
     "status": "pending",
-    "note": "Microsoft公式Bug Check Code Referenceに0x18E KERNEL_PARTITION_REFERENCE_VIOLATIONが掲載。次回は個別記事・既存原本・台帳を照合する。"
+    "note": "Microsoft公式Bug Check Code Referenceに0x191 PF_DETECTED_CORRUPTIONが掲載。次回は個別記事・既存原本・台帳を照合する。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -19753,6 +19753,133 @@
         "Parameter 1の0x2についてMicrosoft英語・日本語記事ともKSECURE_FALT_SLAT_READと記載。誤植か正式シンボルかは別の一次資料で未確認のため原文表記を維持。",
         "具体的な発生原因・ドライバー・ハードウェア・ファームウェアは個別記事に記載なし。",
         "SC-0274のmanualAuditNoteに別コードの情報が混在している疑い。原本修正の権限がないため台帳上の指摘に留める。",
+        "実機ダンプ解析は未実施。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x18E-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "86c8938fdbbe6a5320ec7ae402eac4bbd7517f90"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。STOP:0x18Eを照合し、Microsoft Learn英語・日本語個別記事と公式コード一覧を監査。原本は読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x18E",
+          "parentKey": "STOP:0x18E",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-0000018E",
+            "SC-0275"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000018E"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x18e--kernel-partition-reference-violation",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x18e--kernel-partition-reference-violation",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-0000018Eは公式コード一覧由来の検索用INDEX。verified／確認済みはコード名・番号の確認を示し、個別詳細監査完了を意味しない。",
+            "SC-0275は同一親キーの正式詳細候補だが、現状は手動監査済み・保留／hold／unverified。詳細監査結果は台帳に補完し、原本状態を変更しない。",
+            "DRAFT-MS-STOP-0000018Eは同一コードの下書き原本。手動監査未完／unverified／未確認を維持する。",
+            "SC-0275のmanualAuditNoteには別コード0x17B・0x191・0x187に関する記述が混在している。0x18Eの根拠として採用せず、原本の不整合疑いとして記録する。原本自体は修正しない。",
+            "元IDと役割を保持し、正式・下書き原本の修正、削除、昇格、監査状態移転は行わない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "0x0000018E KERNEL_PARTITION_REFERENCE_VIOLATIONは、パーティションが不適切に逆参照（dereference）されたことを示す。通常はカーネルモードドライバーがパーティションオブジェクトを正しく逆参照しない場合に発生し、カーネル内の重大なデータ破損でも発生し得る。"
+            },
+            {
+              "branch": "Parameter 1 = 0x0",
+              "finding": "ハード参照カウントが0以外のパーティションを削除しようとした状態。Parameter 2はパーティションへのポインター、Parameter 3は未解放のハード参照数、Parameter 4はReserved。"
+            },
+            {
+              "branch": "Parameter 1 = 0x1",
+              "finding": "システムパーティションを削除しようとした状態。Parameter 2はパーティションへのポインター、Parameter 3とParameter 4はReserved。"
+            },
+            {
+              "branch": "Parameter 1 = 0x2",
+              "finding": "未処理のEx work queue項目を持つパーティションを削除しようとした状態。Parameter 2はパーティションへのポインター、Parameter 3は未処理項目を持つEx work queueへのポインター、Parameter 4はReserved。"
+            },
+            {
+              "branch": "パラメーター解釈の注意",
+              "finding": "Parameter 1が障害種別を示し、Parameter 2〜4の意味はParameter 1の値に依存する。3種類の表にない値の意味は当該記事では定義されていないため推測しない。"
+            },
+            {
+              "branch": "原因枝1",
+              "finding": "カーネルモードドライバーによるパーティションオブジェクトの参照・逆参照管理の不備。Microsoftが通常の発生原因として明記。特定のドライバー名や製品は示されていない。"
+            },
+            {
+              "branch": "原因枝2",
+              "finding": "カーネル内の重大なデータ破損。Microsoftが別の発生可能性として明記。破損の起点や具体的な部品は特定されていない。"
+            },
+            {
+              "branch": "対象読者・対処",
+              "finding": "個別記事はプログラマー向け。一般利用者には一般的なブルースクリーンエラーのトラブルシューティングを案内。特定ドライバーの更新・削除などの確定手順は記事に記載されていない。"
+            },
+            {
+              "branch": "公式一覧との照合",
+              "finding": "Microsoft公式Bug Check Code Referenceに0x0000018E KERNEL_PARTITION_REFERENCE_VIOLATIONが掲載され、英語・日本語個別記事の番号・名称と一致。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-0000018E": {
+              "formal": "INDEX確認済み／verified／確認済み",
+              "note": "公式一覧で番号・名称を確認。個別詳細監査完了とは扱わない。"
+            },
+            "SC-0275": {
+              "formal": "手動監査済み・保留／hold／unverified／保留",
+              "note": "公式個別記事に基づく詳細を台帳に補完。元原本のmanualAuditNoteに別コード情報の混入疑いがあるため、保留状態を維持。"
+            },
+            "DRAFT-MS-STOP-0000018E": {
+              "draft": "手動監査未完／unverified／未確認",
+              "note": "今回の監査結果は台帳に記録し、下書き状態は変更しない。"
+            }
+          },
+          "evidenceAndCitations": [
+            "turn638656search0",
+            "turn638656search1",
+            "turn638656search3",
+            "turn638656search4"
+          ],
+          "unresolvedQuestions": [
+            "Microsoft記事は通常の原因としてドライバーの参照管理不備を示すが、実際の発生元ドライバーはダンプ解析なしでは特定できない。",
+            "カーネル内の重大なデータ破損が原因となる場合、その破損の起点は個別記事に記載されていない。",
+            "SC-0275のmanualAuditNoteに別コードの情報が混在している疑い。原本修正の権限がないため台帳上の指摘に留める。",
+            "実機ダンプ解析は未実施。"
+          ],
+          "decisionReason": "Microsoft Learn英語・日本語の個別記事で0x18Eの意味、通常原因と代替原因、P1=0x0/0x1/0x2の各パラメーター定義を確認し、公式コード一覧とも照合。ドライバー参照管理不備を一般的原因として記録するが、特定ドライバー・製品への原因帰属はしない。元IDと監査状態を保持し、台帳のみ更新。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 2,
+        "draftStopCodeRecordsCompared": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "Microsoft記事は通常の原因としてドライバーの参照管理不備を示すが、実際の発生元ドライバーはダンプ解析なしでは特定できない。",
+        "カーネル内の重大なデータ破損が原因となる場合、その破損の起点は個別記事に記載されていない。",
+        "SC-0275のmanualAuditNoteに別コードの情報が混在している疑い。原本修正の権限がないため台帳上の指摘に留める。",
         "実機ダンプ解析は未実施。"
       ]
     }
