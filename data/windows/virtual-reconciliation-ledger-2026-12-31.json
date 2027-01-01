@@ -124,13 +124,13 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X56-0X57-OFFICIAL-DETAIL",
+    "batchId": "STOP-0XBFE-0XBFF-OFFICIAL-DETAIL",
     "codes": [
-      "0X56",
-      "0X57"
+      "0XBFE",
+      "0XBFF"
     ],
     "status": "pending",
-    "note": "既存Stop Code親キーを維持し、未監査親キーから次の2件を選択。INDEX・詳細・下書きの枝は新規親キーとして数えない。"
+    "note": "既存Stop Code親キーと過去監査済み親キーを除外し、未監査の一意親キーから次の2件を選択。INDEX・重複INDEX・詳細・下書きは同一親キー配下の枝として扱う。過去の0x56/0x57監査履歴を再利用し、重複バッチを作成しない。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -25360,6 +25360,149 @@
         "下書きは未監査状態を維持し、正式側の既存合格状態を移さない。",
         "個別記事は原因・パラメーター構成・具体的な修復手順を説明していないため、ダンプ解析なしに根本原因を特定できない。",
         "下書きは未監査状態を維持し、正式側の既存合格状態を移さない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X1F2-0X356-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "0404f1006dca7ba06e623472b265be0439d5db09"
+      },
+      "method": "GitHub mainから正式データ・下書き・監査台帳を再取得し、同一親キー配下のINDEX・重複INDEX・下書きを別枝として照合。Microsoft Learn公式個別Bug Check資料およびKASAN公式資料を確認。正式データと下書きは変更せず台帳のみ追記。",
+      "parentKeyRule": "Stop Code親キーは正規化したBug Checkコード。INDEX・詳細・重複INDEX・下書きは同じ親キー配下の枝として保持し、枝の追加は親キー数を増加させない。",
+      "records": [
+        {
+          "code": "0x000001F2",
+          "parentKey": "STOP:0X1F2",
+          "classification": "existing_parent_index_duplicate_index_draft_group",
+          "formalRecordIds": [
+            "SC-INDEX-000001F2",
+            "SC-0316"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001F2"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1f2--kasan-illegal-access",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/kasan"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1f2--kasan-illegal-access",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/kasan"
+          ],
+          "fieldDifferences": [
+            "Microsoft公式個別記事はKASAN_ILLEGAL_ACCESS（0x000001F2）を示し、Kernel Address Sanitizerがカーネルドライバーの不正メモリアクセスを検出したことを説明する。単なる汎用メモリ故障や特定ハードウェア故障と同義ではない。",
+            "パラメーターはP1=不正アクセス先アドレス、P2=アクセスサイズ、P3=呼び出し元アドレス、P4=KASAN shadow code（下位8ビット）とアクセス種別（bit 8、write=1/read=0）。shadow code 0x00は全域有効、0x01-0x07は一部有効、0x08-0x7Fは条件付き有効、0x80以上は全域無効。",
+            "KASAN公式資料では、KASAN対応はWindows 11 24H2以降またはWindows Server 2025以降、x64、Visual Studio 17.11以降、WDK 10.0.26100.2161以降などの開発環境要件がある。KASANを有効にし、計測付きカーネルドライバーを再ビルドする開発者向け機能。",
+            "正式側のSC-INDEX-000001F2はコード名索引。SC-0316は同一コードの索引重複として既に保留。下書きは個別記事未反映の索引相当であり、正式側の合格状態を移さない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "parameter-detail",
+              "finding": "P1 不正アクセス先アドレス。P2 アクセスサイズ。P3 不正アクセスを実行した呼び出し元アドレス。P4 下位8ビットがKASAN shadow code、bit 8がread/write。"
+            },
+            {
+              "branch": "shadow-code",
+              "finding": "0x00=8-byte cell全域有効、0x01-0x07=一部有効、0x08-0x7F=条件により有効/無効、0x80以上=全域無効。具体的なredzone/use-after-free等のsubcodeはKASAN公式資料の表に従う。"
+            },
+            {
+              "branch": "scope-and-remediation",
+              "finding": "KASAN計測済みカーネルドライバーの開発・検証用Bug Check。カーネルダンプまたは接続中のkernel debuggerで不正アクセス箇所を特定する。一般利用者向けの一律修復手順は示されていない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "formal: SC-INDEX-000001F2": "SC-INDEX-000001F2: manualAuditStatus=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "formal: SC-0316": "SC-0316: manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reviewStatus=保留; reliability=unassessed",
+            "draft: DRAFT-MS-STOP-000001F2": "DRAFT-MS-STOP-000001F2: manualAuditStatus=手動監査未完; verificationStatus=unverified; reviewStatus=未確認; reliability=unassessed"
+          },
+          "evidenceAndCitations": [
+            "turn474607view0",
+            "turn474607view2"
+          ],
+          "unresolvedQuestions": [
+            "KASANの有効化・再ビルド・計測対象ドライバーの構成がない通常のPCで同じBug Checkが出るか、個別ダンプなしには判断できない。",
+            "SC-0316は索引重複の保留レコードであり、正式側の別枝として保持。下書きの未監査状態は維持する。"
+          ],
+          "decisionReason": "Microsoft公式個別資料でKASAN検出の意味と4パラメーターを確認できたため、詳細枝として記録。KASANはドライバー開発者向け機能であり、通常利用者向けの汎用対処として扱わない。既存の索引・重複索引・下書きのIDと状態は変更しない。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x00000356",
+          "parentKey": "STOP:0X356",
+          "classification": "existing_parent_index_duplicate_index_draft_group",
+          "formalRecordIds": [
+            "SC-INDEX-00000356",
+            "SC-0317"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000356"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x356--xbox-eractrl-cs-timeout"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x356--xbox-eractrl-cs-timeout"
+          ],
+          "fieldDifferences": [
+            "Microsoft公式個別記事はXBOX_ERACTRL_CS_TIMEOUT（0x00000356）を示し、eractrl.sysドライバーが長時間経過後にXboxコンソールをConnected Standbyへ移行または復帰させられなかった状態を説明する。eractrl.sysは支援VMを起動し、そのVMのライフタイムを管理するKMドライバー。",
+            "パラメーターはP1=CS exit、P2-P4=Reserved。P1のCS exitより先の詳細な数値意味や追加分岐は個別記事に記載されていないため補完しない。",
+            "一般的なWindows PCのスリープ障害全般や、Xbox以外の機器故障を示すものとして拡張しない。記事の対象はXboxコンソールとeractrl.sysの遷移処理。",
+            "正式側のSC-INDEX-00000356はコード名索引。SC-0317は同一コードの索引重複として既に保留。下書きは個別記事未反映の索引相当であり、正式側の監査状態を移さない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "official-cause",
+              "finding": "eractrl.sysが長時間後にXboxコンソールのConnected Standbyへの移行または復帰を完了できない。"
+            },
+            {
+              "branch": "parameter-detail",
+              "finding": "P1=CS exit、P2/P3/P4=Reserved。未記載のP1内部値や対処は推測しない。"
+            },
+            {
+              "branch": "scope",
+              "finding": "Xboxコンソールとeractrl.sysに関する専用Bug Check。Windows PC全般のスリープ障害へ一般化しない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "formal: SC-INDEX-00000356": "SC-INDEX-00000356: manualAuditStatus=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "formal: SC-0317": "SC-0317: manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reviewStatus=保留; reliability=unassessed",
+            "draft: DRAFT-MS-STOP-00000356": "DRAFT-MS-STOP-00000356: manualAuditStatus=手動監査未完; verificationStatus=unverified; reviewStatus=未確認; reliability=unassessed"
+          },
+          "evidenceAndCitations": [
+            "turn474607view1"
+          ],
+          "unresolvedQuestions": [
+            "P1=CS exitの内部的な値の意味や、環境別の復旧手順は個別記事にない。",
+            "SC-0317は索引重複の保留レコードであり、下書きの未監査状態は維持する。"
+          ],
+          "decisionReason": "Microsoft公式個別記事にあるドライバー・Xbox Connected Standbyの説明と4パラメーターのみを確定情報として記録。一般的なPCスリープ問題と混同しない。既存の索引・重複索引・下書きのIDと状態は変更しない。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysAudited": 2,
+        "newParentKeysCreated": 0,
+        "existingParentKeysRetained": 2,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "auditStatesTransferred": false,
+        "recordsDeleted": false,
+        "promotions": false
+      },
+      "pending": [
+        "KASAN対応ドライバーのビルド・実行条件が確認できない利用環境では、ダンプ情報なしに原因ドライバーを断定できない。",
+        "0x356のP1=CS exitの詳細な内部値の意味・具体的復旧策は個別記事にない。",
+        "重複索引SC-0316/SC-0317は既存の保留状態を維持し、下書きの未監査状態も維持する。"
       ]
     }
   ]
