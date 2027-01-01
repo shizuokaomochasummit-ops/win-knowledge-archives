@@ -8,7 +8,7 @@
     "draftCount": 547,
     "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
     "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
-    "ledgerSha": "c775f0f7bddc70694f5e3d1de8d8e658e8e52130"
+    "ledgerSha": "00c27ccede6527a7148ab9b296ec6416aad597aa"
   },
   "reconciliationPolicy": {
     "parentKeys": {
@@ -125,10 +125,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X1C6-0X1C7-OFFICIAL-DETAIL",
+    "batchId": "STOP-0X1C8-0X1CA-OFFICIAL-DETAIL",
     "codes": [
-      "0X1C6",
-      "0X1C7"
+      "0X1C8",
+      "0X1CA"
     ],
     "status": "pending",
     "note": "下書きの未照合Stop Code親キーを原本順で選定。次回も2件ずつMicrosoft公式個別記事を照合する。"
@@ -22727,6 +22727,149 @@
       "pending": [
         "0x1AA: 実際に破損したスタック／ドライバー／コード箇所は実機ダンプなしでは特定できない。",
         "0x1AB: 実際に無効スタックへ越境したドライバー／コード箇所は実機ダンプなしでは特定できない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X1C6-0X1C7-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "00c27ccede6527a7148ab9b296ec6416aad597aa"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。同一親キーのINDEX・正式詳細・下書きの原本IDと監査状態を照合し、Microsoft Learn公式個別記事の概要・Parameter表・Cause・Resolutionを確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x1C6",
+          "parentKey": "STOP:0X1C6",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001C6",
+            "SC-0288"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001C6"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1c6--fast-eresource-precondition-violation"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001C6はMicrosoft公式一覧由来でverificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0288は同一コード・名称の正式詳細候補だが、既存SC-INDEX-000001C6と重複する索引内容を含むため、既存親への統合候補として保留。元IDは維持する。",
+            "SC-0288の原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。今回の個別記事照合結果で原本状態は変更しない。",
+            "DRAFT-MS-STOP-000001C6は手動監査未完／unverified／unassessed／未確認。正式側の状態を転記しない。",
+            "Microsoft個別記事は現在のスレッドがfast resource routineへ無効な呼び出しをしたことを示す。P1=Violation type。0x0～0x16の各違反種別と、記事に記載されたP2～P4の補助情報を確認。",
+            "違反種別: 0x0 caller IRQLがルーチンの最大許容IRQL超過（P2 caller IRQL、P3 maximum allowed IRQL）。0x1 未初期化owner entry（P2 owner entry pointer）。0x2 既にlock acquisitionへ関連付け済みowner entry（P2 owner entry、P3既関連resource）。0x3 legacy resourceをfast routineへ渡した（P2 resource）。0x4 outstanding lock acquisitionsのあるresourceを指定（P2 resource）。0x5 DPC内で実行。0x6 Special Kernel APC内で実行。0x7 Normal Kernel APCを無効化していない。0x8 指定resourceのlock acquisitionに属さないowner entry（P2指定resource、P3 owner entry、P4関連先resource）。0x9 呼出しスレッドに属さないowner entry（P2 owner entry、P3関連thread）。0xA disowned済みowner entry（P2 owner entry）。0xB acquisition type不一致（P2 owner entry、P3上位16bit=owner entry type／下位16bit=指定type、1=Shared/0=Exclusive）。0xC 0x8と同じ不一致（P2 resource、P3 owner entry、P4関連先resource）。0xD disownedされていないowner entryを指定（P2 owner entry）。0xE fast resource非対応のlegacy routineへfast resourceを渡した（P2 resource）。0xF EX_FAST_RESOURCE_ENABLE_LEGACY_APISなしでlegacy routineへ渡した（P2 resource）。0x10 ExInitializeFastResourceへ無効flags（P2 resource、P3 flags）。0x11 ExReleaseResourceForThreadLiteへcurrent thread以外を指定（P2 resource、P3指定thread）。0x12 current threadがrecursive exclusive acquisition中のresourceをdisownしようとした（P2 resource）。0x13 recursive acquisitionが残るresource acquisitionをconvertしようとした（P2 resource）。0x14 outstanding lock acquisitionsを残してthread終了（P2 thread、P3 owner entry）。0x15 outstanding disowned lock acquisitionsを残してthread終了（P2 thread、P3 owner entry）。0x16 resourceをexclusive保持していないthreadがExConvertExclusiveToSharedLiteを呼び出した（P2 resource、P3 thread）。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "FAST_ERESOURCE_PRECONDITION_VIOLATION。現在のスレッドがfast resource routineに対して無効な呼び出しを実行した。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "P1=Violation type。0x0 IRQL超過（P2 caller IRQL、P3 routine最大IRQL）。0x1 未初期化owner entry（P2 entry）。0x2 既関連owner entry（P2 entry、P3 resource）。0x3 legacy resourceをfast routineへ（P2 resource）。0x4 outstanding lock acquisitionのあるresource（P2 resource）。0x5 DPC内実行。0x6 Special Kernel APC内実行。0x7 Normal Kernel APC未無効化。0x8 resourceに関連付かないowner entry（P2 resource、P3 entry、P4 entry関連先resource）。0x9 呼出しthreadに属さないentry（P2 entry、P3 thread）。0xA disowned entry（P2 entry）。0xB acquisition type不一致（P2 entry、P3上位16bit=entry type／下位16bit=指定type、Shared=1/Exclusive=0）。0xC resource-owner entry関連不一致（P2 resource、P3 entry、P4 entry関連先resource）。0xD disownedされていないentry（P2 entry）。0xE fast resource非対応legacy routine（P2 resource）。0xF legacy API flagなしでfast resourceをlegacy routineへ（P2 resource）。0x10 ExInitializeFastResourceのflags不正（P2 resource、P3 flags）。0x11 ExReleaseResourceForThreadLiteに別threadを指定（P2 resource、P3 thread）。0x12 recursive exclusive acquisition中にdisown（P2 resource）。0x13 recursive acquisition残存中にconvert（P2 resource）。0x14 outstanding lock acquisitionsを残してthread終了（P2 thread、P3 owner entry）。0x15 outstanding disowned lock acquisitionsを残してthread終了（P2 thread、P3 owner entry）。0x16 exclusive保持していないthreadによるExConvertExclusiveToSharedLite（P2 resource、P3 thread）。"
+            },
+            {
+              "branch": "原因・解析",
+              "finding": "Microsoftが示す原因はfast resource routineへの不正呼び出し。P1違反種別に応じ、IRQL、owner entry、resource、thread、lock acquisition状態、APC/DPC実行状態、flags、acquisition typeをダンプで調べる。MicrosoftはWinDbg !analyze拡張がBug Check情報を表示し根本原因特定に役立つと案内。記事は特定のドライバー名や一般ユーザー向け修復手順を示さない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001C6": "manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0288": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001C6": "manualAuditStatus=手動監査未完; manualAuditDecision=未設定; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn997348search1",
+            "turn997348search3"
+          ],
+          "unresolvedQuestions": [
+            "実際に違反呼び出しを行ったドライバー／コード箇所は実機ダンプとP1～P4の値なしでは特定できない。",
+            "Microsoft公式記事は!analyzeによる解析を案内するが、特定ドライバーの断定や一律の修復手順は示していない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1C6個別記事の概要・P1=0x0～0x16の違反分類・各分岐のP2～P4・Cause・Resolutionを照合。記載された補助情報を保持し、未記載のパラメーターを推測しない。重複索引候補SC-0288を既存親へ統合する候補として記録し、元IDと原本監査状態を独立保持。正式データ・下書きは変更せず仮統合台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x1C7",
+          "parentKey": "STOP:0X1C7",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001C7",
+            "SC-0289"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001C7"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1c7--store-data-structure-corruption"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001C7はMicrosoft公式一覧由来でverificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0289は同一コード・名称の正式詳細候補だが、既存SC-INDEX-000001C7と重複する索引内容を含むため、既存親への統合候補として保留。元IDは維持する。",
+            "SC-0289の原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。今回の個別記事照合結果で原本状態は変更しない。",
+            "DRAFT-MS-STOP-000001C7は手動監査未完／unverified／unassessed／未確認。正式側の状態を転記しない。",
+            "Microsoft個別記事はStore componentがデータ構造の破損を検出した状態と説明。P1=Corruption ID。0x0/0x1/0x2はchunk heap buffer hash不一致（P2=不一致buffer、P3=期待hash、P4=破損ページのPFN）。0x1はstore threadの未処理例外を伴い、hash不一致が例外原因の可能性。0x2はread中のpage data破損とpage record heap buffer hash不一致。0x3はread開始後に同一page keyのpage recordが変化（P2=read開始時に取得したpage location情報、P3=現在page tree内のpage record、P4=Reserved）。",
+            "原因として物理メモリアクセスによるmemory corruptionを挙げ、defective RAM、誤ったDMAまたは関連MDLで物理ページを変更するdriver/device、電源遷移時などにfirmware/hardwareが物理ページを不正変更するケースを列挙。ResolutionはWindows Memory Diagnostics Tool実行後、Event ViewerのSystemログでMemoryDiagnostics-Resultsを確認する方法。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "STORE_DATA_STRUCTURE_CORRUPTION。Store componentが内部データ構造の破損を検出した。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "P1=Corruption ID。0x0: chunk heap bufferのhash不一致。P2=不一致buffer、P3=期待hash、P4=破損ページPFN。0x1: store threadで未処理例外が発生し、chunk heap buffer hash不一致が例外原因の可能性。P2=不一致buffer、P3=期待hash、P4=破損ページPFN。0x2: read中にpage dataが破損して見え、page recordのheap buffer hash不一致。P2=page recordを含む不一致buffer、P3=期待hash、P4=破損ページPFN。0x3: read開始時点から同じpage keyのpage recordが変化。P2=read開始時にpage recordから取得したpage location情報、P3=page tree内の現在のpage record、P4=Reserved。"
+            },
+            {
+              "branch": "原因・対処",
+              "finding": "Microsoftは物理メモリ破損の原因として、故障RAM、誤ったDMA／関連MDLで物理ページを変更するdriver/device、物理ページを不正変更するhardware/firmware（電源遷移中など）を列挙。RAM原因の確認にはWindows Memory Diagnostics Toolを実行し、完了後にEvent ViewerのSystemログでMemoryDiagnostics-Resultsを確認するよう案内。これらは原因候補であり、個別機器の故障確定ではない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001C7": "manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0289": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001C7": "manualAuditStatus=手動監査未完; manualAuditDecision=未設定; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn997348search0",
+            "turn997348search8"
+          ],
+          "unresolvedQuestions": [
+            "実際の破損源がRAM、DMA/MDLを行うdriver/device、firmware/hardwareのどれかは実機診断・ダンプなしでは特定できない。",
+            "Windows Memory Diagnosticsの結果だけで、DMA／MDLまたはfirmware由来の破損を否定できるとは限らない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1C7個別記事の概要・P1=0x0～0x3と各P2～P4・Cause・Resolutionを照合。原因候補を列挙しつつ、実機の破損源を断定しない。重複索引候補SC-0289を既存親へ統合する候補として記録し、元IDと原本監査状態を独立保持。正式データ・下書きは変更せず仮統合台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "0x1C6: 実際に違反呼び出しを行ったドライバー／コード箇所は実機ダンプとP1～P4の値なしでは特定できない。",
+        "0x1C7: 実際の破損源がRAM、DMA/MDLを行うdriver/device、firmware/hardwareのどれかは実機診断・ダンプなしでは特定できない。"
       ]
     }
   ]
