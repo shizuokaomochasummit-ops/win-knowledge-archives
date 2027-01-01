@@ -1,10 +1,15 @@
 name: Reusable Workbench
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'data/windows/virtual-reconciliation-batch-*.json'
   workflow_dispatch:
     inputs:
       operation:
-        description: Workbench operation
+        description: Emergency/manual fallback operation
         required: true
         type: choice
         options:
@@ -51,10 +56,12 @@ jobs:
       - name: Process in isolated temporary workspace
         env:
           WTN_WORKSPACE: ${{ runner.temp }}/wtn-workbench-${{ github.run_id }}-${{ github.run_attempt }}
-          OPERATION: ${{ inputs.operation }}
-          BATCH_FILE: ${{ inputs.batch_file }}
-          EXPECTED_BATCH_ID: ${{ inputs.expected_batch_id }}
-          EXPECTED_LEDGER_BATCHES: ${{ inputs.expected_ledger_batches }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          EVENT_SHA: ${{ github.sha }}
+          INPUT_BATCH_FILE: ${{ inputs.batch_file }}
+          INPUT_EXPECTED_BATCH_ID: ${{ inputs.expected_batch_id }}
+          INPUT_EXPECTED_LEDGER_BATCHES: ${{ inputs.expected_ledger_batches }}
         shell: bash
         run: |
           set -euo pipefail
@@ -62,18 +69,35 @@ jobs:
             rm -rf "$WTN_WORKSPACE"
           }
           trap cleanup EXIT
+
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            mapfile -t batch_files < <(git diff-tree --no-commit-id --name-only -r "$EVENT_BEFORE" "$EVENT_SHA" | grep -E '^data/windows/virtual-reconciliation-batch-[0-9]+-[0-9]+\.json$' || true)
+            if [[ "${#batch_files[@]}" -ne 1 ]]; then
+              echo "Expected exactly one new standalone reconciliation batch file; found ${#batch_files[@]}."
+              exit 1
+            fi
+            BATCH_FILE="${batch_files[0]}"
+            EXPECTED_BATCH_ID="$(python -c 'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8"))["batchId"])' "$BATCH_FILE")"
+            EXPECTED_LEDGER_BATCHES="$(python -c 'import json; print(len(json.load(open("data/windows/virtual-reconciliation-ledger-2026-12-31.json",encoding="utf-8"))["reconciliationBatches"]))')"
+          else
+            BATCH_FILE="$INPUT_BATCH_FILE"
+            EXPECTED_BATCH_ID="$INPUT_EXPECTED_BATCH_ID"
+            EXPECTED_LEDGER_BATCHES="$INPUT_EXPECTED_LEDGER_BATCHES"
+          fi
+
           python scripts/workbench/append_reconciliation_batch.py \
-            --operation "$OPERATION" \
+            --operation append-reconciliation-batch \
             --batch-file "$BATCH_FILE" \
             --expected-batch-id "$EXPECTED_BATCH_ID" \
             --expected-ledger-batches "$EXPECTED_LEDGER_BATCHES"
+
           git diff --exit-code -- data/windows/knowledge.json data/windows/knowledge-drafts.json
           git diff --check
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/windows/virtual-reconciliation-ledger-2026-12-31.json
           git diff --cached --quiet && { echo "No ledger changes to commit"; exit 1; }
-          git commit -m "Integrate reconciliation batch 131-140 via workbench"
+          git commit -m "Integrate ${EXPECTED_BATCH_ID} via automatic workbench"
           git push origin HEAD:main
 
       - name: Confirm cleanup
