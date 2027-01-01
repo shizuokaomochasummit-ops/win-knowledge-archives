@@ -125,12 +125,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x150-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x151-OFFICIAL-DETAIL",
     "codes": [
-      "0x150"
+      "0x151"
     ],
     "status": "pending",
-    "note": "Microsoft公式Bug Check Code Referenceに0x150 TCPIP_AOAC_NIC_ACTIVE_REFERENCE_LEAKが掲載。次回は個別公式記事の有無・概要・パラメーターを確認し、正式・下書き・台帳の親キーと原本監査状態を照合する。"
+    "note": "Microsoft公式Bug Check Code Referenceに0x151 UNSUPPORTED_INSTRUCTION_MODEが掲載。次回は個別公式記事の有無・概要・パラメーターを確認し、正式・下書き・台帳の親キーと原本監査状態を照合する。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -16030,6 +16030,131 @@
         "Parameter 1のClient IDから実際の応答停止クライアントを特定するには実機ダンプとデバッガー解析が必要。",
         "Win32 ERROR_COMPRESSED_FILE_NOT_SUPPORTED 335 / 0x14Fは別namespace。Stop Codeと統合しない。",
         "0x15C PDC_WATCHDOG_TIMEOUT_LIVEDUMPはLive Dump用であり0x14Fと別コード。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x150-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "808939222d3b7c656e935bc083d7a582919719e9"
+      },
+      "method": "GitHub mainから正式データ・下書き・仮統合台帳をfresh fetchし、正規化Stop Code親キー0x150を全文照合。Microsoft Learn英語/日本語の個別Bug Check 0x150記事と公式Bug Check Code Referenceを確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キーのINDEX・詳細・保留・下書き原本はIDと役割を維持して関連付け、監査状態は原本ごとに独立保持。数値が同じでもWin32 Error Code等の別namespaceとは統合しない。",
+      "records": [
+        {
+          "code": "0x150",
+          "parentKey": "STOP:0x150",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000150",
+            "SC-0247"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000150"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x150--tcpip-aoac-nic-active-reference-leak",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x150--tcpip-aoac-nic-active-reference-leak",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-00000150はコード番号・名称の検索用INDEX。verificationStatus=verified、reviewStatus=確認済み。個別原因・対処の監査完了を意味しない。",
+            "SC-0247は正式側の詳細保留原本。manualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified、reviewStatus=保留を維持。既存manualAuditNoteの要約をMicrosoft Learn個別記事と照合。",
+            "DRAFT-MS-STOP-00000150は下書き原本。manualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認を維持。今回の仮統合調査を下書き監査完了や昇格と扱わない。",
+            "DRAFT-B680F7DB9A96はWin32 System Error Codes一覧でERROR_DIRECTORY_NOT_SUPPORTED (336 / 0x150)を含む。Win32 Error CodeでありStop Code 0x150とは別namespaceのためSTOP:0x150親には統合しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "概要",
+              "finding": "TCPIP_AOAC_NIC_ACTIVE_REFERENCE_LEAK。送信キューが完全にdrain（空になる）した時点で解放されるべきNIC active referenceが残っていることを示す。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "Microsoft個別記事のパラメーター欄はNone。Bug Check固有のParameter 1～4は定義されていない。値や意味を補作しない。"
+            },
+            {
+              "branch": "対象領域",
+              "finding": "名称と説明が示す範囲はTCP/IPとNICのactive reference、およびsend queue drain時の参照解放。特定メーカー・NIC型番・ドライバー名までは示されていない。"
+            },
+            {
+              "branch": "原因の限界",
+              "finding": "参照が残ったという検出状態は確認できるが、なぜ解放されなかったか（特定ドライバー実装、OS内部経路、競合等）の詳細な原因は個別記事に説明されていない。これらを確定原因として記載しない。"
+            },
+            {
+              "branch": "適用範囲",
+              "finding": "Microsoftは記事をprogrammer向けと明記。一般利用者向けの確定的な修復手順は個別記事にない。"
+            },
+            {
+              "branch": "調査上の注意",
+              "finding": "実機ではクラッシュダンプ、!analyze -v、スタック、ネットワーク関連ドライバー/OSビルド情報を調査材料とする。ただしこれは一般的な解析方針であり、Microsoft個別記事に記載された0x150専用修復手順ではない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000150": {
+              "formal": "確認済み・verified（INDEX）",
+              "note": "コード番号と名称の索引確認。個別原因・対処の監査完了を意味しない。"
+            },
+            "SC-0247": {
+              "formal": "手動監査済み・保留／verificationStatus=unverified／reviewStatus=保留／manualAuditDecision=hold",
+              "note": "既存manualAuditNoteの概要とParameters=NoneをMicrosoft Learn公式個別記事と照合。原本の保留状態を維持しverifiedへ変更しない。"
+            },
+            "DRAFT-MS-STOP-00000150": {
+              "draft": "手動監査未完／verificationStatus=unverified／reviewStatus=未確認",
+              "note": "仮統合の公式情報補足を下書き監査完了・昇格と扱わない。"
+            }
+          },
+          "evidenceAndCitations": [
+            "turn462796search0",
+            "turn462796search1",
+            "turn462796search4",
+            "turn462796search5"
+          ],
+          "unresolvedQuestions": [
+            "NIC active referenceが解放されなかった具体的なコード経路・モジュール・ドライバーは個別記事だけでは特定できない。",
+            "どのNIC/ネットワークドライバー、Windowsビルド、AOAC/電源管理条件で発生したか、実機情報がないため未確認。",
+            "Microsoft個別記事はパラメーターを提供せず、実機固有の根本原因を識別する追加情報は示していない。",
+            "一般利用者向けの確定的な修復手順は個別記事にない。"
+          ],
+          "decisionReason": "既存STOP:0x150親にMicrosoft公式個別記事の説明（送信キューが完全にdrainした時点で解放されるべきNIC active referenceが残る）、Parameters=None、programmer向け資料であること、個別記事だけでは具体的な原因ドライバー・NIC・修復手順を特定できないことを子枝として補足する。正式INDEX SC-INDEX-00000150、詳細保留SC-0247、下書きDRAFT-MS-STOP-00000150を同一親キーに保持し、新規親は作成しない。Win32 ERROR_DIRECTORY_NOT_SUPPORTED 336 / 0x150は別namespaceとして除外。監査状態を移転せず、正式/下書き原本は変更しない。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "excludedNamespaceCandidates": [
+        {
+          "id": "DRAFT-B680F7DB9A96",
+          "title": "Microsoft Win32 System Error Codes 0-499",
+          "namespace": "Windows Error Code",
+          "reason": "0x150という数値を含むがWin32 Error Code 336 ERROR_DIRECTORY_NOT_SUPPORTEDでありStop Codeとは別namespaceのためSTOP:0x150親から除外。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "duplicateFormalParentGroups": [
+          "0x150"
+        ],
+        "formalRecordsCompared": 2,
+        "draftStopCodeRecordsCompared": 1,
+        "excludedDifferentNamespaceDraftRecords": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "STOP:0x150は正式側にINDEX SC-INDEX-00000150と詳細保留SC-0247がある。親キーを増やさず、原本IDと監査状態を最終統合まで保持する。",
+        "DRAFT-MS-STOP-00000150は手動監査未完・unverified・未確認のまま。今回の仮統合調査を下書き監査完了・昇格と扱わない。",
+        "NIC active referenceが残存した具体的な原因経路・ドライバーはMicrosoft個別記事だけでは未特定。",
+        "Win32 ERROR_DIRECTORY_NOT_SUPPORTED 336 / 0x150は別namespace。Stop Codeと統合しない。"
       ]
     }
   ]
