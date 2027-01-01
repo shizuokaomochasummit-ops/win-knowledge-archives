@@ -124,13 +124,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x143-0x144-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x145-OFFICIAL-DETAIL",
     "codes": [
-      "0x143",
-      "0x144"
+      "0x145"
     ],
     "status": "pending",
-    "note": "0x141/0x142はMicrosoft公式資料で実際のBug Checkではなくlive dump用コードと確認。0x143/0x144を次の独立Bug Checkとして調査。"
+    "note": "Microsoft公式個別ページで0x145 SECURE_BOOT_VIOLATIONを確認。次回、正式/下書きと既存台帳を照合する。0x146は独立Bug Checkの公式個別資料を確認できていないため保留。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -14789,6 +14788,150 @@
         "0x13E/0x13FはStop Code親キーとして数えず、STOP:0xC4のサブコード枝として保持する。",
         "Win32 ERROR_SCOPE_NOT_FOUND (318/0x13E) と ERROR_UNDEFINED_SCOPE (319/0x13F) は別名前空間の下書き候補として保持し、別途監査する。",
         "STOP:0xC4下書きの手動監査未完状態を維持し、正式側の合格状態を転記しない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x143-0x144-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "e8f4a56f5e056ceb8cd500b2edb9a214757dbb34"
+      },
+      "method": "mainの正式データ・下書き・仮統合台帳を再取得。Stop Code正規化親キーで原本ID・既存バッチを照合し、Microsoft LearnのBug Check 0x143個別ページと0x144個別パラメーター表を確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キーの既存レコードは増殖させず、公式Parameter 1等の違いを子枝として保持。正式/下書きの原本IDと各監査状態を個別に維持し、相互転記しない。",
+      "records": [
+        {
+          "code": "0x143",
+          "parentKey": "STOP:0x143",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000143",
+            "SC-0238"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000143"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/bug-check-0x143--processor-driver-internal",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialFindings": [
+            "PROCESSOR_DRIVER_INTERNAL。Processor Power Management (PPM) driverが致命的エラーを検出したことを示す。",
+            "Parameter 1=1: Power Engine Plugin (PEP)が必須通知を受け入れなかった。Parameter 2=PEP runtime Notification type、Parameter 3=通知メッセージへのpointer、Parameter 4=通知を発行したprocessor device context (FDO_DATA)へのpointer。",
+            "Parameter 1=2: PEPが無効なprocessor idle stateを返した。Parameter 2=invalid state type。Parameter 2=0x0はcoordinated idle stateに参加するprocessor数が過剰、Parameter 3=要求processor数、Parameter 4=FDO_DATA pointer。",
+            "Parameter 2=0x1はprocessorに無効なidle stateを要求、Parameter 3=要求idle state index、Parameter 4=該当processorのFDO_DATA pointer。",
+            "Parameter 2=0x2はplatformに無効なidle stateを要求、Parameter 3=要求platform idle state index、Parameter 4=該当platform idle stateのFDO_DATA pointer。",
+            "Microsoftは、PPMがkernel、HAL、PEP等との連携で前提条件を満たさない状態を検出したものと説明。idle/performance state遷移中に発生する可能性があり、dumpから原因を特定する。"
+          ],
+          "cause": "PPM driverとPEP/kernel/HAL等の間で、必要通知の受理またはprocessor/platform idle stateの整合性が失われた状態。個別原因はParameter 1/2とdumpで特定し、CPU本体や特定メーカーの故障と即断しない。",
+          "resolution": [
+            "完全なmemory dumpとBug CheckのParameter 1～4を保存する。",
+            "Parameter 1=1ならPEP runtime notification type、notification message、発行元FDO_DATAを照合する。",
+            "Parameter 1=2ならParameter 2のstate subtypeを特定し、Parameter 3のprocessor数またはidle state index、Parameter 4のFDO_DATAを解析する。",
+            "WinDbgで!analyze -vを実行し、PPM/PEP/HAL/kernel間のstackと関連するprocessor device contextを調査する。",
+            "直前のBIOS/UEFI、チップセット、電源管理関連driver/firmwareの変更を記録し、公式配布元の適合情報を確認する。公式個別記事だけで特定の更新や交換を一律の修復策とはしない。"
+          ],
+          "auditStateByOriginalRecord": {
+            "SC-INDEX-00000143": {
+              "formal": "確認済み・verified（INDEX）",
+              "draft": "該当IDの下書きは別監査"
+            },
+            "SC-0238": {
+              "formal": "保留・unverified／手動監査済み・保留",
+              "draft": "該当IDの下書きは別監査"
+            },
+            "DRAFT-MS-STOP-00000143": {
+              "draft": "未確認・unverified／手動監査未完"
+            }
+          },
+          "decision": "既存STOP:0x143親に公式個別Parameter表を枝として補足。正式側にSC-INDEX-00000143とSC-0238の2原本が存在するため、親キー重複グループとして記録し、ID・監査状態は変更しない。下書きDRAFT-MS-STOP-00000143も別原本として手動監査未完を維持。",
+          "evidenceAndCitations": [
+            "turn909315search2"
+          ],
+          "unresolvedQuestions": [
+            "正式側のINDEXと保留レコードの役割差は保持。正式データ内の親レコード重複をどう整理するかは仮統合完了後の統合判断に回す。",
+            "個別parameter解釈を超える具体的な原因PEP/firmwareはdumpなしでは確定できない。"
+          ]
+        },
+        {
+          "code": "0x144",
+          "parentKey": "STOP:0x144",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "DRAFT-MS-STOP-00000144"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000144"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x144--bugcode-usb3-driver",
+            "https://learn.microsoft.com/en-gb/windows-hardware/drivers/debugger/kernel-live-dump-code-reference"
+          ],
+          "officialFindings": [
+            "BUGCODE_USB3_DRIVER。USB 3関連Bug Checkの共通コードで、Parameter 1が違反種別、Parameter 2～4の意味はParameter 1に依存する。",
+            "P1=0x1: client driverがcore stackに以前送信したURBを再利用。P2=再送IRP pointer（optional）、P3=URB pointer、P4=client driver device object pointer。",
+            "P1=0x2: boot/paging deviceの再列挙失敗。P2=boot device PDO pointer、P3/P4=Reserved。",
+            "P1=0x3: client driverが破損URBをcore stackへ送信。P2=送信IRP pointer（optional）、P3=破損URB pointer、P4=client driver device object pointer。公式原因例はURBをUSBD_xxxUrbAllocateで確保しなかった場合やbuffer underrun。",
+            "P1=0x800: Open Static Streams要求をIRQL > PASSIVE_LEVELで送信。P2=送信IRQL、P3=IRP pointer、P4=client device object pointer。",
+            "P1=0x801: streams capability照会前にstatic streamをopen。P2=IRP、P3=URB、P4=device object。",
+            "P1=0x802: 無効なstatic stream数をopen。P2=requested stream count、P3=granted stream count、P4=device object。stream countは0不可かつquery capabilityで許可された数を超過不可。",
+            "P1=0x803: 既にstatic streamsがopenのendpointに再度openを要求。P2=IRP、P3=URB、P4=device object。",
+            "P1=0x804: USBD_CreateHandleで作成したhandleまたはallocated URBのclose/free漏れ。P2=leaked handle context、P3=USBD_CreateHandleに渡したdevice object、P4=Reserved。client driverのDriver Verifierを有効にし!usbanalyze -vで解析。",
+            "P1=0x805: Close Static Streams URBを不正状態で送信。P2=WDFREQUEST handle、P3=Close Static Streams URB pointer、P4=device object。",
+            "P1=0x806: chained MDL capability照会前にchained MDLを送信。P2=IRP、P3=URB、P4=device object。",
+            "P1=0x807: URB transfer buffer lengthがMDLのMmGetMdlByteCountを超過。P2=chained MDL、P3=URB、P4=device object（availableの場合）。",
+            "P1=0x1001～0x1022: xHCI_LIVEDUMP_CONTEXTを伴うcontroller/endpoint/command/transfer関連のlive-dump枝。個々のサブコードは別々の事象として保持する。主な内訳はHSE/HCE、stop endpoint/reset endpoint/SetAddress/slot/configure endpoint失敗、firmware非対応・古い、物理取り外し、stream endpoint異常、transfer event不整合、event ring full、command out-of-order等。",
+            "P1=0x3000～0x3003: USBHUB3_LIVEDUMP_CONTEXTを伴うhub live-dump枝。0x3000=異常hubのreset成功、0x3001=reset失敗、0x3002=non-function SuperSpeed hubを無効化、0x3003=USB device enumeration failure。",
+            "Kernel Live Dump Code Referenceは!analyze -show 0x144 <P1>でサブコードを表示できる例を示す。0x3003の例ではUSB device enumeration failureとUSBHUB3_LIVEDUMP_CONTEXTが示される。"
+          ],
+          "cause": "Parameter 1ごとに異なるUSB client driver/core stack/xHCI controller/USB hubの違反・異常。USB機器全般の故障と一括りにせず、IRP/URB/PDO/device objectやxHCI/hub live-dump contextで枝分けする。",
+          "resolution": [
+            "Bug Check 0x144のParameter 1～4を必ず保存し、Parameter 1をMicrosoft公式表と照合する。",
+            "通常のP1=0x1/0x2/0x3/0x800～0x807では、対応するIRP/URB/PDO/client device objectをWinDbgで追跡する。",
+            "P1=0x804はDriver Verifierの対象client driverを確認し、!usbanalyze -vでleaked handle/URBを調査する。",
+            "P1=0x1001～0x1022はxHCI_LIVEDUMP_CONTEXT、P1=0x3000～0x3003はUSBHUB3_LIVEDUMP_CONTEXTとして、通常のURB違反と別のlive-dump枝で解析する。",
+            "!analyze -show 0x144 <Parameter1>で該当サブコードを表示し、dumpと照合する。",
+            "USB機器・hub・dockを最小構成にして再現条件を切り分ける。特定機器/port/controllerに限定されるかを記録し、PC/機器メーカーの公式driver・firmware情報を確認する。",
+            "USB機器の切り分けだけで原因が確定しない場合は、dumpで特定したclient driver/controller/hubの担当元へ確認する。"
+          ],
+          "auditStateByOriginalRecord": {
+            "DRAFT-MS-STOP-00000144": {
+              "draft": "未確認・unverified／手動監査未完"
+            }
+          },
+          "decision": "既存STOP:0x144親と前回のBug Check/Live Dump枝を維持し、公式parameter表にあるP1=0x1/0x2/0x3/0x800～0x807、xHCI live-dump 0x1001～0x1022、USBHUB3 live-dump 0x3000～0x3003の詳細を補足。新規親を作らない。正式側は手動監査済み合格、下書きは同IDでも未監査のまま保持。",
+          "evidenceAndCitations": [
+            "turn909315search0",
+            "turn909315search4"
+          ],
+          "unresolvedQuestions": [
+            "0x1001～0x1022の個々のxHCIサブコード詳細は公式表で列挙されているため、次回の枝分割監査では全コードを個別に保持する。",
+            "正式/下書きの一般的なUSB切り分け手順が各P1 subtypeに過不足なく適合するかは、手動監査未完の下書き側で別途確認する。"
+          ]
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "duplicateFormalParentGroups": [
+          "0x143"
+        ],
+        "formalRecordsCompared": 3,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "0x143は正式側に索引SC-INDEX-00000143と保留SC-0238の2原本がある。親キーを重複させず、原本IDと保留状態を維持して最終統合時に役割を整理する。",
+        "0x143下書きDRAFT-MS-STOP-00000143は手動監査未完。正式側のINDEX verifiedやSC-0238の保留状態を転記しない。",
+        "0x144の正式/下書きは同一IDだが、正式側は手動監査済み合格、下書きは手動監査未完。状態を分離して保持する。",
+        "0x144のxHCI 0x1001～0x1022とUSBHUB3 0x3000～0x3003はlive-dump枝として通常のBug Check parameter subtypeと区別する。"
       ]
     }
   ]
