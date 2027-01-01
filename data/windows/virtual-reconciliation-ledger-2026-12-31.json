@@ -125,12 +125,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x111-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x114-OFFICIAL-DETAIL",
     "codes": [
-      "0x111"
+      "0x114"
     ],
     "status": "pending",
-    "note": "未監査Stop Code親キーの残存リスト先頭。次回はMicrosoft公式個別記事・既存原本・台帳を照合する。"
+    "note": "0x112の個別監査台帳追記完了。次回はStop Code 0x114をMicrosoft公式個別記事・既存原本・台帳と照合する。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -20361,6 +20361,119 @@
         "特定のBIOS/UEFI、ファームウェア、CPU、ドライバーへの原因帰属は未確認。",
         "個別記事にParameter 1〜4の説明がなく、実際のパラメーター値の意味は不明。",
         "実機メモリダンプおよびファームウェア解析は未実施。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x112-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "39dcd948394a53965f5626743c0e07a7a76c01b0"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。STOP:0x112を照合し、Microsoft Learn英語・日本語の個別記事および公式Bug Check Code Referenceを確認。原本は読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x112",
+          "parentKey": "STOP:0x112",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000112",
+            "SC-0204"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000112"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x112---msrpc-state-violation",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x112---msrpc-state-violation",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-00000112は公式Bug Check Code Reference由来の検索用INDEX。verified／確認済みはコード番号・名称の確認を示し、個別詳細監査完了を意味しない。",
+            "SC-0204は同一親キーの正式レコードで、manualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified。SC-INDEX-00000112と同じStop Codeの重複索引・詳細候補として元IDを保持する。",
+            "SC-0204のmanualAuditNoteにはDRAFT-MS-STOP-00000112で個別記事監査済みとの記載があるが、現時点の下書き原本は手動監査未完／unverified／未確認。台帳上で個別記事の根拠を今回記録する一方、過去の完了を裏付ける記録とはみなさず、原本の監査状態も変更しない。",
+            "DRAFT-MS-STOP-00000112は同一親キーの下書き。今回の詳細確認は台帳に記録するが、下書き原本の手動監査状態を移転・完了扱いにしない。",
+            "原本ID・役割・監査状態を維持し、正式ナレッジ・下書きの修正、削除、昇格、監査状態移転は行わない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "0x00000112 MSRPC_STATE_VIOLATION。MicrosoftはMsrpc.sysドライバーがBug Checkを開始したことを示すと説明。"
+            },
+            {
+              "branch": "原因",
+              "finding": "Microsoftが示す最も一般的な原因は、Msrpc.sysドライバーの呼び出し元が、その呼び出しに関する状態セマンティクス（状態規則）に違反したこと。記事は個別のアプリケーション、ドライバー製品、ベンダー、特定のWindows更新を原因として指定していない。"
+            },
+            {
+              "branch": "Parameter 1 / Parameter 2",
+              "finding": "MicrosoftはParameter 1と2のみを対象パラメーターとし、Parameter 1が状態違反の種類、Parameter 2の意味はParameter 1に依存すると明記。公式表の対応は次のとおり：P1=0x01→P2=例外コード（非継続例外を呼び出し元が継続）；0x02→エラー（ALPCが無効なエラーを返却）；0x03→サーバーへのセッション（使用中のMSRPCドライバーを呼び出し元がアンロード、開いたバインドハンドルが残存する可能性）；0x04/0x05→サーバーへのセッション（ALPCから無効なcloseコマンド）；0x06→バインドハンドル（二重bind）；0x07→バインドハンドル（未bindハンドルへの操作）；0x08→バインドハンドル（既にbind済みのハンドルにセキュリティ情報を設定）；0x09→バインドハンドル（既にbind済みのハンドルにオプション設定）；0x0A→call object（無効な非同期RPCのキャンセル）；0x0B→call object（予期しない非同期pipe callのpush）；0x0C/0x0E→pipe object（通知を待たず非同期pipeへpush）；0x0F→pipe object（pipeを2回同期終了）；0x15→エラーに最も近いobject（RPC内部エラー）；0x16→Reserved（RPCが強制できない順序で因果順序付きcallを発行）；0x17→call object（server manager routineがcall完了前に通知購読解除をしない）；0x18→async handle（非同期ハンドルへの無効操作）。表にないP1値の意味は今回の資料から補完しない。"
+            },
+            {
+              "branch": "Parameter 3 / Parameter 4",
+              "finding": "個別記事はParameter 1と2のみを対象とすると記載し、Parameter 3・4の定義を示していない。未記載をReservedと解釈しない。"
+            },
+            {
+              "branch": "対象読者・対処範囲",
+              "finding": "個別記事はプログラマー向けと明記し、一般利用者には一般的なブルースクリーンエラーのトラブルシューティングを案内。0x112固有の一般利用者向け修復手順、特定の修復ツールやドライバー更新手順は記事に記載されていない。"
+            },
+            {
+              "branch": "公式一覧との照合",
+              "finding": "Microsoft公式Bug Check Code Referenceのコード名と個別記事の0x00000112 MSRPC_STATE_VIOLATIONが一致。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000112": {
+              "formal": "INDEX確認済み／verified／確認済み",
+              "note": "コード番号と名称の確認のみ。個別詳細監査完了とは扱わない。"
+            },
+            "SC-0204": {
+              "formal": "手動監査済み・保留／hold／unverified／保留",
+              "note": "同一親キーの既存正式レコード。今回の個別公式記事の根拠は台帳に補足するが、原本状態は変更しない。"
+            },
+            "DRAFT-MS-STOP-00000112": {
+              "draft": "手動監査未完／unverified／未確認",
+              "note": "個別記事の詳細根拠を台帳に記録しても、下書き原本の監査完了や状態移転を意味しない。"
+            }
+          },
+          "evidenceAndCitations": [
+            "turn873766search0",
+            "turn873766search1"
+          ],
+          "unresolvedQuestions": [
+            "Parameter 1の公式表に列挙されていない値の意味は今回確認した記事から不明。",
+            "Parameter 3・4は個別記事に定義がない。",
+            "個別環境でどの呼び出し元・RPC操作が違反したかはダンプや追加のデバッグ情報なしには特定できない。",
+            "特定のアプリケーション、サードパーティ製品、ドライバー、ベンダーへの原因帰属は未確認。"
+          ],
+          "decisionReason": "Microsoft Learn英語・日本語の個別記事で0x112の意味、Msrpc.sys、一般的な原因、Parameter 1/2の定義表を照合した。Parameter 3/4は記事に定義なし。列挙されないParameter 1値の意味も推定しない。SC-INDEX-00000112とSC-0204は同一Stop Code親キーとして元IDを保持し、下書き状態は未完のまま。台帳のみ更新。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 2,
+        "draftStopCodeRecordsCompared": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "Parameter 1の公式表に列挙されていない値の意味は今回確認した記事から不明。",
+        "Parameter 3・4は個別記事に定義がない。",
+        "個別環境でどの呼び出し元・RPC操作が違反したかはダンプや追加のデバッグ情報なしには特定できない。",
+        "特定のアプリケーション、サードパーティ製品、ドライバー、ベンダーへの原因帰属は未確認。"
       ]
     }
   ]
