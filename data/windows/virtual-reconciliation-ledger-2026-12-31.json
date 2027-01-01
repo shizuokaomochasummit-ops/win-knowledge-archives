@@ -124,12 +124,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x147-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x149-OFFICIAL-DETAIL",
     "codes": [
-      "0x147"
+      "0x149"
     ],
     "status": "pending",
-    "note": "Microsoft公式Bug Check Code Referenceに0x147 ABNORMAL_RESET_DETECTEDが掲載され、個別公式ページも確認。次回、正式/下書き/台帳と照合して詳細を仮統合する。0x146は参照一覧に掲載を確認できず、独立Bug Checkとして扱わず保留。"
+    "note": "Microsoft公式Bug Check Code Referenceに0x149 REFS_FILE_SYSTEMが掲載。次回、個別公式ページと正式/下書き/台帳を照合して詳細を仮統合する。0x148は公式Bug Check一覧に掲載を確認できず、独立Stop Codeとして扱わず保留。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -15030,6 +15030,106 @@
         "STOP:0x145は正式側にSC-INDEX-00000145と保留詳細SC-0012の2原本がある。親キーを増殖させず、原本IDと監査状態を維持して最終統合時に役割を整理する。",
         "DRAFT-MS-STOP-00000145は未確認・unverified・手動監査未完のまま。今回の公式個別ページ照合を下書き原本の手動監査完了とは扱わない。",
         "Parameter 1のstatus codeと実際のSecure Boot policy問題の特定には、実機のBugCheckパラメーター/dumpと機種固有の公式情報が必要。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x147-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "76a1b15b39446172a3a95cab1184ff037a5aa8c9"
+      },
+      "method": "mainの正式データ・下書き・仮統合台帳をfresh fetch。Stop Code正規化親キー0x147の原本と全既存バッチを照合し、Microsoft Learn英語/日本語のBug Check 0x147個別ページ、Bug Check一覧、WinDbg dump解析資料を確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同じ親キーの原本を増殖させず、INDEX/詳細/保留/下書きの役割と原本ID・監査状態を独立して維持する。",
+      "records": [
+        {
+          "code": "0x147",
+          "parentKey": "STOP:0x147",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000147",
+            "SC-0239"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000147"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x147--abnormal-reset-detected",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x147--abnormal-reset-detected",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/blue-screen-data",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/analyzing-a-kernel-mode-dump-file-with-windbg"
+          ],
+          "officialFindings": [
+            "ABNORMAL_RESET_DETECTED。Bug Check値は0x00000147。",
+            "Windowsが異常なリセットを受けたことを示す。",
+            "コンテキストまたは例外レコードは保存されず、Bug Check callbacksは呼び出されなかった。",
+            "Parameters: None。Parameter 1～4は定義されていない。空欄を推測値で補わない。",
+            "Microsoft個別ページはprogrammer向けであり、一般ユーザー向けの原因別修復手順は提示していない。",
+            "MicrosoftのBug Check Code Referenceは、dumpがある場合にWinDbgの!analyze等で調査できることを説明している。ただし0x147では個別ページがcontext/exception records未保存と明記するため、通常のdump解析情報が必ず得られるとは扱わない。",
+            "Microsoftのdump解析資料では、WinDbgの.bugcheckでBug Check code/parametersを表示できる。0x147はParameters Noneのため、存在しないparameterを取得できるとは記録しない。"
+          ],
+          "cause": "公式に確認できるのはWindowsが異常なリセットを受けたという事実まで。リセットの直接原因、ハードウェア/電源/ファームウェア/ドライバーのどれに起因するかは個別ページから特定できない。コンテキスト・例外レコード・Bug Check callbacksが保存/呼び出しされないため、通常のクラッシュ解析材料が限定される可能性がある。",
+          "resolution": [
+            "イベントビューアーのWindowsログ（System）で、異常リセット発生時刻の前後に記録されたKernel-Power、EventLog、WHEA、BugCheck、disk/storage、driver等のイベントを時系列で確認する。これらは調査対象であり、単独で0x147の原因と断定しない。",
+            "突然の電源断、強制リセット、ハング後の再起動、停電/電源供給の変動、直前のBIOS/UEFI・ファームウェア・ドライバー・Windows更新の有無を利用者から確認し、発生時刻とともに記録する。これらは切り分け観点であって公式個別ページが列挙した確定原因ではない。",
+            "memory dumpが存在する場合は保全し、WinDbgの!analyze -vおよび.bugcheckで取得可能な情報を確認する。ただし0x147ではcontext/exception recordsが保存されないとされるため、解析情報が不足しても異常ではない。",
+            "同時刻の別イベント、OEMの診断ログ、UEFI/firmwareログ、電源/UPSログなど、別経路で残った証拠を照合する。利用できるログは機種・構成によって異なる。",
+            "特定の部品交換、BIOS設定変更、Secure Boot無効化、OS再インストールを一律の修復策として案内しない。原因を裏付ける証拠と機種固有の公式手順が得られてから対応を決める。"
+          ],
+          "auditStateByOriginalRecord": {
+            "SC-INDEX-00000147": {
+              "formal": "確認済み・verified（索引レコード）",
+              "note": "コード名・番号の索引。詳細監査の完了を意味しない。"
+            },
+            "SC-0239": {
+              "formal": "保留・unverified／手動監査済み・保留",
+              "note": "索引説明の保留原本。INDEXのverified状態を転記しない。"
+            },
+            "DRAFT-MS-STOP-00000147": {
+              "draft": "未確認・unverified／手動監査未完",
+              "note": "今回の仮統合調査を下書きの手動監査完了・昇格として扱わない。"
+            }
+          },
+          "decision": "既存STOP:0x147親にMicrosoft公式の説明とParameters=Noneを補足。正式側にはSC-INDEX-00000147とSC-0239の2原本があるため、親キー重複グループとして記録し、役割・ID・監査状態を保持。下書きDRAFT-MS-STOP-00000147は独立して未確認・手動監査未完を維持。新規親は作成しない。",
+          "evidenceAndCitations": [
+            "turn890550search0",
+            "turn890550search1",
+            "turn890550search2",
+            "turn890550search4",
+            "turn890550search5",
+            "turn890550search6"
+          ],
+          "unresolvedQuestions": [
+            "異常リセットを引き起こした直接原因は公式個別ページだけでは不明。",
+            "context/exception recordsおよびBug Check callbacksがないため、dumpだけで原因特定できない場合がある。",
+            "同時刻のシステムイベント、OEM/firmware/電源系ログ等が存在するかは実機環境で未確認。",
+            "正式側のINDEXと保留原本の役割整理はStop Code全体の最終統合時に実施する。"
+          ]
+        }
+      ],
+      "additionalDraftCandidates": [],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "duplicateFormalParentGroups": [
+          "0x147"
+        ],
+        "formalRecordsCompared": 2,
+        "draftRecordsCompared": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "STOP:0x147は正式側に索引SC-INDEX-00000147と保留原本SC-0239の2レコードがある。親キーを増殖させず、原本IDと監査状態を維持して最終統合時に役割を整理する。",
+        "DRAFT-MS-STOP-00000147は未確認・unverified・手動監査未完を維持。仮統合調査は下書き原本の手動監査完了を意味しない。",
+        "0x147の直接原因はMicrosoft個別資料で特定されていない。実機ログ・OEM診断記録等の追加証拠が必要。"
       ]
     }
   ]
