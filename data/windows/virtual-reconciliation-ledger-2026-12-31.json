@@ -125,12 +125,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x159-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x15A-OFFICIAL-DETAIL",
     "codes": [
-      "0x159"
+      "0x15A"
     ],
     "status": "pending",
-    "note": "次回はMicrosoft公式Bug Check Code Referenceで0x159 HAL_ILLEGAL_IOMMU_PAGE_FAULTの個別記事と内容を確認し、0x158とは別親キーとして正式・下書き・台帳を照合する。"
+    "note": "次回はMicrosoft公式Bug Check Code Referenceで0x15A SDBUS_INTERNAL_ERRORの個別記事の有無・内容を確認し、既存正式・下書き・台帳を照合する。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -17008,6 +17008,117 @@
         "SC-0253の過去監査済みメモに対応する根拠記録を確認するまで保留を解除しない。",
         "DRAFT-MS-STOP-00000158は手動監査未完・unverified・未確認のまま。",
         "実機のASID・process・IOMMU fault発生状況・driver/device/firmwareは未特定。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x159-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "b2f9fcad15f00a089f5745eecc0b4e6c1fcf2dcd"
+      },
+      "method": "GitHub mainから正式データ・下書き・仮統合台帳をfresh fetchし、正規化Stop Code親キーSTOP:0x159を全文照合。Microsoft Learnの個別Bug Check 0x159記事（英語・複数言語版）と公式Bug Check Code Referenceを確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キーのINDEX・詳細・保留・下書き原本はIDと役割を維持し、監査状態は原本ごとに独立保持。0x158 ILLEGAL_IOMMU_PAGE_FAULTは隣接していても別親キーであり統合しない。",
+      "records": [
+        {
+          "code": "0x159",
+          "parentKey": "STOP:0x159",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000159",
+            "SC-0254"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000159"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x159--hal-illegal-iommu-page-fault",
+            "https://learn.microsoft.com/cs-cz/windows-hardware/drivers/debugger/bug-check-0x159--hal-illegal-iommu-page-fault",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-00000159は正式側のコード名検索用INDEX。knowledgeLevel=index、reliability=official_code_name_only、verificationStatus=verified、reviewStatus=確認済み。これはコード番号・名称の確認であり、個別原因・パラメーターの監査完了を意味しない。",
+            "SC-0254は同一STOP:0x159の別正式原本。manualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified、reviewStatus=保留を維持。manualAuditNoteにはDRAFT-MS-STOP-00000159で個別記事に基づく詳細監査済みとあるが、該当下書き原本は現在もmanualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認。現状データ間の監査履歴不整合として記録し、holdを解除しない。",
+            "DRAFT-MS-STOP-00000159は下書き原本。manualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認を維持。今回の台帳監査結果を下書き原本へ転記・昇格しない。",
+            "正式側には同一Stop Code親キーのINDEXとSC-0254が2件存在。新規正式親レコードは作成せず、両IDを原本として保持する。SC-0254はINDEXと同一コードの重複候補だが、削除・統合操作は行わない。",
+            "0x158 ILLEGAL_IOMMU_PAGE_FAULTは別Stop Code親キーSTOP:0x158であり、0x159の枝や同一親として統合しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "概要・公式原因説明",
+              "finding": "Microsoftは0x159 HAL_ILLEGAL_IOMMU_PAGE_FAULTを、解放処理中のASIDに対してIOMMUがpage faultを通知した状態と説明する。ドライバーはその時点までに進行中（in-flight）の要求を完了している責任があり、システム内のドライバーがそれを行わなかったことを示す。"
+            },
+            {
+              "branch": "Parameter 1–4（一般表）",
+              "finding": "P1 IOMMU Vendor disambiguation。P2 fault packetへのポインター。P3・P4 vendor-specific fault packet data。メーカー固有データの具体的な意味を一般化して推定しない。"
+            },
+            {
+              "branch": "Parameter 1が0x3xxxの場合",
+              "finding": "P1 IOMMU Vendor disambiguation = 0x3xxx。P2 Status。P3 PASID。P4 DirectoryBase。これは記事に記載された条件付きのパラメーター解釈であり、全ベンダー共通のP2–P4定義とは扱わない。"
+            },
+            {
+              "branch": "0x158との差異",
+              "finding": "0x158 ILLEGAL_IOMMU_PAGE_FAULTは無効ASIDへのIOMMU page faultであり、P1=invalid ASID、P2=使用中ASID数、P3=そのASIDを使用するprocess、P4=ASID reference count。0x159は解放中ASIDへのfaultとin-flight request未完了を説明し、パラメーター構造も異なる。別親キーで保持する。"
+            },
+            {
+              "branch": "記事の対象読者・一般利用者向け手順",
+              "finding": "Microsoftは個別記事をプログラマー向けと明記し、一般利用者にはブルースクリーンのトラブルシューティングを参照するよう案内する。個別記事に一般利用者向けの専用修復手順、該当する実ドライバー名、デバイス名の特定方法は示されていない。ダンプ解析なしに原因ドライバーや機器を断定しない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000159": {
+              "formal": "INDEX確認済み／verified／確認済み",
+              "note": "公式コード一覧の番号・名称の確認。原因・パラメーターの詳細監査完了を意味しない。"
+            },
+            "SC-0254": {
+              "formal": "手動監査済み・保留／hold／unverified／保留",
+              "note": "下書き側が手動監査未完のままなのに正式側メモは下書きで詳細監査済みと記載。監査履歴不整合を未解決としてhold維持。"
+            },
+            "DRAFT-MS-STOP-00000159": {
+              "draft": "手動監査未完／unverified／未確認",
+              "note": "今回の監査は台帳にのみ記録。下書きの状態を変更しない。"
+            }
+          },
+          "evidenceAndCitations": [
+            "turn997732search0",
+            "turn997732search5",
+            "turn997732search2"
+          ],
+          "unresolvedQuestions": [
+            "SC-0254のmanualAuditNoteに記載されたDRAFT-MS-STOP-00000159の過去詳細監査について、下書き原本の状態は未監査を示しており根拠記録と不整合。過去の監査バッチ・会話記録を照合する必要がある。",
+            "実機のIOMMU vendor、fault packet、Status、PASID、DirectoryBaseおよび対象driver/device/firmwareは、実際のダンプや環境情報がなく未特定。",
+            "Parameter 1の0x3xxx以外について、vendor-specific fault packet dataの具体的意味は一般表だけからは確定できない。"
+          ],
+          "decisionReason": "Microsoft公式個別記事に基づき、0x159の原因説明とパラメーターを既存STOP:0x159親の子枝として記録する。SC-INDEX-00000159、SC-0254、DRAFT-MS-STOP-00000159の原本IDと監査状態を独立維持し、新規親作成・正式/下書き編集・状態移転・削除・昇格は行わない。0x158は別親として分離する。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 2,
+        "draftStopCodeRecordsCompared": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "duplicateFormalParentGroups": [
+          "0x159"
+        ],
+        "draftPromoted": false,
+        "distinctStopCode0x158KeptSeparate": true
+      },
+      "pending": [
+        "SC-0254の過去監査済みメモとDRAFT-MS-STOP-00000159の未監査状態の不整合について根拠記録を確認するまで保留を解除しない。",
+        "DRAFT-MS-STOP-00000159は手動監査未完・unverified・未確認のまま。",
+        "実機のIOMMU vendor/fault packet/Status/PASID/DirectoryBaseおよびdriver/device/firmwareは未特定。"
       ]
     }
   ]
