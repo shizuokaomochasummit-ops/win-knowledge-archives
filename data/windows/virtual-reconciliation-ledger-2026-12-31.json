@@ -124,10 +124,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X1DE-0X1DF-OFFICIAL-DETAIL",
+    "batchId": "STOP-0X117-0X1E4-OFFICIAL-DETAIL",
     "codes": [
-      "0X1DE",
-      "0X1DF"
+      "0X117",
+      "0X1E4"
     ],
     "status": "pending",
     "note": "下書きの未照合Stop Code親キーを原本順に選定。次回も2件ずつMicrosoft公式個別記事を照合する。"
@@ -24319,6 +24319,162 @@
         "0x1DD：P1のfailure codeは違反カテゴリを示すが、実際の問題driver・発生処理・再現条件は対象dumpのcall stack等が必要。",
         "0x1DD：記事はMBBCx管理下のnetworking driverに原因範囲を限定するが、個別製品名・firmware・driver versionを特定しない。",
         "0x1DD：一般利用者向けの一律修復手順は示されていないため、driver更新やadapter交換を確定対処として登録しない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X1DE-0X1DF-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "6795de8a4ff72f8974080c80a11bb83d3161a91e"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。同一親キーのINDEX・正式詳細・下書きの原本IDと監査状態を照合し、Microsoft Learn公式Bug Check個別記事の概要・Parameter・Cause・Resolutionを確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x1DE",
+          "parentKey": "STOP:0X1DE",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001DE",
+            "SC-0308"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001DE"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1de--bugcode-wifiadapter-driver"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001DEはMicrosoft公式一覧のコード名索引。verificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0308は同一Stop Codeの正式詳細候補。原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。既存の保留状態を維持。",
+            "DRAFT-MS-STOP-000001DEは手動監査未完／unverified／unassessed／未確認。正式側の監査状態を転記しない。",
+            "WiFiCx管理下のKMDFベースWi-Fi client networking driverに起因するBug Check。P1=サブコード。0x0=WiFiCx private globals破損。0x1=Passive IRQL必須APIを不正IRQLで呼出し、P2=current IRQL。0x2=Dispatch以下必須APIを不正IRQLで呼出し、P2=current IRQL。0x3=不正サイズ構造体、P2=driverが渡したsize、P3=OS WiFiCx versionが使うsize。古いWiFiCx向け構造体sizeは新しい版のsize以下であるべきで、完全一致必須ではない。0x4=invalid wake reason、P2=reported wake reason。0x5=invalid/corrupted WIFI_POWER_OFFLOAD_LIST、P2=pointer。0x6=invalid/corrupted WIFI_WAKE_SOURCE_LIST、P2=pointer。0x7=invalid/uninitialized WIFI_INTERFACE_CONTEXT、P2=pointer。0x8=invalid WIFI_ADAPTER_TX_DEMUX_TYPE、P2=demux pointer、P3=type。0x9=invalid Range、P2=demux pointer、P3=Range。0xA=disarm wake callback外でwake reason報告。0xB=deprecated WiFiCx struct field使用、P2=deprecated fieldを表すstring pointer。",
+            "P2/P3はP1依存。P4=Reserved。P1=0xAは個別parameter記載なし。P1=0xBはP2のみ記載。"
+          ],
+          "childBranches": [
+            {
+              "branch": "P1=0x0～0x2",
+              "finding": "WiFiCx private globals破損、Passive IRQL必須APIのIRQL違反、Dispatch以下必須APIのIRQL違反。0x1/0x2ではP2=current IRQL。"
+            },
+            {
+              "branch": "P1=0x3",
+              "finding": "構造体size不正。P2=driver側size、P3=OS WiFiCx側size。旧版構造体は新版より大きくないこと。"
+            },
+            {
+              "branch": "P1=0x4～0x7",
+              "finding": "wake reason不正（P2=reason）、POWER_OFFLOAD_LIST不正（P2=pointer）、WAKE_SOURCE_LIST不正（P2=pointer）、INTERFACE_CONTEXT不正（P2=pointer）。"
+            },
+            {
+              "branch": "P1=0x8～0x9",
+              "finding": "TX_DEMUXのtype不正（P2=pointer、P3=type）またはRange不正（P2=pointer、P3=Range）。"
+            },
+            {
+              "branch": "P1=0xA～0xB",
+              "finding": "wake reason報告タイミング不正、deprecated struct field使用（P2=field string pointer）。"
+            },
+            {
+              "branch": "P2/P3/P4",
+              "finding": "P2/P3はP1に依存。P4=Reserved。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001DE": "SC-INDEX-000001DE: manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0308": "SC-0308: manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001DE": "DRAFT-MS-STOP-000001DE: manualAuditStatus=手動監査未完; manualAuditDecision=未設定; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn993089view0",
+            "turn446152search4"
+          ],
+          "unresolvedQuestions": [
+            "実際の違反driver・呼び出し箇所・再現条件はdumpとcall stackなしでは特定できない。",
+            "P1=0xAでは個別のP2/P3値の記載なし。P1=0xBではP2のみ定義される。",
+            "記事は一般利用者向けの一律修復手順を示さず、driver開発者向けの解析を案内。"
+          ],
+          "decisionReason": "Microsoft Learn公式個別記事のWiFiCx原因範囲、P1サブコード0x0～0xB、各分岐のP2/P3、P2/P3のP1依存、P4 Reservedを照合。問題driverの特定は!analyzeとcall stackによる。特定のWi-Fi製品や一般利用者向け修復策は推測しない。正式INDEX・詳細・下書きのIDと監査状態を独立保持し、正式データと下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x1DF",
+          "parentKey": "STOP:0X1DF",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001DF",
+            "SC-0309"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001DF"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1df--processor-start-timeout"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001DFはMicrosoft公式一覧のコード名索引。verificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0309は同一Stop Codeの正式詳細候補。原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。既存の保留状態を維持。",
+            "DRAFT-MS-STOP-000001DFは手動監査未完／unverified／unassessed／未確認。正式側の監査状態を転記しない。",
+            "PROCESSOR_START_TIMEOUT。OS初期化の非常に早い段階でprocessorが許容時間内に起動できなかったことを示す。",
+            "P1=processor stateのvirtual address。P2=Reserved。P3=NT processor number。P4=processor local unit ID。",
+            "Resolutionは!analyzeでBug Check情報を確認しroot cause特定に役立てることを案内。個別の原因分類・一般利用者向け修復手順は記載されていない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "発生段階",
+              "finding": "OS初期化の非常に早い段階でprocessorが許容時間内に起動できない。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "P1=processor state virtual address、P2=Reserved、P3=NT processor number、P4=local unit ID。"
+            },
+            {
+              "branch": "Resolution",
+              "finding": "!analyzeでBug Check情報を確認。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001DF": "SC-INDEX-000001DF: manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0309": "SC-0309: manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001DF": "DRAFT-MS-STOP-000001DF: manualAuditStatus=手動監査未完; manualAuditDecision=未設定; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn993089view1",
+            "turn446152search0"
+          ],
+          "unresolvedQuestions": [
+            "実際のprocessor・platform firmware・hardware等のどれが原因かは記事から特定できない。",
+            "!analyzeのdump情報がないため個別原因・修復策は未確定。"
+          ],
+          "decisionReason": "Microsoft Learn公式個別記事で、processor start timeoutの意味とP1～P4を確認。P2は明示的にReserved。!analyzeの案内以外に詳細原因や修復策は示されないため補完推測しない。正式INDEX・詳細・下書きのIDと監査状態を独立保持し、正式データと下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "実際の違反driver・呼び出し箇所・再現条件はdumpとcall stackなしでは特定できない。",
+        "P1=0xAでは個別のP2/P3値の記載なし。P1=0xBではP2のみ定義される。",
+        "記事は一般利用者向けの一律修復手順を示さず、driver開発者向けの解析を案内。",
+        "実際のprocessor・platform firmware・hardware等のどれが原因かは記事から特定できない。",
+        "!analyzeのdump情報がないため個別原因・修復策は未確定。"
       ]
     }
   ]
