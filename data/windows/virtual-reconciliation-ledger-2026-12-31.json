@@ -124,12 +124,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x14B-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x14C-OFFICIAL-DETAIL",
     "codes": [
-      "0x14B"
+      "0x14C"
     ],
     "status": "pending",
-    "note": "Microsoft公式Bug Check Code Referenceに0x14B SOC_SUBSYSTEM_FAILUREが掲載。次回、個別公式ページの有無・Parameter定義・対象SOC subsystemを調査し、正式/下書き/台帳を照合する。個別ページが見つからない場合は一覧掲載のみとして保留し、詳細を推測しない。"
+    "note": "Microsoft公式Bug Check Code Referenceに0x14C FATAL_ABNORMAL_RESET_ERRORが掲載。個別公式ページあり。次回、Parameters=None、公式Causeに記載されたwatchdog timer/hang/brownout/default bugcheck path failure、dumpのthread context欠落可能性、Blackbox secondary data tagと.enumtagを確認し、正式/下書き/台帳を照合する。原因を一律に電源故障等と断定しない。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -15359,6 +15359,149 @@
         "STOP:0x14Aは正式側にSC-INDEX-0000014AとSC-0241の2原本が存在。親キーを増殖させず、最終統合時にINDEXと詳細保留の役割を整理する。",
         "DRAFT-MS-STOP-0000014Aは手動監査未完・未確認のまま。正式側のINDEX verifiedやSC-0241の手動監査済み保留を転記しない。",
         "Parameter 2の実体と発生原因は実機dump/stackがないため未確定。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x14B-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "ffc665e9a33315e69b4e33dde184421823f9c912"
+      },
+      "method": "GitHub mainから正式データ・下書き・仮統合台帳をfresh fetchし、正規化Stop Code親キー0x14Bを全文照合。Microsoft LearnのBug Check 0x14B個別記事、SOC_SUBSYSTEM_FAILURE_DETAILS構造体、SOC_SUBSYSTEM_TYPE列挙、Bug Check Code Referenceを確認。正式データと下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キーのINDEX・詳細・保留・下書き原本はIDと役割を維持して同一親に関連付け、監査状態は原本ごとに独立保持する。数値が同じでもWin32 Error Code等の別namespaceとは統合しない。",
+      "records": [
+        {
+          "code": "0x14B",
+          "parentKey": "STOP:0x14B",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-0000014B",
+            "SC-0242"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000014B"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x14b--soc-subsystem-failure",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/ns-ntddk-_soc_subsystem_failure_details",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/ne-ntddk-_soc_subsystem_type",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-0000014Bはコード名・番号の検索用INDEXで、原因やパラメーター詳細は持たない。reviewStatus=確認済み、verificationStatus=verified、reliability=official_code_name_only。",
+            "SC-0242は詳細原本だが、現在のcause/solution欄は原因未確認・再調査待ちの保留内容。manualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified、reviewStatus=保留。既存manualAuditNoteには今回確認した個別記事の要約が既に一部記録されている。",
+            "DRAFT-MS-STOP-0000014Bはコード一覧を元にした下書き。verificationStatus=unverified、reviewStatus=未確認、manualAuditStatus=手動監査未完を維持する。",
+            "別namespaceのDRAFT-B680F7DB9A96はMicrosoft Win32 System Error Codes 0-499の一覧で、ERROR_TOO_MANY_DESCRIPTORS (331 / 0x14B)を含む。これはWin32 Error CodeでありStop Code 0x14Bとは別物のため、この親キーには統合しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "概要",
+              "finding": "SOC_SUBSYSTEM_FAILURE。Microsoftは0x0000014BをSoC（System on a Chip）サブシステムで回復不能なエラーが発生した状態と説明する。これだけで特定のSoC部品・ファームウェア・ドライバー故障を断定しない。"
+            },
+            {
+              "branch": "Parameter 1",
+              "finding": "SOC_SUBSYSTEM_FAILURE_DETAILS構造体へのアドレス。WinDbgで!analyzeにより得たArg1を使い、dt nt!_SOC_SUBSYSTEM_FAILURE_DETAILS <Arg1>相当の構造体表示で内容を調べる。"
+            },
+            {
+              "branch": "Parameter 2/3",
+              "finding": "Reserved。意味を割り当てず、原因判定に使用しない。"
+            },
+            {
+              "branch": "Parameter 4",
+              "finding": "任意のvendor-supplied data blockへのアドレス。常に存在するとは限らず、内容の解釈はSoCベンダーの情報が必要。"
+            },
+            {
+              "branch": "SOC_SUBSYSTEM_FAILURE_DETAILS.SubsysType",
+              "finding": "SOC_SUBSYSTEM_TYPE列挙値またはベンダー定義のサブシステム種別。公式列挙にはWIRELESS_MODEM、AUDIO_DSP、WIRELSS_CONNECTIVITY（公式定数名の綴りを保持）、SENSORS、COMPUTE_DSP、SECURE_PROC、VENDOR_DEFINEDがある。"
+            },
+            {
+              "branch": "SOC_SUBSYSTEM_FAILURE_DETAILS.FirmwareVersion/HardwareVersion",
+              "finding": "SoCベンダー定義のファームウェア版・ハードウェア版番号。一般的なバージョン形式や数値の意味を推定しない。"
+            },
+            {
+              "branch": "SOC_SUBSYSTEM_FAILURE_DETAILS.UnifiedFailureRegionSize/UnifiedFailureRegion",
+              "finding": "UnifiedFailureRegionSizeはNULL終端を含むUnifiedFailureRegion文字列のバイト数。UnifiedFailureRegionは発生エラーの分類詳細を含むベンダー定義のNULL終端文字列。"
+            },
+            {
+              "branch": "解析・ベンダー連携",
+              "finding": "Microsoftは!analyzeによる概要確認、Arg1で示された構造体のdt表示、SoCベンダーとの連携による失敗データ（任意のベンダーデータブロックを含む）の追加解析を案内。スタックトレース確認や障害直前コードへのブレークポイント設定も開発者向け手段として記載。"
+            },
+            {
+              "branch": "一般的な切り分け",
+              "finding": "Microsoft個別記事はSystemログの追加エラー、Bug Checkメッセージで特定されたドライバーの更新/無効化、メーカー提供ハードウェア診断を一般的な確認事項として挙げる。これらは一律の修復保証ではなく、該当ログ・ドライバー・診断結果に基づく切り分け。"
+            },
+            {
+              "branch": "対象OS",
+              "finding": "Microsoft個別記事の要件はMinimum supported client Windows 8、Minimum supported server Windows Server 2012。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-0000014B": {
+              "formal": "確認済み・verified（INDEX）",
+              "note": "コード番号と名称の索引確認。個別原因やparameter詳細の監査完了を意味しない。"
+            },
+            "SC-0242": {
+              "formal": "手動監査済み・保留／verificationStatus=unverified／reviewStatus=保留",
+              "note": "今回の公式詳細確認を台帳に追加するが、正式原本の保留状態は維持。既存manualAuditNoteの要約を今回の再確認で補強した。"
+            },
+            "DRAFT-MS-STOP-0000014B": {
+              "draft": "手動監査未完／verificationStatus=unverified／reviewStatus=未確認",
+              "note": "今回の仮統合照合は下書き原本の手動監査完了・昇格を意味しない。"
+            }
+          },
+          "evidenceAndCitations": [
+            "turn125467search1",
+            "turn125467search2",
+            "turn125467search3",
+            "turn125467search5",
+            "turn125467search7"
+          ],
+          "unresolvedQuestions": [
+            "実機dumpのArg1構造体、SubsysType、FirmwareVersion、HardwareVersion、UnifiedFailureRegionの実値がないため、実際に障害を起こしたSoCサブシステムと直接原因は未特定。",
+            "Parameter 4のvendor-supplied data blockが当該dumpに存在するか、ベンダー固有データの形式・意味は未確認。",
+            "Systemログで関連エラーが得られるか、Bug Checkメッセージに特定ドライバーが示されるか、メーカー診断で異常が出るかは実機依存。",
+            "個別記事はprogrammer向け。開発者向け構造体解析を一般利用者が実施できるとは限らず、SoC/OEMベンダー側の解析が必要となる場合がある。"
+          ],
+          "decisionReason": "既存STOP:0x14B親にMicrosoft公式個別記事の説明、Parameter 1～4、SOC_SUBSYSTEM_FAILURE_DETAILSの各メンバー、SOC_SUBSYSTEM_TYPEの列挙値、ベンダー連携・一般的切り分けを子枝として補足する。正式側のINDEX SC-INDEX-0000014Bと保留詳細原本SC-0242、下書きDRAFT-MS-STOP-0000014Bを同一親キーに保持し、新規親は作成しない。Win32 ERROR_TOO_MANY_DESCRIPTORSの0x14Bは別namespaceとして除外。監査状態を移転せず、正式/下書き原本は変更しない。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "excludedNamespaceCandidates": [
+        {
+          "id": "DRAFT-B680F7DB9A96",
+          "title": "Microsoft Win32 System Error Codes 0-499",
+          "namespace": "Win32 Error Code",
+          "reason": "同じ数値0x14BだがStop CodeではないためSTOP:0x14B親から除外。"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "duplicateFormalParentGroups": [
+          "0x14B"
+        ],
+        "formalRecordsCompared": 2,
+        "draftStopCodeRecordsCompared": 1,
+        "excludedDifferentNamespaceDraftRecords": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "STOP:0x14Bは正式側にINDEX SC-INDEX-0000014Bと詳細保留SC-0242の2原本がある。親キーを増やさず、原本IDと監査状態を最終統合まで保持する。",
+        "DRAFT-MS-STOP-0000014Bは手動監査未完・unverified・未確認のまま。今回の仮統合調査を下書き監査完了とは扱わない。",
+        "実機dumpのSOC_SUBSYSTEM_FAILURE_DETAILSおよびベンダー固有データがないため、直接原因・故障部品は未確定。",
+        "DRAFT-B680F7DB9A96に含まれるWin32 ERROR_TOO_MANY_DESCRIPTORS 0x14Bは別namespace。Stop Codeと統合しない。"
       ]
     }
   ]
