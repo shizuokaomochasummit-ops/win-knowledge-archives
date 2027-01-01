@@ -24934,6 +24934,158 @@
         "KASAN内部エラーの発生原因、関連driverやkernel code、再現条件はdump・KASAN関連ログ・開発者向け解析なしでは特定できない。",
         "Microsoft個別記事に一般利用者向け修復手順はない。RAM故障や特定driver不具合と断定しない。"
       ]
+    },
+    {
+      "batchId": "STOP-0X1-0X7A-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "dfe18e258ca4d1b22e39c3a75d1daa55ba5b6195"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。同一Stop Code親キーの原本ID・監査状態をファイル別に照合し、Microsoft Learn公式Bug Check個別記事の概要・Parameter・Cause・Resolutionを確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。",
+      "records": [
+        {
+          "code": "0x1",
+          "parentKey": "STOP:0X1",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-00000001",
+            "SC-0011"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000001"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1--apc-index-mismatch"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-00000001はMicrosoft公式一覧のコード名索引。verificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0011は同一親キーの正式詳細候補だが、内容はコード一覧由来の索引説明にとどまる。原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。",
+            "DRAFT-MS-STOP-00000001は同一コードの下書き索引。原本状態は手動監査未完／unverified／unassessed／未確認。正式側の監査状態は転記しない。",
+            "APC_INDEX_MISMATCHは非同期プロシージャ呼び出し（APC）の状態インデックス不一致を示す。",
+            "P1=system function（system call）またはworker routineのアドレス。P2=現在スレッドのApcStateIndex。P3=CombinedApcDisable（SpecialApcDisableとKernelApcDisableの2つの16-bit field）。P4=呼び出し種別（0=system call、1=worker routine）。",
+            "最も一般的な原因はfilesystemまたはdriverによるAPC無効化・再有効化呼び出しの不一致。CombinedApcDisableの負値は無効化後の再有効化不足、正値は有効化過剰を示す。",
+            "対処はWinDbg !analyze / !apc、Systemログ、問題driverの特定・更新確認、新規hardware互換性確認。driver開発ではStatic Driver VerifierのCriticalRegions ruleを利用。"
+          ],
+          "childBranches": [
+            {
+              "branch": "Parameters",
+              "finding": "P1=system function/system callまたはworker routineのaddress。P2=ApcStateIndex。P3=CombinedApcDisable（SpecialApcDisableとKernelApcDisable）。P4=0 system call／1 worker routine。"
+            },
+            {
+              "branch": "Cause",
+              "finding": "FilesystemまたはdriverがAPC disable/enableの対応呼び出しを不整合に実行。KeEnterCriticalRegionには対応するKeLeaveCriticalRegionが必要。"
+            },
+            {
+              "branch": "Resolution",
+              "finding": "WinDbg !analyze、!apc、Systemログ確認。driverが特定された場合は無効化またはメーカー更新確認。新規hardwareのWindows互換性確認。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-00000001": "SC-INDEX-00000001: manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0011": "SC-0011: manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-00000001": "DRAFT-MS-STOP-00000001: manualAuditStatus=手動監査未完; manualAuditDecision=未設定; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn780768view0"
+          ],
+          "unresolvedQuestions": [
+            "実際にAPC状態を不整合にしたfilesystem/driverと呼び出し箇所は、個別のdump・stack解析なしでは特定できない。",
+            "一般利用者向けのdriver無効化は対象を特定してから行う必要があり、全driverを一律に無効化しない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1個別記事の定義・Parameter 1～4・APC disable/enable不整合の原因・WinDbg/イベントログ/driver対処を確認。正式INDEX・詳細候補・下書きの原本IDと監査状態を独立保持し、正式データと下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x7A",
+          "parentKey": "STOP:0X7A",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-0000007A"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000007A"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x7a--kernel-data-inpage-error"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7a--kernel-data-inpage-error"
+          ],
+          "fieldDifferences": [
+            "正式ファイルknowledge.jsonにはID=DRAFT-MS-STOP-0000007Aの詳細レコードが存在し、manualAuditStatus=手動監査済み・合格／pass／verified／verified／確認済み。",
+            "下書きファイルknowledge-drafts.jsonにも同じID=DRAFT-MS-STOP-0000007Aの別レコードが存在し、manualAuditStatus=手動監査未完／unverified／unassessed／未確認。ファイル間で同一IDが衝突しているため、IDだけで同一原本とみなさず、両ファイルの別レコードとして記録。",
+            "正式側の詳細にはMicrosoft公式Parameter条件分岐とNTSTATUS例、対処情報が記載され、今回の個別記事確認と整合。",
+            "P1/P3条件で3通りにParameterを解釈する。P1=1/2/3かつP3=0の場合、P1=保持lock type、P2=I/O status、P3=lock type 1ならcurrent process、2/3なら0、P4=ページインできないvirtual address。",
+            "P1=3/4かつP3≠0の場合、P1=lock type、P2=I/O status、P3=InPageSupport address、P4=faulting address。それ以外はP1=PTE address、P2=I/O status、P3=PTE contents、P4=faulting address。",
+            "P2のNTSTATUS例：C000009A=nonpaged pool資源不足、C000009C=不良セクター、C000009D=デバイス未接続、C000016A=ディスク操作失敗／不良セクター、C0000185=SCSI I/O・接続関連、C000000E=デバイス不存在／構成不良。ストレージ/RAM故障、ウイルス感染も原因候補。",
+            "対処：不良セクター系はバックアップ後にAutochk/Chkdsk、RAMはメーカー診断、SCSI接続系はケーブル・終端確認、Systemログ・PC診断・Windows更新確認。"
+          ],
+          "childBranches": [
+            {
+              "branch": "Parameter branch A: P1=1/2/3 and P3=0",
+              "finding": "P1=lock type、P2=error status（通常I/O status）、P3=lock type 1ならcurrent process、2/3なら0、P4=ページインできないvirtual address。"
+            },
+            {
+              "branch": "Parameter branch B: P1=3/4 and P3!=0",
+              "finding": "P1=lock type、P2=error status、P3=InPageSupport structure address、P4=faulting address。"
+            },
+            {
+              "branch": "Parameter branch C: otherwise",
+              "finding": "P1=PTE address、P2=error status、P3=PTE contents、P4=faulting address。"
+            },
+            {
+              "branch": "NTSTATUS",
+              "finding": "P2の状態値から資源不足、disk bad block、device disconnect、SCSI I/O等を切り分ける。コード値だけでストレージ故障と断定しない。"
+            },
+            {
+              "branch": "Resolution",
+              "finding": "バックアップ後のディスク検査、メーカーRAM/ストレージ診断、該当するケーブル/終端確認、Systemログ確認。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "formal: DRAFT-MS-STOP-0000007A": "formal knowledge.json: manualAuditStatus=手動監査済み・合格; manualAuditDecision=pass; verificationStatus=verified; reliability=verified; reviewStatus=確認済み",
+            "draft: DRAFT-MS-STOP-0000007A": "draft knowledge-drafts.json: manualAuditStatus=手動監査未完; manualAuditDecision=未設定; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn780768view1",
+            "turn780768view2"
+          ],
+          "unresolvedQuestions": [
+            "同一IDが正式ファイルと下書きファイルの双方に存在する理由・履歴は現状ファイルから確定できない。ID衝突を解消する変更は今回行わない。",
+            "Parameter 2の個別NTSTATUS値は環境・デバイス構成により異なるため、実際のダンプ値とログなしに故障部品を確定できない。",
+            "正式側の手動監査合格を下書き側へ転記せず、下書きの個別手動監査は未完のまま。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x7A個別記事の全Parameter条件分岐、NTSTATUS例、Cause/Resolutionを照合。正式ファイルと下書きファイルで同一IDが重複している点を重要な差異として記録し、状態を混同しない。正式データと下書きは変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 3,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "実際にAPC状態を不整合にしたfilesystem/driverと呼び出し箇所は、個別のdump・stack解析なしでは特定できない。",
+        "一般利用者向けのdriver無効化は対象を特定してから行う必要があり、全driverを一律に無効化しない。",
+        "同一IDが正式ファイルと下書きファイルの双方に存在する理由・履歴は現状ファイルから確定できない。ID衝突を解消する変更は今回行わない。",
+        "Parameter 2の個別NTSTATUS値は環境・デバイス構成により異なるため、実際のダンプ値とログなしに故障部品を確定できない。",
+        "正式側の手動監査合格を下書き側へ転記せず、下書きの個別手動監査は未完のまま。"
+      ]
     }
   ]
 }
