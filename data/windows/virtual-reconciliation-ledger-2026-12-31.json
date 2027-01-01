@@ -124,12 +124,12 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0x145-OFFICIAL-DETAIL",
+    "batchId": "STOP-0x147-OFFICIAL-DETAIL",
     "codes": [
-      "0x145"
+      "0x147"
     ],
     "status": "pending",
-    "note": "Microsoft公式個別ページで0x145 SECURE_BOOT_VIOLATIONを確認。次回、正式/下書きと既存台帳を照合する。0x146は独立Bug Checkの公式個別資料を確認できていないため保留。"
+    "note": "Microsoft公式Bug Check Code Referenceに0x147 ABNORMAL_RESET_DETECTEDが掲載され、個別公式ページも確認。次回、正式/下書き/台帳と照合して詳細を仮統合する。0x146は参照一覧に掲載を確認できず、独立Bug Checkとして扱わず保留。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -14932,6 +14932,104 @@
         "0x143下書きDRAFT-MS-STOP-00000143は手動監査未完。正式側のINDEX verifiedやSC-0238の保留状態を転記しない。",
         "0x144の正式/下書きは同一IDだが、正式側は手動監査済み合格、下書きは手動監査未完。状態を分離して保持する。",
         "0x144のxHCI 0x1001～0x1022とUSBHUB3 0x3000～0x3003はlive-dump枝として通常のBug Check parameter subtypeと区別する。"
+      ]
+    },
+    {
+      "batchId": "STOP-0x145-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "0c2d42daa82185ffe3c194921790be20f97c74a7"
+      },
+      "method": "mainの正式データ・下書き・仮統合台帳を再取得し、Stop Code親キー0x145の原本と既存バッチを照合。Microsoft LearnのBug Check 0x145個別ページ、Bug Check一覧、dump解析手順を確認。正式データ・下書きは読み取り専用。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同じ親キーの原本を増殖させず、索引・詳細・保留・下書きの各原本IDと監査状態を別々に維持する。Win32 Error Code等の別namespaceとは混同しない。",
+      "records": [
+        {
+          "code": "0x145",
+          "parentKey": "STOP:0x145",
+          "classification": "2_partial_overlap_mergeable",
+          "formalIds": [
+            "SC-INDEX-00000145",
+            "SC-0012"
+          ],
+          "draftIds": [
+            "DRAFT-MS-STOP-00000145"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x145--secure-boot-violation-",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/blue-screen-data"
+          ],
+          "officialFindings": [
+            "SECURE_BOOT_VIOLATION。値は0x00000145。",
+            "Microsoft公式説明: 無効なポリシー、または必要な操作が完了しなかったため、Secure Boot policy enforcementを開始できなかった状態。",
+            "Parameter 1=失敗のstatus code。Microsoft個別ページはstatus codeの具体的な値一覧・NTSTATUS解釈を示していないため、値から原因を推測しない。",
+            "Parameter 2=Secure Boot policyのアドレス。",
+            "Parameter 3=Secure Boot policyのサイズ。",
+            "Parameter 4=Reserved。意味を割り当てない。",
+            "個別ページはprogrammer向けと明記。一般ユーザー向けの具体的な修復手順・原因別対応は個別ページに記載されていない。",
+            "Microsoftのdump解析資料によれば、Bug Checkの4パラメーターはEvent ViewerのBugCheckイベント詳細、またはdumpをWinDbgで解析して取得できる。"
+          ],
+          "cause": "Secure Bootポリシーの強制適用開始に失敗したことまでは公式に確認できる。無効なポリシー、または必要な処理未完了が説明されているが、どのポリシー要素・ファームウェア設定・更新処理が原因かは個別ページだけでは特定できない。Parameter 1のstatus code、Parameter 2/3のpolicy address/size、dump等が必要。Secure Boot無効化や鍵削除を原因未特定のまま修復策として案内しない。",
+          "resolution": [
+            "Event ViewerのBugCheckイベント、またはmemory dumpからBug Check 0x145のParameter 1～4を保存する。",
+            "Parameter 1はstatus codeとして原値を記録し、別途Microsoft公式資料で意味が確認できるまで未解釈とする。",
+            "Parameter 2/3はSecure Boot policyのaddress/sizeとして扱い、dump解析時に必要に応じてWinDbgで調査する。Parameter 4はReservedとして扱う。",
+            "発生直前のWindows更新、Secure Boot関連ポリシー変更、UEFI/BIOS更新・設定変更、ブート構成変更の有無を時系列で記録する。これらは調査対象であり、原因と断定しない。",
+            "PCメーカーとMicrosoftの公式手順で機種・OSに適合するSecure Boot/UEFI状態を確認する。鍵の初期化・削除、Secure Boot無効化など保護機能を弱める操作は、根拠と復旧手順を確認せず実行しない。",
+            "再発時はdumpとパラメーターを保持し、MicrosoftまたはPCメーカーのサポートでstatus codeとpolicy情報を照合する。"
+          ],
+          "auditStateByOriginalRecord": {
+            "SC-INDEX-00000145": {
+              "formal": "確認済み・verified（索引レコード）",
+              "note": "コード名・番号の索引。詳細本文の監査状態を代替しない。"
+            },
+            "SC-0012": {
+              "formal": "保留・unverified／手動監査済み・保留",
+              "note": "詳細調査待ちの原本。INDEXのverified状態を転記しない。"
+            },
+            "DRAFT-MS-STOP-00000145": {
+              "draft": "未確認・unverified／手動監査未完",
+              "note": "本バッチは仮統合監査であり、下書き原本の手動監査完了・昇格を意味しない。"
+            }
+          },
+          "decision": "既存STOP:0x145親に公式個別Parameter定義と原因範囲を補足。正式側には索引SC-INDEX-00000145と保留詳細SC-0012の2原本があるため、親キー重複グループとして記録し、IDと監査状態を維持。下書きDRAFT-MS-STOP-00000145は同じコードでも独立して未確認・手動監査未完を維持。新規親は作成しない。",
+          "evidenceAndCitations": [
+            "turn636136search0",
+            "turn636136search2",
+            "turn636136search3",
+            "turn636136search4"
+          ],
+          "unresolvedQuestions": [
+            "Parameter 1のstatus codeの実値と意味は個別環境のdump/イベント情報がないため未確定。",
+            "Secure Boot policyのどの要素が無効か、またはどの必要操作が未完了かは公式個別ページだけでは特定できない。",
+            "一般ユーザー向けの0x145専用修復手順は個別ページにない。機種・OSに適合したメーカー公式情報との追加照合が必要。",
+            "正式側のINDEXと保留詳細レコードの役割整理はStop Code全体の最終統合時に実施する。"
+          ]
+        }
+      ],
+      "additionalDraftCandidates": [],
+      "outcome": {
+        "parentKeysCovered": 1,
+        "existingParentsSupplemented": 1,
+        "newStopCodeParents": 0,
+        "duplicateFormalParentGroups": [
+          "0x145"
+        ],
+        "formalRecordsCompared": 2,
+        "draftRecordsCompared": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false
+      },
+      "pending": [
+        "STOP:0x145は正式側にSC-INDEX-00000145と保留詳細SC-0012の2原本がある。親キーを増殖させず、原本IDと監査状態を維持して最終統合時に役割を整理する。",
+        "DRAFT-MS-STOP-00000145は未確認・unverified・手動監査未完のまま。今回の公式個別ページ照合を下書き原本の手動監査完了とは扱わない。",
+        "Parameter 1のstatus codeと実際のSecure Boot policy問題の特定には、実機のBugCheckパラメーター/dumpと機種固有の公式情報が必要。"
       ]
     }
   ]
