@@ -124,13 +124,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X1000007E-0X1000007F-OFFICIAL-DETAIL",
-    "codes": [
-      "0X1000007E",
-      "0X1000007F"
-    ],
-    "status": "pending",
-    "note": "今回の監査済み親キーを除外。未監査の一意親キーから次の2件を選択し、INDEX・重複INDEX・下書きは同一親キーの枝として扱う。"
+    "batchId": "STOP-CODE-INDIVIDUAL-AUDIT-COMPLETE",
+    "codes": [],
+    "status": "complete",
+    "note": "2027-01-01時点で下書きに存在するStop Codeの一意親キー378件は、既存の個別監査カバレッジと全reconciliationBatchesを照合し、未監査0件。今後の新規追加・更新候補は別途監査対象として扱う。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -25936,6 +25933,94 @@
       "pending": [
         "0x1000008Eは実際の例外コード・例外発生位置の確認にダンプが必要。0x100000EAは停止スレッド・問題ドライバーの特定にダンプ/デバッガーが必要。",
         "SC-0322/SC-0323の保留状態を維持し、下書きは手動監査未完のまま維持する。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X4000008A-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "25c70add3c94061060f059a95f482ab533b2ed65"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・監査台帳をfresh fetchし、同一Stop Code親キー配下のINDEX・重複INDEX・下書きを照合。Microsoft Learn公式の個別Bug Check記事（英語・日本語）とコードリファレンスを確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Code親キーは正規化したBug Check番号。INDEX・詳細・重複INDEX・下書きは同じ親キー配下の枝として保持し、監査状態は原本ごとに独立。",
+      "records": [
+        {
+          "code": "0x4000008A",
+          "parentKey": "STOP:0X4000008A",
+          "classification": "existing_parent_index_duplicate_index_draft_group",
+          "formalRecordIds": [
+            "SC-INDEX-4000008A",
+            "SC-0324"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-4000008A"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x4000008a--thread-terminate-held-mutex",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x4000008a--thread-terminate-held-mutex"
+          ],
+          "fieldDifferences": [
+            "Microsoft Learn個別記事でコード名はTHREAD_TERMINATE_HELD_MUTEX。ドライバーがKMUTEXを取得したスレッドがミューテックス解放前に終了した状態。",
+            "Microsoftが示す原因例は、ドライバーがミューテックスを解放せずユーザーモードへ戻る場合、またはミューテックス取得後に例外を発生させ、その実行スレッドが終了する場合。一般的なアプリ障害や特定ハードウェア故障と断定しない。",
+            "パラメーター: P1=KMUTEXを所有するKTHREADのアドレス、P2=所有されているKMUTEXのアドレス、P3=Reserved、P4=Reserved。",
+            "解析: !analyzeでBug Check情報を確認し、コールスタックを調査。システム例外処理ルーチンとスレッド終了ルーチンに続くドライバーがあれば、そのドライバーの未処理例外を調査。ドライバーが特定できず通常のスレッド終了コードのみの場合、!poolまたはP2のアドレスに対するlnでミューテックス所有者を調べる。根本原因の特定には実機ダンプ/スタックが必要。",
+            "正式SC-INDEX-4000008Aはコード名索引でverificationStatus=verified、reviewStatus=確認済みを維持。正式SC-0324は同一親キーの重複索引でmanualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified、reviewStatus=保留を維持。下書きDRAFT-MS-STOP-4000008AはmanualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認を維持。"
+          ],
+          "childBranches": [
+            {
+              "branch": "meaning-and-cause",
+              "finding": "ドライバーがKMUTEXを保持したままスレッドが終了。公式記事の原因例はmutex解放漏れでユーザーモードへ戻る、またはmutex保持中の例外によるスレッド終了。"
+            },
+            {
+              "branch": "parameters",
+              "finding": "P1=owner KTHREAD address、P2=owned KMUTEX address、P3/P4=Reserved。"
+            },
+            {
+              "branch": "debugging",
+              "finding": "!analyze、call stack確認。ドライバー＋例外処理＋スレッド終了の並びを調査。ドライバーが見つからない場合は!poolまたはln(P2)でmutex ownerを調査。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "formal: SC-INDEX-4000008A": "索引レコード。verificationStatus=verified、reviewStatus=確認済みを維持。",
+            "formal: SC-0324": "manualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified、reviewStatus=保留を維持。",
+            "draft: DRAFT-MS-STOP-4000008A": "manualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認を維持。"
+          },
+          "evidenceAndCitations": [
+            "turn108295search0",
+            "turn108295search2",
+            "turn108295search3"
+          ],
+          "unresolvedQuestions": [
+            "当該端末で終了したスレッド、mutex所有ドライバー、例外の実際の発生箇所はダンプとコールスタックなしには特定できない。",
+            "下書きの手動監査状態は未完のまま維持し、正式データへの昇格・修正は行わない。"
+          ],
+          "decisionReason": "Microsoft Learn個別記事の原因説明、4パラメーター、!analyze/コールスタック/!pool/lnによる調査方法を照合。既存の索引・重複索引・下書きのIDと状態を保持し、親キー配下の枝として監査結果を記録。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysAudited": 1,
+        "newParentKeysCreated": 0,
+        "existingParentKeysRetained": 1,
+        "formalRecordsCompared": 2,
+        "draftRecordsCompared": 1,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "auditStatesTransferred": false,
+        "recordsDeleted": false,
+        "promotions": false
+      },
+      "pending": [
+        "実際のスレッド・mutex所有ドライバー・例外発生箇所は実機ダンプ/コールスタックなしには確定できない。",
+        "SC-0324の保留状態とDRAFT-MS-STOP-4000008Aの手動監査未完状態を維持する。"
       ]
     }
   ]
