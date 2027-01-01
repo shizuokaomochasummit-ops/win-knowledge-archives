@@ -125,13 +125,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X4E-0X4F-OFFICIAL-DETAIL",
-    "codes": [
-      "0X4E",
-      "0X4F"
-    ],
+    "batchId": "STOP-NEXT-TO-BE-CALCULATED",
+    "codes": [],
     "status": "pending",
-    "note": "0x4Cと0x4DのMicrosoft公式個別記事照合を台帳へ追記。次回は下書きの並び順に従い0x4Eと0x4Fを照合する。"
+    "note": "次回は下書きのStop Code親キー順で未照合の次の2件を選定する。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -22018,6 +22015,150 @@
         "0x4C：公式個別記事にParameters定義と具体的原因の説明がない。",
         "0x4D：実機で発生した具体的原因はダンプ・ストレージログなしでは未特定。",
         "0x4D：Parameter 4の実値に対応する個別の書き込み失敗原因は未確認。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X4E-0X4F-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "8dfd802dd4cb466e27445cfaa362308d33d5f2b6"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。同一親キーのINDEX・詳細・下書きの元ID、出典、監査状態を照合し、Microsoft Learn公式個別記事を確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x4E",
+          "parentKey": "STOP:0X4E",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "DRAFT-MS-STOP-0000004E"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000004E"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x4e--pfn-list-corrupt",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-0x4e--pfn-list-corrupt"
+          ],
+          "fieldDifferences": [
+            "Microsoft公式Bug Check 0x4E個別記事はPFN_LIST_CORRUPT、0x0000004E、PFNリスト破損を説明し、Parameter 1が違反種別、他のパラメーターの意味はParameter 1の値に依存すると明記。",
+            "公式表で確認できるParameter 1の分岐は0x01/0x02/0x06/0x07/0x8D/0x8F/0x99/0x9A。各行のParameter 2～4は当該分岐に限定して記録し、表にないParameter 1値へ外挿しない。",
+            "典型原因はドライバーが不正なメモリ記述子リストを渡すこと。例として同じリストにMmUnlockPagesを2回呼び出すケース。0x06ではハードウェアPTE／prototype PTE破損、単一ビットエラーやDMA転送破損等が候補。0x8Dはハードウェア問題の可能性が高いと記載。",
+            "正式側にあるDRAFT-MS-STOP-0000004Eの監査状態と、下書き原本の同IDレコードの状態が異なる。正式側レコードは手動監査済み・合格／verified／確認済み、下書き側レコードは手動監査未完／unverified／未確認。IDが同じでも別原本の状態として独立保持し、相互転記しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "PFN_LIST_CORRUPT。Bug Check値0x0000004E。PFN（ページフレーム番号）リストの破損。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "Parameter 1=違反種別。Parameter 1=0x01: P2破損したListHead値、P3利用可能ページ数、P4=0。0x02: P2削除対象リストエントリ、P3最大物理ページ番号、P4削除対象エントリ参照カウント。0x06: P2ページフレーム番号、P3 prototype PTE、P4 PTE内容。0x07: P2ページフレーム番号、P3現在の共有カウント、P4=0。0x8D: P2状態不整合のページフレーム番号、P3/P4=0。0x8F: P2新ページ番号、P3旧ページ番号、P4=0。0x99: P2ページフレーム番号、P3現在のページ状態、P4=0。0x9A: P2ページフレーム番号、P3現在のページ状態、P4削除対象エントリ参照カウント。その他のParameter 1値の定義は当該個別記事に記載なし。"
+            },
+            {
+              "branch": "原因",
+              "finding": "典型例はドライバーが不正なMDLを渡すこと、同一リストへのMmUnlockPages二重呼び出し。Parameter 1=0x06ではハードウェアPTEまたはprototype PTEデータ構造破損（単一ビットエラー、DMA転送破損等）。0x07はロック回数を超えてページをunlock。0x8Dはpage-free list破損でハードウェア問題の可能性が高い。0x9AはI/Oロック中のページをドライバーが解放しようとした。"
+            },
+            {
+              "branch": "解析・対処",
+              "finding": "Microsoftはカーネルデバッガーで!analyzeを実行し、k系コマンドでスタックトレースを確認するよう案内。ダンプ／スタックで原因ドライバーを特定する。記事に汎用の単一修復手順は示されていない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "DRAFT-MS-STOP-0000004E": "source=手動監査未完; verification=unverified; review=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn302680view0",
+            "turn411166search3"
+          ],
+          "unresolvedQuestions": [
+            "公式表に列挙されていないParameter 1値の解釈は未確認。",
+            "実際の発生環境における原因ドライバー／ハードウェアはダンプ未提示のため未特定。"
+          ],
+          "decisionReason": "Microsoft Learn英語・日本語の個別記事でコード値、PFN破損の意味、Parameter 1別の定義、原因候補、!analyzeとスタック確認を照合。正式側と下書き側で同一IDの監査状態に差があるため、原本ごとに独立して台帳へ記録。正式・下書き原本は変更しない。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x4F",
+          "parentKey": "STOP:0X4F",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-0000004F",
+            "SC-0083"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-0000004F"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x4f--ndis-internal-error"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-0000004FはMicrosoft公式一覧由来INDEXでverified／確認済み。",
+            "SC-0083は正式詳細で手動監査済み・合格／verified／確認済み。Microsoft公式個別記事は0x0000004F=N​​DIS_INTERNAL_ERROR、発生頻度が非常に低いことのみを説明し、詳細パラメーターや原因を記載していない。",
+            "DRAFT-MS-STOP-0000004Fは手動監査未完／unverified／未確認。正式詳細の合格状態を下書きへ転記しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "NDIS_INTERNAL_ERROR。Bug Check値0x0000004F。Microsoftは発生頻度が非常に低いと説明。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "Microsoft Learn個別記事にParameter 1～4の定義なし。各値の意味は未記載・未確認。"
+            },
+            {
+              "branch": "原因",
+              "finding": "個別記事に具体的原因の説明なし。名称だけからネットワークアダプターや特定ドライバーの故障と断定しない。"
+            },
+            {
+              "branch": "解析・対処",
+              "finding": "個別記事にコード固有の解析コマンドや修復手順の記載なし。実際のダンプ、NDIS関連ドライバー、スタック、ネットワーク関連ログを用いた個別調査が必要。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-0000004F": "INDEX確認済み／verified／確認済み",
+            "SC-0083": "手動監査済み・合格／pass／verified／確認済み",
+            "DRAFT-MS-STOP-0000004F": "手動監査未完／unverified／未確認"
+          },
+          "evidenceAndCitations": [
+            "turn302680view1",
+            "turn411166search1"
+          ],
+          "unresolvedQuestions": [
+            "Microsoft公式個別記事にParameter 1～4の定義がない。",
+            "具体的原因・修復手順は公式個別記事から特定できず、実機ダンプも未提示。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x4F個別記事でコード値・名称・発生頻度が非常に低いことを確認。Parametersや原因の説明がないため未確認として保持。正式詳細SC-0083の既存合格状態を維持し、下書きは未監査のまま独立維持。原本は変更せず台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 3,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "公式表に列挙されていないParameter 1値の解釈は未確認。",
+        "実際の発生環境における原因ドライバー／ハードウェアはダンプ未提示のため未特定。",
+        "Microsoft公式個別記事にParameter 1～4の定義がない。",
+        "具体的原因・修復手順は公式個別記事から特定できず、実機ダンプも未提示。"
       ]
     }
   ]
