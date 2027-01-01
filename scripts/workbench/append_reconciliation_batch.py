@@ -42,6 +42,9 @@ def main():
     ap.add_argument("--expected-ledger-batches", type=int, required=True)
     ap.add_argument("--expected-batch-id", required=True)
     args = ap.parse_args()
+    batch_rel = Path(args.batch_file)
+    if batch_rel.is_absolute() or ".." in batch_rel.parts or not str(batch_rel).startswith("data/windows/virtual-reconciliation-batch-") or batch_rel.suffix != ".json":
+        raise SystemExit("batch file must be an approved standalone reconciliation JSON under data/windows")
 
     WORK.mkdir(parents=True, exist_ok=False)
     source = WORK / "source"
