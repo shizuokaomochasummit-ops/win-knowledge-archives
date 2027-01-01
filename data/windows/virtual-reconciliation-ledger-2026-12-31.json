@@ -124,13 +124,13 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0XBFE-0XBFF-OFFICIAL-DETAIL",
+    "batchId": "STOP-0X1000007E-0X1000007F-OFFICIAL-DETAIL",
     "codes": [
-      "0XBFE",
-      "0XBFF"
+      "0X1000007E",
+      "0X1000007F"
     ],
     "status": "pending",
-    "note": "既存Stop Code親キーと過去監査済み親キーを除外し、未監査の一意親キーから次の2件を選択。INDEX・重複INDEX・詳細・下書きは同一親キー配下の枝として扱う。過去の0x56/0x57監査履歴を再利用し、重複バッチを作成しない。"
+    "note": "今回の監査済み親キーを除外。未監査の一意親キーから次の2件を選択し、INDEX・重複INDEX・下書きは同一親キーの枝として扱う。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -25503,6 +25503,147 @@
         "KASAN対応ドライバーのビルド・実行条件が確認できない利用環境では、ダンプ情報なしに原因ドライバーを断定できない。",
         "0x356のP1=CS exitの詳細な内部値の意味・具体的復旧策は個別記事にない。",
         "重複索引SC-0316/SC-0317は既存の保留状態を維持し、下書きの未監査状態も維持する。"
+      ]
+    },
+    {
+      "batchId": "STOP-0XBFE-0XBFF-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "2ce9a58264ee70e32be5e3fce5b613e5ca1e5911"
+      },
+      "method": "正式ナレッジ・下書き・監査台帳をGitHub mainから再取得し、Microsoft Learn公式個別Bug Check記事の本文・全パラメーター・Resolutionを照合。正式データと下書きは変更せず、監査台帳のみ追記。",
+      "parentKeyRule": "Stop Code親キーは正規化したBug Checkコード。INDEX・詳細・重複INDEX・下書きは同じ親キー配下の枝として保持し、枝の追加は親キー数を増加させない。",
+      "records": [
+        {
+          "code": "0x00000BFE",
+          "parentKey": "STOP:0XBFE",
+          "classification": "existing_parent_index_duplicate_index_draft_group",
+          "formalRecordIds": [
+            "SC-INDEX-00000BFE",
+            "SC-0318"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000BFE"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbfe--bc-bluetooth-verifier-fault"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbfe--bc-bluetooth-verifier-fault"
+          ],
+          "fieldDifferences": [
+            "Microsoft公式個別記事でBC_BLUETOOTH_VERIFIER_FAULT（0x00000BFE）はBluetooth verifierの違反をドライバーが起こした状態と確認。Bluetooth接続機器の一般的な故障コードと断定しない。",
+            "P1は違反サブタイプ。0x1=使用中BRBの再送信、0x2=使用中BRBの解放、0x3=無効なBRB typeの割当/初期化、0x4=無効なBRB pointer、0x5=BRBサイズ不正、0x6=IOCTL_BTH_GET_DEVICE_INFOの引数不正、0x7=L2CA_UNREGISTER_SERVERの無効server handle、0x8=L2CA_CLOSE_CHANNELの無効channel handle、0x9=SCO_UNREGISTER_SERVERの無効server handle。",
+            "P2-P4はサブタイプごとに意味が変わる。BRB pointer、PDO extension、actual/expected size、server/channel handle等。Reservedの項目はReservedのまま保持する。",
+            "公式Resolutionは!analyzeでP1の違反種別を読み、call stackから問題を起こしたドライバーを特定すること。ユーザー向けの一律修復手順は示されていない。",
+            "正式側SC-INDEX-00000BFEは索引。SC-0318は同一コードの索引重複として既存保留。下書きは索引相当の未監査状態。各枝の状態を独立して維持。"
+          ],
+          "childBranches": [
+            {
+              "branch": "verifier-subtypes",
+              "finding": "P1 subtype 0x1-0x9を個別に保持。再利用BRB、BRB type/pointer/size、Bluetooth IOCTL引数、L2CA/SCO server/channel handleの各違反を区別する。"
+            },
+            {
+              "branch": "parameter-layout",
+              "finding": "P2-P4はsubtype依存。公式表に示されたBRB pointer/PDO extension/size/handleを対応づけ、ReservedはReserved。"
+            },
+            {
+              "branch": "debugging",
+              "finding": "WinDbg !analyzeでbug check情報とP1 subtypeを確認し、call stackで違反ドライバーを特定。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "formal: SC-INDEX-00000BFE": "SC-INDEX-00000BFE: verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み; manualAuditStatus=未設定",
+            "formal: SC-0318": "SC-0318: manualAuditStatus=手動監査済み・保留; verificationStatus=unverified; reviewStatus=保留",
+            "draft: DRAFT-MS-STOP-00000BFE": "DRAFT-MS-STOP-00000BFE: manualAuditStatus=手動監査未完; verificationStatus=unverified; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn937472view0"
+          ],
+          "unresolvedQuestions": [
+            "個別ダンプ・call stackがないため違反を起こしたBluetoothドライバーや実際の障害原因は特定できない。",
+            "SC-0318は索引重複の保留状態、下書きは未監査状態を維持する。"
+          ],
+          "decisionReason": "Microsoft公式記事にあるBluetooth verifierの違反サブタイプ、パラメーター分岐、!analyzeによる調査方針を確認。ドライバー開発・検証用の詳細として記録し、一般的なBluetooth機器故障と混同しない。既存ID・監査状態は変更しない。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x00000BFF",
+          "parentKey": "STOP:0XBFF",
+          "classification": "existing_parent_index_duplicate_index_draft_group",
+          "formalRecordIds": [
+            "SC-INDEX-00000BFF",
+            "SC-0319"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-00000BFF"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbff--bc-bthmini-verifier-fault"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbff--bc-bthmini-verifier-fault"
+          ],
+          "fieldDifferences": [
+            "Microsoft公式個別記事でBC_BTHMINI_VERIFIER_FAULT（0x00000BFF）はBluetooth miniport extensible driver verifierが違反を検出した状態と確認。",
+            "P1=Bluetooth verifier違反のサブタイプ。0x1=元の要求と異なるpacket typeを返却。P2=returned packet type、P3=expected packet type、P4=Reserved。0x2=予期しないstatus codeを返しpacketが破棄。P2=unexpected return status、P3/P4=Reserved。0x3=lower transport driverが書き込んだbyte数として不正なoutput buffer sizeを返却。P2=unexpected buffer size、P3=expected buffer size、P4=Reserved。",
+            "P2-P4はP1 subtypeに依存し、共通の固定意味ではない。Reservedを推測で補完しない。",
+            "公式Resolutionは!analyzeでP1の違反種別を確認し、call stackから問題を起こしたドライバーを特定すること。一般ユーザー向けの一律修復手順は示されていない。",
+            "正式側SC-INDEX-00000BFFは索引。SC-0319は同一コードの索引重複として既存保留。下書きは索引相当の未監査状態。各枝の状態を独立して維持。"
+          ],
+          "childBranches": [
+            {
+              "branch": "verifier-subtypes",
+              "finding": "P1=0x1 packet type mismatch、0x2 unexpected return status、0x3 output buffer size mismatch。"
+            },
+            {
+              "branch": "parameter-layout",
+              "finding": "0x1はP2 returned type/P3 expected type/P4 Reserved。0x2はP2 unexpected status/P3-P4 Reserved。0x3はP2 unexpected size/P3 expected size/P4 Reserved。"
+            },
+            {
+              "branch": "debugging",
+              "finding": "WinDbg !analyzeでP1 subtypeを確認し、call stackで違反ドライバーを特定。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "formal: SC-INDEX-00000BFF": "SC-INDEX-00000BFF: verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み; manualAuditStatus=未設定",
+            "formal: SC-0319": "SC-0319: manualAuditStatus=手動監査済み・保留; verificationStatus=unverified; reviewStatus=保留",
+            "draft: DRAFT-MS-STOP-00000BFF": "DRAFT-MS-STOP-00000BFF: manualAuditStatus=手動監査未完; verificationStatus=unverified; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn937472view1"
+          ],
+          "unresolvedQuestions": [
+            "個別ダンプ・call stackがないため違反を起こしたminiportドライバーは特定できない。",
+            "SC-0319は索引重複の保留状態、下書きは未監査状態を維持する。"
+          ],
+          "decisionReason": "Microsoft公式記事にあるBluetooth miniport verifierの3種類の違反とパラメーター分岐、!analyzeによる調査方針を確認。Bluetooth一般障害と混同せず、既存ID・監査状態を変更しない。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysAudited": 2,
+        "newParentKeysCreated": 0,
+        "existingParentKeysRetained": 2,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "auditStatesTransferred": false,
+        "recordsDeleted": false,
+        "promotions": false
+      },
+      "pending": [
+        "0xBFE/0xBFFとも、実際の違反ドライバー特定には当該端末のメモリダンプとcall stackが必要。",
+        "重複索引SC-0318/SC-0319は既存の保留状態を維持し、下書きは手動監査未完のまま維持する。"
       ]
     }
   ]
