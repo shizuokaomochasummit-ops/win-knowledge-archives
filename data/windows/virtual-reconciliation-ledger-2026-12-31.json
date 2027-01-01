@@ -125,13 +125,10 @@
     }
   ],
   "nextBatch": {
-    "batchId": "STOP-0X1C8-0X1CA-OFFICIAL-DETAIL",
-    "codes": [
-      "0X1C8",
-      "0X1CA"
-    ],
+    "batchId": "STOP-NEXT-PENDING-CALCULATION",
+    "codes": [],
     "status": "pending",
-    "note": "下書きの未照合Stop Code親キーを原本順で選定。次回も2件ずつMicrosoft公式個別記事を照合する。"
+    "note": "次回は未照合Stop Code親キーを下書き原本順に再計算して2件選定する。"
   },
   "perRecordRequiredFields": [
     "parentKey",
@@ -22870,6 +22867,149 @@
       "pending": [
         "0x1C6: 実際に違反呼び出しを行ったドライバー／コード箇所は実機ダンプとP1～P4の値なしでは特定できない。",
         "0x1C7: 実際の破損源がRAM、DMA/MDLを行うdriver/device、firmware/hardwareのどれかは実機診断・ダンプなしでは特定できない。"
+      ]
+    },
+    {
+      "batchId": "STOP-0X1C8-0X1CA-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "92a5750b13487c67dc6edba1a6b01b9e8289d208"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・台帳をfresh fetch。同一親キーのINDEX・正式詳細・下書きの原本IDと監査状態を照合し、Microsoft Learn公式個別記事および関連公式説明の概要・Parameter表・Cause・Resolutionを確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Codeは正規化Bug Check番号を親キーとする。同一親キー内のINDEX・詳細・下書きは元IDと役割を保持し、監査状態は原本ごとに独立。別名前空間の同番号とは統合しない。",
+      "records": [
+        {
+          "code": "0x1C8",
+          "parentKey": "STOP:0X1C8",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001C8",
+            "SC-0290"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001C8"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1c8--manually-initiated-power-button-hold",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/forcing-a-system-crash-with-the-power-button"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001C8はMicrosoft公式一覧由来でverificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0290は同一コード・名称の正式詳細候補で、原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。今回の公式照合結果を台帳へ記録するが原本状態は変更しない。",
+            "DRAFT-MS-STOP-000001C8は手動監査未完／unverified／unassessed／未確認。正式側の状態を転記しない。",
+            "MANUALLY_INITIATED_POWER_BUTTON_HOLD。電源ボタン長押し時にダンプを取得するよう構成された診断用Bug Checkであり、通常の故障原因を示すコードとは異なる。Microsoft個別記事は、長押しでハードリセットされる直前にダンプを取得する目的と説明。",
+            "Parameters: P1=電源ボタンを押し続けた時間（ミリ秒）。P2=nt!_POP_POWER_BUTTON_TRIAGE_BLOCKへのポインター。P3=Reserved。P4=Reserved。",
+            "関連Microsoft公式説明ではPowerButtonBugcheckレジストリ値による機能有効化、GPIOベースの電源ボタン、電源イベントをWindows Power Managerへ伝えるファームウェアがサポート条件として説明される。機能が有効な端末で意図した長押し操作により発生した場合は診断動作として解釈し、通常の障害として扱わない。記事の構成変更例を一般ユーザー向け修復手順として転用しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "MANUALLY_INITIATED_POWER_BUTTON_HOLD。電源ボタン長押しに伴い、ハードリセット直前のダンプ取得を目的として構成された診断用Bug Check。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "P1=電源ボタンを押し続けた時間（milliseconds）。P2=nt!_POP_POWER_BUTTON_TRIAGE_BLOCKへのポインター。P3=Reserved。P4=Reserved。"
+            },
+            {
+              "branch": "発生条件・判定",
+              "finding": "PowerButtonBugcheck機能が構成された対応端末で、電源ボタン長押し操作により発生し得る。関連公式資料ではGPIOベース電源ボタン、Windows Power Managerへ電源イベントをルーティングするファームウェア、機能の有効化をサポート条件として示す。意図した操作と一致するなら診断用動作として扱う。意図しない発生なら、端末の電源ボタン・GPIO・ファームウェア構成や実際の操作状況を確認する必要があるが、ダンプなしで故障部品を断定できない。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001C8": "manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0290": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001C8": "manualAuditStatus=手動監査未完; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn413134search1",
+            "turn413134search2"
+          ],
+          "unresolvedQuestions": [
+            "実際の発生が利用者の意図した長押しか、誤操作・電源ボタン不具合・ファームウェア側の問題かは個別端末の状況とダンプなしでは特定できない。",
+            "このBug Check自体は診断目的で構成され得るため、コード名だけからハードウェア故障やWindows破損と判断しない。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1C8個別記事の概要・Parameter表と、電源ボタンによるシステムクラッシュの公式説明を照合。診断目的のBug Checkであることを明示し、P1～P4を公式記載どおり保持。レジストリ設定例を一般ユーザー向け対処として推奨しない。INDEX・正式詳細・下書きの元IDと監査状態を独立保持し、正式データ・下書きは変更せず仮統合台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x1CA",
+          "parentKey": "STOP:0X1CA",
+          "classification": "2_partial_overlap_mergeable",
+          "formalRecordIds": [
+            "SC-INDEX-000001CA",
+            "SC-0291"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-000001CA"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/ja-jp/windows-hardware/drivers/debugger/bug-check-code-reference2"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1ca--synthetic-watchdog-timeout"
+          ],
+          "fieldDifferences": [
+            "SC-INDEX-000001CAはMicrosoft公式一覧由来でverificationStatus=verified、reliability=official_code_name_only、reviewStatus=確認済み。",
+            "SC-0291は同一コード・名称の正式詳細候補で、原本状態は手動監査済み・保留／hold／unverified／unassessed／保留。今回の公式照合結果を台帳へ記録するが原本状態は変更しない。",
+            "DRAFT-MS-STOP-000001CAは手動監査未完／unverified／unassessed／未確認。正式側の状態を転記しない。",
+            "SYNTHETIC_WATCHDOG_TIMEOUT。システム全体のwatchdogが期限切れとなり、システムがハングしてtimer tickを処理できていない状態。",
+            "Parameters: P1=watchdogが最後にリセットされてからの経過時間（interrupt time）。P2=現在のinterrupt time。P3=現在のQPC timestamp。P4=clock processorのindex。",
+            "Causeはシステム全体のハングとtimer tick未処理。ResolutionはWinDbgの!analyze拡張でBug Check情報を確認し、根本原因の特定に役立てること。Microsoft個別記事は単一のドライバー・デバイス・電源管理要因を断定していない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "公式概要",
+              "finding": "SYNTHETIC_WATCHDOG_TIMEOUT。システム全体のwatchdogが期限切れとなり、システムがハングしてtimer tickを処理していない。"
+            },
+            {
+              "branch": "Parameters",
+              "finding": "P1=watchdogが最後にリセットされてからの時間（interrupt time）。P2=現在のinterrupt time。P3=現在のQPC timestamp。P4=clock processorのindex。"
+            },
+            {
+              "branch": "原因・解析",
+              "finding": "MicrosoftのCauseはシステム全体のハングとtimer tick未処理。!analyzeでBug Check情報を調べることが案内されている。実際の原因候補（CPU/電源管理、仮想化、ドライバー、ファームウェア等）のどれかはこのコード単独では特定できず、ダンプ・機器構成・再現条件が必要。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "SC-INDEX-000001CA": "manualAuditStatus=未設定; manualAuditDecision=未設定; verificationStatus=verified; reliability=official_code_name_only; reviewStatus=確認済み",
+            "SC-0291": "manualAuditStatus=手動監査済み・保留; manualAuditDecision=hold; verificationStatus=unverified; reliability=unassessed; reviewStatus=保留",
+            "DRAFT-MS-STOP-000001CA": "manualAuditStatus=手動監査未完; verificationStatus=unverified; reliability=unassessed; reviewStatus=未確認"
+          },
+          "evidenceAndCitations": [
+            "turn413134search0"
+          ],
+          "unresolvedQuestions": [
+            "実際にtimer tick処理を停止させた原因はBug Checkコードと4つのパラメーターだけでは特定できない。",
+            "CPU／電源管理／仮想化／ドライバー／ファームウェアのいずれが関与したかは、ダンプ解析と環境情報が必要。"
+          ],
+          "decisionReason": "Microsoft Learn公式Bug Check 0x1CA個別記事の概要・Parameter表・Cause・Resolutionを照合。P1～P4を公式記載どおり保持し、!analyzeによる解析以外の原因や対処を断定しない。INDEX・正式詳細・下書きの元IDと監査状態を独立保持し、正式データ・下書きは変更せず仮統合台帳のみ追記。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysCovered": 2,
+        "existingParentsSupplemented": 2,
+        "newStopCodeParents": 0,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "manualAuditStatusTransferred": false,
+        "originalRecordsDeleted": false,
+        "draftPromoted": false
+      },
+      "pending": [
+        "0x1C8: 発生が意図した電源ボタン長押しか、端末側の問題かは実機状況・ダンプなしでは確定できない。",
+        "0x1CA: watchdogを停止させた実際の原因はダンプ解析と環境情報なしでは確定できない。"
       ]
     }
   ]
