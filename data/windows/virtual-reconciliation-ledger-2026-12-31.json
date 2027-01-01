@@ -25645,6 +25645,151 @@
         "0xBFE/0xBFFとも、実際の違反ドライバー特定には当該端末のメモリダンプとcall stackが必要。",
         "重複索引SC-0318/SC-0319は既存の保留状態を維持し、下書きは手動監査未完のまま維持する。"
       ]
+    },
+    {
+      "batchId": "STOP-0X1000007E-0X1000007F-OFFICIAL-DETAIL",
+      "date": "2027-01-01",
+      "sourceSnapshot": {
+        "formalCount": 1400,
+        "draftCount": 547,
+        "formalSha": "7ed30e49382ec73f933eabb59bf08320e5fd9d3d",
+        "draftSha": "c44b935f9644d13f17df2367647da544b17fb375",
+        "ledgerSha": "d0f515baf51e254eea964903ec88b98ed2546396"
+      },
+      "method": "GitHub mainから正式ナレッジ・下書き・監査台帳をfresh fetchし、親キー配下のINDEX・重複INDEX・下書きを照合。Microsoft Learn公式個別Bug Check記事と対応する0x7E/0x7F記事の定義・パラメーター・Cause・Resolutionを確認。正式データと下書きは読み取り専用、台帳のみ追記。",
+      "parentKeyRule": "Stop Code親キーは正規化したBug Check番号。INDEX・詳細・重複INDEX・下書きは同じ親キー配下の枝として保持し、監査状態は原本ごとに独立。",
+      "records": [
+        {
+          "code": "0x1000007E",
+          "parentKey": "STOP:0X1000007E",
+          "classification": "existing_parent_index_duplicate_index_draft_group",
+          "formalRecordIds": [
+            "SC-INDEX-1000007E",
+            "SC-0320"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-1000007E"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1000007e--system-thread-exception-not-handled-m",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7e--system-thread-exception-not-handled"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1000007e--system-thread-exception-not-handled-m",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7e--system-thread-exception-not-handled"
+          ],
+          "fieldDifferences": [
+            "Microsoft Learnの0x1000007E個別記事はSYSTEM_THREAD_EXCEPTION_NOT_HANDLED_Mとし、0x7Eと同じ意味・パラメーターと明記。システムスレッドが例外を発生させ、例外ハンドラーが捕捉できなかった状態。",
+            "0x7Eの4パラメーターを適用：P1=未処理例外コード、P2=例外発生アドレス、P3=例外レコードのアドレス、P4=コンテキストレコードのアドレス。",
+            "例外コード例：0x80000002=STATUS_DATATYPE_MISALIGNMENT、0x80000003=STATUS_BREAKPOINT/ASSERT、0xC0000005=STATUS_ACCESS_VIOLATION。例示であり全原因の網羅ではない。",
+            "MicrosoftのResolutionはP2から原因ドライバー/関数を調べ、!analyze、必要に応じ!threadやdds/dps/dqsを使うこと。基本確認としてSystemログ、特定ドライバーの無効化またはメーカー更新確認、ACPI/ファームウェア、ハードウェア互換性等を示す。",
+            "既存の正式側SC-INDEX-1000007Eは索引、SC-0320は同一親キーの重複索引。下書きDRAFT-MS-STOP-1000007Eは未監査状態を維持。SC-0320の既存保留判定を変更せず、下書きへ状態を転記しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "parameters",
+              "finding": "P1 exception code; P2 exception address; P3 exception record address; P4 context record address。"
+            },
+            {
+              "branch": "exception-types",
+              "finding": "例示としてSTATUS_DATATYPE_MISALIGNMENT、STATUS_BREAKPOINT/ASSERT、STATUS_ACCESS_VIOLATION。"
+            },
+            {
+              "branch": "debug-and-resolution",
+              "finding": "P2でドライバー/関数を特定し、!analyze、必要に応じ!thread・dds/dps/dqs。Systemログ、該当ドライバー、ACPI/firmware、互換性を確認。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "formal: SC-INDEX-1000007E": "索引レコード。既存verificationStatus=verified、reviewStatus=確認済みを維持。",
+            "formal: SC-0320": "manualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified、reviewStatus=保留を維持。",
+            "draft: DRAFT-MS-STOP-1000007E": "manualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認を維持。"
+          },
+          "evidenceAndCitations": [
+            "turn554488search0",
+            "turn432137view0"
+          ],
+          "unresolvedQuestions": [
+            "実際のP1例外コード、P2-P4、原因ドライバーは個別ダンプなしには特定できない。",
+            "下書きの手動監査状態は未完のまま。"
+          ],
+          "decisionReason": "0x1000007E個別記事が0x7Eと同一の意味・パラメーターと明記することを確認し、Microsoft Learn 0x7E記事から全4パラメーターと例外コード例・調査案内を照合。親キー配下の枝と監査状態を保持。",
+          "auditedAt": "2027-01-01"
+        },
+        {
+          "code": "0x1000007F",
+          "parentKey": "STOP:0X1000007F",
+          "classification": "existing_parent_index_duplicate_index_draft_group",
+          "formalRecordIds": [
+            "SC-INDEX-1000007F",
+            "SC-0321"
+          ],
+          "draftRecordIds": [
+            "DRAFT-MS-STOP-1000007F"
+          ],
+          "originalSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1000007f--unexpected-kernel-mode-trap-m",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7f--unexpected-kernel-mode-trap"
+          ],
+          "officialSourceUrls": [
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1000007f--unexpected-kernel-mode-trap-m",
+            "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7f--unexpected-kernel-mode-trap"
+          ],
+          "fieldDifferences": [
+            "Microsoft Learnの0x1000007F個別記事はUNEXPECTED_KERNEL_MODE_TRAP_Mとし、0x7Fと同じ意味・パラメーターと明記。Intel CPUがトラップを生成し、カーネルが捕捉できなかった状態。",
+            "P1はトラップ番号。代表例：0=ゼロ除算、4=オーバーフロー、5=境界チェック、6=無効オペコード、8=ダブルフォルト。その他にDEBUG、INT3、INVALID_TSS、SEGMENT_NOT_PRESENT、STACK_FAULT、GP_FAULT等。個別記事が詳細説明するのは主にP1。",
+            "原因として不適合/故障ハードウェア（特にメモリ）、カーネルスタックオーバーフロー、複数フィルタードライバーが同一スタックに接続された状態などを示す。単一部品故障と断定しない。",
+            "解析は!analyze -vから開始し、kv、状況に応じ.tss/.trapでスタックを調べる。ハードウェア診断・メモリ診断、追加ハードウェアの切り分け、ACPI/BIOS・コントローラー・ネットワークドライバー更新確認、最近導入したドライバー/ソフトウェアの切り分け等。",
+            "既存の正式側SC-INDEX-1000007Fは索引、SC-0321は同一親キーの重複索引。下書きDRAFT-MS-STOP-1000007Fは未監査状態を維持。SC-0321の既存保留判定を変更せず、下書きへ状態を転記しない。"
+          ],
+          "childBranches": [
+            {
+              "branch": "trap-number",
+              "finding": "P1=trap number。代表的な0/4/5/6/8とその他のtrap codeを区別する。"
+            },
+            {
+              "branch": "cause",
+              "finding": "不適合/故障ハードウェア、特にメモリ、kernel stack overflow、同一スタック上の複数filter driverなど。"
+            },
+            {
+              "branch": "debug-and-remediation",
+              "finding": "!analyze -v、kv、必要に応じ.tss/.trap。ハードウェア/メモリ診断、互換性、ファームウェア、ドライバー/ソフトウェアを調査。"
+            }
+          ],
+          "auditStatesByOriginalRecord": {
+            "formal: SC-INDEX-1000007F": "索引レコード。既存verificationStatus=verified、reviewStatus=確認済みを維持。",
+            "formal: SC-0321": "manualAuditStatus=手動監査済み・保留、manualAuditDecision=hold、verificationStatus=unverified、reviewStatus=保留を維持。",
+            "draft: DRAFT-MS-STOP-1000007F": "manualAuditStatus=手動監査未完、verificationStatus=unverified、reviewStatus=未確認を維持。"
+          },
+          "evidenceAndCitations": [
+            "turn554488search1",
+            "turn432137view1"
+          ],
+          "unresolvedQuestions": [
+            "実際のP1トラップ番号や障害要因はダンプ・スタック・ハードウェア診断なしには確定できない。",
+            "下書きの手動監査状態は未完のまま。"
+          ],
+          "decisionReason": "0x1000007F個別記事が0x7Fと同一の意味・パラメーターと明記することを確認し、Microsoft Learn 0x7F記事からtrap番号・原因・解析・切り分け案内を照合。親キー配下の枝と監査状態を保持。",
+          "auditedAt": "2027-01-01"
+        }
+      ],
+      "outcome": {
+        "parentKeysAudited": 2,
+        "newParentKeysCreated": 0,
+        "existingParentKeysRetained": 2,
+        "formalRecordsCompared": 4,
+        "draftRecordsCompared": 2,
+        "formalKnowledgeModified": false,
+        "draftsModified": false,
+        "auditStatesTransferred": false,
+        "recordsDeleted": false,
+        "promotions": false
+      },
+      "pending": [
+        "両コードとも実際の例外コード/トラップ番号・原因の特定には当該端末のダンプとデバッグ情報が必要。",
+        "重複索引SC-0320/SC-0321は既存の保留状態を維持し、下書きは手動監査未完のまま維持する。"
+      ]
     }
   ]
 }
